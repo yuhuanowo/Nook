@@ -1,4 +1,4 @@
-import SunCalc from "suncalc";
+import * as SunCalc from "suncalc";
 import type { BridgeState } from "./store";
 import type { PresenceLight, SceneParams, SkyState } from "./types";
 
