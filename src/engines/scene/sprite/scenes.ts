@@ -1,0 +1,50 @@
+import type { SpriteScene } from "./types";
+
+const base = "/scenes/rainy-window/";
+const L = (n: string) => base + n + ".png";
+
+export const RAINY_WINDOW: SpriteScene = {
+  id: "rainy-window",
+  name: "雨夜窗邊",
+  width: 320,
+  height: 180,
+  frameMs: 100,
+  frameCount: 43,
+  loop: [8, 42], // LoopInfo.txt: "main loop from 9-43" (1-based)
+  thunder: [0, 7], // "thunder striking loop from 1-8"
+  depicts: "night",
+  layers: [
+    { id: "bg", src: L("layer0_BG"), kind: "loop" },
+    { id: "tree0", src: L("layer1_tree0"), kind: "static", depth: 1 },
+    { id: "lightning", src: L("layer2_lightning"), kind: "thunder", depth: 1 },
+    { id: "tree1", src: L("layer3_tree1"), kind: "static", depth: 2 },
+    { id: "rain0", src: L("layer4_rain0"), kind: "loop", rain: 1, depth: 2 },
+    { id: "tree2", src: L("layer5_tree2"), kind: "static", depth: 3 },
+    { id: "rain1", src: L("layer6_rain1"), kind: "loop", rain: 2, depth: 3 },
+    { id: "tree3", src: L("layer7_tree3"), kind: "static", depth: 4 },
+    { id: "rain2", src: L("layer8_rain2"), kind: "loop", rain: 3, depth: 4 },
+    { id: "window", src: L("layer9_window"), kind: "static" },
+    { id: "bookshelf", src: L("layer10_bookshelf"), kind: "static" },
+    { id: "candle", src: L("layer11_candle"), kind: "static" },
+    { id: "candle-soft", src: L("layer12_candleVFX_SoftLight_BlendingMode"), kind: "loop", blend: "soft-light", light: true },
+    { id: "candle-hard", src: L("layer13_candleVFX_HardLight_BlendingMode"), kind: "loop", blend: "hard-light", light: true },
+    { id: "fire", src: L("layer14_fire"), kind: "loop", light: true },
+    { id: "thunder-mul", src: L("layer15_thunderVFX_Multiply_BlendMode"), kind: "thunder", blend: "multiply" },
+    { id: "thunder-scr", src: L("layer16_thunderVFX_Screen_BlendMode"), kind: "thunder", blend: "screen" },
+  ],
+  hotspots: [
+    { id: "candle", x: 44, y: 84, label: "燭火（開關燭光與營火聲）", action: "lamp" },
+    { id: "window", x: 186, y: 70, label: "窗戶（開窗聽雨更清楚）", action: "window" },
+    { id: "books", x: 12, y: 40, label: "書櫃（今天要讀的）", action: "tasks" },
+  ],
+  focus: { x: 160, y: 90 },
+  credit: {
+    title: "Rainy By Window",
+    author: "jaymeehuynh (Fading Pixels)",
+    url: "https://opengameart.org/content/animated-lofi-pixel-art-background-320x180",
+    license: "CC0 1.0",
+  },
+};
+
+export const SPRITE_SCENES: SpriteScene[] = [RAINY_WINDOW];
+export const getSpriteScene = (id: string) => SPRITE_SCENES.find((s) => s.id === id) ?? RAINY_WINDOW;

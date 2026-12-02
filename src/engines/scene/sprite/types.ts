@@ -1,0 +1,55 @@
+/**
+ * Layered pixel-art scene format (Aseprite "array" spritesheets, frames laid
+ * out horizontally). One manifest per scene in ./scenes/.
+ */
+
+export type Blend = "source-over" | "soft-light" | "hard-light" | "multiply" | "screen";
+
+export interface SpriteLayer {
+  id: string;
+  src: string;
+  blend?: Blend;
+  /**
+   * static  – any frame looks the same (drawn from frame 0)
+   * loop    – follows the main loop
+   * thunder – only visible while a lightning strike plays
+   */
+  kind: "static" | "loop" | "thunder";
+  /** parallax strength in native pixels at full pointer deflection (sign = direction) */
+  depth?: number;
+  /** rain layer order: 1 = far (appears first) … 3 = near */
+  rain?: 1 | 2 | 3;
+  /** belongs to the lamp/candle — fades with lampOn */
+  light?: boolean;
+}
+
+export interface Hotspot {
+  id: string;
+  /** native-pixel coordinates in the scene */
+  x: number;
+  y: number;
+  label: string;
+  action: "lamp" | "window" | "sound" | "tasks" | "timer";
+  /** for action "sound" */
+  sound?: string;
+}
+
+export interface SpriteScene {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  frameMs: number;
+  frameCount: number;
+  /** inclusive [start, end] frame range of the idle loop */
+  loop: [number, number];
+  /** inclusive [start, end] frame range of a lightning strike, if the scene has one */
+  thunder?: [number, number];
+  /** which part of the day the art depicts; other times get a gentle grade */
+  depicts: "night" | "day" | "dusk" | "any";
+  layers: SpriteLayer[];
+  hotspots: Hotspot[];
+  /** centre of interest in native px — phones crop around this */
+  focus: { x: number; y: number };
+  credit: { title: string; author: string; url: string; license: string };
+}
