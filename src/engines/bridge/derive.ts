@@ -10,11 +10,15 @@ export function skyAt(time: number, lat: number, lon: number): SkyState {
   const sun = SunCalc.getPosition(d, lat, lon);
   const moon = SunCalc.getMoonPosition(d, lat, lon);
   const illum = SunCalc.getMoonIllumination(d);
+  // suncalc ≥2.1 returns degrees with azimuth measured from north; normalise to
+  // radians with azimuth from south (westward +), the convention SkyState uses.
+  const R = Math.PI / 180;
+  const fromSouth = (azDeg: number) => (((azDeg - 180 + 540) % 360) - 180) * R;
   return {
-    sunAltitude: sun.altitude,
-    sunAzimuth: sun.azimuth,
-    moonAltitude: moon.altitude,
-    moonAzimuth: moon.azimuth,
+    sunAltitude: sun.altitude * R,
+    sunAzimuth: fromSouth(sun.azimuth),
+    moonAltitude: moon.altitude * R,
+    moonAzimuth: fromSouth(moon.azimuth),
     moonPhase: illum.phase,
     moonIllumination: illum.fraction,
   };

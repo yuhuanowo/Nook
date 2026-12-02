@@ -389,7 +389,12 @@ void main() {
   vec3 col = textureLod(uOutside, uv - offset * 2.2 + par, lod).rgb;
   // drops are sharper and slightly brighter (they act as lenses)
   vec3 sharp = textureLod(uOutside, uv - offset * 6.0 + par, 0.5).rgb;
-  col = mix(col, sharp * 1.08 + 0.015, dropMask * 0.9);
+  // drops gather light: lift their floor, add a soft specular highlight from the room / sky
+  vec2 nrm = offset / max(length(offset), 1e-4);
+  float spec = pow(max(0.0, dot(nrm, normalize(vec2(0.45, -0.75)))), 6.0);
+  vec3 dropCol = sharp * 1.25 + mix(vec3(0.05, 0.05, 0.07), vec3(0.12, 0.13, 0.15), uDaylight);
+  dropCol += (vec3(1.0, 0.85, 0.65) * uLamp * (1.0 - uDaylight) + vec3(0.9) * uDaylight) * spec * 0.35;
+  col = mix(col, dropCol, dropMask * 0.85);
   // frosted veil
   vec3 veil = mix(vec3(0.05, 0.055, 0.075), vec3(0.75, 0.78, 0.82), uDaylight);
   col = mix(col, veil, fogBlur * 0.18 * (1.0 - dropMask));
