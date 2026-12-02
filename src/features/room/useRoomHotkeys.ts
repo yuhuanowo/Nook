@@ -1,0 +1,72 @@
+"use client";
+
+import { useEffect } from "react";
+import { toggleSound } from "@/features/mixer/actions";
+import { useTimer } from "@/features/timer/store";
+import { useRoomPrefs, useRoomUi, type Mode } from "./store";
+import { toggleFullscreen } from "./useFullscreen";
+
+const MODES: Mode[] = ["home", "focus", "ambient"];
+
+function typing(t: EventTarget | null) {
+  const el = t as HTMLElement | null;
+  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || !!el.closest("[role=dialog],[role=menu],[role=listbox]"));
+}
+
+/** Room shortcuts. Escape is left to the YunUI surfaces (popover, sheet, palette). */
+export function useRoomHotkeys() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        useRoomUi.getState().setPalette(!useRoomUi.getState().palette);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+      const ui = useRoomUi.getState();
+      switch (e.key) {
+        case " ": {
+          if ((e.target as HTMLElement)?.closest("button")) return; // let buttons click
+          e.preventDefault();
+          const t = useTimer.getState();
+          if (t.status === "running") t.pause();
+          else {
+            if (useRoomPrefs.getState().mode === "home") useRoomPrefs.getState().set({ mode: "focus" });
+            t.start();
+          }
+          return;
+        }
+        case "1":
+        case "2":
+        case "3":
+          useRoomPrefs.getState().set({ mode: MODES[Number(e.key) - 1] });
+          return;
+        case "t":
+        case "T":
+          ui.togglePanel("tasks");
+          return;
+        case "s":
+        case "S":
+          ui.togglePanel("sounds");
+          return;
+        case "m":
+        case "M":
+          ui.togglePanel("music");
+          return;
+        case "f":
+        case "F":
+          toggleFullscreen();
+          return;
+        case "x":
+        case "X":
+          toggleSound();
+          return;
+        case ",":
+          ui.setSettings(true);
+          return;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+}

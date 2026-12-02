@@ -2,15 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { toast } from "sonner";
 import { CalendarClock, Pencil, Plus, Trash2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button, IconButton, Input, Popover, PopoverContent, PopoverTrigger, cn, toast } from "@yuhuanowo/yunui";
 import { SubjectPicker } from "@/features/tasks/subjects";
-import { createExam, getDb, restore, softDelete, updateExam } from "@/lib/db/local";
+import { PANEL } from "@/features/room/ui";
+import { createExam, getDb, softDelete, updateExam } from "@/lib/db/local";
 import type { Exam } from "@/lib/db/types";
-import { cn } from "@/lib/utils";
 import { formatCountdown, toLocalInput } from "./countdown";
 
 function useNow(intervalMs = 30_000) {
@@ -56,33 +53,32 @@ export function ExamCountdown({ className }: { className?: string }) {
   };
   const remove = async (e: Exam) => {
     await softDelete("exams", e.id);
-    toast("已刪除考試", { description: e.name, action: { label: "復原", onClick: () => void restore("exams", e.id) } });
+    toast.info("已刪除考試", e.name);
   };
 
   return (
     <Popover onOpenChange={(o) => !o && setEditing(null)}>
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            aria-label="考試倒數"
-            className={cn(
-              "inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-3 py-1.5 text-xs text-white/90 outline-none backdrop-blur-xl hover:bg-black/45 focus-visible:ring-2 focus-visible:ring-[#ffc27a]/60",
-              className,
-            )}
-          />
-        }
-      >
-        <CalendarClock className="size-3.5 shrink-0 text-[#ffc27a]" />
-        {next ? (
-          <span className="truncate">
-            {next.name} <span className="text-[#ffc27a]">{formatCountdown(next.at, now)}</span>
-          </span>
-        ) : (
-          <span className="text-white/60">新增考試倒數</span>
-        )}
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label="考試倒數"
+          className={cn(
+            "inline-flex h-auto max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-3 py-1.5 text-xs font-normal text-white/90 outline-none backdrop-blur-xl hover:bg-black/45 focus-visible:ring-2 focus-visible:ring-[#ffc27a]/60",
+            className,
+          )}
+        >
+          <CalendarClock className="size-3.5 shrink-0 text-[#ffc27a]" />
+          {next ? (
+            <span className="truncate">
+              {next.name} <span className="text-[#ffc27a]">{formatCountdown(next.at, now)}</span>
+            </span>
+          ) : (
+            <span className="text-white/60">新增考試倒數</span>
+          )}
+        </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 bg-black/70 text-white/90 ring-white/10 backdrop-blur-xl">
+      <PopoverContent align="start" sideOffset={10} className={cn(PANEL, "flex w-80 flex-col gap-2 p-4 text-white/90")}>
         <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto">
           {exams.map((e) => (
             <li key={e.id} className="flex items-center gap-1.5 rounded-lg bg-white/5 px-2 py-1.5">
@@ -93,12 +89,8 @@ export function ExamCountdown({ className }: { className?: string }) {
                   <span className={e.at > now ? "text-[#ffc27a]" : undefined}>{formatCountdown(e.at, now)}</span>
                 </p>
               </div>
-              <Button variant="ghost" size="icon-xs" aria-label="編輯" onClick={() => open(e)} className="text-white/55 hover:bg-white/10 hover:text-white">
-                <Pencil />
-              </Button>
-              <Button variant="ghost" size="icon-xs" aria-label="刪除" onClick={() => void remove(e)} className="text-white/55 hover:bg-white/10 hover:text-white">
-                <Trash2 />
-              </Button>
+              <IconButton icon={<Pencil className="size-3.5" />} label="編輯" onClick={() => open(e)} className="text-white/55 hover:bg-white/10 hover:text-white" />
+              <IconButton icon={<Trash2 className="size-3.5" />} label="刪除" onClick={() => void remove(e)} className="text-white/55 hover:bg-white/10 hover:text-white" />
             </li>
           ))}
           {rows && exams.length === 0 && <li className="text-xs text-white/50">還沒有考試，新增一個目標日期。</li>}
@@ -131,16 +123,16 @@ export function ExamCountdown({ className }: { className?: string }) {
               <SubjectPicker value={subjectId} onChange={setSubjectId} />
               <div className="flex-1" />
               <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(null)} className="text-white/60 hover:bg-white/10 hover:text-white">
-                <X /> 取消
+                <X className="size-4" /> 取消
               </Button>
-              <Button type="submit" size="sm" disabled={!name.trim() || Number.isNaN(new Date(at).getTime())} className="bg-[#ffc27a] text-black hover:bg-[#ffc27a]/80">
+              <Button type="submit" variant="amber" size="sm" disabled={!name.trim() || Number.isNaN(new Date(at).getTime())}>
                 儲存
               </Button>
             </div>
           </form>
         ) : (
           <Button variant="ghost" size="sm" onClick={() => open("new")} className="justify-start border-t border-white/10 text-[#ffc27a] hover:bg-white/10 hover:text-[#ffc27a]">
-            <Plus /> 新增考試
+            <Plus className="size-4" /> 新增考試
           </Button>
         )}
       </PopoverContent>

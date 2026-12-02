@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Sans_TC, Outfit, JetBrains_Mono } from "next/font/google";
+import { Figtree, Inter, JetBrains_Mono, Noto_Sans_TC, Quicksand, Sora } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
@@ -9,7 +9,9 @@ const notoTc = Noto_Sans_TC({
   display: "swap",
   preload: false,
 });
-const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], display: "swap" });
+const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"], display: "swap" });
+const sora = Sora({ variable: "--font-sora", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
+const quicksand = Quicksand({ variable: "--font-quicksand", subsets: ["latin"], weight: ["700"], display: "swap" });
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
@@ -18,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b1020",
+  themeColor: "#000000",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -28,7 +30,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="zh-Hant"
-      className={`${inter.variable} ${notoTc.variable} ${outfit.variable} ${jetbrains.variable} dark h-full antialiased`}
+      className={`${inter.variable} ${notoTc.variable} ${figtree.variable} ${sora.variable} ${quicksand.variable} ${jetbrains.variable} dark h-full antialiased`}
+      data-theme="dark"
+      data-brand="amber"
+      data-accent="amber"
+      data-neutral="slate"
     >
       <body className="h-full">{children}</body>
     </html>

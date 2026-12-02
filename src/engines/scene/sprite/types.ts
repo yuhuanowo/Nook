@@ -49,6 +49,12 @@ export interface SpriteScene {
   depicts: "night" | "day" | "dusk" | "any";
   layers: SpriteLayer[];
   hotspots: Hotspot[];
+  /** warm light pools drawn over the art (follow the lamp, flicker) */
+  glows?: { x: number; y: number; r: number; color: string; strength: number }[];
+  /** black overlay 0..0.6 so white type stays readable on this art (Flocus `--opac`) */
+  dim: number;
+  /** 16:9 still for pickers */
+  thumb: string;
   /** centre of interest in native px — phones crop around this */
   focus: { x: number; y: number };
   credit: { title: string; author: string; url: string; license: string };

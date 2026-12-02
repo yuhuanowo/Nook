@@ -48,7 +48,8 @@ export function effectiveWeather(s: BridgeState) {
 
   const isSnow = src.precip.kind === "snow";
   const outsideRain = isSnow ? 0 : src.precip.intensity;
-  const soundRain = s.soundOn ? (s.mix.rain ?? 0) : 0;
+  // the picture follows the chosen soundscape even while muted
+  const soundRain = s.mix.rain ?? 0;
   const rain = Math.max(outsideRain, soundRain * 0.9);
   return {
     cloud: Math.max(src.cloud, rain * 0.8),

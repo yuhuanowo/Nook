@@ -1,6 +1,6 @@
 "use client";
 
-import { toast } from "sonner";
+import { toast } from "@yuhuanowo/yunui";
 import { unlockAudio } from "@/engines/audio/graph";
 import { useBridge } from "@/engines/bridge/store";
 import type { Mix } from "@/engines/bridge/types";
@@ -39,6 +39,6 @@ export async function copyShareLink() {
     await navigator.clipboard.writeText(url);
     toast.success("已複製混音連結");
   } catch {
-    toast.message("複製失敗，請手動複製", { description: url });
+    toast.info("複製失敗，請手動複製", url);
   }
 }

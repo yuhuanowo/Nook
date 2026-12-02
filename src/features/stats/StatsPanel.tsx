@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Clock, Flame, Timer } from "lucide-react";
+import { Button, cn } from "@yuhuanowo/yunui";
 import { useSubjects } from "@/features/tasks/subjects";
 import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
-import { cn } from "@/lib/utils";
 import {
   addDays,
   bestHour,
@@ -100,19 +100,20 @@ export function StatsPanel({ className }: { className?: string }) {
           <h3 className="text-xs text-white/55">科目分佈</h3>
           <div role="radiogroup" aria-label="統計範圍" className="flex gap-0.5 rounded-md bg-white/5 p-0.5">
             {RANGES.map((r) => (
-              <button
+              <Button
                 key={r.days}
+                variant="ghost"
                 type="button"
                 role="radio"
                 aria-checked={range === r.days}
                 onClick={() => setRange(r.days)}
                 className={cn(
-                  "rounded px-1.5 py-0.5 text-[10px] outline-none focus-visible:ring-2 focus-visible:ring-[#ffc27a]/60",
+                  "h-auto min-w-0 rounded px-1.5 py-0.5 text-[10px] font-normal outline-none focus-visible:ring-2 focus-visible:ring-[#ffc27a]/60",
                   range === r.days ? "bg-white/15 text-white" : "text-white/50 hover:text-white/80",
                 )}
               >
                 {r.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

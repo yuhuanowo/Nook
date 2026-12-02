@@ -182,6 +182,23 @@ export class SpritePlayer {
     n.globalCompositeOperation = "source-over";
     n.globalAlpha = 1;
 
+    // warm light pools with a slow candle flicker
+    if (s.glows && this.lightLevel > 0.01) {
+      const t = performance.now() / 1000;
+      const flicker = 0.88 + 0.07 * Math.sin(t * 7.3) + 0.05 * Math.sin(t * 12.9 + 1.7);
+      n.globalCompositeOperation = "screen";
+      for (const g of s.glows) {
+        const a = g.strength * this.lightLevel * flicker;
+        const grad = n.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r);
+        grad.addColorStop(0, `rgba(${g.color},${a})`);
+        grad.addColorStop(0.45, `rgba(${g.color},${a * 0.4})`);
+        grad.addColorStop(1, `rgba(${g.color},0)`);
+        n.fillStyle = grad;
+        n.fillRect(g.x - g.r, g.y - g.r, g.r * 2, g.r * 2);
+      }
+      n.globalCompositeOperation = "source-over";
+    }
+
     // gentle grade when the real time of day differs from what the art depicts
     if (s.depicts === "night" && this.input.daylight > 0.05) {
       n.globalCompositeOperation = "soft-light";

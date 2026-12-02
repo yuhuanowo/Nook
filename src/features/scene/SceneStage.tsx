@@ -5,6 +5,8 @@ import { daylight, effectiveTime, effectiveWeather, skyAt, DEFAULT_LOCATION } fr
 import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { SpritePlayer, type Placement } from "@/engines/scene/sprite/player";
 import { getSpriteScene } from "@/engines/scene/sprite/scenes";
+import { BARE } from "@/features/room/ui";
+import { Button, cn } from "@yuhuanowo/yunui";
 import type { Hotspot } from "@/engines/scene/sprite/types";
 
 /**
@@ -80,7 +82,7 @@ export function SceneStage() {
   };
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-black">
+    <div className="fixed inset-0 z-0 overflow-hidden bg-black">
       <canvas
         ref={canvasRef}
         className="absolute inset-0 h-full w-full transition-opacity duration-1000 ease-in-out"
@@ -88,6 +90,7 @@ export function SceneStage() {
         role="img"
         aria-label={`場景：${scene.name}`}
       />
+      <div className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-100" style={{ opacity: scene.dim }} />
       {!ready && (
         <div className="absolute inset-0 grid place-items-center" aria-hidden>
           <span className="size-6 animate-spin rounded-full border-2 border-white/35 border-t-white" />
@@ -99,21 +102,23 @@ export function SceneStage() {
           const x = placement.offsetX + h.x * placement.scale;
           const y = placement.offsetY + h.y * placement.scale;
           if (x < 24 || y < 24 || x > size.w - 24 || y > size.h - 24) return null;
+          // keep clear of the clock / timer block in the middle
+          if (Math.abs(x - size.w / 2) < 280 && Math.abs(y - size.h * 0.47) < 190) return null;
           return (
-            <button
+            <Button
               key={h.id}
-              type="button"
+              variant="ghost"
               data-nook-ui
               onClick={() => runHotspot(h)}
               aria-label={h.label}
-              className="nook-hotspot group absolute -translate-x-1/2 -translate-y-1/2 p-3 outline-none"
+              className={cn(BARE, "nook-ui nook-hotspot group absolute block -translate-x-1/2 -translate-y-1/2 p-3 outline-none")}
               style={{ left: x, top: y, animationDelay: `${-i * 0.8}s` }}
             >
               <span className="block size-[22px] rounded-full border-2 border-white/90 shadow-[0_0_10px_rgba(255,255,255,.6)] transition-transform duration-150 group-hover:scale-110 group-focus-visible:ring-2 group-focus-visible:ring-white" />
               <span className="pointer-events-none absolute left-[46px] top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-black/55 px-2.5 py-1 text-[12.5px] font-semibold text-white opacity-0 backdrop-blur-[10px] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 max-sm:hidden">
                 {h.label}
               </span>
-            </button>
+            </Button>
           );
         })}
     </div>

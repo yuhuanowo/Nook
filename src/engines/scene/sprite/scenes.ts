@@ -26,8 +26,8 @@ export const RAINY_WINDOW: SpriteScene = {
     { id: "window", src: L("layer9_window"), kind: "static" },
     { id: "bookshelf", src: L("layer10_bookshelf"), kind: "static" },
     { id: "candle", src: L("layer11_candle"), kind: "static" },
-    { id: "candle-soft", src: L("layer12_candleVFX_SoftLight_BlendingMode"), kind: "loop", blend: "soft-light", light: true },
-    { id: "candle-hard", src: L("layer13_candleVFX_HardLight_BlendingMode"), kind: "loop", blend: "hard-light", light: true },
+    // layer12/13 (soft/hard-light candle VFX) are left out: over this blue wall they
+    // composite to olive green. A drawn warm glow (below) replaces them.
     { id: "fire", src: L("layer14_fire"), kind: "loop", light: true },
     { id: "thunder-mul", src: L("layer15_thunderVFX_Multiply_BlendMode"), kind: "thunder", blend: "multiply" },
     { id: "thunder-scr", src: L("layer16_thunderVFX_Screen_BlendMode"), kind: "thunder", blend: "screen" },
@@ -38,6 +38,12 @@ export const RAINY_WINDOW: SpriteScene = {
     { id: "books", x: 12, y: 40, label: "書櫃（今天要讀的）", action: "tasks" },
   ],
   focus: { x: 160, y: 90 },
+  glows: [
+    { x: 44, y: 82, r: 46, color: "255,170,90", strength: 0.34 },
+    { x: 44, y: 82, r: 14, color: "255,214,150", strength: 0.3 },
+  ],
+  dim: 0.15,
+  thumb: base + "thumb.png",
   credit: {
     title: "Rainy By Window",
     author: "jaymeehuynh (Fading Pixels)",

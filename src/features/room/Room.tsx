@@ -1,0 +1,154 @@
+"use client";
+
+import { useEffect, useSyncExternalStore } from "react";
+import { Toaster } from "@yuhuanowo/yunui";
+import { useAudioEngine } from "@/engines/audio/engine";
+import { bridgeEvents } from "@/engines/bridge/store";
+import { getSpotifyEmbedUrl, useMusic } from "@/engines/music";
+import { ExamCountdown } from "@/features/exams";
+import { useSharedMix } from "@/features/mixer/useSharedMix";
+import { useSessionRecorder } from "@/features/stats/recorder";
+import { formatMs, useRemainingMs, useTimer, useTimerTicker } from "@/features/timer/store";
+import { useSession } from "@/lib/auth/client";
+import { useSync } from "@/lib/db/sync-client";
+import { useWeatherSync } from "@/lib/weather/useWeatherSync";
+import { Celebrate } from "./Celebrate";
+import { PHASE_LABEL, quoteOfDay } from "./copy";
+import { Dock } from "./Dock";
+import { Hero } from "./Hero";
+import { Palette } from "./Palette";
+import { SettingsSheet } from "./SettingsSheet";
+import { useRoomPrefs, useRoomUi } from "./store";
+import { useRoomHotkeys } from "./useRoomHotkeys";
+
+const subscribe = () => () => {};
+
+/** Everything over the scene. Mounted client-side only (persisted prefs + clock). */
+export function Room() {
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
+  return mounted ? <RoomInner /> : null;
+}
+
+function RoomInner() {
+  const { data: session } = useSession();
+  useAudioEngine();
+  useTimerTicker();
+  useSessionRecorder();
+  useWeatherSync();
+  useSync(session?.user?.id);
+  useSharedMix();
+  useRoomHotkeys();
+  useIdle();
+  useTitle();
+  useHotspots();
+  usePanelAttr();
+
+  const mode = useRoomPrefs((s) => s.mode);
+  const showQuote = useRoomPrefs((s) => s.showQuote);
+
+  return (
+    <div className="nook-room pointer-events-none fixed inset-0 z-10 text-white">
+      <div className="nook-ui nook-enter pointer-events-auto absolute top-[var(--edge)] left-[var(--edge)] flex items-center gap-3 max-sm:inset-x-0 max-sm:justify-center">
+        <p className="nook-logo">
+          窩 <span>Nook</span>
+        </p>
+        {mode !== "ambient" && (
+          <div className="max-sm:hidden">
+            <ExamCountdown />
+          </div>
+        )}
+      </div>
+      {showQuote && mode !== "ambient" && <p className="nook-ui nook-enter nook-quote">{quoteOfDay()}</p>}
+
+      <div className="nook-enter" style={{ animationDelay: ".5s" }}>
+        <Hero />
+      </div>
+
+      <div className="pointer-events-auto">
+        <Dock />
+      </div>
+      <SpotifyDock />
+      <Celebrate />
+      <SettingsSheet />
+      <Palette />
+      <Toaster position="top-center" />
+    </div>
+  );
+}
+
+/** Spotify must stay visible to play, and outlive the music panel. */
+function SpotifyDock() {
+  const source = useMusic((s) => s.source);
+  const url = useMusic((s) => getSpotifyEmbedUrl(s));
+  if (source !== "spotify" || !url) return null;
+  return (
+    <iframe
+      title="Spotify 播放器"
+      src={url}
+      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+      loading="lazy"
+      className="nook-ui pointer-events-auto absolute right-[var(--edge)] bottom-[104px] h-[80px] w-[min(352px,calc(100vw-32px))] rounded-xl border-0 max-sm:right-4 max-sm:bottom-[148px]"
+    />
+  );
+}
+
+/** Soft-hide the UI after 20 s of stillness (Flocus Clear mode, opacity .1). */
+function useIdle() {
+  useEffect(() => {
+    let timer = 0;
+    const set = (v: boolean) => {
+      if (useRoomUi.getState().idle !== v) useRoomUi.getState().setIdle(v);
+      document.documentElement.dataset.idle = String(v);
+    };
+    const busy = () => {
+      const u = useRoomUi.getState();
+      return u.panel !== null || u.settings || u.palette;
+    };
+    const arm = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => (busy() ? arm() : set(true)), 20_000);
+    };
+    const wake = () => {
+      set(false);
+      arm();
+    };
+    const evs = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"] as const;
+    evs.forEach((e) => window.addEventListener(e, wake, { passive: true }));
+    wake();
+    return () => {
+      window.clearTimeout(timer);
+      evs.forEach((e) => window.removeEventListener(e, wake));
+      delete document.documentElement.dataset.idle;
+    };
+  }, []);
+}
+
+function useTitle() {
+  const status = useTimer((s) => s.status);
+  const phase = useTimer((s) => s.phase);
+  const remaining = useRemainingMs();
+  useEffect(() => {
+    document.title = status === "running" ? `${formatMs(remaining)} ${PHASE_LABEL[phase]}・Nook 窩` : "Nook 窩";
+  }, [status, phase, remaining]);
+}
+
+/** `html[data-panel]` lets the hero step aside for a wide panel. */
+function usePanelAttr() {
+  const panel = useRoomUi((s) => s.panel);
+  useEffect(() => {
+    if (panel) document.documentElement.dataset.panel = panel;
+    else delete document.documentElement.dataset.panel;
+  }, [panel]);
+}
+
+/** Scene hotspots that open room surfaces. */
+function useHotspots() {
+  useEffect(
+    () =>
+      bridgeEvents.on((e) => {
+        if (e.type !== "hotspot") return;
+        if (e.hotspotId === "books") useRoomUi.getState().openPanel("tasks");
+      }),
+    [],
+  );
+}

@@ -1,0 +1,64 @@
+"use client";
+
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+
+export type Mode = "home" | "focus" | "ambient";
+export type Panel = "tasks" | "sounds" | "music";
+export type ClockFont = "figtree" | "quicksand" | "sora";
+
+/** Persisted room preferences. */
+interface PrefsState {
+  mode: Mode;
+  clockFont: ClockFont;
+  hour12: boolean;
+  showGreeting: boolean;
+  showQuote: boolean;
+  confetti: boolean;
+  set: (p: Partial<Omit<PrefsState, "set">>) => void;
+}
+
+export const useRoomPrefs = create<PrefsState>()(
+  persist(
+    (set) => ({
+      mode: "home",
+      clockFont: "figtree",
+      hour12: false,
+      showGreeting: true,
+      showQuote: true,
+      confetti: true,
+      set: (p) => set(p),
+    }),
+    { name: "nook-room", version: 1 },
+  ),
+);
+
+/** Transient UI state. Only one surface is open at a time. */
+interface UiState {
+  panel: Panel | null;
+  settings: boolean;
+  palette: boolean;
+  idle: boolean;
+  /** bumps on every focus completion so the pill / confetti replay */
+  celebrate: { n: number; minutes: number; long: boolean } | null;
+  openPanel: (p: Panel | null) => void;
+  togglePanel: (p: Panel) => void;
+  setSettings: (v: boolean) => void;
+  setPalette: (v: boolean) => void;
+  setIdle: (v: boolean) => void;
+  fireCelebrate: (minutes: number, long: boolean) => void;
+}
+
+export const useRoomUi = create<UiState>()((set, get) => ({
+  panel: null,
+  settings: false,
+  palette: false,
+  idle: false,
+  celebrate: null,
+  openPanel: (panel) => set({ panel, settings: false, palette: false }),
+  togglePanel: (p) => set({ panel: get().panel === p ? null : p, settings: false, palette: false }),
+  setSettings: (settings) => set({ settings, panel: null, palette: false }),
+  setPalette: (palette) => set({ palette, panel: null, settings: false }),
+  setIdle: (idle) => set({ idle }),
+  fireCelebrate: (minutes, long) => set({ celebrate: { n: (get().celebrate?.n ?? 0) + 1, minutes, long } }),
+}));

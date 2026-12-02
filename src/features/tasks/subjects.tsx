@@ -3,14 +3,12 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Archive, ArchiveRestore, Check, Palette, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button, IconButton, Input, Popover, PopoverContent, PopoverTrigger, cn } from "@yuhuanowo/yunui";
+import { PANEL } from "@/features/room/ui";
 import { getDb, createSubject, updateSubject } from "@/lib/db/local";
 import type { Subject } from "@/lib/db/types";
-import { cn } from "@/lib/utils";
 
-export const GLASS_POPOVER = "w-72 bg-black/70 text-white/90 ring-white/10 backdrop-blur-xl";
+export const GLASS_POPOVER = `${PANEL} w-72 p-3 text-white/90`;
 export const PALETTE = ["#ff8f73", "#ffc27a", "#8fd3b0", "#7fb8e6", "#b9a2e8", "#f2a0c4", "#d6d67a"];
 
 /** All non-deleted subjects (including archived), ordered by creation. */
@@ -52,36 +50,36 @@ export function SubjectPicker({
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            aria-label="選擇科目"
-            className={cn(
-              "inline-flex h-5 max-w-24 items-center gap-1 rounded-full border border-white/10 bg-white/5 px-1.5 text-[11px] text-white/70 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#ffc27a]/60",
-              className,
-            )}
-          />
-        }
-      >
-        <SubjectDot color={cur?.color} />
-        <span className="truncate">{cur?.name ?? "無科目"}</span>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label="選擇科目"
+          className={cn(
+            "inline-flex h-5 min-w-0 max-w-24 font-normal items-center gap-1 rounded-full border border-white/10 bg-white/5 px-1.5 text-[11px] text-white/70 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#ffc27a]/60",
+            className,
+          )}
+        >
+          <SubjectDot color={cur?.color} />
+          <span className="truncate">{cur?.name ?? "無科目"}</span>
+        </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className={cn(GLASS_POPOVER, "w-44 gap-0.5 p-1")}>
+      <PopoverContent align="start" className={cn(GLASS_POPOVER, "flex w-44 flex-col gap-0.5 p-1")}>
         {[{ id: null as string | null, name: "無科目", color: undefined as string | undefined }, ...active].map((s) => (
-          <button
+          <Button
             key={s.id ?? "none"}
             type="button"
+            variant="ghost"
             onClick={() => {
               onChange(s.id);
               setOpen(false);
             }}
-            className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs outline-none hover:bg-white/10 focus-visible:bg-white/10"
+            className="flex h-auto w-full items-center justify-start gap-2 rounded-md px-2 py-1.5 text-left text-xs font-normal outline-none hover:bg-white/10 focus-visible:bg-white/10"
           >
             <SubjectDot color={s.color} />
             <span className="flex-1 truncate">{s.name}</span>
             {s.id === value && <Check className="size-3 text-[#ffc27a]" />}
-          </button>
+          </Button>
         ))}
         {active.length === 0 && <p className="px-2 py-1 text-[11px] text-white/50">尚無科目，請先到「科目」新增</p>}
       </PopoverContent>
@@ -100,11 +98,11 @@ function SubjectRow({ s }: { s: Subject }) {
     <li className={cn("flex items-center gap-1.5", s.archived && "opacity-50")}>
       <label className="relative size-6 shrink-0 cursor-pointer overflow-hidden rounded-full ring-1 ring-white/20 focus-within:ring-2 focus-within:ring-[#ffc27a]/70" style={{ background: s.color }}>
         <span className="sr-only">更換 {s.name} 的顏色</span>
-        <input
+        <Input
           type="color"
           value={s.color}
           onChange={(e) => void updateSubject(s.id, { color: e.target.value })}
-          className="absolute inset-0 size-full cursor-pointer opacity-0"
+          className="absolute inset-0 size-full cursor-pointer rounded-none border-0 bg-transparent p-0 opacity-0"
         />
       </label>
       <Input
@@ -115,16 +113,12 @@ function SubjectRow({ s }: { s: Subject }) {
         aria-label="科目名稱"
         className="h-7 border-white/10 bg-white/5 text-xs text-white"
       />
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={s.archived ? "取消封存" : "封存"}
-        title={s.archived ? "取消封存" : "封存"}
+      <IconButton
+        icon={s.archived ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
+        label={s.archived ? "取消封存" : "封存"}
         onClick={() => void updateSubject(s.id, { archived: !s.archived })}
         className="text-white/60 hover:bg-white/10 hover:text-white"
-      >
-        {s.archived ? <ArchiveRestore /> : <Archive />}
-      </Button>
+      />
     </li>
   );
 }
@@ -141,12 +135,10 @@ export function SubjectsManager() {
   };
   return (
     <Popover>
-      <PopoverTrigger
-        render={
-          <Button variant="ghost" size="xs" className="text-white/60 hover:bg-white/10 hover:text-white" />
-        }
-      >
-        <Palette /> 科目
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="sm" className="text-white/60 hover:bg-white/10 hover:text-white">
+          <Palette className="size-4" /> 科目
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className={GLASS_POPOVER}>
         <ul className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
@@ -164,9 +156,7 @@ export function SubjectsManager() {
             aria-label="新科目名稱"
             className="h-7 border-white/10 bg-white/5 text-xs text-white placeholder:text-white/40"
           />
-          <Button size="icon-sm" onClick={add} aria-label="新增科目" className="bg-[#ffc27a] text-black hover:bg-[#ffc27a]/80">
-            <Plus />
-          </Button>
+          <IconButton icon={<Plus className="size-4" />} label="新增科目" onClick={add} className="bg-[#ffc27a] text-black hover:bg-[#ffc27a]/80" />
         </div>
       </PopoverContent>
     </Popover>

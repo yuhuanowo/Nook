@@ -62,7 +62,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export const useBridge = create<BridgeState>()(
   persist(
     (set) => ({
-      sceneId: "rain-window",
+      sceneId: "rainy-window",
       style: "illustrated",
       quality: "auto",
       syncMode: "live",
