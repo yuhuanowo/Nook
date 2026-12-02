@@ -139,6 +139,7 @@ body {
 @media (max-width: 639px) {
   .nook-dock {
     bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
   }
 }
 .nook-mode {

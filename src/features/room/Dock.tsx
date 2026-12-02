@@ -36,7 +36,7 @@ export function Dock() {
   return (
     <>
       <ToolDock />
-      <div className="nook-ui nook-dock right-[var(--edge)] max-sm:right-auto max-sm:left-1/2 max-sm:translate-x-1">
+      <div className="nook-ui nook-dock right-[var(--edge)]">
         <Streak />
         <ModeSwitch />
         <IconButton
@@ -65,7 +65,7 @@ function ToolDock() {
   return (
     <Popover open={panel !== null} onOpenChange={(o) => !o && useRoomUi.getState().openPanel(null)}>
       <PopoverAnchor asChild>
-        <div ref={dockRef} className="nook-ui nook-dock left-[var(--edge)] max-sm:left-1/2 max-sm:-translate-x-[calc(100%+4px)]">
+        <div ref={dockRef} className="nook-ui nook-dock left-[var(--edge)]">
           {TOOLS.map((t) => (
             <IconButton
               key={t.id}
