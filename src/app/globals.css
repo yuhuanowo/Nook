@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* yunui:styles:start */
+@import "../../.yunui/setup.css";
+/* yunui:styles:end */
+
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
