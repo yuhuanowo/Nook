@@ -1,0 +1,49 @@
+# Local dev/prod parity with the Dokploy deployment.
+# Usage: cp .env.example .env  (fill in secrets), then `docker compose up -d --build`
+# Production itself runs on Dokploy; this file is for running the same image locally.
+
+name: nook
+
+services:
+  web:
+    build:
+      context: .
+      target: runner
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://study.yuhuanstudio.com}
+    image: nook-web:local
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Always point at the compose-internal postgres service, regardless of what .env says.
+      DATABASE_URL: postgres://${POSTGRES_USER:-nook}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-nook}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    volumes:
+      # Self-hosted track library (served from /music/files). Populate from the host or via `docker cp`.
+      - music:/app/public/music/files
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-nook}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  pgdata:
+  music:

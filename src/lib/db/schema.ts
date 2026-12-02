@@ -1,0 +1,269 @@
+/**
+ * Server schema (Drizzle / Postgres). Mirrors src/lib/db/types.ts for the
+ * synced tables. Sync cursor: every synced row carries `server_seq`, drawn
+ * from one global sequence (`sync_seq`) and re-drawn on each upsert.
+ */
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgSequence,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+
+/* ------------------------------ Better Auth ------------------------------ */
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at").notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (t) => [index("session_user_id_idx").on(t.userId)],
+);
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at"),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("account_user_id_idx").on(t.userId)],
+);
+
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+/* ------------------------------- Sync tables ------------------------------ */
+
+export const syncSeq = pgSequence("sync_seq");
+
+const syncCols = () => ({
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  deletedAt: bigint("deleted_at", { mode: "number" }),
+  serverSeq: bigint("server_seq", { mode: "number" })
+    .notNull()
+    .default(sql`nextval('sync_seq')`),
+});
+
+export const subjects = pgTable(
+  "subjects",
+  {
+    ...syncCols(),
+    name: text("name").notNull(),
+    color: text("color").notNull(),
+    archived: boolean("archived").notNull().default(false),
+  },
+  (t) => [index("subjects_user_seq_idx").on(t.userId, t.serverSeq)],
+);
+
+export const tasks = pgTable(
+  "tasks",
+  {
+    ...syncCols(),
+    title: text("title").notNull(),
+    subjectId: text("subject_id"),
+    estimate: integer("estimate").notNull().default(1),
+    done: integer("done").notNull().default(0),
+    completedAt: bigint("completed_at", { mode: "number" }),
+    day: text("day"),
+    order: doublePrecision("order").notNull().default(0),
+    notes: text("notes").notNull().default(""),
+  },
+  (t) => [index("tasks_user_seq_idx").on(t.userId, t.serverSeq)],
+);
+
+export const exams = pgTable(
+  "exams",
+  {
+    ...syncCols(),
+    name: text("name").notNull(),
+    subjectId: text("subject_id"),
+    at: bigint("at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("exams_user_seq_idx").on(t.userId, t.serverSeq)],
+);
+
+export const focusSessions = pgTable(
+  "focus_sessions",
+  {
+    ...syncCols(),
+    phase: text("phase").notNull(),
+    startedAt: bigint("started_at", { mode: "number" }).notNull(),
+    endedAt: bigint("ended_at", { mode: "number" }).notNull(),
+    durationMs: bigint("duration_ms", { mode: "number" }).notNull(),
+    taskId: text("task_id"),
+    subjectId: text("subject_id"),
+    roomId: text("room_id"),
+    note: text("note").notNull().default(""),
+  },
+  (t) => [index("focus_sessions_user_seq_idx").on(t.userId, t.serverSeq)],
+);
+
+export const presets = pgTable(
+  "presets",
+  {
+    ...syncCols(),
+    name: text("name").notNull(),
+    mix: jsonb("mix").$type<Record<string, number>>().notNull(),
+    sceneId: text("scene_id"),
+  },
+  (t) => [index("presets_user_seq_idx").on(t.userId, t.serverSeq)],
+);
+
+/* ------------------------- Future (schema only) -------------------------- */
+
+export const rooms = pgTable("rooms", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  sceneId: text("scene_id"),
+  inviteCode: text("invite_code").notNull().unique(),
+  timerPhase: text("timer_phase").notNull().default("idle"),
+  timerEndsAt: bigint("timer_ends_at", { mode: "number" }),
+  timerRemainingMs: bigint("timer_remaining_ms", { mode: "number" }),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+});
+
+export const roomMembers = pgTable(
+  "room_members",
+  {
+    roomId: text("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("member"),
+    joinedAt: bigint("joined_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.roomId, t.userId] })],
+);
+
+export const friendships = pgTable(
+  "friendships",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    friendId: text("friend_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("pending"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.friendId] })],
+);
+
+export const groups = pgTable("groups", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  ownerId: text("owner_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  weeklyGoalMinutes: integer("weekly_goal_minutes").notNull().default(0),
+  inviteCode: text("invite_code").notNull().unique(),
+});
+
+export const groupMembers = pgTable(
+  "group_members",
+  {
+    groupId: text("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("member"),
+    joinedAt: bigint("joined_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.userId] })],
+);
+
+export const unlocks = pgTable(
+  "unlocks",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    unlockedAt: bigint("unlocked_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.itemId] })],
+);
+
+export const userSettings = pgTable("user_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  json: jsonb("json").$type<Record<string, unknown>>().notNull().default({}),
+});
+
+export const agentMemory = pgTable(
+  "agent_memory",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    value: text("value").notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
+);
+

@@ -1,0 +1,138 @@
+/**
+ * Browser sync runner. Plain module (no top-level window access); the
+ * `useSync` hook uses React hooks so only import it from client components.
+ */
+import { useEffect } from "react";
+import type { SyncPull, SyncPush, SyncTable } from "./types";
+import { lwwMerge } from "./sync-core";
+
+const CURSOR_KEY = "nook.sync.cursor";
+const CLAIMED_KEY = "nook.sync.claimed";
+const TABLES: SyncTable[] = ["subjects", "tasks", "exams", "sessions", "presets"];
+const BATCH = 1000;
+
+type Row = { id: string; userId: string | null; updatedAt: number };
+type AnyTable = {
+  get(id: string): Promise<Row | undefined>;
+  bulkGet(ids: string[]): Promise<(Row | undefined)[]>;
+  bulkPut(rows: Row[]): Promise<unknown>;
+  toCollection(): { modify(fn: (r: Row) => void): Promise<number> };
+};
+
+const readCursor = () => {
+  try {
+    return Number(localStorage.getItem(CURSOR_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+};
+const writeCursor = (n: number) => {
+  try {
+    localStorage.setItem(CURSOR_KEY, String(n));
+  } catch {}
+};
+
+/** Claim signed-out rows for `userId` (once per user) and queue them for push. */
+export async function claimLocalRows(userId: string) {
+  const { getDb } = await import("./local");
+  const db = getDb();
+  let claimed: string | null = null;
+  try {
+    claimed = localStorage.getItem(CLAIMED_KEY);
+  } catch {}
+  if (claimed === userId) return;
+  const now = Date.now();
+  for (const name of TABLES) {
+    const table = db[name] as unknown as AnyTable;
+    const ids: string[] = [];
+    await table.toCollection().modify((r) => {
+      if (r.userId == null) {
+        r.userId = userId;
+        r.updatedAt = Math.max(r.updatedAt, now);
+        ids.push(r.id);
+      }
+    });
+    if (ids.length) await db.outbox.bulkAdd(ids.map((rowId) => ({ table: name, rowId, at: now })));
+  }
+  try {
+    localStorage.setItem(CLAIMED_KEY, userId);
+  } catch {}
+}
+
+let running: Promise<void> | null = null;
+
+/** One push+pull round. Safe to call concurrently (coalesced). */
+export function syncNow(userId: string): Promise<void> {
+  return (running ??= run(userId).finally(() => {
+    running = null;
+  }));
+}
+
+async function run(userId: string) {
+  const { getDb } = await import("./local");
+  const db = getDb();
+  await claimLocalRows(userId);
+
+  for (let round = 0; round < 10; round++) {
+    const entries = await db.outbox.orderBy("id").limit(BATCH).toArray();
+    const changes: SyncPush["changes"] = {};
+    for (const name of TABLES) {
+      const ids = [...new Set(entries.filter((e) => e.table === name).map((e) => e.rowId))];
+      if (!ids.length) continue;
+      const rows = (await (db[name] as unknown as AnyTable).bulkGet(ids)).filter(Boolean);
+      if (rows.length) (changes as Record<string, unknown>)[name] = rows;
+    }
+    const since = readCursor();
+    const res = await fetch("/api/sync", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ since, changes } satisfies SyncPush),
+    });
+    if (!res.ok) throw new Error(`sync failed: ${res.status}`);
+    const pull = (await res.json()) as SyncPull;
+
+    // Apply pulled rows (LWW against local; never clobber unpushed newer edits).
+    for (const name of TABLES) {
+      const incoming = (pull.changes[name] ?? []) as unknown as Row[];
+      if (!incoming.length) continue;
+      const table = db[name] as unknown as AnyTable;
+      await db.transaction("rw", db[name], async () => {
+        const existing = await table.bulkGet(incoming.map((r) => r.id));
+        const local = new Map<string, Row>();
+        existing.forEach((r) => r && local.set(r.id, r));
+        const winners = lwwMerge(local, incoming);
+        if (winners.length) await table.bulkPut(winners);
+      });
+    }
+    if (entries.length) await db.outbox.where("id").belowOrEqual(entries[entries.length - 1].id!).delete();
+    writeCursor(pull.cursor);
+
+    const more = entries.length === BATCH || countRows(pull) >= 5000;
+    if (!more) break;
+  }
+}
+
+function countRows(p: SyncPull) {
+  return Object.values(p.changes).reduce((n, r) => n + (r?.length ?? 0), 0);
+}
+
+/** Run sync on sign-in, every 60 s, on `online` and on tab becoming visible. */
+export function useSync(userId: string | null | undefined) {
+  useEffect(() => {
+    if (!userId) return;
+    const go = () => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
+      syncNow(userId).catch(() => {});
+    };
+    const onVis = () => document.visibilityState === "visible" && go();
+    go();
+    const t = setInterval(go, 60_000);
+    window.addEventListener("online", go);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("online", go);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [userId]);
+}
