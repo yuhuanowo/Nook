@@ -38,6 +38,7 @@ export const RAINY_WINDOW: SpriteScene = {
     { id: "books", x: 12, y: 40, label: "書櫃（今天要讀的）", action: "tasks" },
   ],
   focus: { x: 160, y: 90 },
+  focusPortrait: { x: 74, y: 90 }, // candle + left pane instead of the mullion
   glows: [
     { x: 44, y: 82, r: 46, color: "255,170,90", strength: 0.34 },
     { x: 44, y: 82, r: 14, color: "255,214,150", strength: 0.3 },

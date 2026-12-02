@@ -75,7 +75,7 @@ function ToolDock() {
           if (dockRef.current?.contains(e.target as Node)) e.preventDefault();
         }}
         onOpenAutoFocus={(e) => e.preventDefault()}
-        className={cn(PANEL, panel === "sounds" ? "w-[min(600px,calc(100vw-32px))]" : "w-[min(440px,calc(100vw-32px))]")}
+        className={cn(PANEL, panel === "sounds" ? "w-[min(480px,calc(100vw-32px))]" : "w-[min(440px,calc(100vw-32px))]")}
       >
         {panel === "tasks" && <TasksPanel />}
         {panel === "sounds" && <SoundsPanel />}

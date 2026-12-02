@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Minus, Plus, Target, Trash2 } from "lucide-react";
-import { Button, Checkbox, EmptyState, IconButton, Input, cn, toast } from "@yuhuanowo/yunui";
-import { SubjectDot, useSubjects } from "@/features/tasks/subjects";
+import { Button, Checkbox, IconButton, Input, cn, toast } from "@yuhuanowo/yunui";
+import { SubjectDot, SubjectPicker, useSubjects } from "@/features/tasks/subjects";
 import { useTimer } from "@/features/timer/store";
 import { createTask, getDb, setTaskCompleted, softDelete, updateTask } from "@/lib/db/local";
 import { dayKey, type Task } from "@/lib/db/types";
@@ -20,6 +20,7 @@ export function TasksPanel() {
   const linked = useTimer((s) => s.taskId);
   const hour12 = useRoomPrefs((s) => s.hour12);
   const [title, setTitle] = useState("");
+  const [subjectId, setSubjectId] = useState<string | null>(null);
 
   const list = useMemo(
     () =>
@@ -37,7 +38,7 @@ export function TasksPanel() {
     const v = title.trim();
     if (!v) return;
     setTitle("");
-    await createTask({ title: v, day: today });
+    await createTask({ title: v, day: today, subjectId });
   };
 
   const remove = async (t: Task) => {
@@ -57,9 +58,9 @@ export function TasksPanel() {
       </div>
 
       {rows !== undefined && list.length === 0 ? (
-        <div className="py-4">
-          <EmptyState title="今天還沒排任務" description="寫下第一件要讀的，按 Enter 加入。" />
-        </div>
+        <p className="rounded-[12px] border border-dashed border-white/12 px-4 py-5 text-center text-sm text-white/55">
+          今天還沒排任務。寫下第一件要讀的，按 Enter 加入。
+        </p>
       ) : (
         <ul className="flex max-h-[min(46vh,380px)] flex-col gap-2 overflow-y-auto pr-0.5">
           {list.map((t) => {
@@ -120,7 +121,8 @@ export function TasksPanel() {
         </ul>
       )}
 
-      <form onSubmit={add} className="mt-3 flex gap-2">
+      <form onSubmit={add} className="mt-3 flex items-center gap-2">
+        <SubjectPicker value={subjectId} onChange={setSubjectId} />
         <Input
           value={title}
           onChange={(e) => setTitle(e.target.value)}

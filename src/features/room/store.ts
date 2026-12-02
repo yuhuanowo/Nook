@@ -15,6 +15,8 @@ interface PrefsState {
   showGreeting: boolean;
   showQuote: boolean;
   confetti: boolean;
+  /** the user wants sound; browsers still need a gesture before it can start */
+  sound: boolean;
   set: (p: Partial<Omit<PrefsState, "set">>) => void;
 }
 
@@ -27,6 +29,7 @@ export const useRoomPrefs = create<PrefsState>()(
       showGreeting: true,
       showQuote: true,
       confetti: true,
+      sound: true,
       set: (p) => set(p),
     }),
     { name: "nook-room", version: 1 },

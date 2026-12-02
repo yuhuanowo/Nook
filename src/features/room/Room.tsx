@@ -3,7 +3,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { Toaster } from "@yuhuanowo/yunui";
 import { useAudioEngine } from "@/engines/audio/engine";
-import { bridgeEvents } from "@/engines/bridge/store";
+import { bridgeEvents, useBridge } from "@/engines/bridge/store";
+import { setSound } from "@/features/mixer/actions";
 import { getSpotifyEmbedUrl, useMusic } from "@/engines/music";
 import { ExamCountdown } from "@/features/exams";
 import { useSharedMix } from "@/features/mixer/useSharedMix";
@@ -41,7 +42,7 @@ function RoomInner() {
   useIdle();
   useTitle();
   useHotspots();
-  usePanelAttr();
+  useSoundOnFirstGesture();
 
   const mode = useRoomPrefs((s) => s.mode);
   const showQuote = useRoomPrefs((s) => s.showQuote);
@@ -71,7 +72,7 @@ function RoomInner() {
       <Celebrate />
       <SettingsSheet />
       <Palette />
-      <Toaster position="top-center" />
+      <Toaster position="top-center" theme="dark" />
     </div>
   );
 }
@@ -132,13 +133,21 @@ function useTitle() {
   }, [status, phase, remaining]);
 }
 
-/** `html[data-panel]` lets the hero step aside for a wide panel. */
-function usePanelAttr() {
-  const panel = useRoomUi((s) => s.panel);
+/** Sound is on by default; it starts at the first click or key (autoplay rules). */
+function useSoundOnFirstGesture() {
   useEffect(() => {
-    if (panel) document.documentElement.dataset.panel = panel;
-    else delete document.documentElement.dataset.panel;
-  }, [panel]);
+    const go = () => {
+      off();
+      if (useRoomPrefs.getState().sound && !useBridge.getState().soundOn) setSound(true);
+    };
+    const off = () => {
+      window.removeEventListener("pointerdown", go, true);
+      window.removeEventListener("keydown", go, true);
+    };
+    window.addEventListener("pointerdown", go, true);
+    window.addEventListener("keydown", go, true);
+    return off;
+  }, []);
 }
 
 /** Scene hotspots that open room surfaces. */

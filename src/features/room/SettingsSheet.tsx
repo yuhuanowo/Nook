@@ -1,18 +1,19 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { useState } from "react";
+import { ChartNoAxesColumn, Clock3, Image, Info, LogOut, Timer, UserRound } from "lucide-react";
 import {
   Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Kbd,
   NumberInput,
   SegmentedSelect,
-  Sheet,
   Switch,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   cn,
 } from "@yuhuanowo/yunui";
+import { SettingRow, SettingsShell } from "@yuhuanowo/yunui/patterns";
 import { useBridge } from "@/engines/bridge/store";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { StatsPanel } from "@/features/stats/StatsPanel";
@@ -27,50 +28,58 @@ const FONTS: { id: ClockFont; name: string; note: string; cls: string }[] = [
   { id: "sora", name: "Sora", note: "寬、有科技感", cls: "font-clock-sora" },
 ];
 
+const SECTIONS = [
+  { id: "scene", label: "場景", icon: Image, desc: "選一個想待的地方。" },
+  { id: "clock", label: "時鐘", icon: Clock3, desc: "選項就是預覽，點了立刻套用。" },
+  { id: "timer", label: "計時器", icon: Timer, desc: "完成後自動接下一段，不會跳視窗打斷你。" },
+  { id: "stats", label: "統計", icon: ChartNoAxesColumn, desc: "專注紀錄存在這台裝置，登入後會同步。" },
+  { id: "account", label: "帳號", icon: UserRound, desc: "不登入也能用。" },
+  { id: "about", label: "關於", icon: Info, desc: "免費、沒有廣告。" },
+] as const;
+type Section = (typeof SECTIONS)[number]["id"];
+
+const GROUPS = [
+  { key: "room", label: "房間", items: SECTIONS.slice(0, 3).map((x) => ({ key: x.id, label: x.label, icon: x.icon })) },
+  { key: "me", label: "我", items: SECTIONS.slice(3).map((x) => ({ key: x.id, label: x.label, icon: x.icon })) },
+];
+
+/** Settings: a centred floating dialog with YunUI's SettingsShell (nav + one content lane). */
 export function SettingsSheet() {
   const open = useRoomUi((s) => s.settings);
+  const [tab, setTab] = useState<Section>("scene");
+  const cur = SECTIONS.find((x) => x.id === tab)!;
   return (
-    <Sheet open={open} onClose={() => useRoomUi.getState().setSettings(false)} title="設定" closeLabel="關閉設定">
-      <Tabs defaultValue="scene" className="flex min-h-0 flex-1 flex-col">
-        <TabsList className="mx-4 mt-1 grid grid-cols-5">
-          <TabsTrigger value="scene">場景</TabsTrigger>
-          <TabsTrigger value="clock">時鐘</TabsTrigger>
-          <TabsTrigger value="timer">計時</TabsTrigger>
-          <TabsTrigger value="stats">統計</TabsTrigger>
-          <TabsTrigger value="account">帳號</TabsTrigger>
-        </TabsList>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-6">
-          <TabsContent value="scene">
-            <ScenePane />
-          </TabsContent>
-          <TabsContent value="clock">
-            <ClockPane />
-          </TabsContent>
-          <TabsContent value="timer">
-            <TimerPane />
-          </TabsContent>
-          <TabsContent value="stats">
-            <StatsPanel />
-          </TabsContent>
-          <TabsContent value="account">
-            <AccountPane />
-          </TabsContent>
-        </div>
-      </Tabs>
-    </Sheet>
+    <Dialog open={open} onOpenChange={(o) => useRoomUi.getState().setSettings(o)}>
+      <DialogContent
+        closeLabel="關閉設定"
+        aria-describedby={undefined}
+        className="h-[min(640px,88dvh)] w-[calc(100%-2rem)] max-w-[880px] overflow-hidden p-0"
+      >
+        <SettingsShell
+          header={<DialogTitle className="text-sm font-semibold">設定</DialogTitle>}
+          groups={GROUPS}
+          value={tab}
+          onValueChange={(k) => setTab(k as Section)}
+          navigationLabel="設定分類"
+        >
+          <div className="h-full overflow-y-auto px-8 pt-7 pb-10 max-sm:px-5 max-sm:pt-4">
+            <h3 className="text-xl font-semibold tracking-tight">{cur.label}</h3>
+            <p className="mt-1 mb-5 text-sm text-muted-foreground">{cur.desc}</p>
+            {tab === "scene" && <ScenePane />}
+            {tab === "clock" && <ClockPane />}
+            {tab === "timer" && <TimerPane />}
+            {tab === "stats" && <StatsPanel />}
+            {tab === "account" && <AccountPane />}
+            {tab === "about" && <AboutPane />}
+          </div>
+        </SettingsShell>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4 border-b border-white/[.06] py-3">
-      <div className="min-w-0">
-        <p className="text-sm font-medium">{title}</p>
-        {hint && <p className="mt-0.5 text-xs text-white/50">{hint}</p>}
-      </div>
-      <div className="shrink-0">{children}</div>
-    </div>
-  );
+  return <SettingRow title={title} description={hint} control={children} />;
 }
 
 const H = ({ children }: { children: React.ReactNode }) => <h3 className="mt-5 mb-2.5 text-[13px] font-semibold text-white/60 first:mt-2">{children}</h3>;
@@ -81,8 +90,7 @@ function ScenePane() {
   const b = useBridge.getState();
   return (
     <>
-      <H>場景</H>
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
         {SPRITE_SCENES.map((sc) => (
           <Button
             key={sc.id}
@@ -99,8 +107,8 @@ function ScenePane() {
             </span>
           </Button>
         ))}
-        <div className="nook-card grid aspect-[4/3] place-items-center p-3 text-center text-xs text-white/45">更多場景整理授權中</div>
       </div>
+      <p className="mt-3 text-xs text-white/40">更多場景正在整理授權，會陸續加入。</p>
       <H>天氣</H>
       <Row title="跟著真實天氣" hint="外面下雨，窗外也下雨">
         <Switch
@@ -211,7 +219,13 @@ function AccountPane() {
           </Button>
         </div>
       )}
-      <H>關於</H>
+    </>
+  );
+}
+
+function AboutPane() {
+  return (
+    <>
       <div className="space-y-1.5 text-xs leading-relaxed text-white/55">
         <p>窩 Nook 是免費的線上自習空間，沒有廣告。</p>
         {SPRITE_SCENES.map((s) => (
@@ -224,6 +238,22 @@ function AccountPane() {
           </p>
         ))}
         <p>電台：Lofi Girl（YouTube 嵌入）</p>
+      </div>
+      <H>快捷鍵</H>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-white/70 max-sm:grid-cols-1">
+        {[
+          ["空白鍵", "開始／暫停"],
+          ["1 2 3", "房間／專注／氛圍"],
+          ["T S M", "任務／音景／音樂"],
+          ["X", "開關聲音"],
+          ["F", "全螢幕"],
+          ["⌘K", "所有指令"],
+        ].map(([k, v]) => (
+          <p key={k} className="flex items-center justify-between gap-3 border-b border-white/[.06] py-2">
+            <span>{v}</span>
+            <span className="flex gap-1">{k.split(" ").map((x) => <Kbd key={x}>{x}</Kbd>)}</span>
+          </p>
+        ))}
       </div>
     </>
   );

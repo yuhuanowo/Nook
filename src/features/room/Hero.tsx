@@ -34,7 +34,7 @@ export function Hero() {
   const mode = useRoomPrefs((s) => s.mode);
   if (mode === "ambient") return <AmbientCard />;
   return (
-    <div className="nook-hero pointer-events-none absolute inset-x-0 top-[47%] -translate-y-1/2 px-4 text-center max-sm:top-[44%]">
+    <div className="pointer-events-none absolute inset-x-0 top-[47%] -translate-y-1/2 px-4 text-center max-sm:top-[44%]">
       <div key={mode} className="animate-[nook-fade_.15s_linear]">
         {mode === "home" ? <HomeClock /> : <FocusTimer />}
       </div>

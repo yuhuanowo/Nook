@@ -328,20 +328,6 @@ html[data-idle="true"] .nook-ui {
   }
 }
 
-.nook-hero {
-  transition: transform 250ms ease-in-out;
-}
-@media (min-width: 1024px) {
-  html[data-panel="sounds"] .nook-hero {
-    transform: translateX(324px);
-  }
-}
-@media (min-width: 1024px) and (max-width: 1440px) {
-  html[data-panel="tasks"] .nook-hero,
-  html[data-panel="music"] .nook-hero {
-    transform: translateX(244px);
-  }
-}
 :is(.nook-mode-item, .nook-tile button, .nook-chip, .nook-card, .nook-hotspot, .nook-tab):focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;

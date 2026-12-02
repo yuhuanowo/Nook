@@ -90,7 +90,8 @@ export class SpritePlayer {
     this.vp = vp;
     this.canvas.width = Math.round(vp.width * vp.dpr);
     this.canvas.height = Math.round(vp.height * vp.dpr);
-    const { width: sw, height: sh, focus } = this.scene;
+    const { width: sw, height: sh } = this.scene;
+    const focus = vp.height > vp.width && this.scene.focusPortrait ? this.scene.focusPortrait : this.scene.focus;
     const visW = sw - this.pad * 2;
     const visH = sh - this.pad * 2;
     // cover. Not snapped to an integer: rounding up crops away the subject, and at

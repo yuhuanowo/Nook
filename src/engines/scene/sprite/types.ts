@@ -57,5 +57,7 @@ export interface SpriteScene {
   thumb: string;
   /** centre of interest in native px — phones crop around this */
   focus: { x: number; y: number };
+  /** centre of interest when the screen is taller than wide (phones) */
+  focusPortrait?: { x: number; y: number };
   credit: { title: string; author: string; url: string; license: string };
 }

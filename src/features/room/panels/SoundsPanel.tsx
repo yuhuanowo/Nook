@@ -52,7 +52,7 @@ export function SoundsPanel() {
       </div>
 
       {tab === "sounds" ? (
-        <div className="grid grid-cols-5 gap-2 max-sm:grid-cols-3">
+        <div className="grid grid-cols-4 gap-2 max-sm:grid-cols-3">
           {ORDER.map((id) => {
             const meta = SOUND_META[id];
             const level = mix[id] ?? 0;
@@ -80,7 +80,7 @@ export function SoundsPanel() {
       ) : (
         <div className="grid grid-cols-2 gap-2">
           {BUILTIN_PRESETS.map((p) => (
-            <Button key={p.id} variant="ghost" onClick={() => applyPreset(p)} className={cn(BARE, "nook-tile items-start px-3.5 py-3 text-left")}>
+            <Button key={p.id} variant="ghost" onClick={() => applyPreset(p)} className={cn(BARE, "nook-tile flex flex-col items-start rounded-[12px] border border-[var(--nook-line)] bg-white/[.04] px-3.5 py-3 text-left hover:bg-white/[.08]")}>
               <span className="text-[15px] font-semibold text-white">{p.name}</span>
               <span className="mt-1 block text-xs text-white/50">
                 {Object.keys(p.mix)

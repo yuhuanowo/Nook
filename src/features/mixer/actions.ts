@@ -3,6 +3,7 @@
 import { toast } from "@yuhuanowo/yunui";
 import { unlockAudio } from "@/engines/audio/graph";
 import { useBridge } from "@/engines/bridge/store";
+import { useRoomPrefs } from "@/features/room/store";
 import type { Mix } from "@/engines/bridge/types";
 import { BUILTIN_PRESETS, shareUrl, type Preset } from "./sounds";
 
@@ -13,6 +14,7 @@ import { BUILTIN_PRESETS, shareUrl, type Preset } from "./sounds";
 export function setSound(on: boolean) {
   if (on) void Promise.resolve(unlockAudio()).catch(() => toast.error("無法啟動音訊，請再點一次"));
   useBridge.getState().setSoundOn(on);
+  useRoomPrefs.getState().set({ sound: on });
 }
 
 export function toggleSound() {
