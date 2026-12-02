@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AudioLines, Cloud, House, ListChecks, Maximize, Music2, Pause, Play, SkipForward, SlidersHorizontal, Timer, Volume2 } from "lucide-react";
+import { Image as ImageIcon, AudioLines, Cloud, House, ListChecks, Maximize, Music2, Pause, Play, SkipForward, SlidersHorizontal, Timer, Volume2 } from "lucide-react";
 import { CommandPalette, Kbd, type CommandPaletteItem } from "@yuhuanowo/yunui";
 import { applyPreset, toggleSound } from "@/features/mixer/actions";
 import { BUILTIN_PRESETS } from "@/features/mixer/sounds";
 import { useTimer } from "@/features/timer/store";
 import { useMusic } from "@/engines/music";
+import { useBridge } from "@/engines/bridge/store";
+import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { useRoomPrefs, useRoomUi } from "./store";
 import { toggleFullscreen } from "./useFullscreen";
 
@@ -32,6 +34,7 @@ export function Palette() {
       { id: "sound", group: "聲音", title: "開關所有聲音", icon: <Volume2 />, onSelect: toggleSound },
       { id: "music", group: "聲音", title: "播放或暫停音樂", icon: <Music2 />, onSelect: () => void useMusic.getState().toggle() },
       ...BUILTIN_PRESETS.map((p) => ({ id: `preset-${p.id}`, group: "音景組合", title: p.name, icon: <AudioLines />, onSelect: () => applyPreset(p) })),
+      ...SPRITE_SCENES.map((sc) => ({ id: `scene-${sc.id}`, group: "場景", title: sc.name, icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene(sc.id) })),
       { id: "fs", group: "視窗", title: "全螢幕", icon: <Maximize />, onSelect: toggleFullscreen },
     ];
     return items;

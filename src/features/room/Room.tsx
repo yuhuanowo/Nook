@@ -41,7 +41,6 @@ function RoomInner() {
   useRoomHotkeys();
   useIdle();
   useTitle();
-  useHotspots();
   useSoundOnFirstGesture();
 
   const mode = useRoomPrefs((s) => s.mode);
@@ -148,16 +147,4 @@ function useSoundOnFirstGesture() {
     window.addEventListener("keydown", go, true);
     return off;
   }, []);
-}
-
-/** Scene hotspots that open room surfaces. */
-function useHotspots() {
-  useEffect(
-    () =>
-      bridgeEvents.on((e) => {
-        if (e.type !== "hotspot") return;
-        if (e.hotspotId === "books") useRoomUi.getState().openPanel("tasks");
-      }),
-    [],
-  );
 }

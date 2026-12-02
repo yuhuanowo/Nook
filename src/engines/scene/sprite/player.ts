@@ -51,6 +51,8 @@ export class SpritePlayer {
   ready = false;
   /** margin in native px so parallax never reveals the edge */
   private readonly pad = 2;
+  private readonly hasRainLayers: boolean;
+  private drops: { x: number; y: number; v: number; l: number }[] = [];
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -63,6 +65,26 @@ export class SpritePlayer {
     this.native.height = scene.height;
     this.nctx = this.native.getContext("2d")!;
     this.frame = scene.loop[0];
+    this.hasRainLayers = scene.layers.some((l) => l.rain);
+  }
+
+  /** 1px diagonal streaks at native resolution; count follows rain level. */
+  private drawRain(n: CanvasRenderingContext2D) {
+    const { width: w, height: h } = this.scene;
+    const want = Math.round(this.rainLevel * w * 0.9);
+    while (this.drops.length < want) this.drops.push({ x: Math.random() * (w + 40), y: Math.random() * h, v: 5 + Math.random() * 4, l: 2 + Math.floor(Math.random() * 3) });
+    if (this.drops.length > want) this.drops.length = want;
+    n.globalCompositeOperation = "source-over";
+    n.fillStyle = "rgba(214,226,255,0.55)";
+    for (const d of this.drops) {
+      d.y += d.v;
+      d.x -= d.v * 0.35;
+      if (d.y > h) {
+        d.y = -d.l;
+        d.x = Math.random() * (w + 40);
+      }
+      for (let k = 0; k < d.l; k++) n.fillRect(Math.round(d.x + k * 0.35), Math.round(d.y - k), 1, 1);
+    }
   }
 
   async load() {
@@ -200,7 +222,19 @@ export class SpritePlayer {
       n.globalCompositeOperation = "source-over";
     }
 
+    // art without its own rain layers gets drawn pixel rain
+    if (!this.hasRainLayers && this.rainLevel > 0.02) this.drawRain(n);
+
     // gentle grade when the real time of day differs from what the art depicts
+    if (s.depicts === "day" && this.input.daylight < 0.95) {
+      const night = 1 - this.input.daylight;
+      n.globalCompositeOperation = "multiply";
+      n.globalAlpha = night * 0.62;
+      n.fillStyle = "#33407a";
+      n.fillRect(0, 0, s.width, s.height);
+      n.globalCompositeOperation = "source-over";
+      n.globalAlpha = 1;
+    }
     if (s.depicts === "night" && this.input.daylight > 0.05) {
       n.globalCompositeOperation = "soft-light";
       n.globalAlpha = this.input.daylight * 0.5;

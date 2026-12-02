@@ -53,5 +53,32 @@ export const RAINY_WINDOW: SpriteScene = {
   },
 };
 
-export const SPRITE_SCENES: SpriteScene[] = [RAINY_WINDOW];
+export const SAKURA_RIVER: SpriteScene = {
+  id: "sakura-river",
+  name: "櫻花河岸",
+  width: 256,
+  height: 128,
+  frameMs: 130,
+  frameCount: 24,
+  loop: [0, 23],
+  depicts: "day",
+  layers: [{ id: "bg", src: "/scenes/sakura-river/sheet.png", kind: "loop" }],
+  hotspots: [
+    { id: "bench", x: 120, y: 80, label: "長椅（開始專注）", action: "timer" },
+    { id: "tree", x: 40, y: 34, label: "櫻花樹（風聲）", action: "sound", sound: "wind" },
+    { id: "train", x: 226, y: 66, label: "電車（城市聲）", action: "sound", sound: "cafe" },
+  ],
+  focus: { x: 128, y: 64 },
+  focusPortrait: { x: 104, y: 64 },
+  dim: 0.32,
+  thumb: "/scenes/sakura-river/thumb.png",
+  credit: {
+    title: "animated cityscape background/wallpaper",
+    author: "kotnaszynce",
+    url: "https://opengameart.org/content/animated-cityscape-backgroundwallpaper",
+    license: "CC0 1.0",
+  },
+};
+
+export const SPRITE_SCENES: SpriteScene[] = [RAINY_WINDOW, SAKURA_RIVER];
 export const getSpriteScene = (id: string) => SPRITE_SCENES.find((s) => s.id === id) ?? RAINY_WINDOW;

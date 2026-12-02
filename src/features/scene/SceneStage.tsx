@@ -6,6 +6,10 @@ import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { SpritePlayer, type Placement } from "@/engines/scene/sprite/player";
 import { getSpriteScene } from "@/engines/scene/sprite/scenes";
 import { BARE } from "@/features/room/ui";
+import { useRoomPrefs, useRoomUi } from "@/features/room/store";
+import { setSound } from "@/features/mixer/actions";
+import { useTimer } from "@/features/timer/store";
+import type { SoundId } from "@/engines/bridge/types";
 import { Button, cn } from "@yuhuanowo/yunui";
 import type { Hotspot } from "@/engines/scene/sprite/types";
 
@@ -78,6 +82,21 @@ export function SceneStage() {
     const b = useBridge.getState();
     if (h.action === "lamp") b.toggleLamp();
     if (h.action === "window") b.toggleWindow();
+    if (h.action === "sound" && h.sound) {
+      const id = h.sound as SoundId;
+      if ((b.mix[id] ?? 0) > 0.005) {
+        const { [id]: _, ...rest } = b.mix;
+        b.setMix(rest);
+      } else {
+        b.setVolume(id, 0.4);
+        if (!b.soundOn) setSound(true);
+      }
+    }
+    if (h.action === "tasks") useRoomUi.getState().openPanel("tasks");
+    if (h.action === "timer") {
+      useRoomPrefs.getState().set({ mode: "focus" });
+      if (useTimer.getState().status !== "running") useTimer.getState().start();
+    }
     bridgeEvents.emit({ type: "hotspot", sceneId: scene.id, hotspotId: h.id });
   };
 

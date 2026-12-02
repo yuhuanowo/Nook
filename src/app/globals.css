@@ -53,6 +53,15 @@ body {
 }
 
 /* ---------- type ---------- */
+/* insurance only: invisible on dark art, keeps type legible on pale scenes */
+.nook-logo,
+.nook-quote,
+.nook-greet,
+.nook-ask,
+.nook-clock,
+.nook-sub {
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.35);
+}
 .nook-logo {
   font: 700 26px/1 var(--font-figtree), var(--font-noto-tc), sans-serif;
   letter-spacing: -0.01em;
