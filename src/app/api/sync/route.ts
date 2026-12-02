@@ -6,7 +6,6 @@ import * as s from "@/lib/db/schema";
 import { parseSyncPush } from "@/lib/db/sync-core";
 import type { SyncPull, SyncTable } from "@/lib/db/types";
 
-export const dynamic = "force-dynamic";
 
 const PULL_LIMIT = 5000;
 
