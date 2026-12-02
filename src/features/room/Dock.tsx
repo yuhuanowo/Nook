@@ -2,12 +2,15 @@
 
 import { useMemo, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { AudioLines, Cloud, Flame, House, ListChecks, Maximize, Minimize, Music2, SlidersHorizontal, Timer } from "lucide-react";
+import { Image as ImageIcon, Users, AudioLines, Cloud, Flame, House, ListChecks, Maximize, Minimize, Music2, SlidersHorizontal, Timer } from "lucide-react";
 import { Button, IconButton, Popover, PopoverAnchor, PopoverContent, cn } from "@yuhuanowo/yunui";
 import { minutesByDay, streak } from "@/features/stats/aggregate";
 import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
 import { MusicPanel } from "./panels/MusicPanel";
+import { ScenesPanel } from "./panels/ScenesPanel";
+import { TogetherPanel } from "@/features/rooms/TogetherPanel";
+import { useRoomLive } from "@/features/rooms/store";
 import { SoundsPanel } from "./panels/SoundsPanel";
 import { TasksPanel } from "./panels/TasksPanel";
 import { useRoomPrefs, useRoomUi, type Mode, type Panel } from "./store";
@@ -15,6 +18,8 @@ import { useFullscreen } from "./useFullscreen";
 import { BARE, BTN, BTN_ON, PANEL } from "./ui";
 
 const TOOLS: { id: Panel; label: string; icon: typeof ListChecks; key: string }[] = [
+  { id: "scenes", label: "場景", icon: ImageIcon, key: "G" },
+  { id: "together", label: "一起讀", icon: Users, key: "R" },
   { id: "tasks", label: "任務", icon: ListChecks, key: "T" },
   { id: "sounds", label: "音景", icon: AudioLines, key: "S" },
   { id: "music", label: "音樂", icon: Music2, key: "M" },
@@ -38,16 +43,24 @@ export function Dock() {
           label="設定"
           icon={<SlidersHorizontal className="size-[18px]" />}
           onClick={() => useRoomUi.getState().setSettings(true)}
-          className={cn(BTN, settingsOpen && BTN_ON)}
+          className={cn(BTN, "max-sm:hidden", settingsOpen && BTN_ON)}
         />
         <FullscreenButton />
       </div>
+      {/* phones: the bottom row is full, settings moves to the top-right corner */}
+      <IconButton
+        label="設定"
+        icon={<SlidersHorizontal className="size-[18px]" />}
+        onClick={() => useRoomUi.getState().setSettings(true)}
+        className={cn(BTN, "nook-ui absolute top-[calc(14px+env(safe-area-inset-top,0px))] right-4 sm:hidden")}
+      />
     </>
   );
 }
 
 function ToolDock() {
   const panel = useRoomUi((s) => s.panel);
+  const together = useRoomLive((s) => s.room?.members.length ?? 0);
   const dockRef = useRef<HTMLDivElement>(null);
   return (
     <Popover open={panel !== null} onOpenChange={(o) => !o && useRoomUi.getState().openPanel(null)}>
@@ -57,7 +70,16 @@ function ToolDock() {
             <IconButton
               key={t.id}
               label={`${t.label}（${t.key}）`}
-              icon={<t.icon className="size-[18px]" />}
+              icon={
+                <span className="relative block">
+                  <t.icon className="size-[18px]" />
+                  {t.id === "together" && together > 0 && (
+                    <span className="absolute -top-2.5 -right-3 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--nook-accent)] px-1 text-[10px] leading-none font-bold text-[var(--nook-accent-ink)]">
+                      {together}
+                    </span>
+                  )}
+                </span>
+              }
               aria-expanded={panel === t.id}
               onClick={() => useRoomUi.getState().togglePanel(t.id)}
               className={cn(BTN, panel === t.id && BTN_ON)}
@@ -77,6 +99,8 @@ function ToolDock() {
         onOpenAutoFocus={(e) => e.preventDefault()}
         className={cn(PANEL, panel === "sounds" ? "w-[min(480px,calc(100vw-32px))]" : "w-[min(440px,calc(100vw-32px))]")}
       >
+        {panel === "scenes" && <ScenesPanel />}
+        {panel === "together" && <TogetherPanel />}
         {panel === "tasks" && <TasksPanel />}
         {panel === "sounds" && <SoundsPanel />}
         {panel === "music" && <MusicPanel />}

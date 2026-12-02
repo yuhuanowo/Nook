@@ -1,0 +1,108 @@
+"use client";
+
+import { useEffect } from "react";
+import { useBridge } from "@/engines/bridge/store";
+import { useRoomPrefs } from "@/features/room/store";
+import { useTimer } from "@/features/timer/store";
+import type { RoomEvent } from "@/lib/rooms/protocol";
+import { clientId, sendRoom, useRoomLive } from "./store";
+
+/**
+ * Join `code`: SSE down, POST up. Mirrors the shared timer into the local
+ * timer store (which then disables its own controls), shares the scene, and
+ * heartbeats this member's state every 15 s.
+ */
+export function useRoomConnection(code: string | null) {
+  useEffect(() => {
+    if (!code) return;
+    const live = useRoomLive.getState();
+    live.set({ code, room: null, connected: false });
+    const id = clientId();
+    let focusedMs = 0;
+    let lastTick = Date.now();
+    let applyingRemoteScene = false;
+
+    const join = () =>
+      fetch(`/api/rooms/${code}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type: "join", id, name: useRoomPrefs.getState().name, sceneId: useBridge.getState().sceneId }),
+      }).catch(() => {});
+
+    const es = new EventSource(`/api/rooms/${code}`);
+    es.onopen = () => {
+      useRoomLive.getState().set({ connected: true });
+      void join();
+    };
+    es.onerror = () => useRoomLive.getState().set({ connected: false });
+    es.onmessage = (m) => {
+      const e = JSON.parse(m.data) as RoomEvent;
+      if (e.type === "cheer") {
+        if (e.from !== id) useRoomLive.getState().set({ cheers: { n: (useRoomLive.getState().cheers?.n ?? 0) + 1, name: e.name } });
+        return;
+      }
+      if (e.type !== "snapshot") return;
+      const room = e.room;
+      const skew = room.serverNow - Date.now();
+      useRoomLive.getState().set({ room, skew });
+      // a sweep may have dropped us (sleeping laptop); rejoin
+      if (!room.members.some((x) => x.id === id)) void join();
+      const t = room.timer;
+      useTimer.getState().syncTo({
+        roomId: code,
+        phase: t.phase,
+        endsAt: t.status === "running" && t.endsAt ? t.endsAt - skew : null,
+        remainingMs: t.remainingMs,
+      });
+      if (room.sceneId !== useBridge.getState().sceneId) {
+        applyingRemoteScene = true;
+        useBridge.getState().setScene(room.sceneId);
+        applyingRemoteScene = false;
+      }
+    };
+
+    // my scene choice becomes the room's
+    const offScene = useBridge.subscribe((s, prev) => {
+      if (s.sceneId !== prev.sceneId && !applyingRemoteScene && useRoomLive.getState().room?.sceneId !== s.sceneId)
+        void sendRoom({ type: "scene", sceneId: s.sceneId });
+    });
+    const offName = useRoomPrefs.subscribe((s, prev) => {
+      if (s.name !== prev.name && s.name.trim()) void sendRoom({ type: "rename", name: s.name.trim().slice(0, 24) });
+    });
+
+    const stateNow = () => {
+      const t = useTimer.getState();
+      return t.status !== "running" ? "idle" : t.phase === "focus" ? "focus" : "break";
+    };
+    const beat = window.setInterval(() => {
+      const now = Date.now();
+      if (stateNow() === "focus") focusedMs += now - lastTick;
+      lastTick = now;
+      void sendRoom({ type: "heartbeat", state: stateNow(), focusedMs: Math.round(focusedMs) });
+    }, 15_000);
+    // tell the room right away when I start or stop
+    const offTimer = useTimer.subscribe((s, prev) => {
+      if (s.status !== prev.status || s.phase !== prev.phase) {
+        const now = Date.now();
+        if (prev.status === "running" && prev.phase === "focus") focusedMs += now - lastTick;
+        lastTick = now;
+        void sendRoom({ type: "heartbeat", state: stateNow(), focusedMs: Math.round(focusedMs) });
+      }
+    });
+
+    const leave = () => navigator.sendBeacon?.(`/api/rooms/${code}`, new Blob([JSON.stringify({ type: "leave", id })], { type: "application/json" }));
+    window.addEventListener("pagehide", leave);
+
+    return () => {
+      es.close();
+      window.clearInterval(beat);
+      offScene();
+      offName();
+      offTimer();
+      window.removeEventListener("pagehide", leave);
+      leave();
+      useTimer.getState().syncTo(null);
+      useRoomLive.getState().set({ code: null, room: null, connected: false });
+    };
+  }, [code]);
+}

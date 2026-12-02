@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
+import { Pause, PictureInPicture2, Play, RotateCcw, SkipForward } from "lucide-react";
 import { IconButton, Tabs, TabsList, TabsTrigger, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer, type Phase } from "@/features/timer/store";
 import { PHASE_LABEL, formatClock, greeting, hhmm } from "./copy";
+import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs } from "./store";
+import { usePip } from "./usePip";
 import { BIG_BTN, BTN, TEXT_TAB, TEXT_TABS_LIST } from "./ui";
 
 const FONT_CLASS = { figtree: "font-clock-figtree", quicksand: "font-clock-quicksand", sora: "font-clock-sora" } as const;
@@ -23,11 +25,7 @@ export function useClockFont() {
   return FONT_CLASS[useRoomPrefs((s) => s.clockFont)] ?? FONT_CLASS.figtree;
 }
 
-function toggleTimer() {
-  const t = useTimer.getState();
-  if (t.status === "running") t.pause();
-  else t.start();
-}
+const toggleTimer = () => timer.toggle();
 
 /** Centre of the screen: greeting + clock (home) or the pomodoro (focus). */
 export function Hero() {
@@ -79,7 +77,7 @@ function FocusTimer() {
   const status = useTimer((s) => s.status);
   const round = useTimer((s) => s.round);
   const rounds = useTimer((s) => s.roundsBeforeLong);
-  const roomId = useTimer((s) => s.roomId);
+  const pip = usePip();
   const remaining = useRemainingMs();
   const hour12 = useRoomPrefs((s) => s.hour12);
   const font = useClockFont();
@@ -89,10 +87,10 @@ function FocusTimer() {
   return (
     <>
       <p className="nook-ask mb-4">{phase === "focus" ? "這次要專注在什麼？" : "休息時間，離開螢幕一下"}</p>
-      <Tabs value={phase} onValueChange={(p) => useTimer.getState().setPhase(p as Phase)} className="pointer-events-auto flex justify-center">
+      <Tabs value={phase} onValueChange={(p) => timer.setPhase(p as Phase)} className="pointer-events-auto flex justify-center">
         <TabsList aria-label="階段" className={cn(TEXT_TABS_LIST, "gap-[18px]")}>
           {(Object.keys(PHASE_LABEL) as Phase[]).map((p) => (
-            <TabsTrigger key={p} value={p} disabled={!!roomId} className={cn(TEXT_TAB, "text-[17px] font-semibold max-sm:text-[15px]")}>
+            <TabsTrigger key={p} value={p} className={cn(TEXT_TAB, "text-[17px] font-semibold max-sm:text-[15px]")}>
               {PHASE_LABEL[p]}
             </TabsTrigger>
           ))}
@@ -109,11 +107,18 @@ function FocusTimer() {
           label={running ? "暫停（空白鍵）" : "開始（空白鍵）"}
           icon={running ? <Pause className="size-[22px]" /> : <Play className="size-[22px]" />}
           onClick={toggleTimer}
-          disabled={!!roomId}
           className={BIG_BTN}
         />
-        <IconButton label="重設" icon={<RotateCcw className="size-[22px]" />} onClick={() => useTimer.getState().reset()} disabled={!!roomId} className={BIG_BTN} />
-        <IconButton label="跳過這段" icon={<SkipForward className="size-[22px]" />} onClick={() => useTimer.getState().skip()} disabled={!!roomId} className={BIG_BTN} />
+        <IconButton label="重設" icon={<RotateCcw className="size-[22px]" />} onClick={timer.reset} className={BIG_BTN} />
+        <IconButton label="跳過這段" icon={<SkipForward className="size-[22px]" />} onClick={timer.skip} className={BIG_BTN} />
+        {pip.supported && (
+          <IconButton
+            label={pip.open ? "關閉子母畫面" : "子母畫面（切到別的視窗也看得到）"}
+            icon={<PictureInPicture2 className="size-[22px]" />}
+            onClick={pip.toggle}
+            className={cn(BIG_BTN, pip.open && "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]")}
+          />
+        )}
       </div>
       <p className="nook-sub mt-3.5">
         {running ? "" : "現在開始，"}預計 <b className="font-semibold text-white">{hhmm(Date.now() + remaining, hour12)}</b>{" "}

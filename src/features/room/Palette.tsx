@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Image as ImageIcon, AudioLines, Cloud, House, ListChecks, Maximize, Music2, Pause, Play, SkipForward, SlidersHorizontal, Timer, Volume2 } from "lucide-react";
+import { Image as ImageIcon, Users, AudioLines, Cloud, House, ListChecks, Maximize, Music2, Pause, Play, SkipForward, SlidersHorizontal, Timer, Volume2 } from "lucide-react";
 import { CommandPalette, Kbd, type CommandPaletteItem } from "@yuhuanowo/yunui";
 import { applyPreset, toggleSound } from "@/features/mixer/actions";
 import { BUILTIN_PRESETS } from "@/features/mixer/sounds";
 import { useTimer } from "@/features/timer/store";
+import { timer } from "@/features/rooms/timer";
 import { useMusic } from "@/engines/music";
 import { useBridge } from "@/engines/bridge/store";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
@@ -22,11 +23,13 @@ export function Palette() {
     const ui = useRoomUi.getState();
     const mode = (m: "home" | "focus" | "ambient") => () => useRoomPrefs.getState().set({ mode: m });
     const items: CommandPaletteItem[] = [
-      { id: "timer", group: "計時", title: running ? "暫停計時" : "開始專注", icon: running ? <Pause /> : <Play />, onSelect: () => (running ? useTimer.getState().pause() : useTimer.getState().start()) },
-      { id: "skip", group: "計時", title: "跳過這段", icon: <SkipForward />, onSelect: () => useTimer.getState().skip() },
+      { id: "timer", group: "計時", title: running ? "暫停計時" : "開始專注", icon: running ? <Pause /> : <Play />, onSelect: timer.toggle },
+      { id: "skip", group: "計時", title: "跳過這段", icon: <SkipForward />, onSelect: timer.skip },
       { id: "m-home", group: "模式", title: "房間模式", description: "大時鐘", icon: <House />, onSelect: mode("home") },
       { id: "m-focus", group: "模式", title: "專注模式", description: "番茄鐘", icon: <Timer />, onSelect: mode("focus") },
       { id: "m-amb", group: "模式", title: "氛圍模式", description: "只留場景", icon: <Cloud />, onSelect: mode("ambient") },
+      { id: "p-scenes", group: "面板", title: "場景", icon: <ImageIcon />, onSelect: () => ui.openPanel("scenes") },
+      { id: "p-together", group: "面板", title: "一起讀", description: "開房間、邀朋友", icon: <Users />, onSelect: () => ui.openPanel("together") },
       { id: "p-tasks", group: "面板", title: "任務", icon: <ListChecks />, onSelect: () => ui.openPanel("tasks") },
       { id: "p-sounds", group: "面板", title: "音景", icon: <AudioLines />, onSelect: () => ui.openPanel("sounds") },
       { id: "p-music", group: "面板", title: "音樂", icon: <Music2 />, onSelect: () => ui.openPanel("music") },
@@ -59,7 +62,7 @@ export function Palette() {
         <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/50">
           <span><Kbd>空白鍵</Kbd> 開始/暫停</span>
           <span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd> 切模式</span>
-          <span><Kbd>T</Kbd><Kbd>S</Kbd><Kbd>M</Kbd> 面板</span>
+          <span><Kbd>G</Kbd><Kbd>T</Kbd><Kbd>S</Kbd><Kbd>M</Kbd> 面板</span>
           <span><Kbd>F</Kbd> 全螢幕</span>
         </span>
       }

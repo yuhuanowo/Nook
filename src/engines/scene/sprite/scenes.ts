@@ -39,6 +39,11 @@ export const RAINY_WINDOW: SpriteScene = {
   ],
   focus: { x: 160, y: 90 },
   focusPortrait: { x: 74, y: 90 }, // candle + left pane instead of the mullion
+  // distant lit windows / lanterns in the forest beyond the glass
+  presence: [
+    { x: 118, y: 118 }, { x: 205, y: 112 }, { x: 150, y: 126 }, { x: 240, y: 124 }, { x: 96, y: 104 },
+    { x: 178, y: 104 }, { x: 262, y: 108 }, { x: 132, y: 98 }, { x: 222, y: 96 }, { x: 160, y: 112 },
+  ],
   glows: [
     { x: 44, y: 82, r: 46, color: "255,170,90", strength: 0.34 },
     { x: 44, y: 82, r: 14, color: "255,214,150", strength: 0.3 },
@@ -67,6 +72,11 @@ export const SAKURA_RIVER: SpriteScene = {
     { id: "bench", x: 120, y: 80, label: "長椅（開始專注）", action: "timer" },
     { id: "tree", x: 40, y: 34, label: "櫻花樹（風聲）", action: "sound", sound: "wind" },
     { id: "train", x: 226, y: 66, label: "電車（城市聲）", action: "sound", sound: "cafe" },
+  ],
+  // lanterns along the riverside railing and on the far bank
+  presence: [
+    { x: 150, y: 62 }, { x: 200, y: 62 }, { x: 100, y: 62 }, { x: 175, y: 74 }, { x: 228, y: 74 },
+    { x: 126, y: 74 }, { x: 70, y: 62 }, { x: 214, y: 50 }, { x: 160, y: 50 }, { x: 246, y: 62 },
   ],
   focus: { x: 128, y: 64 },
   focusPortrait: { x: 104, y: 64 },

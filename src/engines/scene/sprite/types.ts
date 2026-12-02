@@ -49,6 +49,8 @@ export interface SpriteScene {
   depicts: "night" | "day" | "dusk" | "any";
   layers: SpriteLayer[];
   hotspots: Hotspot[];
+  /** where other people in a study room appear (native px), first come first served */
+  presence?: { x: number; y: number }[];
   /** warm light pools drawn over the art (follow the lamp, flicker) */
   glows?: { x: number; y: number; r: number; color: string; strength: number }[];
   /** black overlay 0..0.6 so white type stays readable on this art (Flocus `--opac`) */

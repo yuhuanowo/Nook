@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 export type Mode = "home" | "focus" | "ambient";
-export type Panel = "tasks" | "sounds" | "music";
+export type Panel = "scenes" | "tasks" | "sounds" | "music" | "together";
 export type ClockFont = "figtree" | "quicksand" | "sora";
 
 /** Persisted room preferences. */
@@ -17,6 +17,8 @@ interface PrefsState {
   confetti: boolean;
   /** the user wants sound; browsers still need a gesture before it can start */
   sound: boolean;
+  /** shown to others in study rooms */
+  name: string;
   set: (p: Partial<Omit<PrefsState, "set">>) => void;
 }
 
@@ -30,6 +32,7 @@ export const useRoomPrefs = create<PrefsState>()(
       showQuote: true,
       confetti: true,
       sound: true,
+      name: `同學${Math.floor(100 + Math.random() * 900)}`,
       set: (p) => set(p),
     }),
     { name: "nook-room", version: 1 },

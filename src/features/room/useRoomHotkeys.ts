@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { toggleSound } from "@/features/mixer/actions";
 import { useTimer } from "@/features/timer/store";
+import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs, useRoomUi, type Mode } from "./store";
 import { toggleFullscreen } from "./useFullscreen";
 
@@ -28,18 +29,22 @@ export function useRoomHotkeys() {
         case " ": {
           if ((e.target as HTMLElement)?.closest("button")) return; // let buttons click
           e.preventDefault();
-          const t = useTimer.getState();
-          if (t.status === "running") t.pause();
-          else {
-            if (useRoomPrefs.getState().mode === "home") useRoomPrefs.getState().set({ mode: "focus" });
-            t.start();
-          }
+          if (useTimer.getState().status !== "running" && useRoomPrefs.getState().mode === "home") useRoomPrefs.getState().set({ mode: "focus" });
+          timer.toggle();
           return;
         }
         case "1":
         case "2":
         case "3":
           useRoomPrefs.getState().set({ mode: MODES[Number(e.key) - 1] });
+          return;
+        case "g":
+        case "G":
+          ui.togglePanel("scenes");
+          return;
+        case "r":
+        case "R":
+          ui.togglePanel("together");
           return;
         case "t":
         case "T":

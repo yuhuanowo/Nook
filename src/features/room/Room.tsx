@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { Toaster } from "@yuhuanowo/yunui";
+import { Button, Toaster, cn, toast } from "@yuhuanowo/yunui";
+import { useRoomLive } from "@/features/rooms/store";
+import { useRoomConnection } from "@/features/rooms/useRoomConnection";
+import { registerServiceWorker } from "@/lib/pwa/register";
+import { BARE } from "./ui";
 import { useAudioEngine } from "@/engines/audio/engine";
 import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { setSound } from "@/features/mixer/actions";
@@ -25,12 +29,12 @@ import { useRoomHotkeys } from "./useRoomHotkeys";
 const subscribe = () => () => {};
 
 /** Everything over the scene. Mounted client-side only (persisted prefs + clock). */
-export function Room() {
+export function Room({ roomCode = null }: { roomCode?: string | null }) {
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
-  return mounted ? <RoomInner /> : null;
+  return mounted ? <RoomInner roomCode={roomCode} /> : null;
 }
 
-function RoomInner() {
+function RoomInner({ roomCode }: { roomCode: string | null }) {
   const { data: session } = useSession();
   useAudioEngine();
   useTimerTicker();
@@ -42,6 +46,10 @@ function RoomInner() {
   useIdle();
   useTitle();
   useSoundOnFirstGesture();
+  useRoomConnection(roomCode);
+  useCheers();
+  useEffect(() => void registerServiceWorker(), []);
+  const live = useRoomLive((s) => s.room);
 
   const mode = useRoomPrefs((s) => s.mode);
   const showQuote = useRoomPrefs((s) => s.showQuote);
@@ -52,6 +60,12 @@ function RoomInner() {
         <p className="nook-logo">
           窩 <span>Nook</span>
         </p>
+        {live && (
+          <Button variant="ghost" onClick={() => useRoomUi.getState().openPanel("together")} className={cn(BARE, "rounded-full border border-white/10 bg-[var(--nook-chip)] px-3 py-1 text-[12.5px] text-white/85 hover:bg-white/15")}>
+            <span className="mr-1.5 inline-block size-1.5 rounded-full bg-[#7be0a0]" />
+            房間 {live.code}・{live.members.length} 人
+          </Button>
+        )}
         {mode !== "ambient" && (
           <div className="max-sm:hidden">
             <ExamCountdown />
@@ -130,6 +144,14 @@ function useTitle() {
   useEffect(() => {
     document.title = status === "running" ? `${formatMs(remaining)} ${PHASE_LABEL[phase]}・Nook 窩` : "Nook 窩";
   }, [status, phase, remaining]);
+}
+
+/** Someone in the room cheered. */
+function useCheers() {
+  const c = useRoomLive((s) => s.cheers);
+  useEffect(() => {
+    if (c) toast.success(`${c.name} 幫大家打氣`, "一起撐下去");
+  }, [c]);
 }
 
 /** Sound is on by default; it starts at the first click or key (autoplay rules). */

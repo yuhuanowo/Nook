@@ -315,6 +315,18 @@ html[data-idle="true"] .nook-ui {
     transform: translateY(8px);
   }
 }
+@keyframes nook-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.78;
+  }
+  55% {
+    opacity: 0.95;
+  }
+}
 @keyframes nook-breathe {
   0%,
   100% {
