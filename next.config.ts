@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   output: "standalone",
+  // the Agent SDK spawns its bundled Claude Code binary: keep it external and ship its files
+  serverExternalPackages: ["@anthropic-ai/claude-agent-sdk"],
+  outputFileTracingIncludes: {
+    "/api/agent": ["./node_modules/@anthropic-ai/claude-agent-sdk/**/*", "./node_modules/.pnpm/@anthropic-ai+claude-agent-sdk*/**/*"],
+  },
   turbopack: {
     rules: {
       "*.css": {

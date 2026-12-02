@@ -6,7 +6,7 @@
 
 /** 36px dock chip: 35% dark, no blur; accent only while hovered / active. */
 export const BTN =
-  "grid h-9 min-w-9 place-items-center rounded-[12px] border border-transparent bg-[var(--nook-chip)] p-0 text-white transition-all duration-[175ms] ease-in-out hover:border-[var(--nook-accent)] hover:bg-[var(--nook-accent)] hover:text-[var(--nook-accent-ink)]";
+  "grid h-9 min-w-9 max-sm:h-[34px] max-sm:min-w-[34px] place-items-center rounded-[12px] border border-transparent bg-[var(--nook-chip)] p-0 text-white transition-all duration-[175ms] ease-in-out hover:border-[var(--nook-accent)] hover:bg-[var(--nook-accent)] hover:text-[var(--nook-accent-ink)]";
 export const BTN_ON = "border-[var(--nook-accent)] bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]";
 
 /** 52px timer controls (these sit over the scene centre, so they get a light blur). */

@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Image as ImageIcon, Users, AudioLines, Cloud, Flame, House, ListChecks, Maximize, Minimize, Music2, SlidersHorizontal, Timer } from "lucide-react";
+import { Image as ImageIcon, Sparkles, Users, AudioLines, Cloud, Flame, House, ListChecks, Maximize, Minimize, Music2, SlidersHorizontal, Timer } from "lucide-react";
 import { Button, IconButton, Popover, PopoverAnchor, PopoverContent, cn } from "@yuhuanowo/yunui";
 import { minutesByDay, streak } from "@/features/stats/aggregate";
 import { getDb } from "@/lib/db/local";
@@ -10,6 +10,7 @@ import { dayKey } from "@/lib/db/types";
 import { MusicPanel } from "./panels/MusicPanel";
 import { ScenesPanel } from "./panels/ScenesPanel";
 import { TogetherPanel } from "@/features/rooms/TogetherPanel";
+import { CompanionPanel } from "@/features/agent/CompanionPanel";
 import { useRoomLive } from "@/features/rooms/store";
 import { SoundsPanel } from "./panels/SoundsPanel";
 import { TasksPanel } from "./panels/TasksPanel";
@@ -20,6 +21,7 @@ import { BARE, BTN, BTN_ON, PANEL } from "./ui";
 const TOOLS: { id: Panel; label: string; icon: typeof ListChecks; key: string }[] = [
   { id: "scenes", label: "場景", icon: ImageIcon, key: "G" },
   { id: "together", label: "一起讀", icon: Users, key: "R" },
+  { id: "companion", label: "讀書夥伴", icon: Sparkles, key: "A" },
   { id: "tasks", label: "任務", icon: ListChecks, key: "T" },
   { id: "sounds", label: "音景", icon: AudioLines, key: "S" },
   { id: "music", label: "音樂", icon: Music2, key: "M" },
@@ -101,6 +103,7 @@ function ToolDock() {
       >
         {panel === "scenes" && <ScenesPanel />}
         {panel === "together" && <TogetherPanel />}
+        {panel === "companion" && <CompanionPanel />}
         {panel === "tasks" && <TasksPanel />}
         {panel === "sounds" && <SoundsPanel />}
         {panel === "music" && <MusicPanel />}
@@ -116,7 +119,7 @@ function ModeSwitch() {
   return (
     <div className="relative">
       <div role="radiogroup" aria-label="模式" className="nook-mode">
-        <span className="nook-mode-ball" style={{ transform: `translateX(${i * 36 - 2}px)` }} aria-hidden />
+        <span className="nook-mode-ball" style={{ "--i": i } as React.CSSProperties} aria-hidden />
         {MODES.map((m, idx) => (
           <Button
             key={m.id}

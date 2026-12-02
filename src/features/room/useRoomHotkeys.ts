@@ -42,6 +42,10 @@ export function useRoomHotkeys() {
         case "G":
           ui.togglePanel("scenes");
           return;
+        case "a":
+        case "A":
+          ui.togglePanel("companion");
+          return;
         case "r":
         case "R":
           ui.togglePanel("together");

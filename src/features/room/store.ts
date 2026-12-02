@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 export type Mode = "home" | "focus" | "ambient";
-export type Panel = "scenes" | "tasks" | "sounds" | "music" | "together";
+export type Panel = "scenes" | "together" | "companion" | "tasks" | "sounds" | "music";
 export type ClockFont = "figtree" | "quicksand" | "sora";
 
 /** Persisted room preferences. */
