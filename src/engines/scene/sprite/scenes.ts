@@ -34,7 +34,7 @@ export const RAINY_WINDOW: SpriteScene = {
   ],
   hotspots: [
     { id: "candle", x: 44, y: 84, label: "燭火（開關燭光與營火聲）", action: "lamp" },
-    { id: "window", x: 186, y: 70, label: "窗戶（開窗聽雨更清楚）", action: "window" },
+    { id: "window", x: 236, y: 118, label: "窗戶（開窗聽雨更清楚）", action: "window" },
     { id: "books", x: 12, y: 40, label: "書櫃（今天要讀的）", action: "tasks" },
   ],
   focus: { x: 160, y: 90 },
