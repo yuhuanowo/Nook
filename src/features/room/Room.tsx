@@ -8,7 +8,6 @@ import { registerServiceWorker } from "@/lib/pwa/register";
 import { useAudioEngine } from "@/engines/audio/engine";
 import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { setSound } from "@/features/mixer/actions";
-import { getSpotifyEmbedUrl, useMusic } from "@/engines/music";
 import { ExamCountdown } from "@/features/exams";
 import { useSharedMix } from "@/features/mixer/useSharedMix";
 import { useSessionRecorder } from "@/features/stats/recorder";
@@ -17,6 +16,7 @@ import { useSession } from "@/lib/auth/client";
 import { useSync } from "@/lib/db/sync-client";
 import { useWeatherSync } from "@/lib/weather/useWeatherSync";
 import { Celebrate } from "./Celebrate";
+import { SpotifyFloat } from "@/features/music/SpotifyFloat";
 import { PHASE_LABEL, quoteOfDay } from "./copy";
 import { Dock } from "./Dock";
 import { Hero } from "./Hero";
@@ -84,28 +84,12 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
       <div className="nook-enter absolute inset-0 [&>*]:pointer-events-auto">
         <Dock />
       </div>
-      <SpotifyDock />
+      <SpotifyFloat />
       <Celebrate />
       <SettingsSheet />
       <Palette />
       <Toaster position="top-center" theme="dark" />
     </div>
-  );
-}
-
-/** Spotify must stay visible to play, and outlive the music panel. */
-function SpotifyDock() {
-  const source = useMusic((s) => s.source);
-  const url = useMusic((s) => getSpotifyEmbedUrl(s));
-  if (source !== "spotify" || !url) return null;
-  return (
-    <iframe
-      title="Spotify 播放器"
-      src={url}
-      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-      loading="lazy"
-      className="nook-ui pointer-events-auto absolute right-[var(--edge)] bottom-[84px] h-[80px] w-[min(352px,calc(100vw-32px))] rounded-xl border-0 max-sm:right-4 max-sm:bottom-[80px]"
-    />
   );
 }
 
