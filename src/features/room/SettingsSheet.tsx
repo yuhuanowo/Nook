@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { ChartNoAxesColumn, Clock3, Image, Info, LogOut, Timer, UserRound } from "lucide-react";
 import {
   Button,
@@ -7,6 +9,7 @@ import {
   DialogContent,
   DialogTitle,
   ChoiceCard,
+  EmptyState,
   Kbd,
   Label,
   PaletteSwatches,
@@ -221,9 +224,29 @@ async function login(provider: "google" | "github") {
   }
 }
 
+function useAuthEnabled() {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetch("/api/auth-status")
+      .then((r) => r.json())
+      .then((j: { enabled: boolean }) => setEnabled(j.enabled))
+      .catch(() => setEnabled(false));
+  }, []);
+  return enabled;
+}
+
 function AccountPane() {
   const { data, isPending } = useSession();
   const user = data?.user;
+  const enabled = useAuthEnabled();
+  if (enabled === false && !user)
+    return (
+      <EmptyState
+        icon={<UserRound className="size-5" />}
+        title="帳號功能還沒開放"
+        description="現在不用登入：任務、紀錄和設定都存在這台裝置，換瀏覽器或清除資料前都會留著。"
+      />
+    );
   return (
     <>
       <H>帳號</H>

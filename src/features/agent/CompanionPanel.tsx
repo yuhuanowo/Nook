@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { create } from "zustand";
 import { Check, Sparkles } from "lucide-react";
-import { Badge, Button, EmptyState } from "@yuhuanowo/yunui";
+import { Badge, Button, EmptyState, cn } from "@yuhuanowo/yunui";
 import { PanelHeader } from "@/features/room/panels/PanelHeader";
 import { ChatComposer, ChatMessage, ChatMessageList } from "@yuhuanowo/yunui/chat";
 import type { AgentEvent } from "@/lib/agent/protocol";
@@ -95,7 +95,7 @@ export function CompanionPanel() {
   };
 
   return (
-    <div className="flex h-[min(540px,calc(100dvh-160px))] flex-col">
+    <div className={cn("flex flex-col", msgs.length > 0 ? "h-[min(540px,calc(100dvh-160px))]" : "")}>
       <PanelHeader
         title="讀書夥伴"
         action={
@@ -109,9 +109,9 @@ export function CompanionPanel() {
         }
       />
       <ChatMessageList
-        className="min-h-0 flex-1"
+        className={msgs.length > 0 ? "min-h-0 flex-1" : ""}
         empty={
-          <div className="flex h-full flex-col justify-end gap-2 pb-2">
+          <div className="flex flex-col gap-3 py-2">
             <EmptyState icon={<Sparkles className="size-5" />} title="今天想怎麼讀？" description="排計畫、拆任務、開始專注、換聲音，跟它說就好。" />
             <div className="flex flex-wrap justify-center gap-1.5">
               {STARTERS.map((s) => (

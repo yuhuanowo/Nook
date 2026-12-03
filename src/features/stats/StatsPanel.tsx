@@ -81,20 +81,23 @@ export function StatsPanel({ className }: { className?: string }) {
         </div>
         <BarChart
           ariaLabel={`近 ${range} 天每天專注分鐘`}
-          data={data.days.map((d) => ({
+          data={data.days.every((d) => d.minutes === 0) ? [] : data.days.map((d) => ({
             id: d.day,
             label: range === "7" ? WEEKDAY[parseDay(d.day).getDay()] : md(d.day),
             value: Math.round(d.minutes),
           }))}
           formatValue={fmt}
           height={160}
-          emptyLabel="還沒有紀錄"
+          emptyLabel="這段期間還沒有專注紀錄，開始一段吧。"
         />
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2">
         <div>
           <Label className="mb-2 block">科目</Label>
+          {data.subjects.length === 0 ? (
+            <p className="text-sm text-muted-foreground">專注時選個科目，這裡會分出各科的時間。</p>
+          ) : (
           <DonutChart
             ariaLabel="各科目專注時間"
             data={data.subjects.map((x) => {
@@ -105,6 +108,7 @@ export function StatsPanel({ className }: { className?: string }) {
             center={<span className="text-sm font-medium tabular-nums">{fmtMinutes(data.subjects.reduce((a, b) => a + b.minutes, 0))}</span>}
             emptyLabel="這段期間還沒有專注紀錄"
           />
+          )}
         </div>
         <div>
           <Label className="mb-2 block">最近寫下的</Label>
@@ -123,6 +127,7 @@ export function StatsPanel({ className }: { className?: string }) {
         </div>
       </div>
 
+      {data.total > 0 && (
       <div>
         <div className="mb-2 flex items-center justify-between">
           <Label>近 {HEAT_WEEKS} 週</Label>
@@ -140,6 +145,7 @@ export function StatsPanel({ className }: { className?: string }) {
           tone="success"
         />
       </div>
+      )}
     </section>
   );
 }
