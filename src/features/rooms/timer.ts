@@ -11,6 +11,7 @@ const inRoom = () => !!useRoomLive.getState().code && !!useTimer.getState().room
 
 export const timer = {
   start() {
+    askNotify();
     if (inRoom()) void sendRoom({ type: "timer", op: "start" });
     else useTimer.getState().start();
   },
@@ -35,3 +36,9 @@ export const timer = {
     else useTimer.getState().setPhase(phase);
   },
 };
+
+/** Ask once, on the first start (a user gesture), so "time's up" can reach another tab. */
+function askNotify() {
+  if (typeof Notification === "undefined" || Notification.permission !== "default") return;
+  void Notification.requestPermission().catch(() => {});
+}

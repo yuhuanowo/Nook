@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { loadManifest } from "@/engines/music/sources/library";
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { Button, IconButton, Input, SegmentedSelect, Slider, toast } from "@yuhuanowo/yunui";
 import { PanelHeader } from "./PanelHeader";
@@ -21,12 +22,18 @@ const SUB: Record<SourceId, string> = {
   generative: "即時生成的 lofi，不會重複",
   library: "自架授權曲庫",
   youtube: "YouTube 直播電台",
-  spotify: "Spotify 嵌入播放器",
+  spotify: "需要登入 Spotify 才能聽完整首",
 };
 
 export function MusicPanel() {
   const m = useMusic();
   const [url, setUrl] = useState(m.spotifyUrl);
+  // the self-hosted library only shows up once it actually has tracks
+  const [hasLibrary, setHasLibrary] = useState(false);
+  useEffect(() => {
+    void loadManifest().then((l) => setHasLibrary(l.length > 0), () => {});
+  }, []);
+  const sources = SOURCES.filter((x) => x.value !== "library" || hasLibrary || m.source === "library");
 
   const report = (msg: string | null) => msg && toast.info(msg);
   const station = YOUTUBE_STATIONS.find((s) => s.id === m.youtubeStation);
@@ -37,7 +44,7 @@ export function MusicPanel() {
     <div>
       <PanelHeader title="音樂" meta={SUB[m.source]} />
       <SegmentedSelect
-        options={SOURCES}
+        options={sources}
         value={m.source}
         onChange={(s) => void m.setSource(s).then((r) => report(r.message))}
         className="mb-4"

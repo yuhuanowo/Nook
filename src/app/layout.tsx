@@ -41,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="zh-Hant"
       className={`${geist.variable} ${notoTc.variable} ${figtree.variable} ${sora.variable} ${quicksand.variable} ${jetbrains.variable} dark h-full antialiased`}
       data-theme="dark"
+      data-scroll-behavior="smooth"
     >
       <body className="h-full">{children}</body>
     </html>

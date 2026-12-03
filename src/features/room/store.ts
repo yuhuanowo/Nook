@@ -5,6 +5,7 @@ import { persist } from "zustand/middleware";
 
 export type Mode = "home" | "focus" | "ambient";
 export type Panel = "scenes" | "together" | "companion" | "tasks" | "sounds" | "music";
+export type SettingsTab = "scene" | "clock" | "timer" | "stats" | "account" | "about";
 export type ClockFont = "geist" | "figtree" | "quicksand" | "sora";
 
 /** Persisted room preferences. */
@@ -51,13 +52,15 @@ export const useRoomPrefs = create<PrefsState>()(
 interface UiState {
   panel: Panel | null;
   settings: boolean;
+  /** which settings section to show when it opens */
+  settingsTab: SettingsTab;
   palette: boolean;
   idle: boolean;
   /** bumps on every focus completion so the pill / confetti replay */
   celebrate: { n: number; minutes: number; long: boolean } | null;
   openPanel: (p: Panel | null) => void;
   togglePanel: (p: Panel) => void;
-  setSettings: (v: boolean) => void;
+  setSettings: (v: boolean, tab?: SettingsTab) => void;
   setPalette: (v: boolean) => void;
   setIdle: (v: boolean) => void;
   fireCelebrate: (minutes: number, long: boolean) => void;
@@ -66,12 +69,13 @@ interface UiState {
 export const useRoomUi = create<UiState>()((set, get) => ({
   panel: null,
   settings: false,
+  settingsTab: "scene",
   palette: false,
   idle: false,
   celebrate: null,
   openPanel: (panel) => set({ panel, settings: false, palette: false }),
   togglePanel: (p) => set({ panel: get().panel === p ? null : p, settings: false, palette: false }),
-  setSettings: (settings) => set({ settings, panel: null, palette: false }),
+  setSettings: (settings, tab) => set({ settings, panel: null, palette: false, ...(tab ? { settingsTab: tab } : {}) }),
   setPalette: (palette) => set({ palette, panel: null, settings: false }),
   setIdle: (idle) => set({ idle }),
   fireCelebrate: (minutes, long) => set({ celebrate: { n: (get().celebrate?.n ?? 0) + 1, minutes, long } }),

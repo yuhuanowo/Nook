@@ -11,6 +11,7 @@ import { useMusic } from "@/engines/music";
 import { useBridge } from "@/engines/bridge/store";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { useRoomPrefs, useRoomUi } from "./store";
+import { askCompanion } from "@/features/agent/CompanionPanel";
 import { toggleFullscreen } from "./useFullscreen";
 
 /** ⌘K: every action in the room, searchable. */
@@ -25,7 +26,7 @@ export function Palette() {
     const items: CommandPaletteItem[] = [
       { id: "timer", group: "計時", title: running ? "暫停計時" : "開始專注", icon: running ? <Pause /> : <Play />, onSelect: timer.toggle },
       { id: "skip", group: "計時", title: "跳過這段", icon: <SkipForward />, onSelect: timer.skip },
-      { id: "m-home", group: "模式", title: "房間模式", description: "大時鐘", icon: <House />, onSelect: mode("home") },
+      { id: "m-home", group: "模式", title: "時鐘模式", description: "大時鐘", icon: <House />, onSelect: mode("home") },
       { id: "m-focus", group: "模式", title: "專注模式", description: "番茄鐘", icon: <Timer />, onSelect: mode("focus") },
       { id: "m-amb", group: "模式", title: "氛圍模式", description: "只留場景", icon: <Cloud />, onSelect: mode("ambient") },
       { id: "p-scenes", group: "面板", title: "場景", icon: <ImageIcon />, onSelect: () => ui.openPanel("scenes") },
@@ -45,7 +46,23 @@ export function Palette() {
   }, [running]);
 
   const q = query.trim().toLowerCase();
-  const items = q ? all.filter((i) => `${i.title} ${i.description ?? ""} ${i.group}`.toLowerCase().includes(q)) : all;
+  const hits = q ? all.filter((i) => `${i.title} ${i.description ?? ""} ${i.group}`.toLowerCase().includes(q)) : all;
+  // anything typed can also go straight to the companion
+  const items: CommandPaletteItem[] = q
+    ? [
+        ...hits,
+        {
+          id: "ask",
+          group: "讀書夥伴",
+          title: `問夥伴：「${query.trim()}」`,
+          icon: <Sparkles />,
+          onSelect: () => {
+            useRoomUi.getState().openPanel("companion");
+            void askCompanion(query);
+          },
+        },
+      ]
+    : all;
   const close = () => {
     useRoomUi.getState().setPalette(false);
     setQuery("");

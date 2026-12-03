@@ -70,6 +70,9 @@ export function useRoomHotkeys() {
         case "X":
           toggleSound();
           return;
+        case "?":
+          useRoomUi.getState().setSettings(true, "about");
+          break;
         case ",":
           ui.setSettings(true);
           return;

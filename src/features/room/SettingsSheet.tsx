@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { ChartNoAxesColumn, Clock3, Image, Info, LogOut, Timer, UserRound } from "lucide-react";
 import {
   Button,
@@ -14,6 +13,7 @@ import {
   SegmentedSelect,
   Switch,
   cn,
+  toast,
 } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsShell } from "@yuhuanowo/yunui/patterns";
 import { useBridge } from "@/engines/bridge/store";
@@ -48,7 +48,8 @@ const GROUPS = [
 /** Settings: a centred floating dialog with YunUI's SettingsShell (nav + one content lane). */
 export function SettingsSheet() {
   const open = useRoomUi((s) => s.settings);
-  const [tab, setTab] = useState<Section>("scene");
+  const tab = useRoomUi((s) => s.settingsTab);
+  const setTab = (t: Section) => useRoomUi.setState({ settingsTab: t });
   const cur = SECTIONS.find((x) => x.id === tab)!;
   return (
     <Dialog open={open} onOpenChange={(o) => useRoomUi.getState().setSettings(o)}>
@@ -199,6 +200,15 @@ function TimerPane() {
   );
 }
 
+async function login(provider: "google" | "github") {
+  try {
+    const r = await signIn.social({ provider });
+    if (r?.error) throw new Error(r.error.message);
+  } catch {
+    toast.error("登入暫時無法使用", "帳號系統還沒開，資料會先存在這台裝置。");
+  }
+}
+
 function AccountPane() {
   const { data, isPending } = useSession();
   const user = data?.user;
@@ -219,10 +229,10 @@ function AccountPane() {
       ) : (
         <div className="space-y-2.5">
           <p className="text-xs text-muted-foreground">不登入也能用，資料存在這台裝置。登入後可以跨裝置同步、加入讀書房。</p>
-          <Button className="w-full" variant="secondary" disabled={isPending} onClick={() => void signIn.social({ provider: "google" })}>
+          <Button className="w-full" variant="secondary" disabled={isPending} onClick={() => void login("google")}>
             用 Google 登入
           </Button>
-          <Button className="w-full" variant="secondary" disabled={isPending} onClick={() => void signIn.social({ provider: "github" })}>
+          <Button className="w-full" variant="secondary" disabled={isPending} onClick={() => void login("github")}>
             用 GitHub 登入
           </Button>
         </div>
@@ -257,6 +267,8 @@ function AboutPane() {
           ["X", "開關聲音"],
           ["F", "全螢幕"],
           ["⌘K", "所有指令"],
+          [",", "設定"],
+          ["?", "快捷鍵"],
         ].map(([k, v]) => (
           <p key={k} className="flex items-center justify-between gap-3 border-b border-border py-2">
             <span>{v}</span>

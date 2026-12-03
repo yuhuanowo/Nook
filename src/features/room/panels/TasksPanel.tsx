@@ -11,6 +11,7 @@ import { dayKey, type Task } from "@/lib/db/types";
 import { hhmm } from "../copy";
 import { useRoomPrefs } from "../store";
 import { PanelHeader } from "./PanelHeader";
+import { ExamCountdown } from "@/features/exams";
 
 /** Today's list. Estimates are in pomodoros; the footer turns them into "done by". */
 export function TasksPanel() {
@@ -114,6 +115,9 @@ export function TasksPanel() {
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="新增任務…" aria-label="新增任務" className="min-w-0 flex-1" />
         <SubjectPicker value={subjectId} onChange={setSubjectId} />
       </form>
+      <div className="mt-3 sm:hidden">
+        <ExamCountdown />
+      </div>
       {left > 0 && (
         <p className="mt-3 text-xs text-muted-foreground">
           還有 {left} 個番茄 · 約 <span className="text-foreground">{hhmm(Date.now() + leftMin * 60_000, hour12)}</span> 讀完

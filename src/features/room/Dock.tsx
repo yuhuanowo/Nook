@@ -3,7 +3,7 @@
 import { useMemo, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AudioLines, Cloud, Flame, House, Image as ImageIcon, ListChecks, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
-import { Badge, IconButton, Popover, PopoverAnchor, PopoverContent, Tabs, TabsList, TabsTrigger, cn } from "@yuhuanowo/yunui";
+import { Badge, Button, IconButton, Popover, PopoverAnchor, PopoverContent, Tabs, TabsList, TabsTrigger, cn } from "@yuhuanowo/yunui";
 import { minutesByDay, streak } from "@/features/stats/aggregate";
 import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
@@ -145,10 +145,10 @@ function Streak() {
   const n = useMemo(() => streak(minutesByDay((sessions ?? []).filter((s) => !s.deletedAt)), today), [sessions, today]);
   if (n === 0) return null;
   return (
-    <Badge variant="warning" className="mr-1 ml-1 gap-1" title={`已連續 ${n} 天專注`}>
-      <Flame className="size-3" />
+    <Button variant="ghost" size="sm" onClick={() => useRoomUi.getState().setSettings(true, "stats")} title={`已連續 ${n} 天專注`} className="gap-1 rounded-full px-2.5 text-warning">
+      <Flame className="size-3.5" />
       {n} 天
-    </Badge>
+    </Button>
   );
 }
 
