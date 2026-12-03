@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Inter, JetBrains_Mono, Noto_Sans_TC, Quicksand, Sora } from "next/font/google";
+import { Figtree, Geist, JetBrains_Mono, Noto_Sans_TC, Quicksand, Sora } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"], display: "swap" });
 const notoTc = Noto_Sans_TC({
   variable: "--font-noto-tc",
   weight: ["400", "500", "700"],
@@ -39,11 +39,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="zh-Hant"
-      className={`${inter.variable} ${notoTc.variable} ${figtree.variable} ${sora.variable} ${quicksand.variable} ${jetbrains.variable} dark h-full antialiased`}
+      className={`${geist.variable} ${notoTc.variable} ${figtree.variable} ${sora.variable} ${quicksand.variable} ${jetbrains.variable} dark h-full antialiased`}
       data-theme="dark"
-      data-brand="amber"
-      data-accent="amber"
-      data-neutral="slate"
     >
       <body className="h-full">{children}</body>
     </html>

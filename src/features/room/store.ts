@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 
 export type Mode = "home" | "focus" | "ambient";
 export type Panel = "scenes" | "together" | "companion" | "tasks" | "sounds" | "music";
-export type ClockFont = "figtree" | "quicksand" | "sora";
+export type ClockFont = "geist" | "figtree" | "quicksand" | "sora";
 
 /** Persisted room preferences. */
 interface PrefsState {
@@ -26,7 +26,7 @@ export const useRoomPrefs = create<PrefsState>()(
   persist(
     (set) => ({
       mode: "home",
-      clockFont: "figtree",
+      clockFont: "geist",
       hour12: false,
       showGreeting: true,
       showQuote: true,
@@ -35,7 +35,15 @@ export const useRoomPrefs = create<PrefsState>()(
       name: `同學${Math.floor(100 + Math.random() * 900)}`,
       set: (p) => set(p),
     }),
-    { name: "nook-room", version: 1 },
+    {
+      name: "nook-room",
+      version: 2,
+      // v2: Geist (YunUI's face) became the default clock font
+      migrate: (old, v) => {
+        const o = old as Partial<PrefsState>;
+        return (v < 2 && o.clockFont === "figtree" ? { ...o, clockFont: "geist" } : o) as PrefsState;
+      },
+    },
   ),
 );
 

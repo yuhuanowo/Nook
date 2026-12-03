@@ -58,9 +58,9 @@ export function Palette() {
       query={query}
       onQueryChange={setQuery}
       items={items.map((i) => ({ ...i, onSelect: () => (close(), i.onSelect?.()) }))}
-      empty={<p className="py-6 text-center text-sm text-white/50">找不到「{query}」</p>}
+      empty={<p className="py-6 text-center text-sm text-muted-foreground">找不到「{query}」</p>}
       footer={
-        <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/50">
+        <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span><Kbd>空白鍵</Kbd> 開始/暫停</span>
           <span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd> 切模式</span>
           <span><Kbd>G</Kbd><Kbd>R</Kbd><Kbd>A</Kbd><Kbd>T</Kbd><Kbd>S</Kbd><Kbd>M</Kbd> 面板</span>

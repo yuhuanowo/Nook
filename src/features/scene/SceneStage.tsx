@@ -5,14 +5,13 @@ import { daylight, effectiveTime, effectiveWeather, skyAt, DEFAULT_LOCATION } fr
 import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { SpritePlayer, type Placement } from "@/engines/scene/sprite/player";
 import { getSpriteScene } from "@/engines/scene/sprite/scenes";
-import { BARE } from "@/features/room/ui";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
 import { setSound } from "@/features/mixer/actions";
 import { useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
 import { clientId, useRoomLive } from "@/features/rooms/store";
 import type { SoundId } from "@/engines/bridge/types";
-import { Button, cn } from "@yuhuanowo/yunui";
+import { IconButton, Spinner, cn } from "@yuhuanowo/yunui";
 import type { Hotspot } from "@/engines/scene/sprite/types";
 
 /**
@@ -106,7 +105,7 @@ export function SceneStage() {
     <div className="fixed inset-0 z-0 overflow-hidden bg-black">
       <canvas
         ref={canvasRef}
-        className="absolute inset-0 h-full w-full transition-opacity duration-1000 ease-in-out"
+        className="absolute inset-0 h-full w-full transition-opacity duration-700 ease-out"
         style={{ opacity: ready ? 1 : 0, imageRendering: "pixelated" }}
         role="img"
         aria-label={`場景：${scene.name}`}
@@ -114,7 +113,7 @@ export function SceneStage() {
       <div className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-100" style={{ opacity: scene.dim }} />
       {!ready && (
         <div className="absolute inset-0 grid place-items-center" aria-hidden>
-          <span className="size-6 animate-spin rounded-full border-2 border-white/35 border-t-white" />
+          <Spinner />
         </div>
       )}
       {ready &&
@@ -126,20 +125,20 @@ export function SceneStage() {
           // keep clear of the clock / timer block in the middle
           if (Math.abs(x - size.w / 2) < 280 && Math.abs(y - size.h * 0.47) < 190) return null;
           return (
-            <Button
+            <IconButton
               key={h.id}
-              variant="ghost"
               data-nook-ui
+              label={h.label}
               onClick={() => runHotspot(h)}
-              aria-label={h.label}
-              className={cn(BARE, "nook-ui nook-hotspot group absolute block -translate-x-1/2 -translate-y-1/2 p-3 outline-none")}
-              style={{ left: x, top: y, animationDelay: `${-i * 0.8}s` }}
-            >
-              <span className="block size-[22px] rounded-full border-2 border-white/90 shadow-[0_0_10px_rgba(255,255,255,.6)] transition-transform duration-150 group-hover:scale-110 group-focus-visible:ring-2 group-focus-visible:ring-white" />
-              <span className="pointer-events-none absolute left-[46px] top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-black/55 px-2.5 py-1 text-[12.5px] font-semibold text-white opacity-0 backdrop-blur-[10px] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 max-sm:hidden">
-                {h.label}
-              </span>
-            </Button>
+              icon={
+                <span className="relative grid size-5 place-items-center">
+                  <span className="nook-breathe absolute size-5 rounded-full bg-white" style={{ animationDelay: `${-i * 1.1}s` }} />
+                  <span className="size-2 rounded-full bg-white shadow-[0_0_8px_rgb(255_255_255/.8)]" />
+                </span>
+              }
+              className="nook-ui nook-enter absolute -translate-x-1/2 -translate-y-1/2 rounded-full hover:bg-white/10 [animation-delay:900ms]"
+              style={{ left: x, top: y }}
+            />
           );
         })}
       {ready && placement && <Presence anchors={scene.presence ?? []} placement={placement} />}
@@ -170,12 +169,9 @@ function Presence({ anchors, placement }: { anchors: { x: number; y: number }[];
             key={m.id}
             className="nook-ui group absolute -translate-x-1/2 -translate-y-1/2 p-2"
             style={{ left: placement.offsetX + a.x * placement.scale, top: placement.offsetY + a.y * placement.scale }}
-            title={`${m.name}・${LIGHT_LABEL[m.state]}`}
+            title={`${m.name} · ${LIGHT_LABEL[m.state]}`}
           >
             <span className={cn("block rounded-[1px] transition-all duration-1000", LIGHT[m.state])} style={{ width: px, height: px, animationDelay: `${-i * 0.7}s` }} />
-            <span className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-2 py-0.5 text-[11.5px] whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
-              {m.name}・{LIGHT_LABEL[m.state]}
-            </span>
           </span>
         );
       })}

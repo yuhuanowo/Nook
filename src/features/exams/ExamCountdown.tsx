@@ -2,10 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { CalendarClock, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CalendarClock, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button, IconButton, Input, Popover, PopoverContent, PopoverTrigger, cn, toast } from "@yuhuanowo/yunui";
 import { SubjectPicker } from "@/features/tasks/subjects";
-import { PANEL } from "@/features/room/ui";
 import { createExam, getDb, softDelete, updateExam } from "@/lib/db/local";
 import type { Exam } from "@/lib/db/types";
 import { formatCountdown, toLocalInput } from "./countdown";
@@ -59,46 +58,38 @@ export function ExamCountdown({ className }: { className?: string }) {
   return (
     <Popover onOpenChange={(o) => !o && setEditing(null)}>
       <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          aria-label="考試倒數"
-          className={cn(
-            "inline-flex h-auto max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-3 py-1.5 text-xs font-normal text-white/90 outline-none backdrop-blur-xl hover:bg-black/45 focus-visible:ring-2 focus-visible:ring-[#ffc27a]/60",
-            className,
-          )}
-        >
-          <CalendarClock className="size-3.5 shrink-0 text-[#ffc27a]" />
+        <Button type="button" variant="secondary" size="sm" aria-label="考試倒數" className={cn("max-w-full bg-background/80 backdrop-blur-xl", className)}>
+          <CalendarClock className="size-3.5 shrink-0" />
           {next ? (
             <span className="truncate">
-              {next.name} <span className="text-[#ffc27a]">{formatCountdown(next.at, now)}</span>
+              {next.name} <span className="text-muted-foreground">{formatCountdown(next.at, now)}</span>
             </span>
           ) : (
-            <span className="text-white/60">新增考試倒數</span>
+            <span className="text-muted-foreground">考試倒數</span>
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={10} className={cn(PANEL, "flex w-80 flex-col gap-2 p-4 text-white/90")}>
+      <PopoverContent align="start" sideOffset={10} className="flex w-80 flex-col gap-2 p-3">
         <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto">
           {exams.map((e) => (
-            <li key={e.id} className="flex items-center gap-1.5 rounded-lg bg-white/5 px-2 py-1.5">
+            <li key={e.id} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 hover:bg-muted">
               <div className="min-w-0 flex-1">
-                <p className={cn("truncate text-sm", e.at <= now && "text-white/40 line-through")}>{e.name}</p>
-                <p className="text-[11px] text-white/50">
+                <p className={cn("truncate text-sm", e.at <= now && "text-muted-foreground line-through")}>{e.name}</p>
+                <p className="text-xs text-muted-foreground">
                   {new Date(e.at).toLocaleString("zh-TW", { dateStyle: "medium", timeStyle: "short" })} ·{" "}
-                  <span className={e.at > now ? "text-[#ffc27a]" : undefined}>{formatCountdown(e.at, now)}</span>
+                  <span className={e.at > now ? "text-foreground" : undefined}>{formatCountdown(e.at, now)}</span>
                 </p>
               </div>
-              <IconButton icon={<Pencil className="size-3.5" />} label="編輯" onClick={() => open(e)} className="text-white/55 hover:bg-white/10 hover:text-white" />
-              <IconButton icon={<Trash2 className="size-3.5" />} label="刪除" onClick={() => void remove(e)} className="text-white/55 hover:bg-white/10 hover:text-white" />
+              <IconButton icon={<Pencil className="size-3.5" />} label="編輯" onClick={() => open(e)} />
+              <IconButton icon={<Trash2 className="size-3.5" />} label="刪除" onClick={() => void remove(e)} />
             </li>
           ))}
-          {rows && exams.length === 0 && <li className="text-xs text-white/50">還沒有考試，新增一個目標日期。</li>}
+          {rows && exams.length === 0 && <li className="px-2 py-1 text-sm text-muted-foreground">還沒有考試。</li>}
         </ul>
 
         {editing ? (
           <form
-            className="flex flex-col gap-1.5 border-t border-white/10 pt-2"
+            className="flex flex-col gap-2 border-t border-border pt-3"
             onSubmit={(ev) => {
               ev.preventDefault();
               void save();
@@ -110,28 +101,26 @@ export function ExamCountdown({ className }: { className?: string }) {
               onChange={(e) => setName(e.target.value)}
               placeholder="例如：電路學期末"
               aria-label="考試名稱"
-              className="h-8 border-white/10 bg-white/5 text-sm text-white placeholder:text-white/40"
             />
             <Input
               type="datetime-local"
               value={at}
               onChange={(e) => setAt(e.target.value)}
               aria-label="考試時間"
-              className="h-8 border-white/10 bg-white/5 text-sm text-white [color-scheme:dark]"
             />
             <div className="flex items-center gap-1.5">
               <SubjectPicker value={subjectId} onChange={setSubjectId} />
               <div className="flex-1" />
-              <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(null)} className="text-white/60 hover:bg-white/10 hover:text-white">
-                <X className="size-4" /> 取消
+              <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(null)}>
+                取消
               </Button>
-              <Button type="submit" variant="amber" size="sm" disabled={!name.trim() || Number.isNaN(new Date(at).getTime())}>
+              <Button type="submit" variant="primary" size="sm" disabled={!name.trim() || Number.isNaN(new Date(at).getTime())}>
                 儲存
               </Button>
             </div>
           </form>
         ) : (
-          <Button variant="ghost" size="sm" onClick={() => open("new")} className="justify-start border-t border-white/10 text-[#ffc27a] hover:bg-white/10 hover:text-[#ffc27a]">
+          <Button variant="ghost" size="sm" onClick={() => open("new")} className="justify-start">
             <Plus className="size-4" /> 新增考試
           </Button>
         )}

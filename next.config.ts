@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   output: "standalone",
+  devIndicators: false,
+  // Let phones on the LAN load dev resources (HMR, chunks).
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],
   // the Agent SDK spawns its bundled Claude Code binary: keep it external and ship its files
   serverExternalPackages: ["@anthropic-ai/claude-agent-sdk"],
   outputFileTracingIncludes: {

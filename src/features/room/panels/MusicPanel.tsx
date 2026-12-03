@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
-import { Button, IconButton, Input, SegmentedSelect, Slider, cn, toast } from "@yuhuanowo/yunui";
-import { BARE } from "../ui";
+import { Button, IconButton, Input, SegmentedSelect, Slider, toast } from "@yuhuanowo/yunui";
+import { PanelHeader } from "./PanelHeader";
 import { YOUTUBE_STATIONS, useMusic, type Mood, type SourceId } from "@/engines/music";
 
 const SOURCES: { value: SourceId; label: string }[] = [
@@ -35,15 +35,12 @@ export function MusicPanel() {
 
   return (
     <div>
-      <div className="mb-3.5 flex items-baseline justify-between">
-        <h2 className="text-lg font-bold tracking-tight">音樂</h2>
-        <span className="text-[13px] text-white/50">{SUB[m.source]}</span>
-      </div>
+      <PanelHeader title="音樂" meta={SUB[m.source]} />
       <SegmentedSelect
         options={SOURCES}
         value={m.source}
         onChange={(s) => void m.setSource(s).then((r) => report(r.message))}
-        className="mb-4 w-full"
+        className="mb-4"
       />
 
       {m.source === "spotify" ? (
@@ -63,13 +60,13 @@ export function MusicPanel() {
       ) : (
         <div className="flex items-center gap-3.5">
           <div
-            className="size-16 shrink-0 rounded-xl bg-[linear-gradient(135deg,#3b3256,#c27a5a)] bg-cover bg-center"
+            className="size-14 shrink-0 rounded-lg bg-[linear-gradient(135deg,#3b3256,#c27a5a)] bg-cover bg-center"
             style={m.track?.artwork ? { backgroundImage: `url(${m.track.artwork})` } : undefined}
             aria-hidden
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-semibold">{title}</p>
-            <p className="truncate text-[13px] text-white/50">{artist}</p>
+            <p className="truncate text-sm font-medium">{title}</p>
+            <p className="truncate text-xs text-muted-foreground">{artist}</p>
           </div>
           <IconButton label="上一首" icon={<SkipBack className="size-[18px]" />} onClick={m.prev} />
           <Button
@@ -77,7 +74,7 @@ export function MusicPanel() {
             size="icon"
             aria-label={m.playing ? "暫停" : "播放"}
             onClick={() => void m.toggle().then(report)}
-            className="size-11 shrink-0 rounded-full border-0 bg-white text-neutral-900 hover:bg-white/90 active:scale-95"
+            className="shrink-0"
           >
             {m.playing ? <Pause className="size-5" /> : <Play className="ml-0.5 size-5" />}
           </Button>
@@ -86,33 +83,25 @@ export function MusicPanel() {
       )}
 
       {m.source === "youtube" && (
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {YOUTUBE_STATIONS.map((s) => (
-            <Button
-              key={s.id}
-              variant="ghost"
-              size="sm"
-              aria-pressed={s.id === m.youtubeStation}
-              onClick={() => m.setYoutubeStation(s.id)}
-              className={cn(BARE, "nook-chip", s.id === m.youtubeStation && "is-on")}
-            >
-              {s.name.replace("Lofi Girl · ", "")}
-            </Button>
-          ))}
-        </div>
+        <SegmentedSelect
+          options={YOUTUBE_STATIONS.map((st) => ({ value: st.id, label: st.name.replace("Lofi Girl · ", "") }))}
+          value={m.youtubeStation}
+          onChange={m.setYoutubeStation}
+          className="mt-4"
+        />
       )}
       {(m.source === "generative" || m.source === "library") && (
-        <SegmentedSelect options={MOODS} value={m.mood} onChange={m.setMood} className="mt-4 w-full" />
+        <SegmentedSelect options={MOODS} value={m.mood} onChange={m.setMood} className="mt-4" />
       )}
 
       {m.source !== "spotify" && (
-        <div className="mt-4 grid grid-cols-[auto_1fr_2.5rem] items-center gap-3 text-sm text-white/70">
+        <div className="mt-4 grid grid-cols-[5rem_1fr_2rem] items-center gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
           <span>音量</span>
           <Slider label="音樂音量" value={[Math.round(m.volume * 100)]} max={100} onValueChange={([v]) => m.setVolume(v / 100)} />
           <span className="text-right tabular-nums">{Math.round(m.volume * 100)}</span>
         </div>
       )}
-      {m.notice && <p className="mt-3 text-[13px] text-amber-200/80">{m.notice}</p>}
+      {m.notice && <p className="mt-3 text-xs text-warning">{m.notice}</p>}
     </div>
   );
 }

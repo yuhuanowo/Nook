@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { Button, Toaster, cn, toast } from "@yuhuanowo/yunui";
+import { Button, StatusIndicator, Toaster, toast } from "@yuhuanowo/yunui";
 import { useRoomLive } from "@/features/rooms/store";
 import { useRoomConnection } from "@/features/rooms/useRoomConnection";
 import { registerServiceWorker } from "@/lib/pwa/register";
-import { BARE } from "./ui";
 import { useAudioEngine } from "@/engines/audio/engine";
 import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { setSound } from "@/features/mixer/actions";
@@ -56,14 +55,12 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
 
   return (
     <div className="nook-room pointer-events-none fixed inset-0 z-10 text-white">
-      <div className="nook-ui nook-enter pointer-events-auto absolute top-[var(--edge)] left-[var(--edge)] flex items-center gap-3 max-sm:inset-x-0 max-sm:justify-center">
-        <p className="nook-logo">
-          窩 <span>Nook</span>
-        </p>
+      <div className="nook-ui nook-enter pointer-events-auto absolute top-[calc(var(--edge)-8px+env(safe-area-inset-top,0px))] left-[var(--edge)] flex items-center gap-2 max-sm:top-[calc(16px+env(safe-area-inset-top,0px))]">
+        <p className="on-scene mr-2 text-[19px] font-semibold tracking-tight">窩 Nook</p>
         {live && (
-          <Button variant="ghost" onClick={() => useRoomUi.getState().openPanel("together")} className={cn(BARE, "rounded-full border border-white/10 bg-[var(--nook-chip)] px-3 py-1 text-[12.5px] text-white/85 hover:bg-white/15")}>
-            <span className="mr-1.5 inline-block size-1.5 rounded-full bg-[#7be0a0]" />
-            房間 {live.code}・{live.members.length} 人
+          <Button variant="secondary" size="sm" onClick={() => useRoomUi.getState().openPanel("together")} className="bg-background/80 backdrop-blur-xl">
+            <StatusIndicator status="online" pulse />
+            {live.code} · {live.members.length} 人
           </Button>
         )}
         {mode !== "ambient" && (
@@ -72,13 +69,18 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
           </div>
         )}
       </div>
-      {showQuote && mode !== "ambient" && <p className="nook-ui nook-enter nook-quote">{quoteOfDay()}</p>}
+      {showQuote && mode !== "ambient" && (
+        <p className="nook-ui nook-enter on-scene absolute top-[calc(var(--edge)-2px)] right-[var(--edge)] max-w-[300px] text-right text-sm text-white/75 max-sm:hidden">
+          {quoteOfDay()}
+        </p>
+      )}
 
-      <div className="nook-enter" style={{ animationDelay: ".5s" }}>
+      {/* full-size wrappers: the entrance transform must not change where absolute children sit */}
+      <div className="nook-enter absolute inset-0">
         <Hero />
       </div>
 
-      <div className="pointer-events-auto">
+      <div className="nook-enter absolute inset-0 [&>*]:pointer-events-auto">
         <Dock />
       </div>
       <SpotifyDock />
@@ -101,7 +103,7 @@ function SpotifyDock() {
       src={url}
       allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
       loading="lazy"
-      className="nook-ui pointer-events-auto absolute right-[var(--edge)] bottom-[104px] h-[80px] w-[min(352px,calc(100vw-32px))] rounded-xl border-0 max-sm:right-4 max-sm:bottom-[148px]"
+      className="nook-ui pointer-events-auto absolute right-[var(--edge)] bottom-[84px] h-[80px] w-[min(352px,calc(100vw-32px))] rounded-xl border-0 max-sm:right-4 max-sm:bottom-[80px]"
     />
   );
 }

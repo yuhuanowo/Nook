@@ -11,6 +11,7 @@ WORKDIR /app
 # ---------- deps: install all dependencies (dev deps are needed by `next build`) ----------
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY vendor ./vendor
 RUN --mount=type=cache,id=nook-pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 

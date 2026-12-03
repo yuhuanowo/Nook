@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import { create } from "zustand";
-import { Check } from "lucide-react";
-import { Button } from "@yuhuanowo/yunui";
+import { Check, Sparkles } from "lucide-react";
+import { Badge, Button, EmptyState } from "@yuhuanowo/yunui";
+import { PanelHeader } from "@/features/room/panels/PanelHeader";
 import { ChatComposer, ChatMessage, ChatMessageList } from "@yuhuanowo/yunui/chat";
 import type { AgentEvent } from "@/lib/agent/protocol";
 import { runAction } from "./actions";
@@ -89,23 +90,25 @@ export function CompanionPanel() {
   };
 
   return (
-    <div className="flex h-[min(560px,calc(100dvh-180px))] flex-col">
-      <div className="mb-2 flex items-baseline justify-between">
-        <h2 className="text-lg font-bold tracking-tight">讀書夥伴</h2>
-        {msgs.length > 0 && !busy && (
-          <Button variant="ghost" size="sm" onClick={() => set({ msgs: [] })} className="text-white/55">
-            清除對話
-          </Button>
-        )}
-      </div>
+    <div className="flex h-[min(540px,calc(100dvh-160px))] flex-col">
+      <PanelHeader
+        title="讀書夥伴"
+        action={
+          msgs.length > 0 && !busy ? (
+            <Button variant="ghost" size="sm" onClick={() => set({ msgs: [] })}>
+              清除
+            </Button>
+          ) : (
+            <span className="text-xs text-muted-foreground">看得到你的任務和計時</span>
+          )
+        }
+      />
       <ChatMessageList
         className="min-h-0 flex-1"
         empty={
           <div className="flex h-full flex-col justify-end gap-2 pb-2">
-            <p className="text-[13px] leading-relaxed text-white/55">
-              它看得到你今天的任務、計時和考試倒數，可以幫你排計畫、加任務、開始專注、換聲音。
-            </p>
-            <div className="flex flex-wrap gap-1.5">
+            <EmptyState icon={<Sparkles className="size-5" />} title="今天想怎麼讀？" description="排計畫、拆任務、開始專注、換聲音，跟它說就好。" />
+            <div className="flex flex-wrap justify-center gap-1.5">
               {STARTERS.map((s) => (
                 <Button key={s} variant="secondary" size="sm" onClick={() => void send(s)}>
                   {s}
@@ -117,13 +120,15 @@ export function CompanionPanel() {
       >
         {msgs.map((m) => (
           <ChatMessage key={m.id} role={m.role} name={m.role === "user" ? "你" : "夥伴"} density="compact">
-            <p className={m.error ? "text-amber-200/80" : "whitespace-pre-wrap"}>{m.text || (busy ? "…" : "")}</p>
+            <p className={m.error ? "text-warning" : "whitespace-pre-wrap"}>{m.text || (busy ? "…" : "")}</p>
             {m.did.length > 0 && (
               <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {m.did.map((d, i) => (
-                  <li key={i} className="flex items-center gap-1 rounded-full bg-[var(--nook-accent)]/15 px-2 py-0.5 text-xs text-[var(--nook-accent)]">
-                    <Check className="size-3" />
-                    {d}
+                  <li key={i}>
+                    <Badge variant="success" className="gap-1">
+                      <Check className="size-3" />
+                      {d}
+                    </Badge>
                   </li>
                 ))}
               </ul>

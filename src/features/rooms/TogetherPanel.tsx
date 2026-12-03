@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, DoorOpen, HandHeart, LogOut } from "lucide-react";
-import { Avatar, AvatarFallback, Button, Input, StatusIndicator, cn, toast } from "@yuhuanowo/yunui";
+import { Avatar, AvatarFallback, Badge, Button, Input, Label, StatusIndicator, toast } from "@yuhuanowo/yunui";
+import { PanelHeader } from "@/features/room/panels/PanelHeader";
 import { useRoomPrefs } from "@/features/room/store";
 import { RoomCode } from "@/lib/rooms/protocol";
 import { clientId, sendRoom, useRoomLive } from "./store";
@@ -43,11 +44,8 @@ function Lobby() {
   };
   return (
     <div>
-      <h2 className="text-lg font-bold tracking-tight">一起讀</h2>
-      <p className="mt-1 mb-4 text-[13px] leading-relaxed text-white/55">
-        開一間房間，把連結傳給朋友。大家共用同一個番茄鐘，會以窗外的小燈出現在你的場景裡。不用開鏡頭，也不用註冊。
-      </p>
-      <Button variant="amber" className="w-full" loading={busy} onClick={() => void create()}>
+      <PanelHeader title="一起讀" meta="共用番茄鐘 · 不用註冊" />
+      <Button variant="primary" className="w-full" loading={busy} onClick={() => void create()}>
         <DoorOpen className="size-4" />
         開一間房間
       </Button>
@@ -81,34 +79,35 @@ function InRoom({ code }: { code: string }) {
 
   return (
     <div>
-      <div className="mb-1 flex items-baseline justify-between">
-        <h2 className="text-lg font-bold tracking-tight">一起讀</h2>
-        <span className="text-[13px] text-white/50">{connected ? `${members.length} 人在房間` : "連線中…"}</span>
-      </div>
-      <div className="mt-2 flex items-center gap-2 rounded-[12px] border border-[var(--nook-line)] bg-white/[.04] py-1.5 pr-1.5 pl-3">
-        <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-white/75">{link.replace(/^https?:\/\//, "")}</span>
+      <PanelHeader title="一起讀" meta={connected ? `${members.length} 人在房間` : "連線中…"} />
+      <div className="flex items-center gap-2 rounded-xl border border-border bg-muted/50 py-1.5 pr-1.5 pl-3">
+        <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{link.replace(/^https?:\/\//, "")}</span>
         <Button size="sm" variant="secondary" onClick={() => void copy()}>
           <Copy className="size-3.5" />
           複製連結
         </Button>
       </div>
 
-      <ul className="mt-3 flex max-h-[min(40vh,320px)] flex-col gap-1.5 overflow-y-auto">
+      <ul className="-mx-1 mt-3 flex max-h-[min(40vh,320px)] flex-col overflow-y-auto">
         {members.map((m) => (
-          <li key={m.id} className="flex items-center gap-3 rounded-[12px] px-2 py-1.5">
+          <li key={m.id} className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-muted">
             <Avatar className="size-8">
-              <AvatarFallback className="bg-white/10 text-xs">{m.name.slice(-2)}</AvatarFallback>
+              <AvatarFallback className="text-xs">{m.name.slice(-2)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">
                 {m.name}
-                {m.id === me && <span className="ml-1.5 text-xs text-white/45">（你）</span>}
-                {m.id === room?.hostId && <span className="ml-1.5 text-xs text-[var(--nook-accent)]">開房的人</span>}
+                {m.id === me && <span className="ml-1.5 text-xs text-muted-foreground">你</span>}
+                {m.id === room?.hostId && (
+                  <Badge variant="secondary" className="ml-1.5">
+                    房主
+                  </Badge>
+                )}
               </p>
-              <p className="text-xs text-white/50">今天在這裡專注 {Math.round(m.focusedMs / 60_000)} 分鐘</p>
+              <p className="text-xs text-muted-foreground">專注 {Math.round(m.focusedMs / 60_000)} 分鐘</p>
             </div>
             <StatusIndicator status={STATE[m.state].status} pulse={m.state === "focus"}>
-              <span className="text-xs text-white/60">{STATE[m.state].label}</span>
+              <span className="text-xs text-muted-foreground">{STATE[m.state].label}</span>
             </StatusIndicator>
           </li>
         ))}
@@ -119,7 +118,7 @@ function InRoom({ code }: { code: string }) {
           <HandHeart className="size-4" />
           幫大家打氣
         </Button>
-        <Button variant="ghost" className={cn("text-white/70")} onClick={() => router.push("/")}>
+        <Button variant="ghost" onClick={() => router.push("/")}>
           <LogOut className="size-4" />
           離開
         </Button>
@@ -134,15 +133,15 @@ function NameField() {
   const [v, setV] = useState(name);
   return (
     <form
-      className="mt-4 flex items-center gap-2 border-t border-white/[.06] pt-3"
+      className="mt-4 flex flex-col gap-1.5 border-t border-border pt-3"
       onSubmit={(e) => {
         e.preventDefault();
         const n = v.trim().slice(0, 24);
         if (n) useRoomPrefs.getState().set({ name: n });
       }}
     >
-      <span className="shrink-0 text-[13px] text-white/55">別人看到的名字</span>
-      <Input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && useRoomPrefs.getState().set({ name: v.trim().slice(0, 24) })} aria-label="顯示名稱" maxLength={24} />
+      <Label htmlFor="nook-name">你的名字</Label>
+      <Input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && useRoomPrefs.getState().set({ name: v.trim().slice(0, 24) })} id="nook-name" maxLength={24} />
     </form>
   );
 }

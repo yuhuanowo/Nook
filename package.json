@@ -6,11 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "yunui:doctor": "node node_modules/@yuhuanowo/yunui/scripts/yunui-cli.mjs doctor --strict",
+    "yunui:audit": "node node_modules/@yuhuanowo/yunui/scripts/yunui-cli.mjs audit --strict"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.333",
-    "@yuhuanowo/yunui": "0.2.18",
+    "@yuhuanowo/yunui": "file:vendor/yuhuanowo-yunui-0.2.18.tgz",
     "better-auth": "^1.7.29",
     "canvas-confetti": "1.9.3",
     "clsx": "^2.1.1",

@@ -43,13 +43,16 @@ export function Celebrate() {
 
   if (!c || !phase) return null;
   return (
-    <div role="status" className={`nook-pill ${phase === "in" ? "is-in" : "is-out"}`}>
-      <span className="grid size-8 place-items-center rounded-full bg-[var(--nook-accent)]/25 text-[var(--nook-accent)]">
-        <Check className="size-[18px]" strokeWidth={2.5} />
+    <div
+      role="status"
+      className={`nook-pill flex items-center gap-2.5 rounded-full border border-border bg-background/80 py-1.5 pr-4 pl-1.5 text-sm shadow-md backdrop-blur-xl ${phase === "in" ? "is-in" : "is-out"}`}
+    >
+      <span className="grid size-7 place-items-center rounded-full bg-success-soft text-success">
+        <Check className="size-4" strokeWidth={2.5} />
       </span>
       <span>
-        完成一段：<b className="text-[var(--nook-accent)]">+{c.minutes} 分鐘</b>專注
-        {c.long && <span className="ml-1.5 text-white/60">・接下來長休息</span>}
+        專注 <span className="font-semibold tabular-nums">+{c.minutes} 分鐘</span>
+        {c.long && <span className="ml-1.5 text-muted-foreground">· 接下來長休息</span>}
       </span>
     </div>
   );

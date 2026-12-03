@@ -1,10 +1,11 @@
 "use client";
 
 import { CloudRain, CloudSun, Sun } from "lucide-react";
-import { Button, SegmentedSelect, Slider, cn } from "@yuhuanowo/yunui";
+import { SegmentedSelect, Slider } from "@yuhuanowo/yunui";
+import { Choice } from "../SettingsSheet";
 import { useBridge } from "@/engines/bridge/store";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
-import { BARE } from "../ui";
+import { PanelHeader } from "./PanelHeader";
 
 const WEATHER = [
   { value: "clear", label: "晴", icon: Sun },
@@ -36,31 +37,22 @@ export function ScenesPanel() {
 
   return (
     <div>
-      <div className="mb-3.5 flex items-baseline justify-between">
-        <h2 className="text-lg font-bold tracking-tight">場景</h2>
-        <span className="text-[13px] text-white/50">{SPRITE_SCENES.length} 個地方</span>
-      </div>
-      <div className="grid grid-cols-2 gap-2.5">
+      <PanelHeader title="場景" meta={`${SPRITE_SCENES.length} 個地方`} />
+      <div className="grid grid-cols-2 gap-2">
         {SPRITE_SCENES.map((sc) => {
           const on = sc.id === sceneId;
           return (
-            <Button
-              key={sc.id}
-              variant="ghost"
-              aria-pressed={on}
-              onClick={() => b.setScene(sc.id)}
-              className={cn(BARE, "nook-card block border border-white/[.08] bg-white/[.03] text-left", on && "is-on")}
-            >
+            <Choice key={sc.id} on={on} onClick={() => b.setScene(sc.id)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={sc.thumb} alt="" className="aspect-video w-full object-cover [image-rendering:pixelated]" />
-              <span className="block px-2.5 py-2 text-[13px] font-semibold">{sc.name}</span>
-            </Button>
+              <span className="block px-2.5 py-2 text-xs font-medium">{sc.name}</span>
+            </Choice>
           );
         })}
       </div>
 
-      <div className="mt-5 mb-2.5 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-white/80">天氣與時間</h3>
+      <div className="mt-4 mb-2.5 flex items-center justify-between gap-3 border-t border-border pt-3">
+        <h3 className="text-xs text-muted-foreground">天氣與時間</h3>
         <SegmentedSelect
           options={[
             { value: "live", label: "跟著真實" },
@@ -72,10 +64,10 @@ export function ScenesPanel() {
       </div>
 
       {syncMode === "live" ? (
-        <p className="text-[13px] leading-relaxed text-white/55">
+        <p className="text-xs text-muted-foreground">
           {weather
-            ? `${weather.locationName ?? "你那裡"}現在 ${Math.round(weather.tempC)}°C${weather.precip.kind === "rain" ? "，正在下雨" : ""}。窗外會跟著變。`
-            : "正在取得你那裡的天氣，窗外會跟著真實的天色和雨變化。"}
+            ? `${weather.locationName ?? "你那裡"} · ${Math.round(weather.tempC)}°C${weather.precip.kind === "rain" ? " · 下雨" : ""}`
+            : "正在取得你那裡的天氣…"}
         </p>
       ) : (
         <div className="space-y-3.5">
@@ -83,9 +75,8 @@ export function ScenesPanel() {
             options={WEATHER.map((w) => ({ value: w.value, label: w.label, icon: w.icon }))}
             value={current}
             onChange={(v) => b.setLocked(PRESET[v as Weather])}
-            className="w-full"
           />
-          <div className="grid grid-cols-[auto_1fr_3rem] items-center gap-3 text-sm text-white/70">
+          <div className="grid grid-cols-[5rem_1fr_3rem] items-center gap-3 text-xs text-muted-foreground">
             <span>時間</span>
             <Slider label="場景時間" value={[locked.hour]} min={0} max={23} step={1} onValueChange={([h]) => b.setLocked({ hour: h })} />
             <span className="text-right tabular-nums">{hourLabel(locked.hour)}</span>

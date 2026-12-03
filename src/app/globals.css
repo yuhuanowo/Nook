@@ -3,24 +3,21 @@
 @import "../../.yunui/setup.css";
 /* yunui:styles:end */
 
+/* YunUI's faces: Geist for text, JetBrains Mono for code. Noto TC covers Chinese. */
 @theme inline {
-  --font-sans: var(--font-inter), var(--font-noto-tc), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), var(--font-noto-tc), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
 /*
- * Nook room tokens. Values come from the Flocus study (docs/research/pro-study.md §6):
- * unblurred 35% chips, one panel surface, radius ladder 12/16/18, 48px edge,
- * a single accent that only appears while interacting.
+ * Nook keeps very little CSS of its own: controls, panels and type come from
+ * YunUI. What's here is the room's stage — the full-bleed clock, positions of
+ * the floating bars over the scene, and a few keyframes.
  */
 :root {
   color-scheme: dark;
-  --nook-accent: #e9a35c;
-  --nook-accent-ink: #1b1206;
-  --nook-chip: rgb(16 18 34 / 0.35);
-  --nook-panel: rgb(17 20 33 / 0.95);
-  --nook-line: rgb(70 78 98 / 0.5);
-  --edge: 48px;
+  --edge: 40px;
+  --nook-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (max-width: 639px) {
   :root {
@@ -37,278 +34,134 @@ body {
 }
 body {
   -webkit-tap-highlight-color: transparent;
+  font-family: var(--font-sans);
 }
 
-/* Unlayered CSS would beat Tailwind utilities (max-sm:hidden etc.), so everything Nook-specific lives in a layer. */
 @layer components {
-.font-clock-figtree {
-  font-family: var(--font-figtree), var(--font-noto-tc), sans-serif;
-}
-.font-clock-quicksand {
-  font-family: var(--font-quicksand), var(--font-noto-tc), sans-serif;
-}
-.font-clock-sora {
-  font-family: var(--font-sora), var(--font-noto-tc), sans-serif;
-  letter-spacing: -0.03em;
-}
+  .font-clock-geist {
+    font-family: var(--font-geist), var(--font-noto-tc), sans-serif;
+    letter-spacing: -0.04em;
+  }
+  .font-clock-figtree {
+    font-family: var(--font-figtree), var(--font-noto-tc), sans-serif;
+  }
+  .font-clock-quicksand {
+    font-family: var(--font-quicksand), var(--font-noto-tc), sans-serif;
+  }
+  .font-clock-sora {
+    font-family: var(--font-sora), var(--font-noto-tc), sans-serif;
+    letter-spacing: -0.03em;
+  }
 
-/* ---------- type ---------- */
-/* insurance only: invisible on dark art, keeps type legible on pale scenes */
-.nook-logo,
-.nook-quote,
-.nook-greet,
-.nook-ask,
-.nook-clock,
-.nook-sub {
-  text-shadow: 0 1px 12px rgb(0 0 0 / 0.35);
-}
-.nook-logo {
-  font: 700 26px/1 var(--font-figtree), var(--font-noto-tc), sans-serif;
-  letter-spacing: -0.01em;
-}
-.nook-logo span {
-  margin-left: 2px;
-}
-.nook-quote {
-  position: absolute;
-  top: calc(var(--edge) - 2px);
-  right: var(--edge);
-  max-width: 320px;
-  text-align: right;
-  font: 600 20px/1.35 var(--font-noto-tc), sans-serif;
-}
-.nook-greet {
-  font: 500 28px/1.2 var(--font-noto-tc), sans-serif;
-}
-.nook-ask {
-  font: 500 26px/1.2 var(--font-noto-tc), sans-serif;
-}
-.nook-tab {
-  font: 600 17px var(--font-noto-tc), sans-serif;
-}
-.nook-sub {
-  font: 500 14px var(--font-noto-tc), sans-serif;
-  color: rgb(255 255 255 / 0.75);
-}
-.nook-clock {
-  font-size: 112px;
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-}
-@media (min-width: 1800px) {
+  /* text that sits directly on the scene keeps a soft shadow for pale art */
+  .on-scene {
+    text-shadow: 0 1px 16px rgb(0 0 0 / 0.45);
+  }
+
   .nook-clock {
-    font-size: 136px;
+    font-size: 120px;
+    line-height: 1.05;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
-}
-@media (max-width: 639px) {
-  .nook-logo {
-    font-size: 22px;
+  @media (min-width: 1800px) {
+    .nook-clock {
+      font-size: 148px;
+    }
   }
-  .nook-quote {
-    left: 16px;
-    right: 16px;
-    max-width: none;
-    top: calc(52px + env(safe-area-inset-top, 0px));
-    text-align: center;
-    font-size: 15px;
+  @media (max-width: 639px) {
+    .nook-clock {
+      font-size: clamp(64px, 22vw, 88px);
+    }
   }
-  .nook-greet {
-    font-size: 20px;
-  }
-  .nook-ask {
-    font-size: 19px;
-  }
-  .nook-tab {
-    font-size: 15px;
-  }
-  .nook-clock {
-    font-size: clamp(56px, 18vw, 76px);
-  }
-}
 
-/* ---------- chrome ---------- */
-.nook-dock {
-  position: absolute;
-  bottom: calc(40px + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-@media (max-width: 639px) {
-  .nook-dock {
-    bottom: calc(52px + env(safe-area-inset-bottom, 0px));
-    gap: 5px;
+  /* the two floating bars over the scene */
+  .nook-bar {
+    position: absolute;
+    bottom: calc(var(--edge) - 8px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
   }
-}
-.nook-mode {
-  position: relative;
-  display: flex;
-  height: 36px;
-  border-radius: 12px;
-  background: var(--nook-chip);
-}
-.nook-mode-ball {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 40px;
-  height: 40px;
-  margin-top: -20px;
-  border-radius: 999px;
-  background: linear-gradient(#f2b878, #d98c3f);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
-  transform: translateX(calc(var(--i, 0) * 36px - 2px));
-  transition: transform 175ms ease-in-out, scale 120ms;
-}
-.nook-mode:active .nook-mode-ball {
-  scale: 1.08;
-}
-.nook-mode-item {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  border-radius: 12px;
-  color: #fff;
-  transition: color 175ms;
-}
-.nook-mode-item.is-on {
-  color: var(--nook-accent-ink);
-}
-.nook-ambient {
-  background: rgb(0 0 0 / 0.35);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
-  animation: nook-fade 2s 0.3s both;
-}
+  @media (max-width: 639px) {
+    .nook-bar {
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    }
+  }
 
-.nook-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 10px 10px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--nook-line);
-  background: rgb(255 255 255 / 0.04);
-}
-.nook-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 10px 6px 10px;
-  border-radius: 12px;
-  border: 1px solid var(--nook-line);
-  background: rgb(255 255 255 / 0.04);
-  color: rgb(255 255 255 / 0.65);
-  transition: all 175ms;
-}
-.nook-tile:hover {
-  background: rgb(255 255 255 / 0.07);
-  color: #fff;
-}
-.nook-tile svg {
-  opacity: 0.65;
-}
-.nook-tile.is-on {
-  background: rgb(233 163 92 / 0.14);
-  border-color: rgb(233 163 92 / 0.5);
-  color: #fff;
-}
-.nook-tile.is-on svg {
-  opacity: 1;
-  color: var(--nook-accent);
-}
-.nook-tile.is-muted {
-  border-color: rgb(233 163 92 / 0.3);
-}
-.nook-chip {
-  padding: 5px 11px;
-  border-radius: 999px;
-  font-size: 13px;
-  background: rgb(255 255 255 / 0.07);
-  color: rgb(255 255 255 / 0.75);
-  transition: all 175ms;
-}
-.nook-chip:hover {
-  background: rgb(255 255 255 / 0.12);
-}
-.nook-chip.is-on {
-  background: var(--nook-accent);
-  color: var(--nook-accent-ink);
-  font-weight: 600;
-}
-.nook-card {
-  overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid rgb(255 255 255 / 0.08);
-  background: rgb(255 255 255 / 0.03);
-  outline: 3px solid transparent;
-  outline-offset: -3px;
-  transition: outline-color 175ms;
-}
-.nook-card.is-on {
-  outline-color: #fff;
-}
-
-/* completion pill — springs in (Flocus session-moment) */
-.nook-pill {
-  position: fixed;
-  left: 50%;
-  bottom: calc(112px + env(safe-area-inset-bottom, 0px));
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 18px 8px 8px;
-  border-radius: 999px;
-  border: 1px solid rgb(233 163 92 / 0.3);
-  background: var(--nook-chip);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-  font: 600 15px var(--font-noto-tc), sans-serif;
-  white-space: nowrap;
-  translate: -50% 0;
-}
-.nook-pill.is-in {
-  animation: nook-pill-in 550ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}
-.nook-pill.is-out {
-  animation: nook-pill-out 300ms ease both;
-}
-@media (max-width: 639px) {
+  /* completion pill */
   .nook-pill {
-    bottom: calc(124px + env(safe-area-inset-bottom, 0px));
-    font-size: 14px;
+    position: fixed;
+    left: 50%;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+  .nook-pill.is-in {
+    animation: nook-pill-in 420ms cubic-bezier(0.34, 1.2, 0.64, 1) both;
+  }
+  .nook-pill.is-out {
+    animation: nook-pill-out 300ms ease both;
+  }
+
+  /*
+   * Motion: one easing and three durations for the whole room.
+   * --ease-out for things arriving, 160ms for swaps, 240ms for panels/modes,
+   * 600ms for the first entrance (which waits for the scene to start fading in).
+   */
+  .nook-enter {
+    animation: nook-rise 600ms var(--nook-ease) 350ms both;
+  }
+  .nook-swap {
+    animation: nook-rise-sm 240ms var(--nook-ease) both;
+  }
+  .nook-ui {
+    transition: opacity 600ms var(--nook-ease);
+  }
+  /* scene hotspots: a slow breath, not a radar ping */
+  .nook-breathe {
+    animation: nook-breathe 3.2s ease-in-out infinite;
+  }
+  html[data-idle="true"] .nook-ui {
+    opacity: 0;
   }
 }
 
-/* scene hotspot rings */
-.nook-hotspot > span:first-child {
-  animation: nook-breathe 2.4s ease-in-out infinite;
-}
-
-/* ---------- motion ---------- */
-.nook-enter {
-  animation: nook-fade 2s 0.3s both;
-}
-.nook-ui {
-  transition: opacity 300ms ease;
-}
-html[data-idle="true"] .nook-ui {
-  opacity: 0.1;
-}
 @keyframes nook-fade {
   from {
     opacity: 0;
   }
 }
+@keyframes nook-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes nook-rise-sm {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes nook-breathe {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.6);
+  }
+}
 @keyframes nook-pill-in {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.94);
+    transform: translateY(10px) scale(0.96);
   }
 }
 @keyframes nook-pill-out {
@@ -329,48 +182,13 @@ html[data-idle="true"] .nook-ui {
     opacity: 0.95;
   }
 }
-@keyframes nook-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  50% {
-    transform: scale(1.15);
-    opacity: 0.55;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .nook-hotspot > span:first-child,
   .nook-enter,
-  .nook-ambient {
+  .nook-swap,
+  .nook-breathe {
     animation: none;
   }
   .nook-pill.is-in {
     animation: nook-fade 200ms both;
-  }
-}
-
-:is(.nook-mode-item, .nook-tile button, .nook-chip, .nook-card, .nook-hotspot, .nook-tab):focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-}
-
-/* phone sizes for the mode switch — after the base rules so they win */
-@layer components {
-  @media (max-width: 639px) {
-    .nook-mode {
-      height: 34px;
-    }
-    .nook-mode-item {
-      width: 34px;
-    }
-    .nook-mode-ball {
-      width: 38px;
-      height: 38px;
-      margin-top: -19px;
-      transform: translateX(calc(var(--i, 0) * 34px - 2px));
-    }
   }
 }

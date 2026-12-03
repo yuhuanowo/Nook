@@ -7,7 +7,9 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
+  Card,
   Kbd,
+  Label,
   NumberInput,
   SegmentedSelect,
   Switch,
@@ -20,10 +22,10 @@ import { StatsPanel } from "@/features/stats/StatsPanel";
 import { useTimer } from "@/features/timer/store";
 import { signIn, signOut, useSession } from "@/lib/auth/client";
 import { useRoomPrefs, useRoomUi, type ClockFont } from "./store";
-import { BARE } from "./ui";
 
 const FONTS: { id: ClockFont; name: string; note: string; cls: string }[] = [
-  { id: "figtree", name: "Figtree", note: "俐落，預設", cls: "font-clock-figtree" },
+  { id: "geist", name: "Geist", note: "預設", cls: "font-clock-geist" },
+  { id: "figtree", name: "Figtree", note: "俐落", cls: "font-clock-figtree" },
   { id: "quicksand", name: "Quicksand", note: "圓潤可愛", cls: "font-clock-quicksand" },
   { id: "sora", name: "Sora", note: "寬、有科技感", cls: "font-clock-sora" },
 ];
@@ -82,7 +84,18 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
   return <SettingRow title={title} description={hint} control={children} />;
 }
 
-const H = ({ children }: { children: React.ReactNode }) => <h3 className="mt-5 mb-2.5 text-[13px] font-semibold text-white/60 first:mt-2">{children}</h3>;
+const H = ({ children }: { children: React.ReactNode }) => <Label className="mt-6 mb-2 block first:mt-0">{children}</Label>;
+
+/** A selectable preview tile: a YunUI Card inside a ghost Button. */
+export function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <Button variant="ghost" aria-pressed={on} onClick={onClick} className="block h-auto w-full rounded-xl p-0 text-left font-normal text-foreground hover:bg-transparent">
+      <Card hover className={cn("overflow-hidden p-0", on && "border-foreground")}>
+        {children}
+      </Card>
+    </Button>
+  );
+}
 
 function ScenePane() {
   const sceneId = useBridge((s) => s.sceneId);
@@ -92,23 +105,18 @@ function ScenePane() {
     <>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
         {SPRITE_SCENES.map((sc) => (
-          <Button
-            key={sc.id}
-            variant="ghost"
-            onClick={() => b.setScene(sc.id)}
-            className={cn(BARE, "nook-card block border border-white/[.08] bg-white/[.03] text-left", sc.id === sceneId && "is-on")}
-            aria-pressed={sc.id === sceneId}
-          >
+          <Choice key={sc.id} on={sc.id === sceneId} onClick={() => b.setScene(sc.id)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={sc.thumb} alt="" className="aspect-video w-full object-cover [image-rendering:pixelated]" />
-            <span className="block px-2.5 py-2 text-left text-[13px] font-semibold">
+            <span className="block px-3 py-2 text-sm font-medium">
               {sc.name}
-              <span className="block text-[11.5px] font-normal text-white/45">{sc.credit.author.split(" (")[0]}・{sc.credit.license}</span>
+              <span className="block text-xs font-normal text-muted-foreground">
+                {sc.credit.author.split(" (")[0]} · {sc.credit.license}
+              </span>
             </span>
-          </Button>
+          </Choice>
         ))}
       </div>
-      <p className="mt-3 text-xs text-white/40">更多場景正在整理授權，會陸續加入。</p>
       <H>天氣</H>
       <Row title="跟著真實天氣" hint="外面下雨，窗外也下雨">
         <Switch
@@ -126,15 +134,15 @@ function ClockPane() {
   return (
     <>
       <H>字體</H>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {FONTS.map((f) => (
-          <Button key={f.id} variant="ghost" onClick={() => p.set({ clockFont: f.id })} className={cn(BARE, "nook-card block border border-white/[.08] bg-white/[.03] text-left", p.clockFont === f.id && "is-on")} aria-pressed={p.clockFont === f.id}>
-            <span className={cn("grid aspect-video place-items-center bg-white/[.03] text-[28px] font-bold tabular-nums", f.cls)}>21:30</span>
-            <span className="block px-2 py-1.5 text-left text-xs font-semibold">
+          <Choice key={f.id} on={p.clockFont === f.id} onClick={() => p.set({ clockFont: f.id })}>
+            <span className={cn("grid aspect-video place-items-center bg-muted/50 text-[26px] font-semibold tabular-nums", f.cls)}>21:30</span>
+            <span className="block px-2.5 py-1.5 text-xs font-medium">
               {f.name}
-              <span className="block font-normal text-white/45">{f.note}</span>
+              <span className="ml-1.5 font-normal text-muted-foreground">{f.note}</span>
             </span>
-          </Button>
+          </Choice>
         ))}
       </div>
       <H>顯示</H>
@@ -202,7 +210,7 @@ function AccountPane() {
           <p className="text-sm">
             已登入：<b>{user.name || user.email}</b>
           </p>
-          <p className="text-xs text-white/50">任務、紀錄和組合會在你的裝置之間同步。</p>
+          <p className="text-xs text-muted-foreground">任務、紀錄和組合會在你的裝置之間同步。</p>
           <Button variant="secondary" onClick={() => void signOut()}>
             <LogOut className="size-4" />
             登出
@@ -210,7 +218,7 @@ function AccountPane() {
         </div>
       ) : (
         <div className="space-y-2.5">
-          <p className="text-xs text-white/55">不登入也能用，資料存在這台裝置。登入後可以跨裝置同步、加入讀書房。</p>
+          <p className="text-xs text-muted-foreground">不登入也能用，資料存在這台裝置。登入後可以跨裝置同步、加入讀書房。</p>
           <Button className="w-full" variant="secondary" disabled={isPending} onClick={() => void signIn.social({ provider: "google" })}>
             用 Google 登入
           </Button>
@@ -226,12 +234,12 @@ function AccountPane() {
 function AboutPane() {
   return (
     <>
-      <div className="space-y-1.5 text-xs leading-relaxed text-white/55">
+      <div className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
         <p>窩 Nook 是免費的線上自習空間，沒有廣告。</p>
         {SPRITE_SCENES.map((s) => (
           <p key={s.id}>
             場景「{s.name}」：
-            <a className="underline decoration-white/30 underline-offset-2 hover:text-white" href={s.credit.url} target="_blank" rel="noreferrer">
+            <a className="underline decoration-border underline-offset-2 hover:text-foreground" href={s.credit.url} target="_blank" rel="noreferrer">
               {s.credit.title}
             </a>
             ，{s.credit.author}，{s.credit.license}
@@ -240,17 +248,17 @@ function AboutPane() {
         <p>電台：Lofi Girl（YouTube 嵌入）</p>
       </div>
       <H>快捷鍵</H>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-white/70 max-sm:grid-cols-1">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-muted-foreground max-sm:grid-cols-1">
         {[
           ["空白鍵", "開始／暫停"],
-          ["1 2 3", "房間／專注／氛圍"],
+          ["1 2 3", "時鐘／專注／氛圍"],
           ["G R A", "場景／一起讀／夥伴"],
           ["T S M", "任務／音景／音樂"],
           ["X", "開關聲音"],
           ["F", "全螢幕"],
           ["⌘K", "所有指令"],
         ].map(([k, v]) => (
-          <p key={k} className="flex items-center justify-between gap-3 border-b border-white/[.06] py-2">
+          <p key={k} className="flex items-center justify-between gap-3 border-b border-border py-2">
             <span>{v}</span>
             <span className="flex gap-1">{k.split(" ").map((x) => <Kbd key={x}>{x}</Kbd>)}</span>
           </p>

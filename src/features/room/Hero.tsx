@@ -2,15 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { Pause, PictureInPicture2, Play, RotateCcw, SkipForward } from "lucide-react";
-import { IconButton, Tabs, TabsList, TabsTrigger, cn } from "@yuhuanowo/yunui";
+import { Button, Card, IconButton, Tabs, TabsList, TabsTrigger, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer, type Phase } from "@/features/timer/store";
 import { PHASE_LABEL, formatClock, greeting, hhmm } from "./copy";
 import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs } from "./store";
 import { usePip } from "./usePip";
-import { BIG_BTN, BTN, TEXT_TAB, TEXT_TABS_LIST } from "./ui";
 
-const FONT_CLASS = { figtree: "font-clock-figtree", quicksand: "font-clock-quicksand", sora: "font-clock-sora" } as const;
+const FONT_CLASS = { geist: "font-clock-geist", figtree: "font-clock-figtree", quicksand: "font-clock-quicksand", sora: "font-clock-sora" } as const;
 
 function useNow(stepMs = 1000) {
   const [now, setNow] = useState(() => Date.now());
@@ -22,7 +21,7 @@ function useNow(stepMs = 1000) {
 }
 
 export function useClockFont() {
-  return FONT_CLASS[useRoomPrefs((s) => s.clockFont)] ?? FONT_CLASS.figtree;
+  return FONT_CLASS[useRoomPrefs((s) => s.clockFont)] ?? FONT_CLASS.geist;
 }
 
 const toggleTimer = () => timer.toggle();
@@ -32,8 +31,8 @@ export function Hero() {
   const mode = useRoomPrefs((s) => s.mode);
   if (mode === "ambient") return <AmbientCard />;
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[47%] -translate-y-1/2 px-4 text-center max-sm:top-[44%]">
-      <div key={mode} className="animate-[nook-fade_.15s_linear]">
+    <div className="on-scene pointer-events-none absolute inset-x-0 top-[46%] -translate-y-1/2 px-4 text-center max-sm:top-[42%]">
+      <div key={mode} className="nook-swap">
         {mode === "home" ? <HomeClock /> : <FocusTimer />}
       </div>
     </div>
@@ -51,10 +50,10 @@ function HomeClock() {
   const state = status !== "running" ? "idle" : phase === "focus" ? "focus" : "break";
   return (
     <>
-      {showGreeting && <p className="nook-greet mb-2.5">{greeting(d.getHours(), state)}</p>}
+      {showGreeting && <p className="mb-1 text-lg font-medium text-white/85 max-sm:text-base">{greeting(d.getHours(), state)}</p>}
       <p className={cn("nook-clock", font)} suppressHydrationWarning>
         {time}
-        {ampm && <span className="ml-[.15em] text-[.42em]">{ampm}</span>}
+        {ampm && <span className="ml-[.15em] text-[.36em] font-medium">{ampm}</span>}
       </p>
       {status === "running" && <RunningHint />}
     </>
@@ -66,11 +65,14 @@ function RunningHint() {
   const phase = useTimer((s) => s.phase);
   const remaining = useRemainingMs();
   return (
-    <p className="nook-sub mt-3">
-      {PHASE_LABEL[phase]}還有 <b className="font-semibold text-white tabular-nums">{formatMs(remaining)}</b>
+    <p className="mt-2 text-sm text-white/70">
+      {PHASE_LABEL[phase]}還有 <span className="font-medium text-white tabular-nums">{formatMs(remaining)}</span>
     </p>
   );
 }
+
+const PHASES = (Object.keys(PHASE_LABEL) as Phase[]).map((p) => ({ value: p, label: PHASE_LABEL[p] }));
+const SIDE_BTN = "border border-border bg-background/80 p-3 backdrop-blur-xl";
 
 function FocusTimer() {
   const phase = useTimer((s) => s.phase);
@@ -86,44 +88,38 @@ function FocusTimer() {
 
   return (
     <>
-      <p className="nook-ask mb-4">{phase === "focus" ? "這次要專注在什麼？" : "休息時間，離開螢幕一下"}</p>
-      <Tabs value={phase} onValueChange={(p) => timer.setPhase(p as Phase)} className="pointer-events-auto flex justify-center">
-        <TabsList aria-label="階段" className={cn(TEXT_TABS_LIST, "gap-[18px]")}>
-          {(Object.keys(PHASE_LABEL) as Phase[]).map((p) => (
-            <TabsTrigger key={p} value={p} className={cn(TEXT_TAB, "text-[17px] font-semibold max-sm:text-[15px]")}>
-              {PHASE_LABEL[p]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      <div className="mt-3 mb-0.5 flex justify-center gap-[7px]" aria-label={`第 ${round + 1} 輪，共 ${rounds} 輪`}>
-        {Array.from({ length: rounds }, (_, i) => (
-          <i key={i} className={cn("size-[7px] rounded-full", i <= round ? "bg-white" : "bg-white/35")} />
-        ))}
+      <div className="nook-ui pointer-events-auto flex justify-center">
+        <Tabs value={phase} onValueChange={(p) => timer.setPhase(p as Phase)}>
+          <TabsList aria-label="階段" className="shadow-md backdrop-blur-xl">
+            {PHASES.map((p) => (
+              <TabsTrigger key={p.value} value={p.value}>
+                {p.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
-      <p className={cn("nook-clock", font)}>{formatMs(remaining)}</p>
-      <div className="nook-ui pointer-events-auto mt-2.5 flex justify-center gap-3">
-        <IconButton
-          label={running ? "暫停（空白鍵）" : "開始（空白鍵）"}
-          icon={running ? <Pause className="size-[22px]" /> : <Play className="size-[22px]" />}
-          onClick={toggleTimer}
-          className={BIG_BTN}
-        />
-        <IconButton label="重設" icon={<RotateCcw className="size-[22px]" />} onClick={timer.reset} className={BIG_BTN} />
-        <IconButton label="跳過這段" icon={<SkipForward className="size-[22px]" />} onClick={timer.skip} className={BIG_BTN} />
+      <p className={cn("nook-clock mt-3", font)}>{formatMs(remaining)}</p>
+      <p className="text-sm text-white/65">
+        第 {Math.min(round + 1, rounds)} / {rounds} 輪 · {running ? "" : "現在開始，"}
+        <span className="font-medium text-white">{hhmm(Date.now() + remaining, hour12)}</span> {phase === "focus" ? "完成" : "回來"}
+      </p>
+      <div className="nook-ui pointer-events-auto mt-6 flex items-center justify-center gap-2">
+        <IconButton label="重設" icon={<RotateCcw className="size-[18px]" />} onClick={timer.reset} className={SIDE_BTN} />
+        <Button variant="primary" size="lg" onClick={toggleTimer} className="min-w-[132px] bg-background/80 backdrop-blur-xl" aria-label={running ? "暫停（空白鍵）" : "開始（空白鍵）"}>
+          {running ? <Pause className="size-4" /> : <Play className="size-4" />}
+          {running ? "暫停" : status === "paused" ? "繼續" : "開始"}
+        </Button>
+        <IconButton label="跳過這段" icon={<SkipForward className="size-[18px]" />} onClick={timer.skip} className={SIDE_BTN} />
         {pip.supported && (
           <IconButton
-            label={pip.open ? "關閉子母畫面" : "子母畫面（切到別的視窗也看得到）"}
-            icon={<PictureInPicture2 className="size-[22px]" />}
+            label={pip.open ? "關閉子母畫面" : "子母畫面：切到別的視窗也看得到"}
+            icon={<PictureInPicture2 className="size-[18px]" />}
             onClick={pip.toggle}
-            className={cn(BIG_BTN, pip.open && "bg-[var(--nook-accent)] text-[var(--nook-accent-ink)]")}
+            className={cn(SIDE_BTN, "max-sm:hidden", pip.open && "bg-muted text-foreground")}
           />
         )}
       </div>
-      <p className="nook-sub mt-3.5">
-        {running ? "" : "現在開始，"}預計 <b className="font-semibold text-white">{hhmm(Date.now() + remaining, hour12)}</b>{" "}
-        {phase === "focus" ? "完成" : "回來"}
-      </p>
     </>
   );
 }
@@ -139,18 +135,16 @@ function AmbientCard() {
   const showTimer = status !== "idle";
   const { time, ampm } = formatClock(new Date(now), hour12);
   return (
-    <div className="nook-ui nook-ambient absolute top-[var(--edge)] right-[var(--edge)] w-[236px] rounded-[18px] p-5 text-center max-sm:right-1/2 max-sm:top-28 max-sm:w-[200px] max-sm:translate-x-1/2">
-      <p className="text-[13px] font-semibold text-white/80">{showTimer ? `${PHASE_LABEL[phase]}${status === "paused" ? "（暫停）" : "中"}` : "現在時間"}</p>
-      <p className={cn("text-[68px] leading-[1.1] font-normal tracking-[-.02em] tabular-nums max-sm:text-[54px]", font)} suppressHydrationWarning>
+    <Card className="nook-ui absolute top-[calc(var(--edge)+48px)] right-[var(--edge)] flex w-[220px] flex-col items-center gap-1 p-4 text-center max-sm:top-24 max-sm:right-1/2 max-sm:translate-x-1/2">
+      <p className="text-xs text-muted-foreground">{showTimer ? `${PHASE_LABEL[phase]}${status === "paused" ? " · 暫停" : ""}` : "現在"}</p>
+      <p className={cn("text-[56px] leading-none font-semibold tabular-nums", font)} suppressHydrationWarning>
         {showTimer ? formatMs(remaining) : time}
         {!showTimer && ampm && <span className="ml-1 text-[.35em]">{ampm}</span>}
       </p>
-      <IconButton
-        label={status === "running" ? "暫停" : "開始專注"}
-        icon={status === "running" ? <Pause className="size-[18px]" /> : <Play className="size-[18px]" />}
-        onClick={toggleTimer}
-        className={cn(BTN, "mx-auto mt-1.5")}
-      />
-    </div>
+      <Button variant="secondary" size="sm" onClick={toggleTimer} className="mt-2">
+        {status === "running" ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+        {status === "running" ? "暫停" : "開始專注"}
+      </Button>
+    </Card>
   );
 }
