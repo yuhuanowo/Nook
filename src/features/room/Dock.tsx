@@ -3,7 +3,7 @@
 import { useMemo, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AudioLines, Cloud, Flame, House, Image as ImageIcon, ListChecks, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
-import { Badge, Button, IconButton, Popover, PopoverAnchor, PopoverContent, Tabs, TabsList, TabsTrigger, Toolbar, cn } from "@yuhuanowo/yunui";
+import { Badge, Popover, PopoverAnchor, PopoverContent, Separator, Toolbar, ToolbarItem } from "@yuhuanowo/yunui";
 import { minutesByDay, streak } from "@/features/stats/aggregate";
 import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
@@ -17,6 +17,12 @@ import { TasksPanel } from "./panels/TasksPanel";
 import { useRoomPrefs, useRoomUi, type Mode, type Panel } from "./store";
 import { useFullscreen } from "./useFullscreen";
 
+/*
+ * Every floating control is a YunUI Toolbar (44px pill) of ToolbarItems (36px
+ * round): tools bottom-left, modes + room actions bottom-right, and on phones
+ * modes + settings move to the top. One shape, one height, one set of states.
+ */
+
 const TOOLS: { id: Panel; label: string; icon: typeof ListChecks; key: string }[] = [
   { id: "tasks", label: "任務", icon: ListChecks, key: "T" },
   { id: "sounds", label: "音景", icon: AudioLines, key: "S" },
@@ -26,33 +32,28 @@ const TOOLS: { id: Panel; label: string; icon: typeof ListChecks; key: string }[
   { id: "companion", label: "讀書夥伴", icon: Sparkles, key: "A" },
 ];
 
-const MODES: { value: Mode; label: string; icon: typeof House }[] = [
-  { value: "home", label: "時鐘", icon: House },
-  { value: "focus", label: "專注", icon: Timer },
-  { value: "ambient", label: "氛圍", icon: Cloud },
+const MODES: { value: Mode; label: string; icon: typeof House; key: string }[] = [
+  { value: "home", label: "時鐘", icon: House, key: "1" },
+  { value: "focus", label: "專注", icon: Timer, key: "2" },
+  { value: "ambient", label: "氛圍", icon: Cloud, key: "3" },
 ];
-
-
 
 export function Dock() {
   return (
     <>
       <ToolBar />
-      <div className="nook-ui nook-bar right-[var(--edge)] gap-2 p-0 max-sm:hidden">
-        <ModeSwitch />
-        <Toolbar label="房間">
-          <Streak />
-          <SettingsButton />
-          <FullscreenButton />
-        </Toolbar>
-      </div>
-      {/* phones: mode switch and settings move to the top bar */}
-      <div className="nook-ui absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-4 flex items-center gap-1 sm:hidden">
-        <ModeSwitch compact />
-        <Toolbar label="設定" className="p-0.5">
-          <SettingsButton />
-        </Toolbar>
-      </div>
+      <Toolbar label="模式與設定" className="nook-ui nook-bar right-[var(--edge)] max-sm:hidden">
+        <Modes labelled />
+        <Separator orientation="vertical" className="mx-1 h-5" />
+        <Streak />
+        <SettingsItem />
+        <FullscreenItem />
+      </Toolbar>
+      <Toolbar label="模式與設定" className="nook-ui absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-4 sm:hidden">
+        <Modes />
+        <Separator orientation="vertical" className="mx-0.5 h-5" />
+        <SettingsItem />
+      </Toolbar>
     </>
   );
 }
@@ -67,13 +68,12 @@ function ToolBar() {
         <Toolbar ref={barRef} label="工具" className="nook-ui nook-bar left-[var(--edge)] max-sm:left-1/2 max-sm:-translate-x-1/2">
           {TOOLS.map((t) => (
             <span key={t.id} className="relative">
-              <IconButton
+              <ToolbarItem
                 label={`${t.label}（${t.key}）`}
-                icon={<t.icon className="size-[18px]" />}
+                icon={<t.icon />}
                 aria-expanded={panel === t.id}
                 pressed={panel === t.id}
                 onClick={() => useRoomUi.getState().togglePanel(t.id)}
-                className="rounded-full p-2.5"
               />
               {t.id === "together" && together > 0 && (
                 <Badge variant="success" className="pointer-events-none absolute -top-1 -right-1 h-4 min-w-4 justify-center px-1 text-[10px]">
@@ -87,14 +87,14 @@ function ToolBar() {
       <PopoverContent
         side="top"
         align="start"
-        sideOffset={12}
+        sideOffset={10}
         collisionPadding={16}
         // clicks on the bar itself toggle panels; don't count them as "outside"
         onInteractOutside={(e) => {
           if (barRef.current?.contains(e.target as Node)) e.preventDefault();
         }}
         onOpenAutoFocus={(e) => e.preventDefault()}
-        className="w-[min(420px,calc(100vw-32px))] p-4 transition-[height] duration-200"
+        className="w-[min(420px,calc(100vw-32px))] p-4"
       >
         <div key={panel} className="nook-swap">
           {panel === "scenes" && <ScenesPanel />}
@@ -109,33 +109,28 @@ function ToolBar() {
   );
 }
 
-function ModeSwitch({ compact = false }: { compact?: boolean }) {
+function Modes({ labelled = false }: { labelled?: boolean }) {
   const mode = useRoomPrefs((s) => s.mode);
   return (
-    <Tabs value={mode} onValueChange={(m) => useRoomPrefs.getState().set({ mode: m as Mode })}>
-      <TabsList aria-label="模式" className={cn("shadow-md backdrop-blur-xl", compact && "h-9")}>
-        {MODES.map((m) => (
-          <TabsTrigger key={m.value} value={m.value} aria-label={m.label} title={m.label} className={cn(compact && "px-2.5 py-1.5")}>
-            <m.icon className="size-4" />
-            {!compact && m.label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+    <>
+      {MODES.map((m) => (
+        <ToolbarItem
+          key={m.value}
+          label={labelled ? m.label : `${m.label}（${m.key}）`}
+          icon={<m.icon />}
+          showLabel={labelled}
+          pressed={mode === m.value}
+          onClick={() => useRoomPrefs.getState().set({ mode: m.value })}
+          tooltipSide="bottom"
+        />
+      ))}
+    </>
   );
 }
 
-function SettingsButton() {
+function SettingsItem() {
   const open = useRoomUi((s) => s.settings);
-  return (
-    <IconButton
-      label="設定（,）"
-      icon={<Settings2 className="size-[18px]" />}
-      onClick={() => useRoomUi.getState().setSettings(true)}
-      pressed={open}
-      className="rounded-full p-2.5"
-    />
-  );
+  return <ToolbarItem label="設定（,）" icon={<Settings2 />} pressed={open} onClick={() => useRoomUi.getState().setSettings(true)} />;
 }
 
 function Streak() {
@@ -144,22 +139,14 @@ function Streak() {
   const n = useMemo(() => streak(minutesByDay((sessions ?? []).filter((s) => !s.deletedAt)), today), [sessions, today]);
   if (n === 0) return null;
   return (
-    <Button variant="ghost" size="sm" onClick={() => useRoomUi.getState().setSettings(true, "stats")} title={`已連續 ${n} 天專注`} className="gap-1 rounded-full px-2.5 text-warning">
-      <Flame className="size-3.5" />
-      {n} 天
-    </Button>
+    <ToolbarItem label={`已連續 ${n} 天專注`} icon={<Flame className="text-warning" />} onClick={() => useRoomUi.getState().setSettings(true, "stats")}>
+      <span className="tabular-nums">{n}</span>
+    </ToolbarItem>
   );
 }
 
-function FullscreenButton() {
+function FullscreenItem() {
   const { supported, active, toggle } = useFullscreen();
   if (!supported) return null;
-  return (
-    <IconButton
-      label={active ? "離開全螢幕（F）" : "全螢幕（F）"}
-      icon={active ? <Minimize className="size-[18px]" /> : <Maximize className="size-[18px]" />}
-      onClick={toggle}
-      className="rounded-full p-2.5"
-    />
-  );
+  return <ToolbarItem label={active ? "離開全螢幕（F）" : "全螢幕（F）"} icon={active ? <Minimize /> : <Maximize />} onClick={toggle} />;
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Badge, IconButton, SegmentedSelect, cn } from "@yuhuanowo/yunui";
+import { Separator, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { useRoomPrefs, type ClockStyle } from "../store";
 
 export const CLOCK_STYLES: { id: ClockStyle; label: string }[] = [
@@ -202,22 +202,19 @@ function StylePicker() {
   const style = useRoomPrefs((s) => s.clockStyle);
   const hour12 = useRoomPrefs((s) => s.hour12);
   const label = CLOCK_STYLES.find((s) => s.id === style)?.label ?? "";
+  const set12 = (v: boolean) => useRoomPrefs.getState().set({ hour12: v });
   return (
-    <div className="nook-ui pointer-events-auto absolute inset-x-0 top-[calc(50%+var(--face-half)+1.5rem)] flex flex-col items-center gap-2">
-      <p className="on-scene text-xs text-white/70">選一個時鐘樣式</p>
-      <div className="flex items-center gap-1">
-        <IconButton label="上一個樣式（←）" icon={<ChevronLeft className="size-4" />} onClick={() => cycleClockStyle(-1)} className="rounded-full text-white/70" />
-        <Badge className="min-w-16 justify-center">{label}</Badge>
-        <IconButton label="下一個樣式（→）" icon={<ChevronRight className="size-4" />} onClick={() => cycleClockStyle(1)} className="rounded-full text-white/70" />
-      </div>
-      <SegmentedSelect
-        options={[
-          { value: "24", label: "24H" },
-          { value: "12", label: "12H" },
-        ]}
-        value={hour12 ? "12" : "24"}
-        onChange={(v) => useRoomPrefs.getState().set({ hour12: v === "12" })}
-      />
+    <div className="nook-ui pointer-events-auto absolute inset-x-0 top-[calc(50%+var(--face-half)+1.5rem)] flex justify-center">
+      <Toolbar label="時鐘樣式">
+        <ToolbarItem label="上一個樣式（←）" icon={<ChevronLeft />} onClick={() => cycleClockStyle(-1)} />
+        <span className="min-w-14 px-1 text-center text-sm font-medium" aria-live="polite">
+          {label}
+        </span>
+        <ToolbarItem label="下一個樣式（→）" icon={<ChevronRight />} onClick={() => cycleClockStyle(1)} />
+        <Separator orientation="vertical" className="mx-1 h-5" />
+        <ToolbarItem label="24H" showLabel pressed={!hour12} onClick={() => set12(false)} className="px-3" />
+        <ToolbarItem label="12H" showLabel pressed={hour12} onClick={() => set12(true)} className="px-3" />
+      </Toolbar>
     </div>
   );
 }

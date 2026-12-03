@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Pause, PictureInPicture2, Play, RotateCcw, SkipForward } from "lucide-react";
-import { Button, Card, IconButton, Tabs, TabsList, TabsTrigger, cn } from "@yuhuanowo/yunui";
+import { Card, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer, type Phase } from "@/features/timer/store";
 import { PHASE_LABEL, formatClock, greeting, hhmm } from "./copy";
 import { BigClock, useClockFont } from "./clock/BigClock";
@@ -67,7 +67,6 @@ function RunningHint() {
 }
 
 const PHASES = (Object.keys(PHASE_LABEL) as Phase[]).map((p) => ({ value: p, label: PHASE_LABEL[p] }));
-const SIDE_BTN = "border border-border bg-background/80 p-3 backdrop-blur-xl";
 
 function FocusTimer() {
   const phase = useTimer((s) => s.phase);
@@ -84,36 +83,32 @@ function FocusTimer() {
   return (
     <>
       <div className="nook-ui pointer-events-auto flex justify-center">
-        <Tabs value={phase} onValueChange={(p) => timer.setPhase(p as Phase)}>
-          <TabsList aria-label="階段" className="shadow-md backdrop-blur-xl">
-            {PHASES.map((p) => (
-              <TabsTrigger key={p.value} value={p.value}>
-                {p.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <Toolbar label="階段">
+          {PHASES.map((p) => (
+            <ToolbarItem key={p.value} label={p.label} showLabel pressed={phase === p.value} onClick={() => timer.setPhase(p.value)} />
+          ))}
+        </Toolbar>
       </div>
       <TimerDigits text={formatMs(remaining)} font={font} />
-      <p className="text-sm text-white/65">
+      <p className="mt-1 text-sm text-white/70">
         第 {Math.min(round + 1, rounds)} / {rounds} 輪 · {running ? "" : "現在開始，"}
         <span className="font-medium text-white">{hhmm(Date.now() + remaining, hour12)}</span> {phase === "focus" ? "完成" : "回來"}
       </p>
-      <div className="nook-ui pointer-events-auto mt-6 flex items-center justify-center gap-2">
-        <IconButton label="重設" icon={<RotateCcw className="size-[18px]" />} onClick={timer.reset} className={SIDE_BTN} />
-        <Button variant="primary" size="lg" onClick={toggleTimer} className="min-w-[132px] bg-background/80 backdrop-blur-xl" aria-label={running ? "暫停（空白鍵）" : "開始（空白鍵）"}>
-          {running ? <Pause className="size-4" /> : <Play className="size-4" />}
-          {running ? "暫停" : status === "paused" ? "繼續" : "開始"}
-        </Button>
-        <IconButton label="跳過這段" icon={<SkipForward className="size-[18px]" />} onClick={timer.skip} className={SIDE_BTN} />
-        {pip.supported && (
-          <IconButton
-            label={pip.open ? "關閉子母畫面" : "子母畫面：切到別的視窗也看得到"}
-            icon={<PictureInPicture2 className="size-[18px]" />}
-            onClick={pip.toggle}
-            className={cn(SIDE_BTN, "max-sm:hidden", pip.open && "bg-muted text-foreground")}
+      <div className="nook-ui pointer-events-auto mt-6 flex justify-center">
+        <Toolbar label="計時">
+          <ToolbarItem label="重設" icon={<RotateCcw />} onClick={timer.reset} />
+          <ToolbarItem
+            label={running ? "暫停" : status === "paused" ? "繼續" : "開始"}
+            icon={running ? <Pause /> : <Play />}
+            showLabel
+            emphasis
+            onClick={toggleTimer}
+            className="min-w-24"
+            title="空白鍵"
           />
-        )}
+          <ToolbarItem label="跳過這段" icon={<SkipForward />} onClick={timer.skip} />
+          {pip.supported && <ToolbarItem label={pip.open ? "關閉子母畫面" : "子母畫面"} icon={<PictureInPicture2 />} pressed={pip.open} onClick={pip.toggle} className="max-sm:hidden" />}
+        </Toolbar>
       </div>
     </>
   );
@@ -130,16 +125,20 @@ function AmbientCard() {
   const showTimer = status !== "idle";
   const { time, ampm } = formatClock(new Date(now), hour12);
   return (
-    <Card className="nook-ui absolute top-[calc(var(--edge)+48px)] right-[var(--edge)] flex w-[220px] flex-col items-center gap-1 p-4 text-center max-sm:top-24 max-sm:right-1/2 max-sm:translate-x-1/2">
+    <Card className="nook-ui absolute top-[calc(var(--edge)+48px)] right-[var(--edge)] flex w-[220px] flex-col items-center gap-1 rounded-3xl border-border bg-background/80 p-5 text-center shadow-md backdrop-blur-xl max-sm:top-20 max-sm:right-1/2 max-sm:translate-x-1/2">
       <p className="text-xs text-muted-foreground">{showTimer ? `${PHASE_LABEL[phase]}${status === "paused" ? " · 暫停" : ""}` : "現在"}</p>
       <p className={cn("text-[56px] leading-none font-semibold tabular-nums", font)} suppressHydrationWarning>
         {showTimer ? formatMs(remaining) : time}
         {!showTimer && ampm && <span className="ml-1 text-[.35em]">{ampm}</span>}
       </p>
-      <Button variant="secondary" size="sm" onClick={toggleTimer} className="mt-2">
-        {status === "running" ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-        {status === "running" ? "暫停" : "開始專注"}
-      </Button>
+      <ToolbarItem
+        label={status === "running" ? "暫停" : "開始專注"}
+        icon={status === "running" ? <Pause /> : <Play />}
+        showLabel
+        emphasis
+        onClick={toggleTimer}
+        className="mt-3"
+      />
     </Card>
   );
 }

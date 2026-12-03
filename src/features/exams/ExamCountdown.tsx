@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { CalendarClock, Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, IconButton, Input, Popover, PopoverContent, PopoverTrigger, cn, toast } from "@yuhuanowo/yunui";
+import { Button, IconButton, Input, Popover, PopoverContent, PopoverTrigger, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
 import { SubjectPicker } from "@/features/tasks/subjects";
 import { createExam, getDb, softDelete, updateExam } from "@/lib/db/local";
 import type { Exam } from "@/lib/db/types";
@@ -58,16 +58,15 @@ export function ExamCountdown({ className }: { className?: string }) {
   return (
     <Popover onOpenChange={(o) => !o && setEditing(null)}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="secondary" size="sm" aria-label="考試倒數" className={cn("max-w-full bg-background/80 backdrop-blur-xl", className)}>
-          <CalendarClock className="size-3.5 shrink-0" />
+        <ToolbarItem label="考試倒數" icon={<CalendarClock />} className={cn("max-w-full", className)}>
           {next ? (
             <span className="truncate">
               {next.name} <span className="text-muted-foreground">{formatCountdown(next.at, now)}</span>
             </span>
           ) : (
-            <span className="text-muted-foreground">考試倒數</span>
+            <span>考試倒數</span>
           )}
-        </Button>
+        </ToolbarItem>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={10} className="flex w-80 flex-col gap-2 p-3">
         <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto">

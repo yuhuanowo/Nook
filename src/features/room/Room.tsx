@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { Button, StatusIndicator, Toaster, applyTheme, toast } from "@yuhuanowo/yunui";
+import { StatusIndicator, Toaster, Toolbar, ToolbarItem, applyTheme, toast } from "@yuhuanowo/yunui";
 import { useRoomLive } from "@/features/rooms/store";
 import { useRoomConnection } from "@/features/rooms/useRoomConnection";
 import { registerServiceWorker } from "@/lib/pwa/register";
@@ -56,18 +56,19 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
 
   return (
     <div className="nook-room pointer-events-none fixed inset-0 z-10 text-white">
-      <div className="nook-ui nook-enter pointer-events-auto absolute top-[calc(var(--edge)-8px+env(safe-area-inset-top,0px))] left-[var(--edge)] flex items-center gap-2 max-sm:top-[calc(16px+env(safe-area-inset-top,0px))]">
-        <p className="on-scene mr-2 text-[19px] font-semibold tracking-tight">窩 Nook</p>
-        {live && (
-          <Button variant="secondary" size="sm" onClick={() => useRoomUi.getState().openPanel("together")} className="bg-background/80 backdrop-blur-xl">
-            <StatusIndicator status="online" pulse />
-            {live.code} · {live.members.length} 人
-          </Button>
-        )}
-        {mode !== "ambient" && (
-          <div className="max-sm:hidden">
-            <ExamCountdown />
-          </div>
+      <div className="nook-ui nook-enter pointer-events-auto absolute top-[calc(var(--edge)-8px+env(safe-area-inset-top,0px))] left-[var(--edge)] flex items-center gap-2 max-sm:top-[calc(12px+env(safe-area-inset-top,0px))] max-sm:h-11">
+        <p className="on-scene mr-1 text-lg font-semibold tracking-tight">窩 Nook</p>
+        {(live || mode !== "ambient") && (
+          <Toolbar label="房間資訊" className="max-sm:hidden">
+            {live && (
+              <ToolbarItem label="一起讀的房間" icon={<StatusIndicator status="online" pulse />} onClick={() => useRoomUi.getState().openPanel("together")}>
+                <span className="tabular-nums">
+                  {live.code} · {live.members.length} 人
+                </span>
+              </ToolbarItem>
+            )}
+            {mode !== "ambient" && <ExamCountdown />}
+          </Toolbar>
         )}
       </div>
       {showQuote && mode !== "ambient" && (

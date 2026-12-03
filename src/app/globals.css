@@ -179,11 +179,6 @@ body {
   .nook-bar {
     position: absolute;
     bottom: calc(var(--edge) - 8px + env(safe-area-inset-bottom, 0px));
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 4px;
-    border-radius: 999px;
   }
   @media (max-width: 639px) {
     .nook-bar {

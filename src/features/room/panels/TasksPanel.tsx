@@ -115,7 +115,7 @@ export function TasksPanel() {
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="新增任務…" aria-label="新增任務" className="min-w-0 flex-1" />
         <SubjectPicker value={subjectId} onChange={setSubjectId} />
       </form>
-      <div className="mt-3 sm:hidden">
+      <div className="mt-3 -ml-1 sm:hidden">
         <ExamCountdown />
       </div>
       {left > 0 && (
