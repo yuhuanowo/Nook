@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Geist, JetBrains_Mono, Noto_Sans_TC, Quicksand, Sora } from "next/font/google";
+import { Courier_Prime, Geist, JetBrains_Mono, LXGW_WenKai_Mono_TC, Noto_Sans_TC, Sono } from "next/font/google";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"], display: "swap" });
@@ -9,9 +9,10 @@ const notoTc = Noto_Sans_TC({
   display: "swap",
   preload: false,
 });
-const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"], display: "swap" });
-const sora = Sora({ variable: "--font-sora", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
-const quicksand = Quicksand({ variable: "--font-quicksand", subsets: ["latin"], weight: ["700"], display: "swap" });
+// clock faces: rounded mono (default), typewriter, and a Chinese mono
+const sono = Sono({ variable: "--font-sono", subsets: ["latin"], axes: ["MONO"], display: "swap" });
+const courier = Courier_Prime({ variable: "--font-courier", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
+const wenkai = LXGW_WenKai_Mono_TC({ variable: "--font-wenkai", subsets: ["latin"], weight: ["400", "700"], display: "swap", preload: false });
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="zh-Hant"
-      className={`${geist.variable} ${notoTc.variable} ${figtree.variable} ${sora.variable} ${quicksand.variable} ${jetbrains.variable} dark h-full antialiased`}
+      className={`${geist.variable} ${notoTc.variable} ${sono.variable} ${courier.variable} ${wenkai.variable} ${jetbrains.variable} dark h-full antialiased`}
       data-theme="dark"
       data-scroll-behavior="smooth"
     >

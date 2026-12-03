@@ -1,7 +1,7 @@
 "use client";
 
 import { useBridge } from "@/engines/bridge/store";
-import { getSpriteScene } from "@/engines/scene/sprite/scenes";
+import { sceneName } from "@/engines/scene/sprite/scenes";
 import { minutesByDay, streak, todayStats } from "@/features/stats/aggregate";
 import { useTimer } from "@/features/timer/store";
 import type { StudyContext } from "@/lib/agent/protocol";
@@ -28,7 +28,7 @@ export async function gatherContext(): Promise<StudyContext> {
   const d = new Date(now);
   return {
     now: `${d.toLocaleString("zh-TW", { hour12: false })}（週${WEEK[d.getDay()]}）`,
-    scene: getSpriteScene(useBridge.getState().sceneId).name,
+    scene: sceneName(useBridge.getState().sceneId),
     timer: { phase: t.phase, status: t.status, remainingMin: Math.round(remaining / 60_000) },
     focusMinutesToday: Math.round(todayStats(live, today).minutes),
     streakDays: streak(minutesByDay(live), today),

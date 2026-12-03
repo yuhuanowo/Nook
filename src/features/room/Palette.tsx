@@ -39,6 +39,7 @@ export function Palette() {
       { id: "sound", group: "聲音", title: "開關所有聲音", icon: <Volume2 />, onSelect: toggleSound },
       { id: "music", group: "聲音", title: "播放或暫停音樂", icon: <Music2 />, onSelect: () => void useMusic.getState().toggle() },
       ...BUILTIN_PRESETS.map((p) => ({ id: `preset-${p.id}`, group: "音景組合", title: p.name, icon: <AudioLines />, onSelect: () => applyPreset(p) })),
+      { id: "scene-minimal", group: "場景", title: "極簡", description: "只有時鐘", icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene("minimal") },
       ...SPRITE_SCENES.map((sc) => ({ id: `scene-${sc.id}`, group: "場景", title: sc.name, icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene(sc.id) })),
       { id: "fs", group: "視窗", title: "全螢幕", icon: <Maximize />, onSelect: toggleFullscreen },
     ];

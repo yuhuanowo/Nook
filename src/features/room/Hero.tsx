@@ -5,11 +5,10 @@ import { Pause, PictureInPicture2, Play, RotateCcw, SkipForward } from "lucide-r
 import { Button, Card, IconButton, Tabs, TabsList, TabsTrigger, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer, type Phase } from "@/features/timer/store";
 import { PHASE_LABEL, formatClock, greeting, hhmm } from "./copy";
+import { BigClock, useClockFont } from "./clock/BigClock";
 import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs } from "./store";
 import { usePip } from "./usePip";
-
-const FONT_CLASS = { geist: "font-clock-geist", figtree: "font-clock-figtree", quicksand: "font-clock-quicksand", sora: "font-clock-sora" } as const;
 
 function useNow(stepMs = 1000) {
   const [now, setNow] = useState(() => Date.now());
@@ -20,43 +19,39 @@ function useNow(stepMs = 1000) {
   return now;
 }
 
-export function useClockFont() {
-  return FONT_CLASS[useRoomPrefs((s) => s.clockFont)] ?? FONT_CLASS.geist;
-}
-
 const toggleTimer = () => timer.toggle();
 
 /** Centre of the screen: greeting + clock (home) or the pomodoro (focus). */
 export function Hero() {
   const mode = useRoomPrefs((s) => s.mode);
   if (mode === "ambient") return <AmbientCard />;
+  if (mode === "home")
+    return (
+      <div key="home" className="nook-swap nook-home absolute inset-0">
+        <BigClock />
+        <HomeExtras />
+      </div>
+    );
   return (
     <div className="on-scene pointer-events-none absolute inset-x-0 top-[46%] -translate-y-1/2 px-4 text-center max-sm:top-[42%]">
       <div key={mode} className="nook-swap">
-        {mode === "home" ? <HomeClock /> : <FocusTimer />}
+        <FocusTimer />
       </div>
     </div>
   );
 }
 
-function HomeClock() {
-  const now = useNow();
-  const { hour12, showGreeting } = useRoomPrefs();
-  const font = useClockFont();
+/** Optional greeting, and a quiet line while a session runs in the background. */
+function HomeExtras() {
+  const showGreeting = useRoomPrefs((s) => s.showGreeting);
   const status = useTimer((s) => s.status);
   const phase = useTimer((s) => s.phase);
-  const d = new Date(now);
-  const { time, ampm } = formatClock(d, hour12);
   const state = status !== "running" ? "idle" : phase === "focus" ? "focus" : "break";
   return (
-    <>
-      {showGreeting && <p className="mb-1 text-lg font-medium text-white/85 max-sm:text-base">{greeting(d.getHours(), state)}</p>}
-      <p className={cn("nook-clock", font)} suppressHydrationWarning>
-        {time}
-        {ampm && <span className="ml-[.15em] text-[.36em] font-medium">{ampm}</span>}
-      </p>
+    <div className="on-scene pointer-events-none absolute inset-x-0 top-[calc(50%-var(--face-half)-3rem)] text-center">
+      {showGreeting && <p className="text-lg font-medium text-white/85 max-sm:text-base">{greeting(new Date().getHours(), state)}</p>}
       {status === "running" && <RunningHint />}
-    </>
+    </div>
   );
 }
 
@@ -99,7 +94,7 @@ function FocusTimer() {
           </TabsList>
         </Tabs>
       </div>
-      <p className={cn("nook-clock mt-3", font)}>{formatMs(remaining)}</p>
+      <TimerDigits text={formatMs(remaining)} font={font} />
       <p className="text-sm text-white/65">
         第 {Math.min(round + 1, rounds)} / {rounds} 輪 · {running ? "" : "現在開始，"}
         <span className="font-medium text-white">{hhmm(Date.now() + remaining, hour12)}</span> {phase === "focus" ? "完成" : "回來"}
@@ -146,5 +141,17 @@ function AmbientCard() {
         {status === "running" ? "暫停" : "開始專注"}
       </Button>
     </Card>
+  );
+}
+
+/** mm:ss in the clock face's type, minutes carrying the accent like the hours do. */
+function TimerDigits({ text, font }: { text: string; font: string }) {
+  const [mm, ss] = text.split(":");
+  return (
+    <p className={cn("nook-face mt-4 text-[min(20vw,11rem)]", font)} role="timer">
+      <span className="nook-hours">{mm}</span>
+      <span className="nook-colon">:</span>
+      {ss}
+    </p>
   );
 }

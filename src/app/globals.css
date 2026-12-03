@@ -18,6 +18,10 @@
   color-scheme: dark;
   --edge: 40px;
   --nook-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* a soft spring (overshoots once, settles) for dials and the style strip */
+  --nook-spring: linear(0, 0.21 6.6%, 0.62 15.4%, 0.97 25%, 1.12 32.4%, 1.15 37.4%, 1.12 43.3%, 1.02 55.6%, 0.98 63.7%, 0.99 80%, 1);
+  /* clock accent follows the YunUI brand palette on <html data-brand> */
+  --nook-accent: var(--brand-solid-strong);
 }
 @media (max-width: 639px) {
   :root {
@@ -38,19 +42,115 @@ body {
 }
 
 @layer components {
+  .font-clock-sono {
+    font-family: var(--font-sono), var(--font-noto-tc), monospace;
+    font-variation-settings: "MONO" 1;
+  }
   .font-clock-geist {
     font-family: var(--font-geist), var(--font-noto-tc), sans-serif;
     letter-spacing: -0.04em;
   }
-  .font-clock-figtree {
-    font-family: var(--font-figtree), var(--font-noto-tc), sans-serif;
+  .font-clock-courier {
+    font-family: var(--font-courier), var(--font-noto-tc), monospace;
   }
-  .font-clock-quicksand {
-    font-family: var(--font-quicksand), var(--font-noto-tc), sans-serif;
+  .font-clock-wenkai {
+    font-family: var(--font-wenkai), var(--font-noto-tc), monospace;
   }
-  .font-clock-sora {
-    font-family: var(--font-sora), var(--font-noto-tc), sans-serif;
-    letter-spacing: -0.03em;
+
+  /* ---------- the big clock ---------- */
+  .nook-face {
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: rgb(245 245 245);
+    transition:
+      transform 1s cubic-bezier(0.37, 0, 0.63, 1),
+      opacity 1s ease;
+  }
+  .nook-hours {
+    color: var(--nook-accent);
+    text-shadow: 0.025em 0.025em 0 rgb(255 255 255 / 0.92);
+  }
+  .nook-colon {
+    display: inline-block;
+    margin: 0 0.04em;
+  }
+  html[data-blink="true"] .nook-colon {
+    animation: nook-blink 2s steps(1, end) infinite;
+  }
+  /* half the drawn height of each face, so the date, greeting and selector clear it */
+  :root {
+    --face-scale: 1;
+  }
+  .nook-home {
+    --face-half: calc(min(15vw, 15rem) * 0.55 * var(--face-scale));
+  }
+  .nook-home:has([data-clock-style="focused"]) {
+    --face-half: calc(min(21vw, 17rem) * 0.55 * var(--face-scale));
+  }
+  .nook-home:has([data-clock-style="stacked"]) {
+    --face-half: calc(min(34vw, 28vh) * 0.95 * var(--face-scale));
+  }
+  .nook-home:has([data-clock-style="analog"]) {
+    --face-half: calc(min(35vmin, 11rem) * var(--face-scale));
+  }
+  .nook-home:has([data-clock-style="orbit"]) {
+    --face-half: calc(min(38vmin, 12rem) * var(--face-scale));
+  }
+
+  /*
+   * Two looks, never mixed. Minimal (no scene): the clock is the poster — accent
+   * hours with a crisp offset shadow on charcoal. Over a scene the clock steps
+   * back into it: smaller, white, a soft glow instead of the offset.
+   */
+  .nook-minimal {
+    background: rgb(20 20 20);
+  }
+  html[data-backdrop="scene"] {
+    --face-scale: 0.68;
+  }
+  html[data-backdrop="scene"] .nook-face {
+    font-weight: 500;
+    letter-spacing: 0;
+    color: rgb(255 255 255 / 0.95);
+    text-shadow:
+      0 0 28px rgb(0 0 0 / 0.35),
+      0 1px 3px rgb(0 0 0 / 0.3);
+  }
+  html[data-backdrop="scene"] .nook-hours {
+    color: inherit;
+    text-shadow: inherit;
+  }
+  .nook-clock-strip {
+    transition: transform 750ms var(--nook-spring);
+    will-change: transform;
+  }
+  .on-scene-svg {
+    color: rgb(245 245 245);
+    filter: drop-shadow(0 1px 14px rgb(0 0 0 / 0.45));
+    transition:
+      transform 1s cubic-bezier(0.37, 0, 0.63, 1),
+      opacity 1s ease;
+  }
+  .nook-hand {
+    transition: transform 420ms var(--nook-spring);
+  }
+  .nook-bead {
+    transition: transform 600ms var(--nook-ease);
+  }
+  .nook-dateline {
+    opacity: 0;
+    transition: opacity 600ms var(--nook-ease);
+  }
+  /* screensaver: the selector leaves, the clock rises a little and dims, the date appears */
+  html[data-idle="true"] :is(.nook-face, .on-scene-svg) {
+    transform: translateY(-2.5rem);
+    opacity: 0.85;
+  }
+  html[data-idle="true"] .nook-dateline {
+    opacity: 1;
   }
 
   /* text that sits directly on the scene keeps a soft shadow for pale art */
@@ -130,6 +230,11 @@ body {
   }
 }
 
+@keyframes nook-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
 @keyframes nook-fade {
   from {
     opacity: 0;
@@ -185,8 +290,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nook-enter,
   .nook-swap,
-  .nook-breathe {
-    animation: none;
+  .nook-breathe,
+  .nook-colon {
+    animation: none !important;
+  }
+  .nook-clock-strip,
+  .nook-hand {
+    transition-duration: 1ms;
   }
   .nook-pill.is-in {
     animation: nook-fade 200ms both;

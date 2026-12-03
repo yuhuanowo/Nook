@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { daylight, effectiveTime, effectiveWeather, skyAt, DEFAULT_LOCATION } from "@/engines/bridge/derive";
 import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { SpritePlayer, type Placement } from "@/engines/scene/sprite/player";
-import { getSpriteScene } from "@/engines/scene/sprite/scenes";
+import { getSpriteScene, isMinimal } from "@/engines/scene/sprite/scenes";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
 import { setSound } from "@/features/mixer/actions";
 import { useTimer } from "@/features/timer/store";
@@ -14,12 +14,54 @@ import type { SoundId } from "@/engines/bridge/types";
 import { IconButton, Spinner, cn } from "@yuhuanowo/yunui";
 import type { Hotspot } from "@/engines/scene/sprite/types";
 
-/**
- * Full-bleed pixel scene + hotspot rings. Spec: docs/research/ui-study.md §3.1, §3.3.
- */
+/** The backdrop: the minimal contour page, or a pixel scene. Tells CSS which via <html data-backdrop>. */
 export function SceneStage() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneId = useBridge((s) => s.sceneId);
+  const minimal = isMinimal(sceneId);
+  useEffect(() => {
+    document.documentElement.dataset.backdrop = minimal ? "minimal" : "scene";
+  }, [minimal]);
+  return minimal ? <MinimalBackdrop /> : <SpriteStage sceneId={sceneId} />;
+}
+
+/** Charcoal with a few hand-wavy contour rings, like a topographic map left on the desk. */
+function MinimalBackdrop() {
+  return (
+    <div className="nook-minimal fixed inset-0 z-0 overflow-hidden" aria-hidden>
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        {CONTOURS.map((d, i) => (
+          <path key={i} d={d} fill="none" stroke="rgb(255 255 255 / .09)" strokeWidth={1.2} />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+/** Two "hills" of nested, gently irregular closed curves (deterministic, no assets). */
+const CONTOURS = (() => {
+  const hills = [
+    { cx: 140, cy: 300, rings: 9, r0: 70, step: 46, seed: 1.7 },
+    { cx: 1520, cy: 820, rings: 8, r0: 60, step: 52, seed: 4.2 },
+  ];
+  const out: string[] = [];
+  for (const h of hills) {
+    for (let k = 0; k < h.rings; k++) {
+      const r = h.r0 + k * h.step;
+      const pts: string[] = [];
+      for (let i = 0; i <= 96; i++) {
+        const t = (i / 96) * Math.PI * 2;
+        const wob = 1 + 0.16 * Math.sin(2 * t + h.seed + k * 0.15) + 0.07 * Math.sin(5 * t + h.seed * 2 - k * 0.1) + 0.03 * Math.sin(9 * t + k);
+        pts.push(`${(h.cx + Math.cos(t) * r * wob * 1.25).toFixed(1)},${(h.cy + Math.sin(t) * r * wob).toFixed(1)}`);
+      }
+      out.push(`M${pts.join("L")}Z`);
+    }
+  }
+  return out;
+})();
+
+/** Full-bleed pixel scene + hotspots. Spec: docs/research/ui-study.md §3.1, §3.3. */
+function SpriteStage({ sceneId }: { sceneId: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const scene = getSpriteScene(sceneId);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });

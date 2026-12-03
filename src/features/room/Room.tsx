@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { Button, StatusIndicator, Toaster, toast } from "@yuhuanowo/yunui";
+import { Button, StatusIndicator, Toaster, applyTheme, toast } from "@yuhuanowo/yunui";
 import { useRoomLive } from "@/features/rooms/store";
 import { useRoomConnection } from "@/features/rooms/useRoomConnection";
 import { registerServiceWorker } from "@/lib/pwa/register";
@@ -48,6 +48,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useRoomConnection(roomCode);
   useCheers();
   useEffect(() => void registerServiceWorker(), []);
+  useClockTheme();
   const live = useRoomLive((s) => s.room);
 
   const mode = useRoomPrefs((s) => s.mode);
@@ -171,4 +172,14 @@ function useSoundOnFirstGesture() {
     window.addEventListener("keydown", go, true);
     return off;
   }, []);
+}
+
+/** The clock accent is a YunUI brand palette on <html>; the colon blink is a data flag CSS reads. */
+function useClockTheme() {
+  const accent = useRoomPrefs((s) => s.accent);
+  const blink = useRoomPrefs((s) => s.blink);
+  useEffect(() => applyTheme({ brand: accent }), [accent]);
+  useEffect(() => {
+    document.documentElement.dataset.blink = String(blink);
+  }, [blink]);
 }

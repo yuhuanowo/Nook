@@ -2164,7 +2164,7 @@ packages:
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
   '@yuhuanowo/yunui@file:vendor/yuhuanowo-yunui-0.2.18.tgz':
-    resolution: {integrity: sha512-c7SDJiVgsUUZ1ysHIuJG2z92WIpxcbxEist8q7SGZcPIkMK52ElzK77h5OHmUd78iRdDEN0hiWWTBaVp1fib4Q==, tarball: file:vendor/yuhuanowo-yunui-0.2.18.tgz}
+    resolution: {integrity: sha512-wX8i0XST81yIA8JMMFps/8YLynljQz3btGsaKt1dx/6GU51jJ0kiqDa2JoalmeM2lG0pvJfbmw5LD3162CJPog==, tarball: file:vendor/yuhuanowo-yunui-0.2.18.tgz}
     version: 0.2.18
     hasBin: true
     peerDependencies:

@@ -3,7 +3,8 @@
 import { CloudRain, CloudSun, Sun } from "lucide-react";
 import { ChoiceCard, SegmentedSelect, Slider } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
-import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
+import { MINIMAL_ID, SPRITE_SCENES, isMinimal } from "@/engines/scene/sprite/scenes";
+import { MinimalThumb } from "@/features/scene/MinimalThumb";
 import { PanelHeader } from "./PanelHeader";
 
 const WEATHER = [
@@ -36,8 +37,14 @@ export function ScenesPanel() {
 
   return (
     <div>
-      <PanelHeader title="場景" meta={`${SPRITE_SCENES.length} 個地方`} />
+      <PanelHeader title="場景" meta={`${SPRITE_SCENES.length + 1} 個`} />
       <div className="grid grid-cols-2 gap-2">
+        <ChoiceCard
+          selected={isMinimal(sceneId)}
+          onClick={() => b.setScene(MINIMAL_ID)}
+          media={<MinimalThumb />}
+          title="極簡"
+        />
         {SPRITE_SCENES.map((sc) => {
           const on = sc.id === sceneId;
           return (

@@ -6,12 +6,20 @@ import { persist } from "zustand/middleware";
 export type Mode = "home" | "focus" | "ambient";
 export type Panel = "scenes" | "together" | "companion" | "tasks" | "sounds" | "music";
 export type SettingsTab = "scene" | "clock" | "timer" | "stats" | "account" | "about";
-export type ClockFont = "geist" | "figtree" | "quicksand" | "sora";
+export type ClockFont = "sono" | "geist" | "courier" | "wenkai";
+export type ClockStyle = "classic" | "focused" | "stacked" | "analog" | "orbit";
+/** YunUI brand palettes offered for the clock accent. */
+export const ACCENTS = ["violet", "orange", "rose", "amber", "teal", "blue", "lime", "pink"] as const;
+export type Accent = (typeof ACCENTS)[number];
 
 /** Persisted room preferences. */
 interface PrefsState {
   mode: Mode;
   clockFont: ClockFont;
+  clockStyle: ClockStyle;
+  accent: Accent;
+  /** the colon blinks with the seconds */
+  blink: boolean;
   hour12: boolean;
   showGreeting: boolean;
   showQuote: boolean;
@@ -27,10 +35,13 @@ export const useRoomPrefs = create<PrefsState>()(
   persist(
     (set) => ({
       mode: "home",
-      clockFont: "geist",
+      clockFont: "sono",
+      clockStyle: "classic",
+      accent: ACCENTS[Math.floor(Math.random() * ACCENTS.length)],
+      blink: true,
       hour12: false,
-      showGreeting: true,
-      showQuote: true,
+      showGreeting: false,
+      showQuote: false,
       confetti: true,
       sound: true,
       name: `同學${Math.floor(100 + Math.random() * 900)}`,
@@ -38,11 +49,17 @@ export const useRoomPrefs = create<PrefsState>()(
     }),
     {
       name: "nook-room",
-      version: 2,
-      // v2: Geist (YunUI's face) became the default clock font
+      version: 3,
+      // v3: the clock became the main character (styles, accent, mono faces);
+      // the old display faces are gone and the greeting/quote start off.
       migrate: (old, v) => {
-        const o = old as Partial<PrefsState>;
-        return (v < 2 && o.clockFont === "figtree" ? { ...o, clockFont: "geist" } : o) as PrefsState;
+        const o = { ...(old as Partial<PrefsState>) };
+        if (v < 3) {
+          if (!["sono", "geist", "courier", "wenkai"].includes(o.clockFont as string)) o.clockFont = "sono";
+          o.showGreeting = false;
+          o.showQuote = false;
+        }
+        return o as PrefsState;
       },
     },
   ),

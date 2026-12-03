@@ -9,6 +9,7 @@ import {
   ChoiceCard,
   Kbd,
   Label,
+  PaletteSwatches,
   NumberInput,
   SegmentedSelect,
   Switch,
@@ -17,18 +18,21 @@ import {
 } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsShell } from "@yuhuanowo/yunui/patterns";
 import { useBridge } from "@/engines/bridge/store";
-import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
+import { MINIMAL_ID, SPRITE_SCENES, isMinimal } from "@/engines/scene/sprite/scenes";
+import { MinimalThumb } from "@/features/scene/MinimalThumb";
 import { StatsPanel } from "@/features/stats/StatsPanel";
 import { useTimer } from "@/features/timer/store";
 import { signIn, signOut, useSession } from "@/lib/auth/client";
-import { useRoomPrefs, useRoomUi, type ClockFont } from "./store";
+import { ACCENTS, useRoomPrefs, useRoomUi, type Accent, type ClockFont } from "./store";
+import { CLOCK_STYLES } from "./clock/BigClock";
 
 const FONTS: { id: ClockFont; name: string; note: string; cls: string }[] = [
-  { id: "geist", name: "Geist", note: "預設", cls: "font-clock-geist" },
-  { id: "figtree", name: "Figtree", note: "俐落", cls: "font-clock-figtree" },
-  { id: "quicksand", name: "Quicksand", note: "圓潤可愛", cls: "font-clock-quicksand" },
-  { id: "sora", name: "Sora", note: "寬、有科技感", cls: "font-clock-sora" },
+  { id: "sono", name: "Sono", note: "圓潤等寬", cls: "font-clock-sono" },
+  { id: "courier", name: "Courier", note: "打字機", cls: "font-clock-courier" },
+  { id: "wenkai", name: "霞鶩文楷", note: "手寫感", cls: "font-clock-wenkai" },
+  { id: "geist", name: "Geist", note: "俐落", cls: "font-clock-geist" },
 ];
+const ACCENT_NAMES: Record<Accent, string> = { violet: "紫", orange: "橘", rose: "玫瑰", amber: "琥珀", teal: "青綠", blue: "藍", lime: "萊姆", pink: "粉紅" };
 
 const SECTIONS = [
   { id: "scene", label: "場景", icon: Image, desc: "選一個想待的地方。" },
@@ -94,6 +98,7 @@ function ScenePane() {
   return (
     <>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
+        <ChoiceCard selected={isMinimal(sceneId)} onClick={() => b.setScene(MINIMAL_ID)} media={<MinimalThumb />} title="極簡" description="只有時鐘" />
         {SPRITE_SCENES.map((sc) => (
           <ChoiceCard
             key={sc.id}
@@ -122,6 +127,13 @@ function ClockPane() {
   const p = useRoomPrefs();
   return (
     <>
+      <H>樣式</H>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        {CLOCK_STYLES.map((c) => (
+          <ChoiceCard key={c.id} selected={p.clockStyle === c.id} onClick={() => p.set({ clockStyle: c.id })} title={c.label} />
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">在時鐘畫面按 ← → 也能切換。</p>
       <H>字體</H>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {FONTS.map((f) => (
@@ -129,12 +141,20 @@ function ClockPane() {
             key={f.id}
             selected={p.clockFont === f.id}
             onClick={() => p.set({ clockFont: f.id })}
-            media={<span className={cn("grid aspect-video place-items-center text-[26px] font-semibold tabular-nums", f.cls)}>21:30</span>}
+            media={
+              <span className={cn("nook-face grid aspect-video place-items-center text-[26px]", f.cls)}>
+                <span>
+                  <span className="nook-hours">21</span>:30
+                </span>
+              </span>
+            }
             title={f.name}
             description={f.note}
           />
         ))}
       </div>
+      <H>小時的顏色</H>
+      <PaletteSwatches label="小時的顏色" palettes={ACCENTS} names={ACCENT_NAMES} value={p.accent} onChange={(a) => p.set({ accent: a as Accent })} />
       <H>顯示</H>
       <Row title="時間格式">
         <SegmentedSelect
@@ -145,6 +165,9 @@ function ClockPane() {
           value={p.hour12 ? "12" : "24"}
           onChange={(v) => p.set({ hour12: v === "12" })}
         />
+      </Row>
+      <Row title="冒號閃爍" hint="跟著秒數一明一暗">
+        <Switch label="冒號閃爍" checked={p.blink} onCheckedChange={(v) => p.set({ blink: v })} />
       </Row>
       <Row title="問候語" hint="時鐘上方那一句">
         <Switch label="問候語" checked={p.showGreeting} onCheckedChange={(v) => p.set({ showGreeting: v })} />

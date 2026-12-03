@@ -326,3 +326,8 @@ export const SPRITE_SCENES: SpriteScene[] = [
   SPACE_COCKPIT,
 ];
 export const getSpriteScene = (id: string) => SPRITE_SCENES.find((s) => s.id === id) ?? RAINY_WINDOW;
+
+/** No art: a charcoal backdrop with drawn contour lines, where the clock is the whole picture. */
+export const MINIMAL_ID = "minimal";
+export const isMinimal = (id: string) => id === MINIMAL_ID;
+export const sceneName = (id: string) => (isMinimal(id) ? "極簡" : getSpriteScene(id).name);

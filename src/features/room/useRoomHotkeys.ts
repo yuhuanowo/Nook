@@ -5,6 +5,7 @@ import { toggleSound } from "@/features/mixer/actions";
 import { useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs, useRoomUi, type Mode } from "./store";
+import { cycleClockStyle } from "./clock/BigClock";
 import { toggleFullscreen } from "./useFullscreen";
 
 const MODES: Mode[] = ["home", "focus", "ambient"];
@@ -37,6 +38,11 @@ export function useRoomHotkeys() {
         case "2":
         case "3":
           useRoomPrefs.getState().set({ mode: MODES[Number(e.key) - 1] });
+          return;
+        case "ArrowLeft":
+        case "ArrowRight":
+          if (useRoomPrefs.getState().mode !== "home" || (e.target as HTMLElement)?.closest("[role=toolbar],[role=radiogroup],[role=tablist]")) return;
+          cycleClockStyle(e.key === "ArrowRight" ? 1 : -1);
           return;
         case "g":
         case "G":
