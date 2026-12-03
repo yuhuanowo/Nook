@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
+import { Input } from "@yuhuanowo/yunui";
+import { updateSession } from "@/lib/db/local";
 import { bridgeEvents } from "@/engines/bridge/store";
 import { timerEvents } from "@/features/timer/store";
 import { PHASE_LABEL } from "./copy";
@@ -28,32 +30,69 @@ export function Celebrate() {
     [],
   );
 
+  const [note, setNote] = useState("");
+  const [holding, setHolding] = useState(false);
+  const sessionId = useRoomUi((s) => s.lastFocusSessionId);
+
   useEffect(() => {
     if (!c) return;
     setPhase("in");
-    const out = window.setTimeout(() => setPhase("out"), c.long ? 6000 : 2800);
-    const gone = window.setTimeout(() => setPhase(null), (c.long ? 6000 : 2800) + 320);
+    setNote("");
+    setHolding(false);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!reduced && useRoomPrefs.getState().confetti) void burst(c.long);
-    return () => {
-      window.clearTimeout(out);
-      window.clearTimeout(gone);
-    };
   }, [c]);
+
+  // the pill leaves on its own unless you're writing the note
+  useEffect(() => {
+    if (!c || phase !== "in" || holding) return;
+    const out = window.setTimeout(() => setPhase("out"), 7000);
+    return () => window.clearTimeout(out);
+  }, [c, phase, holding]);
+  useEffect(() => {
+    if (phase !== "out") return;
+    const gone = window.setTimeout(() => setPhase(null), 320);
+    return () => window.clearTimeout(gone);
+  }, [phase]);
+
+  const save = async () => {
+    const v = note.trim();
+    if (v && sessionId) await updateSession(sessionId, { note: v.slice(0, 200) });
+    setHolding(false);
+    setPhase("out");
+  };
 
   if (!c || !phase) return null;
   return (
     <div
       role="status"
-      className={`nook-pill flex items-center gap-2.5 rounded-full border border-border bg-background/80 py-1.5 pr-4 pl-1.5 text-sm shadow-md backdrop-blur-xl ${phase === "in" ? "is-in" : "is-out"}`}
+      className={`nook-pill flex items-center gap-2.5 rounded-full border border-border bg-background/80 py-1.5 pr-1.5 pl-1.5 text-sm shadow-md backdrop-blur-xl ${phase === "in" ? "is-in" : "is-out"}`}
     >
-      <span className="grid size-7 place-items-center rounded-full bg-success-soft text-success">
+      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-success-soft text-success">
         <Check className="size-4" strokeWidth={2.5} />
       </span>
-      <span>
+      <span className="shrink-0">
         專注 <span className="font-semibold tabular-nums">+{c.minutes} 分鐘</span>
-        {c.long && <span className="ml-1.5 text-muted-foreground">· 接下來長休息</span>}
+        {c.long && <span className="ml-1.5 text-muted-foreground max-sm:hidden">· 接下來長休息</span>}
       </span>
+      {sessionId && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <Input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            onFocus={() => setHolding(true)}
+            onBlur={() => !note.trim() && setHolding(false)}
+            placeholder="完成了什麼？"
+            aria-label="這段完成了什麼"
+            className="h-8 w-44 rounded-full text-sm max-sm:w-32"
+          />
+        </form>
+      )}
     </div>
   );
 }

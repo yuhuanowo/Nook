@@ -21,7 +21,19 @@ export const AgentRequest = z.object({
 });
 export type AgentRequest = z.infer<typeof AgentRequest>;
 
-export const SCENE_IDS = ["rainy-window", "sakura-river"] as const;
+export const SCENE_IDS = [
+  "rainy-window",
+  "sakura-river",
+  "mountain-dusk",
+  "autumn-forest",
+  "red-cliffs",
+  "snow-mountain",
+  "village",
+  "city-night",
+  "dusk-city",
+  "underwater",
+  "space-cockpit",
+] as const;
 export const SOUND_IDS = ["rain", "thunder", "fire", "waves", "wind", "stream", "birds", "crickets", "cafe", "keyboard", "pages", "white", "pink", "brown"] as const;
 
 /** Side effects the companion may ask the page to perform. Validated on both ends. */

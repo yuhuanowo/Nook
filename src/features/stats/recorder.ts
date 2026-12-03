@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { incrementTaskDone, createSession } from "@/lib/db/local";
 import { timerEvents } from "@/features/timer/store";
+import { useRoomUi } from "@/features/room/store";
 
 /** Mount once (app shell). Persists every completed phase as a FocusSession. */
 export function useSessionRecorder() {
@@ -10,7 +11,7 @@ export function useSessionRecorder() {
     return timerEvents.onComplete((s) => {
       void (async () => {
         try {
-          await createSession({
+          const row = await createSession({
             phase: s.phase,
             startedAt: s.startedAt,
             endedAt: s.endedAt,
@@ -20,6 +21,7 @@ export function useSessionRecorder() {
             roomId: s.roomId ?? null,
             note: "",
           });
+          if (s.phase === "focus") useRoomUi.setState({ lastFocusSessionId: row.id });
           if (s.phase === "focus" && s.taskId) await incrementTaskDone(s.taskId);
         } catch (e) {
           console.error("[nook] failed to record session", e);

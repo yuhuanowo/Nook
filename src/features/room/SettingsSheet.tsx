@@ -6,7 +6,7 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
-  Card,
+  ChoiceCard,
   Kbd,
   Label,
   NumberInput,
@@ -87,17 +87,6 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
 
 const H = ({ children }: { children: React.ReactNode }) => <Label className="mt-6 mb-2 block first:mt-0">{children}</Label>;
 
-/** A selectable preview tile: a YunUI Card inside a ghost Button. */
-export function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <Button variant="ghost" aria-pressed={on} onClick={onClick} className="block h-auto w-full rounded-xl p-0 text-left font-normal text-foreground hover:bg-transparent">
-      <Card hover className={cn("overflow-hidden p-0", on && "border-foreground")}>
-        {children}
-      </Card>
-    </Button>
-  );
-}
-
 function ScenePane() {
   const sceneId = useBridge((s) => s.sceneId);
   const syncMode = useBridge((s) => s.syncMode);
@@ -106,16 +95,15 @@ function ScenePane() {
     <>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
         {SPRITE_SCENES.map((sc) => (
-          <Choice key={sc.id} on={sc.id === sceneId} onClick={() => b.setScene(sc.id)}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={sc.thumb} alt="" className="aspect-video w-full object-cover [image-rendering:pixelated]" />
-            <span className="block px-3 py-2 text-sm font-medium">
-              {sc.name}
-              <span className="block text-xs font-normal text-muted-foreground">
-                {sc.credit.author.split(" (")[0]} · {sc.credit.license}
-              </span>
-            </span>
-          </Choice>
+          <ChoiceCard
+            key={sc.id}
+            selected={sc.id === sceneId}
+            onClick={() => b.setScene(sc.id)}
+            // eslint-disable-next-line @next/next/no-img-element
+            media={<img src={sc.thumb} alt="" className="aspect-video object-cover [image-rendering:pixelated]" />}
+            title={sc.name}
+            description={`${sc.credit.author.split(" (")[0]} · ${sc.credit.license}`}
+          />
         ))}
       </div>
       <H>天氣</H>
@@ -137,13 +125,14 @@ function ClockPane() {
       <H>字體</H>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {FONTS.map((f) => (
-          <Choice key={f.id} on={p.clockFont === f.id} onClick={() => p.set({ clockFont: f.id })}>
-            <span className={cn("grid aspect-video place-items-center bg-muted/50 text-[26px] font-semibold tabular-nums", f.cls)}>21:30</span>
-            <span className="block px-2.5 py-1.5 text-xs font-medium">
-              {f.name}
-              <span className="ml-1.5 font-normal text-muted-foreground">{f.note}</span>
-            </span>
-          </Choice>
+          <ChoiceCard
+            key={f.id}
+            selected={p.clockFont === f.id}
+            onClick={() => p.set({ clockFont: f.id })}
+            media={<span className={cn("grid aspect-video place-items-center text-[26px] font-semibold tabular-nums", f.cls)}>21:30</span>}
+            title={f.name}
+            description={f.note}
+          />
         ))}
       </div>
       <H>顯示</H>

@@ -53,6 +53,8 @@ export interface SpriteScene {
   presence?: { x: number; y: number }[];
   /** warm light pools drawn over the art (follow the lamp, flicker) */
   glows?: { x: number; y: number; r: number; color: string; strength: number }[];
+  /** indoor / underwater / space: the weather never shows as rain on this art */
+  sheltered?: boolean;
   /** black overlay 0..0.6 so white type stays readable on this art (Flocus `--opac`) */
   dim: number;
   /** 16:9 still for pickers */

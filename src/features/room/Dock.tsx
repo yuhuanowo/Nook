@@ -3,7 +3,7 @@
 import { useMemo, useRef } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AudioLines, Cloud, Flame, House, Image as ImageIcon, ListChecks, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
-import { Badge, Button, IconButton, Popover, PopoverAnchor, PopoverContent, Tabs, TabsList, TabsTrigger, cn } from "@yuhuanowo/yunui";
+import { Badge, Button, IconButton, Popover, PopoverAnchor, PopoverContent, Tabs, TabsList, TabsTrigger, Toolbar, cn } from "@yuhuanowo/yunui";
 import { minutesByDay, streak } from "@/features/stats/aggregate";
 import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
@@ -32,10 +32,7 @@ const MODES: { value: Mode; label: string; icon: typeof House }[] = [
   { value: "ambient", label: "氛圍", icon: Cloud },
 ];
 
-/** Selected look for an IconButton that toggles a panel (YunUI's hover state, held). */
-const PRESSED = "bg-muted text-foreground";
-/** The floating container YunUI's Navbar uses (bg-background/80, blur, hairline, full round). */
-export const BAR = "border border-border bg-background/80 shadow-md backdrop-blur-xl";
+
 
 export function Dock() {
   return (
@@ -43,18 +40,18 @@ export function Dock() {
       <ToolBar />
       <div className="nook-ui nook-bar right-[var(--edge)] gap-2 p-0 max-sm:hidden">
         <ModeSwitch />
-        <div className={cn("flex items-center gap-0.5 rounded-full p-1", BAR)}>
+        <Toolbar label="房間">
           <Streak />
           <SettingsButton />
           <FullscreenButton />
-        </div>
+        </Toolbar>
       </div>
       {/* phones: mode switch and settings move to the top bar */}
       <div className="nook-ui absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-4 flex items-center gap-1 sm:hidden">
         <ModeSwitch compact />
-        <div className={cn("rounded-full p-0.5", BAR)}>
+        <Toolbar label="設定" className="p-0.5">
           <SettingsButton />
-        </div>
+        </Toolbar>
       </div>
     </>
   );
@@ -67,15 +64,16 @@ function ToolBar() {
   return (
     <Popover open={panel !== null} onOpenChange={(o) => !o && useRoomUi.getState().openPanel(null)}>
       <PopoverAnchor asChild>
-        <div ref={barRef} className={cn("nook-ui nook-bar left-[var(--edge)] max-sm:left-1/2 max-sm:-translate-x-1/2", BAR)}>
+        <Toolbar ref={barRef} label="工具" className="nook-ui nook-bar left-[var(--edge)] max-sm:left-1/2 max-sm:-translate-x-1/2">
           {TOOLS.map((t) => (
             <span key={t.id} className="relative">
               <IconButton
                 label={`${t.label}（${t.key}）`}
                 icon={<t.icon className="size-[18px]" />}
                 aria-expanded={panel === t.id}
+                pressed={panel === t.id}
                 onClick={() => useRoomUi.getState().togglePanel(t.id)}
-                className={cn("rounded-full p-2.5", panel === t.id && PRESSED)}
+                className="rounded-full p-2.5"
               />
               {t.id === "together" && together > 0 && (
                 <Badge variant="success" className="pointer-events-none absolute -top-1 -right-1 h-4 min-w-4 justify-center px-1 text-[10px]">
@@ -84,7 +82,7 @@ function ToolBar() {
               )}
             </span>
           ))}
-        </div>
+        </Toolbar>
       </PopoverAnchor>
       <PopoverContent
         side="top"
@@ -134,7 +132,8 @@ function SettingsButton() {
       label="設定（,）"
       icon={<Settings2 className="size-[18px]" />}
       onClick={() => useRoomUi.getState().setSettings(true)}
-      className={cn("rounded-full p-2.5", open && PRESSED)}
+      pressed={open}
+      className="rounded-full p-2.5"
     />
   );
 }

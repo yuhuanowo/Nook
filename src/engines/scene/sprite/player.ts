@@ -223,7 +223,7 @@ export class SpritePlayer {
     }
 
     // art without its own rain layers gets drawn pixel rain
-    if (!this.hasRainLayers && this.rainLevel > 0.02) this.drawRain(n);
+    if (!this.hasRainLayers && !this.scene.sheltered && this.rainLevel > 0.02) this.drawRain(n);
 
     // gentle grade when the real time of day differs from what the art depicts
     if (s.depicts === "day" && this.input.daylight < 0.95) {

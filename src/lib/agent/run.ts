@@ -1,5 +1,6 @@
 import { createSdkMcpServer, query, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
+import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { ClientAction, SCENE_IDS, SOUND_IDS, type AgentEvent, type AgentRequest } from "./protocol";
 
 const MODEL = process.env.NOOK_AGENT_MODEL || "claude-opus-5-5";
@@ -52,7 +53,7 @@ export async function runCompanion(req: AgentRequest, emit: (e: AgentEvent) => v
         { sounds: z.record(z.enum(SOUND_IDS), z.number().min(0).max(1)) },
         async (a) => act({ type: "set_soundscape", ...a }),
       ),
-      tool("set_scene", `換場景。rainy-window = 雨夜窗邊，sakura-river = 櫻花河岸。`, { sceneId: z.enum(SCENE_IDS) }, async (a) =>
+      tool("set_scene", `換場景。可用：${SPRITE_SCENES.map((x) => `${x.id} = ${x.name}`).join("，")}。`, { sceneId: z.enum(SCENE_IDS) }, async (a) =>
         act({ type: "set_scene", ...a }),
       ),
     ],

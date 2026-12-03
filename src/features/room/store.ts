@@ -58,6 +58,8 @@ interface UiState {
   idle: boolean;
   /** bumps on every focus completion so the pill / confetti replay */
   celebrate: { n: number; minutes: number; long: boolean } | null;
+  /** the focus session that just ended, so the pill can attach a note to it */
+  lastFocusSessionId: string | null;
   openPanel: (p: Panel | null) => void;
   togglePanel: (p: Panel) => void;
   setSettings: (v: boolean, tab?: SettingsTab) => void;
@@ -73,6 +75,7 @@ export const useRoomUi = create<UiState>()((set, get) => ({
   palette: false,
   idle: false,
   celebrate: null,
+  lastFocusSessionId: null,
   openPanel: (panel) => set({ panel, settings: false, palette: false }),
   togglePanel: (p) => set({ panel: get().panel === p ? null : p, settings: false, palette: false }),
   setSettings: (settings, tab) => set({ settings, panel: null, palette: false, ...(tab ? { settingsTab: tab } : {}) }),

@@ -1,8 +1,7 @@
 "use client";
 
 import { CloudRain, CloudSun, Sun } from "lucide-react";
-import { SegmentedSelect, Slider } from "@yuhuanowo/yunui";
-import { Choice } from "../SettingsSheet";
+import { ChoiceCard, SegmentedSelect, Slider } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { PanelHeader } from "./PanelHeader";
@@ -42,11 +41,14 @@ export function ScenesPanel() {
         {SPRITE_SCENES.map((sc) => {
           const on = sc.id === sceneId;
           return (
-            <Choice key={sc.id} on={on} onClick={() => b.setScene(sc.id)}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sc.thumb} alt="" className="aspect-video w-full object-cover [image-rendering:pixelated]" />
-              <span className="block px-2.5 py-2 text-xs font-medium">{sc.name}</span>
-            </Choice>
+            <ChoiceCard
+              key={sc.id}
+              selected={on}
+              onClick={() => b.setScene(sc.id)}
+              // eslint-disable-next-line @next/next/no-img-element
+              media={<img src={sc.thumb} alt="" className="aspect-video object-cover [image-rendering:pixelated]" />}
+              title={sc.name}
+            />
           );
         })}
       </div>
