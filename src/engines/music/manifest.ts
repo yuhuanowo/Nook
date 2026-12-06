@@ -11,7 +11,7 @@ export const manifestEntrySchema = z.object({
   license: z.string().min(1),
   /** where the track came from (page URL / author site), for attribution */
   source: z.string().min(1),
-  mood: z.enum(["chill", "jazzy", "sleepy"]).optional(),
+  mood: z.enum(["chill", "jazzy", "sleepy", "piano", "ambient", "bossa", "chiptune"]).optional(),
 });
 
 export type ManifestEntry = z.infer<typeof manifestEntrySchema> & { mood?: Mood };

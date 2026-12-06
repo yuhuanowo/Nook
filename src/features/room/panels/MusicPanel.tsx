@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Link2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
-import { Button, ChoiceCard, IconButton, Input, SegmentedSelect, Slider, toast } from "@yuhuanowo/yunui";
+import { Button, ChoiceCard, IconButton, Input, Slider, toast } from "@yuhuanowo/yunui";
 import { loadManifest } from "@/engines/music/sources/library";
 import { PLATFORM_NAME, parseMusicLink, type LinkPlatform } from "@/engines/music/sources/links";
 import { PanelHeader } from "./PanelHeader";
@@ -22,6 +22,10 @@ const MOODS: { value: Mood; label: string }[] = [
   { value: "chill", label: "放鬆" },
   { value: "jazzy", label: "爵士" },
   { value: "sleepy", label: "慵懶" },
+  { value: "piano", label: "鋼琴" },
+  { value: "ambient", label: "環境" },
+  { value: "bossa", label: "巴薩" },
+  { value: "chiptune", label: "8-bit" },
 ];
 const META: Record<Tab, string> = {
   generative: "即時生成，不會重複",
@@ -90,7 +94,21 @@ function Generated({ tab }: { tab: "generative" | "library" }) {
         </Button>
         <IconButton label="下一首" icon={<SkipForward className="size-[18px]" />} onClick={m.next} disabled={!active} />
       </div>
-      <SegmentedSelect options={MOODS} value={m.mood} onChange={m.setMood} className="mt-4" />
+      <div className="mt-4 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="風格">
+        {MOODS.map((x) => (
+          <Button
+            key={x.value}
+            size="sm"
+            role="radio"
+            aria-checked={m.mood === x.value}
+            variant={m.mood === x.value ? "secondary" : "ghost"}
+            className={m.mood === x.value ? "ring-1 ring-foreground/40" : "text-muted-foreground"}
+            onClick={() => m.setMood(x.value)}
+          >
+            {x.label}
+          </Button>
+        ))}
+      </div>
     </>
   );
 }

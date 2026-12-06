@@ -44,6 +44,12 @@ export interface Style {
   /** probability of a melodic fill per bar */
   fillChance: number;
   label: string;
+  /** what plays the harmony */
+  instrument: "rhodes" | "piano" | "pad" | "nylon" | "chip";
+  /** how the harmony is played: held block chords, arpeggios, long pads, or bossa comping */
+  pattern: "block" | "arp" | "pad" | "comp";
+  /** drum kit feel */
+  kit: "lofi" | "bossa" | "chip";
 }
 
 export const RAIN_THRESHOLD = 0.5;
@@ -52,9 +58,13 @@ export function resolveStyle({ mood, rain, night }: StyleInput): Style {
   const rainy = rain >= RAIN_THRESHOLD;
   const dark = rainy || night;
   const base: Record<Mood, Omit<Style, "dark" | "rainy" | "label">> = {
-    chill: { bpmMin: 78, bpmMax: 86, swing: 0.2, drums: "full", reverb: 0.25, cutoff: 3200, fillChance: 0.35 },
-    jazzy: { bpmMin: 80, bpmMax: 88, swing: 0.32, drums: "full", reverb: 0.22, cutoff: 4200, fillChance: 0.6 },
-    sleepy: { bpmMin: 70, bpmMax: 74, swing: 0.15, drums: "soft", reverb: 0.45, cutoff: 2000, fillChance: 0.15 },
+    chill: { bpmMin: 78, bpmMax: 86, swing: 0.2, drums: "full", reverb: 0.25, cutoff: 3200, fillChance: 0.35, instrument: "rhodes", pattern: "block", kit: "lofi" },
+    jazzy: { bpmMin: 80, bpmMax: 88, swing: 0.32, drums: "full", reverb: 0.22, cutoff: 4200, fillChance: 0.6, instrument: "rhodes", pattern: "block", kit: "lofi" },
+    sleepy: { bpmMin: 70, bpmMax: 74, swing: 0.15, drums: "soft", reverb: 0.45, cutoff: 2000, fillChance: 0.15, instrument: "rhodes", pattern: "block", kit: "lofi" },
+    piano: { bpmMin: 66, bpmMax: 76, swing: 0.08, drums: "none", reverb: 0.4, cutoff: 5200, fillChance: 0.45, instrument: "piano", pattern: "arp", kit: "lofi" },
+    ambient: { bpmMin: 60, bpmMax: 66, swing: 0, drums: "none", reverb: 0.7, cutoff: 2600, fillChance: 0.25, instrument: "pad", pattern: "pad", kit: "lofi" },
+    bossa: { bpmMin: 120, bpmMax: 132, swing: 0.05, drums: "full", reverb: 0.2, cutoff: 5000, fillChance: 0.4, instrument: "nylon", pattern: "comp", kit: "bossa" },
+    chiptune: { bpmMin: 92, bpmMax: 104, swing: 0, drums: "full", reverb: 0.12, cutoff: 6500, fillChance: 0.55, instrument: "chip", pattern: "arp", kit: "chip" },
   };
   const b = { ...base[mood] };
   if (dark) {
@@ -64,7 +74,9 @@ export function resolveStyle({ mood, rain, night }: StyleInput): Style {
     b.cutoff = Math.round(b.cutoff * 0.7);
     b.fillChance *= 0.8;
   }
-  const label = rainy ? "Rainy" : night ? "Midnight" : { chill: "Chill", jazzy: "Jazzy", sleepy: "Sleepy" }[mood];
+  const name: Record<Mood, string> = { chill: "Chill", jazzy: "Jazzy", sleepy: "Sleepy", piano: "Piano", ambient: "Ambient", bossa: "Bossa", chiptune: "8-bit" };
+  // the weather colours the name only for the lofi moods; the others keep their own
+  const label = mood === "chill" || mood === "sleepy" ? (rainy ? "Rainy" : night ? "Midnight" : name[mood]) : `${rainy ? "Rainy " : night ? "Midnight " : ""}${name[mood]}`;
   return { dark, rainy, ...b, label };
 }
 
@@ -159,7 +171,7 @@ export interface Progression {
 
 export function generateProgression(style: Style, mood: Mood, rng: Rng, prevKey?: number): Progression {
   const pool =
-    mood === "sleepy"
+    mood === "sleepy" || mood === "ambient"
       ? style.dark ? SLEEPY_DARK : SLEEPY_TEMPLATES
       : style.dark ? DARK_TEMPLATES : MAJOR_TEMPLATES;
   const tpl = pick(pool, rng);
@@ -256,6 +268,26 @@ export function drumBar(style: Style, rng: Rng): DrumBar {
   const z = () => new Array<number>(16).fill(0);
   const d: DrumBar = { kick: z(), snare: z(), hat: z() };
   if (style.drums === "none") return d;
+  if (style.kit === "bossa") {
+    // surdo on 1 and 3 with pickups, rim on the clave's three side, shaker on every 16th
+    d.kick[0] = 0.8;
+    d.kick[6] = 0.5;
+    d.kick[8] = 0.8;
+    d.kick[14] = 0.5;
+    for (const s of [0, 6, 12]) d.snare[s] = 0.45;
+    for (let s = 0; s < 16; s++) d.hat[s] = s % 2 === 0 ? 0.3 : 0.18;
+    return d;
+  }
+  if (style.kit === "chip") {
+    d.kick[0] = 1;
+    d.kick[8] = 1;
+    if (rng() < 0.5) d.kick[10] = 0.7;
+    d.snare[4] = 0.9;
+    d.snare[12] = 0.9;
+    if (rng() < 0.3) d.snare[14] = 0.5;
+    for (let s = 0; s < 16; s += 2) d.hat[s] = 0.45;
+    return d;
+  }
   d.kick[0] = 1;
   if (rng() < 0.6) d.kick[7] = 0.6;
   if (rng() < 0.5) d.kick[10] = 0.8;
@@ -279,4 +311,24 @@ export function drumBar(style: Style, rng: Rng): DrumBar {
 /** Swing offset in steps for a 16th index (odd 16ths are late). */
 export function swingOffset(step: number, swing: number): number {
   return step % 2 === 1 ? swing : 0;
+}
+
+/** Where in the arrangement an 8-bar cycle sits: intro → A → B → A → break, round and round. */
+export type Section = "intro" | "a" | "b" | "break";
+const FORM: Section[] = ["intro", "a", "b", "a", "break"];
+export function sectionOf(cycle: number): Section {
+  return FORM[cycle % FORM.length];
+}
+
+/** 16th steps where bossa comping strikes the chord (a partido-alto-ish pattern). */
+export const COMP_STEPS = [0, 3, 6, 10, 12];
+
+/** Arpeggio order over a voicing: up, then down, by 8ths (chip runs 16ths). */
+export function arpNote(voicing: number[], step: number, sixteenths: boolean): number | null {
+  if (!voicing.length) return null;
+  if (!sixteenths && step % 2) return null;
+  const i = sixteenths ? step : step / 2;
+  const up = [...voicing, voicing[0] + 12];
+  const cyc = [...up, ...up.slice(1, -1).reverse()];
+  return cyc[i % cyc.length];
 }

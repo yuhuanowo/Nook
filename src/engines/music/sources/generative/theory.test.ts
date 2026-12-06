@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  PROGRESSION_BARS, QUALITY_INTERVALS, bassNote, drumBar, generateFill, generateProgression,
+  PROGRESSION_BARS, QUALITY_INTERVALS, arpNote, sectionOf, bassNote, drumBar, generateFill, generateProgression,
   mulberry32, resolveStyle, swingOffset, trackName, voiceChord,
 } from "./theory";
 
@@ -99,5 +99,34 @@ describe("voicings, fills, drums", () => {
     expect(none.kick.concat(none.snare, none.hat).every((v) => v === 0)).toBe(true);
     expect(swingOffset(1, 0.3)).toBe(0.3);
     expect(swingOffset(2, 0.3)).toBe(0);
+  });
+});
+
+describe("more styles", () => {
+  it("each mood picks its own instrument, pattern and kit", () => {
+    expect(resolveStyle({ mood: "piano", rain: 0, night: false })).toMatchObject({ instrument: "piano", pattern: "arp", drums: "none" });
+    expect(resolveStyle({ mood: "ambient", rain: 0, night: false })).toMatchObject({ instrument: "pad", pattern: "pad", drums: "none" });
+    expect(resolveStyle({ mood: "bossa", rain: 0, night: false })).toMatchObject({ instrument: "nylon", pattern: "comp", kit: "bossa" });
+    expect(resolveStyle({ mood: "chiptune", rain: 0, night: false })).toMatchObject({ instrument: "chip", kit: "chip" });
+  });
+
+  it("bossa and chip drums keep their own grooves", () => {
+    const b = drumBar(resolveStyle({ mood: "bossa", rain: 0, night: false }), mulberry32(3));
+    expect(b.hat.every((v) => v > 0)).toBe(true); // shaker on every 16th
+    expect(b.kick[0]).toBeGreaterThan(0);
+    const c = drumBar(resolveStyle({ mood: "chiptune", rain: 0, night: false }), mulberry32(3));
+    expect(c.snare[4]).toBeGreaterThan(0);
+    expect(c.snare[12]).toBeGreaterThan(0);
+  });
+
+  it("the arrangement cycles intro → A → B → A → break", () => {
+    expect([0, 1, 2, 3, 4, 5].map(sectionOf)).toEqual(["intro", "a", "b", "a", "break", "intro"]);
+  });
+
+  it("arpeggios walk up then down, 8ths unless chip", () => {
+    const v = [60, 64, 67];
+    expect([0, 2, 4, 6, 8, 10].map((s) => arpNote(v, s, false))).toEqual([60, 64, 67, 72, 67, 64]);
+    expect(arpNote(v, 1, false)).toBeNull();
+    expect(arpNote(v, 1, true)).toBe(64);
   });
 });

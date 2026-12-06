@@ -8,8 +8,8 @@ import { useBridge } from "@/engines/bridge/store";
 import { daylight, DEFAULT_LOCATION, effectiveTime, effectiveWeather, skyAt } from "@/engines/bridge/derive";
 import { Emitter, type Mood, type MusicBus, type MusicSource, type SourceEnv, type Track } from "../../types";
 import {
-  bassNote, drumBar, generateFill, generateProgression, mulberry32, pickBpm, resolveStyle, swingOffset,
-  trackName, voiceChord, type DrumBar, type Progression, type Style,
+  arpNote, bassNote, COMP_STEPS, drumBar, generateFill, generateProgression, mulberry32, pickBpm, resolveStyle, sectionOf, swingOffset,
+  trackName, voiceChord, type DrumBar, type Progression, type Section, type Style,
 } from "./theory";
 
 type ToneModule = typeof ToneNS;
@@ -40,6 +40,10 @@ export class GenerativeSource implements MusicSource {
   private lp!: ToneNS.Filter;
   private reverb!: ToneNS.Reverb;
   private keys!: ToneNS.PolySynth;
+  private piano!: ToneNS.PolySynth;
+  private pad!: ToneNS.PolySynth;
+  private nylon!: ToneNS.PolySynth;
+  private chip!: ToneNS.PolySynth;
   private bass!: ToneNS.MonoSynth;
   private kick!: ToneNS.MembraneSynth;
   private snare!: ToneNS.NoiseSynth;
@@ -57,6 +61,8 @@ export class GenerativeSource implements MusicSource {
   private prog: Progression | null = null;
   private drums: DrumBar | null = null;
   private lastVoicing: number[] | null = null;
+  private cycle = -1;
+  private section: Section = "intro";
   private rng = mulberry32((Math.random() * 2 ** 32) >>> 0);
   private unsub: (() => void) | null = null;
   private isPlaying = false;
@@ -105,6 +111,46 @@ export class GenerativeSource implements MusicSource {
       } as never),
     );
     this.keys.maxPolyphony = 24; // chords overlap through a 1.6 s release; 10 voices dropped notes
+    // felt piano: a soft FM tine with a long natural decay and no sustain
+    this.piano = own(
+      new T.PolySynth(T.FMSynth, {
+        harmonicity: 2,
+        modulationIndex: 0.7,
+        oscillator: { type: "sine" },
+        modulation: { type: "triangle" },
+        envelope: { attack: 0.004, decay: 2.6, sustain: 0, release: 1.8 },
+        modulationEnvelope: { attack: 0.002, decay: 0.6, sustain: 0, release: 0.6 },
+        volume: -10,
+      } as never),
+    );
+    this.piano.maxPolyphony = 24;
+    // ambient pad: detuned saws that swell in and hang
+    this.pad = own(
+      new T.PolySynth(T.Synth, {
+        oscillator: { type: "fatsawtooth", count: 3, spread: 24 },
+        envelope: { attack: 2.2, decay: 1.5, sustain: 0.75, release: 4 },
+        volume: -24,
+      } as never),
+    );
+    this.pad.maxPolyphony = 16;
+    // nylon guitar for bossa: a quick pluck that dies fast
+    this.nylon = own(
+      new T.PolySynth(T.Synth, {
+        oscillator: { type: "triangle" },
+        envelope: { attack: 0.003, decay: 0.5, sustain: 0.04, release: 0.35 },
+        volume: -9,
+      } as never),
+    );
+    this.nylon.maxPolyphony = 16;
+    // 8-bit: a square lead
+    this.chip = own(
+      new T.PolySynth(T.Synth, {
+        oscillator: { type: "square" },
+        envelope: { attack: 0.001, decay: 0.12, sustain: 0.25, release: 0.04 },
+        volume: -22,
+      } as never),
+    );
+    this.chip.maxPolyphony = 12;
     this.bass = own(
       new T.MonoSynth({
         oscillator: { type: "triangle" },
@@ -139,6 +185,11 @@ export class GenerativeSource implements MusicSource {
 
     // keys: tine -> chorus -> tremolo -> bus ; drums direct (dry) into the tape stage
     this.keys.chain(chorus, trem, keysBus);
+    const padFilt = own(new T.Filter(1400, "lowpass"));
+    this.pad.chain(padFilt, keysBus);
+    this.piano.connect(keysBus);
+    this.nylon.connect(keysBus);
+    this.chip.connect(keysBus);
     this.bass.connect(keysBus);
     this.kick.connect(drumBus);
     this.snare.chain(snareFilt, drumBus);
@@ -164,6 +215,9 @@ export class GenerativeSource implements MusicSource {
   private applyStyle(next: Style, ramp: boolean) {
     this.style = next;
     if (!this.T) return;
+    try {
+      this.bass.oscillator.type = next.instrument === "chip" ? "square" : "triangle";
+    } catch {}
     const t = ramp ? 4 : 0;
     this.lp.frequency.rampTo(next.cutoff, t);
     this.reverb.wet.rampTo(next.reverb, t);
@@ -183,6 +237,7 @@ export class GenerativeSource implements MusicSource {
     this.step = 0;
     this.bar = 0;
     this.prog = null;
+    this.cycle = -1;
     this.timer = setInterval(() => this.tick(), TICK_MS);
     this.tick();
     this.playing$.emit(true);
@@ -252,6 +307,8 @@ export class GenerativeSource implements MusicSource {
     this.prog = generateProgression(style, this.mood, this.rng, this.prog?.key);
     this.bar = 0;
     this.lastVoicing = null;
+    this.cycle++;
+    this.section = sectionOf(this.cycle);
     this.track$.emit({
       title: trackName(style, this.prog.chords[0]),
       artist: "Nook 生成",
@@ -271,41 +328,73 @@ export class GenerativeSource implements MusicSource {
     const chord = prog.chords[prog.barChord[this.bar]];
     const s = this.step;
 
+    const sec = this.section;
+    const inst = { rhodes: this.keys, piano: this.piano, pad: this.pad, nylon: this.nylon, chip: this.chip }[style.instrument];
     if (s === 0) {
-      this.drums = drumBar(style, this.rng);
-      const v = voiceChord(chord, this.lastVoicing, this.rng);
-      this.lastVoicing = v;
-      this.keys.triggerAttackRelease(v.map(mtof), barDur * 0.92, t, 0.5 + this.rng() * 0.15);
-      if (this.rng() < style.fillChance) this.fillPending = generateFill(chord, this.rng, this.mood === "jazzy");
-      else this.fillPending = null;
-    } else if ((s === 6 || s === 10) && this.rng() < (this.mood === "sleepy" ? 0.1 : 0.4)) {
-      // syncopated re-hit
-      const v = this.lastVoicing ?? voiceChord(chord, null, this.rng);
-      this.keys.triggerAttackRelease(v.map(mtof), stepDur * 3, t, 0.3 + this.rng() * 0.15);
+      // drums sit out the intro and the break; the B section plays more fills
+      this.drums = sec === "intro" || sec === "break" ? null : drumBar(style, this.rng);
+      this.lastVoicing = voiceChord(chord, this.lastVoicing, this.rng);
+      const fill = style.fillChance * (sec === "b" ? 1.5 : sec === "intro" ? 0.4 : 1);
+      this.fillPending = this.rng() < fill ? generateFill(chord, this.rng, this.mood === "jazzy" || this.mood === "chiptune") : null;
+    }
+    const v = this.lastVoicing ?? voiceChord(chord, null, this.rng);
+
+    // harmony, played the way the style plays it
+    switch (style.pattern) {
+      case "block":
+        if (s === 0) inst.triggerAttackRelease(v.map(mtof), barDur * 0.92, t, 0.5 + this.rng() * 0.15);
+        else if ((s === 6 || s === 10) && this.rng() < (this.mood === "sleepy" ? 0.1 : 0.4)) inst.triggerAttackRelease(v.map(mtof), stepDur * 3, t, 0.3 + this.rng() * 0.15);
+        break;
+      case "arp": {
+        const chip = style.instrument === "chip";
+        const n = arpNote(v, s, chip);
+        if (n !== null) inst.triggerAttackRelease(mtof(n + (chip ? 12 : 0)), stepDur * (chip ? 0.9 : 3), t, chip ? 0.5 : 0.35 + this.rng() * 0.2);
+        // the piano's left hand: a low open fifth on the downbeat
+        if (!chip && s === 0) inst.triggerAttackRelease([mtof(bassNote(chord) + 12), mtof(bassNote(chord) + 19)], barDur * 0.9, t, 0.35);
+        break;
+      }
+      case "pad":
+        if (s === 0 && this.bar % 2 === 0) inst.triggerAttackRelease(v.map(mtof), barDur * 2.1, t, 0.5);
+        break;
+      case "comp":
+        if (COMP_STEPS.includes(s) && !(sec === "intro" && s !== 0)) inst.triggerAttackRelease(v.map(mtof), stepDur * 1.6, t, s === 0 ? 0.6 : 0.42 + this.rng() * 0.1);
+        break;
     }
 
     // bass
-    if (s === 0) this.bass.triggerAttackRelease(mtof(bassNote(chord)), stepDur * 6, t, 0.8);
+    const root = mtof(bassNote(chord));
+    const fifth = mtof(bassNote(chord) + 7);
+    if (style.pattern === "pad") {
+      if (s === 0 && this.bar % 2 === 0 && sec !== "intro") this.bass.triggerAttackRelease(root, barDur * 1.8, t, 0.45);
+    } else if (style.kit === "bossa") {
+      if (s === 0 || s === 8) this.bass.triggerAttackRelease(root, stepDur * 5, t, 0.75);
+      else if ((s === 6 || s === 14) && sec !== "intro") this.bass.triggerAttackRelease(fifth, stepDur * 2, t, 0.55);
+    } else if (style.instrument === "chip") {
+      if (s % 2 === 0 && sec !== "intro") this.bass.triggerAttackRelease(s % 4 === 0 ? root : fifth, stepDur * 1.6, t, 0.55);
+    } else if (style.pattern === "arp") {
+      // piano carries its own bass
+    } else if (s === 0) this.bass.triggerAttackRelease(root, stepDur * 6, t, 0.8);
     else if (s === 10 && this.rng() < 0.55) {
       this.bass.triggerAttackRelease(mtof(bassNote(chord) + (this.rng() < 0.5 ? 7 : 12)), stepDur * 3, t, 0.6);
     }
 
-    // melodic fill
+    // melody: the lead instrument (pads ring a piano bell over the swell)
     if (this.fillPending) {
+      const lead = style.pattern === "pad" ? this.piano : style.instrument === "nylon" ? this.nylon : inst;
       for (const n of this.fillPending)
-        if (n.step === s) this.keys.triggerAttackRelease(mtof(n.midi), n.len * stepDur * 0.95, t, n.vel);
+        if (n.step === s) lead.triggerAttackRelease(mtof(n.midi + (style.pattern === "pad" ? 12 : 0)), n.len * stepDur * 0.95, t, n.vel * (style.pattern === "pad" ? 0.6 : 1));
     }
 
     // drums
     const d = this.drums;
     if (d) {
-      if (d.kick[s]) this.kick.triggerAttackRelease("C1", 0.2, t, d.kick[s] * (0.8 + this.rng() * 0.2));
-      if (d.snare[s]) this.snare.triggerAttackRelease(0.15, t, d.snare[s]);
-      if (d.hat[s]) this.hat.triggerAttackRelease(0.04, t, d.hat[s] * (0.7 + this.rng() * 0.3));
+      if (d.kick[s]) this.kick.triggerAttackRelease(style.kit === "chip" ? "C2" : "C1", style.kit === "chip" ? 0.08 : 0.2, t, d.kick[s] * (0.8 + this.rng() * 0.2));
+      if (d.snare[s]) this.snare.triggerAttackRelease(style.kit === "bossa" ? 0.03 : 0.15, t, d.snare[s]);
+      if (d.hat[s]) this.hat.triggerAttackRelease(style.kit === "bossa" ? 0.02 : 0.04, t, d.hat[s] * (0.7 + this.rng() * 0.3));
     }
 
     // vinyl crackle
-    if (this.rng() < 0.18) this.crackle.triggerAttackRelease(0.01, t + this.rng() * stepDur, 0.5 + this.rng() * 0.5);
+    if (style.instrument !== "chip" && this.rng() < 0.18) this.crackle.triggerAttackRelease(0.01, t + this.rng() * stepDur, 0.5 + this.rng() * 0.5);
   }
 
   private fillPending: ReturnType<typeof generateFill> | null = null;
