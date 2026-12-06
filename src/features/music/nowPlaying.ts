@@ -1,0 +1,194 @@
+"use client";
+
+/**
+ * What the system shows as "Now Playing" — macOS Control Center and menu bar,
+ * the iPhone / iPad lock screen and Dynamic Island, Android and Windows media
+ * flyouts, hardware media keys. One owner for navigator.mediaSession.
+ *
+ * Third-party players (Spotify, YouTube, SoundCloud) play inside their own
+ * iframes, so by default the system shows *their* session ("Spotify Embedded
+ * Player", no cover). While one of them plays, Nook keeps a silent track of
+ * its own playing in the page: the page's session becomes the active one, and
+ * it carries the real title, artist, cover and progress, with play / pause /
+ * next / previous wired back to that player.
+ */
+import { useEffect } from "react";
+import { useMusic } from "@/engines/music";
+import { useYouTubeState } from "@/engines/music/sources/youtube";
+import { useBridge } from "@/engines/bridge/store";
+import { getSpriteScene, isMinimal } from "@/engines/scene/sprite/scenes";
+import { formatMs, useTimer } from "@/features/timer/store";
+import { PHASE_LABEL } from "@/features/room/copy";
+import { useSpotify, spotify } from "./SpotifyFloat";
+import { sdk$, useSpotifySdk } from "./spotify-sdk";
+
+interface Info {
+  title: string;
+  artist: string;
+  album?: string;
+  artwork?: string | null;
+  playing: boolean;
+  /** an iframe player owns the audio: hold the session with the silent track */
+  external: boolean;
+  position?: number;
+  duration?: number;
+}
+
+function current(): Info | null {
+  const m = useMusic.getState();
+  if (m.source === "spotify") {
+    const s = useSpotifySdk.getState();
+    if (s.startedKey && s.title) {
+      const pos = s.paused ? s.position : s.position + (Date.now() - s.at);
+      return { title: s.title, artist: s.artist, album: s.album, artwork: s.cover, playing: !s.paused, external: true, position: pos / 1000, duration: s.duration / 1000 };
+    }
+    const e = useSpotify.getState();
+    if (e.ready) return { title: e.title || "Spotify", artist: "Spotify", artwork: e.cover, playing: !e.paused, external: true, position: e.position / 1000, duration: e.duration / 1000 };
+    return null;
+  }
+  if (!m.track) return null;
+  const external = m.source === "youtube" || m.source === "link";
+  const y = useYouTubeState.getState();
+  const seekable = external && !y.live && y.duration > 0;
+  return {
+    title: m.track.title,
+    artist: m.track.artist,
+    artwork: m.track.artwork,
+    playing: m.playing,
+    external,
+    ...(seekable ? { position: y.position, duration: y.duration } : {}),
+  };
+}
+
+/** No music: the room itself — the timer if it runs, else the scene. */
+function roomInfo(): Info {
+  const t = useTimer.getState();
+  const scene = useBridge.getState().sceneId;
+  const place = isMinimal(scene) ? "窩 Nook" : getSpriteScene(scene).name;
+  if (t.status !== "idle") {
+    const left = t.endsAt ? Math.max(0, t.endsAt - Date.now()) : t.remainingMs;
+    return { title: `${PHASE_LABEL[t.phase]}${t.status === "paused" ? "（暫停）" : ""} ${formatMs(left)}`, artist: `窩 Nook · ${place}`, playing: useBridge.getState().soundOn, external: false };
+  }
+  return { title: place, artist: "窩 Nook", artwork: isMinimal(scene) ? null : getSpriteScene(scene).thumb, playing: useBridge.getState().soundOn, external: false };
+}
+
+/* ---------------- the silent track that holds the session for iframe players ---------------- */
+
+let silent: HTMLAudioElement | null = null;
+function silentWav() {
+  // 1 s of silence, 8 kHz mono 8-bit, looped
+  const n = 8000;
+  const buf = new ArrayBuffer(44 + n);
+  const v = new DataView(buf);
+  const w = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF");
+  v.setUint32(4, 36 + n, true);
+  w(8, "WAVEfmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true);
+  v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true);
+  w(36, "data");
+  v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+function holdSession(on: boolean) {
+  if (on) {
+    silent ??= Object.assign(new Audio(silentWav()), { loop: true });
+    // play() after the iframe started, so this page becomes the most recent (active) session
+    if (silent.paused) silent.play().catch(() => {});
+  } else silent?.pause();
+}
+
+/* ---------------- publish ---------------- */
+
+let lastKey = "";
+function publish() {
+  if (!("mediaSession" in navigator)) return;
+  const ms = navigator.mediaSession;
+  const room = roomInfo();
+  const music = current();
+  // music without a cover (generated) wears the scene's picture
+  const info = music ? { ...music, artwork: music.artwork ?? room.artwork } : room;
+  holdSession(info.external && info.playing);
+  const key = `${info.title}|${info.artist}|${info.artwork ?? ""}`;
+  if (key !== lastKey) {
+    lastKey = key;
+    try {
+      ms.metadata = new MediaMetadata({
+        title: info.title,
+        artist: info.artist,
+        album: info.album ?? "窩 Nook",
+        artwork: info.artwork
+          ? [{ src: new URL(info.artwork, location.href).href, sizes: "512x512" }]
+          : [{ src: new URL("/icons/icon-512.png", location.href).href, sizes: "512x512", type: "image/png" }],
+      });
+    } catch {
+      /* MediaMetadata unsupported */
+    }
+  }
+  ms.playbackState = info.playing ? "playing" : "paused";
+  if (info.duration && info.duration > 0 && info.position !== undefined && "setPositionState" in ms) {
+    try {
+      ms.setPositionState({ duration: info.duration, position: Math.min(info.duration, Math.max(0, info.position)), playbackRate: 1 });
+    } catch {}
+  }
+}
+
+const musicOn = () => current() !== null;
+
+function wireActions() {
+  const ms = navigator.mediaSession;
+  const set = (a: MediaSessionAction, fn: MediaSessionActionHandler | null) => {
+    try {
+      ms.setActionHandler(a, fn);
+    } catch {
+      /* unsupported action */
+    }
+  };
+  const isSdk = () => useMusic.getState().source === "spotify" && !!useSpotifySdk.getState().startedKey;
+  const isEmbed = () => useMusic.getState().source === "spotify" && !isSdk();
+  const play = () => {
+    if (!musicOn()) return useBridge.getState().setSoundOn(true);
+    if (isSdk()) return sdk$.toggle();
+    if (isEmbed()) return spotify.toggle();
+    void useMusic.getState().play();
+  };
+  const pause = () => {
+    if (!musicOn()) return useBridge.getState().setSoundOn(false);
+    if (isSdk()) return sdk$.pause();
+    if (isEmbed()) return spotify.toggle();
+    useMusic.getState().pause();
+  };
+  set("play", play);
+  set("pause", pause);
+  set("stop", pause);
+  set("nexttrack", () => (isSdk() ? sdk$.next() : useMusic.getState().next()));
+  set("previoustrack", () => (isSdk() ? sdk$.prev() : useMusic.getState().prev()));
+  set("seekto", (d) => {
+    if (d.seekTime == null) return;
+    if (isSdk()) sdk$.seek(d.seekTime * 1000);
+    else void import("@/engines/music/sources/youtube").then((m) => m.youtube$.seek(d.seekTime!));
+  });
+}
+
+/** Mount once in the room. */
+export function useNowPlaying() {
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    wireActions();
+    publish();
+    const offs = [useMusic.subscribe(publish), useSpotifySdk.subscribe(publish), useSpotify.subscribe(publish), useBridge.subscribe(publish), useTimer.subscribe(publish)];
+    // the timer and progress move on their own
+    const id = window.setInterval(publish, 1000);
+    return () => {
+      offs.forEach((f) => f());
+      window.clearInterval(id);
+      holdSession(false);
+    };
+  }, []);
+}

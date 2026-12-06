@@ -103,37 +103,7 @@ async function startNoise(g: AudioGraph) {
   }
 }
 
-function setupMediaSession(g: AudioGraph) {
-  if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
-  const ms = navigator.mediaSession;
-  const apply = () => {
-    const s = useBridge.getState();
-    try {
-      ms.metadata = new MediaMetadata({ title: "Nook", artist: s.sceneId.replace(/[-_]/g, " ") });
-    } catch {
-      /* MediaMetadata unsupported */
-    }
-    ms.playbackState = s.soundOn ? "playing" : "paused";
-  };
-  apply();
-  useBridge.subscribe((s, p) => {
-    if (s.sceneId !== p.sceneId || s.soundOn !== p.soundOn) apply();
-  });
-  const set = (a: MediaSessionAction, fn: () => void) => {
-    try {
-      ms.setActionHandler(a, fn);
-    } catch {
-      /* unsupported action */
-    }
-  };
-  set("play", () => {
-    useBridge.getState().setSoundOn(true);
-    resumeIfNeeded();
-  });
-  set("pause", () => useBridge.getState().setSoundOn(false));
-  set("stop", () => useBridge.getState().setSoundOn(false));
-  void g;
-}
+/* Media Session (metadata, actions) is owned by features/music/nowPlaying.ts. */
 
 function build(): AudioGraph {
   const AC: typeof AudioContext =
@@ -196,7 +166,6 @@ function build(): AudioGraph {
   };
   graph = g;
   void startNoise(g);
-  setupMediaSession(g);
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") resumeIfNeeded();

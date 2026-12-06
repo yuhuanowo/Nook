@@ -1,5 +1,6 @@
 "use client";
 
+import { useNowPlaying } from "@/features/music/nowPlaying";
 import { useAccountSettings } from "@/lib/account-settings";
 import { AlarmOverlay } from "@/features/alarms/AlarmOverlay";
 import { useAlarmTicker } from "@/features/alarms/useAlarmTicker";
@@ -68,6 +69,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useSleepTimerRunner();
   useWakeLock();
   useAlarmTicker();
+  useNowPlaying();
   useNetworkTime();
   useAuthErrorNotice();
   useEffect(() => {
