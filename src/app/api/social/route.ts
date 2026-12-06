@@ -1,0 +1,67 @@
+import { z } from "zod";
+import { getUser } from "@/lib/auth/session";
+import { SocialError, acceptFriend, addFriend, createGroup, joinGroup, leaveGroup, removeFriend, socialState, updateGroup } from "@/lib/social/server";
+
+/*
+ * Friends and study groups for signed-in people. One endpoint:
+ * GET  ?tz=<minutes east of UTC>  → SocialState
+ * POST { action, … }              → do it, then return the fresh SocialState
+ */
+
+const Name = z.string().trim().min(1).max(40);
+const Goal = z.number().int().min(0).max(100 * 60);
+const Id = z.string().min(1).max(64);
+const Code = z.string().trim().min(4).max(20);
+
+const Action = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("add-friend"), code: Code }),
+  z.object({ action: z.literal("accept-friend"), userId: Id }),
+  z.object({ action: z.literal("remove-friend"), userId: Id }),
+  z.object({ action: z.literal("create-group"), name: Name, weeklyGoalMinutes: Goal }),
+  z.object({ action: z.literal("join-group"), code: Code }),
+  z.object({ action: z.literal("leave-group"), groupId: Id }),
+  z.object({ action: z.literal("update-group"), groupId: Id, name: Name.optional(), weeklyGoalMinutes: Goal.optional(), newInvite: z.boolean().optional() }),
+]);
+
+const tz = (req: Request) => {
+  const n = Number(new URL(req.url).searchParams.get("tz"));
+  return Number.isFinite(n) && Math.abs(n) <= 14 * 60 ? Math.round(n) : 480;
+};
+
+const fail = (e: unknown) => {
+  if (e instanceof SocialError) return Response.json({ error: e.code, message: e.message }, { status: e.status });
+  console.error("[nook] social", e);
+  return Response.json({ error: "server", message: "伺服器出錯了，請稍後再試。" }, { status: 500 });
+};
+
+export async function GET(req: Request) {
+  if (!process.env.DATABASE_URL) return Response.json({ error: "disabled" }, { status: 503 });
+  const user = await getUser();
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  try {
+    return Response.json(await socialState(user.id, tz(req)));
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function POST(req: Request) {
+  if (!process.env.DATABASE_URL) return Response.json({ error: "disabled" }, { status: 503 });
+  const user = await getUser();
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const parsed = Action.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: "invalid", message: "格式不對。" }, { status: 400 });
+  const a = parsed.data;
+  try {
+    if (a.action === "add-friend") await addFriend(user.id, a.code);
+    else if (a.action === "accept-friend") await acceptFriend(user.id, a.userId);
+    else if (a.action === "remove-friend") await removeFriend(user.id, a.userId);
+    else if (a.action === "create-group") await createGroup(user.id, a.name, a.weeklyGoalMinutes);
+    else if (a.action === "join-group") await joinGroup(user.id, a.code);
+    else if (a.action === "leave-group") await leaveGroup(user.id, a.groupId);
+    else await updateGroup(user.id, a.groupId, a);
+    return Response.json(await socialState(user.id, tz(req)));
+  } catch (e) {
+    return fail(e);
+  }
+}

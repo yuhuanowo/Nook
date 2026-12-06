@@ -1,5 +1,6 @@
 import { AgentRequest, type AgentEvent } from "@/lib/agent/protocol";
 import { runCompanion } from "@/lib/agent/run";
+import { getUser } from "@/lib/auth/session";
 
 /** Free product, real API bill: a small per-IP budget. */
 const WINDOW_MS = 60 * 60_000;
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
   const body = AgentRequest.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
 
+  const user = process.env.DATABASE_URL ? await getUser().catch(() => null) : null;
   const enc = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -35,7 +37,7 @@ export async function POST(req: Request) {
         } catch {}
       };
       try {
-        await runCompanion(body.data, emit, req.signal);
+        await runCompanion(body.data, emit, req.signal, user?.id);
       } catch (e) {
         if (!req.signal.aborted) {
           console.error("[agent]", e);

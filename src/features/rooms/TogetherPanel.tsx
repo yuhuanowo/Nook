@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, DoorOpen, HandHeart, LogOut } from "lucide-react";
-import { Avatar, AvatarFallback, Badge, Button, Input, Label, StatusIndicator, toast } from "@yuhuanowo/yunui";
+import { Avatar, AvatarFallback, Badge, Button, Input, Label, SegmentedSelect, StatusIndicator, toast } from "@yuhuanowo/yunui";
+import { FriendsPane, GroupsPane, useSocial } from "./Social";
 import { PanelHeader } from "@/features/room/panels/PanelHeader";
 import { useRoomPrefs } from "@/features/room/store";
 import { RoomCode } from "@/lib/rooms/protocol";
@@ -18,7 +19,26 @@ const STATE = {
 /** 一起讀: open / join a room, share the link, see who's here. */
 export function TogetherPanel() {
   const code = useRoomLive((s) => s.code);
-  return code ? <InRoom code={code} /> : <Lobby />;
+  const [tab, setTab] = useState<"room" | "friends" | "groups">("room");
+  const incoming = useSocial((s) => s.data?.friends.filter((f) => f.status === "incoming").length ?? 0);
+  return (
+    <div>
+      <PanelHeader title="一起讀" />
+      <SegmentedSelect
+        className="mb-4 w-full"
+        options={[
+          { value: "room", label: "房間" },
+          { value: "friends", label: incoming ? `朋友（${incoming}）` : "朋友" },
+          { value: "groups", label: "群組" },
+        ]}
+        value={tab}
+        onChange={(v) => setTab(v as typeof tab)}
+      />
+      <div key={tab} className="nook-swap -mr-2 max-h-[min(56vh,520px)] overflow-y-auto pr-2">
+        {tab === "room" ? code ? <InRoom code={code} /> : <Lobby /> : tab === "friends" ? <FriendsPane /> : <GroupsPane />}
+      </div>
+    </div>
+  );
 }
 
 function Lobby() {
@@ -44,8 +64,7 @@ function Lobby() {
   };
   return (
     <div>
-      <PanelHeader title="一起讀" />
-      <p className="-mt-1 mb-3 text-sm text-muted-foreground">開一間房，把連結傳給朋友，大家跟著同一個番茄鐘讀。</p>
+      <p className="mb-3 text-sm text-muted-foreground">開一間房，把連結傳給朋友，大家跟著同一個番茄鐘讀。</p>
       <Button variant="primary" className="w-full" loading={busy} onClick={() => void create()}>
         <DoorOpen className="size-4" />
         開一間房間
@@ -80,7 +99,7 @@ function InRoom({ code }: { code: string }) {
 
   return (
     <div>
-      <PanelHeader title="一起讀" meta={connected ? `${members.length} 人在房間` : "連線中…"} />
+      <p className="mb-3 text-xs text-muted-foreground">{connected ? `${members.length} 人在房間` : "連線中…"}</p>
       <div className="flex items-center gap-2 rounded-xl border border-border bg-muted/50 py-1.5 pr-1.5 pl-3">
         <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{link.replace(/^https?:\/\//, "")}</span>
         <Button size="sm" variant="secondary" onClick={() => void copy()}>

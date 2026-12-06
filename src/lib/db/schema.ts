@@ -195,6 +195,16 @@ export const roomMembers = pgTable(
   (t) => [primaryKey({ columns: [t.roomId, t.userId] })],
 );
 
+/** Public face of an account for friends and groups: never exposes the email. */
+export const profiles = pgTable("profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** short code you give to a friend (no ambiguous characters) */
+  friendCode: text("friend_code").notNull().unique(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+});
+
 export const friendships = pgTable(
   "friendships",
   {

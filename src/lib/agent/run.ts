@@ -1,6 +1,7 @@
 import { createSdkMcpServer, query, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
+import { MEMORY_MAX_KEYS, forget, readMemory, remember } from "./memory";
 import { ClientAction, SCENE_IDS, SOUND_IDS, type AgentEvent, type AgentRequest } from "./protocol";
 
 const MODEL = process.env.NOOK_AGENT_MODEL || "claude-opus-5-5";
@@ -13,6 +14,11 @@ const SYSTEM = `你是「窩 Nook」線上自習室裡的讀書夥伴，用繁�
 番茄數估計：一個番茄 = 專注 25 分鐘。拆任務時每項 1 到 4 個番茄，標題要具體（例如「微積分 5-2 習題 1–15」）。
 如果他問的不是讀書相關，簡短回答後把話題帶回來。`;
 
+const MEMORY_RULES = `
+你可以記住這位學生的事（在 <memory> 裡，是你之前記下的）。用 remember 記下之後還用得到的事實：考試日期、科系與年級、讀書習慣、容易分心的原因、偏好的番茄長度、目標。
+一個 key 一件事（例如 key「期末考」、value「微積分 1/12、線代 1/15」），有更新就用同一個 key 覆寫。不要記密碼、身分證、地址、健康細節這類敏感資料。
+學生要你忘掉什麼就用 forget。記下或忘掉後不用特別報告，除非他問。`;
+
 function contextBlock(ctx: AgentRequest["context"]) {
   return `<context>\n${JSON.stringify(ctx, null, 1)}\n</context>`;
 }
@@ -22,7 +28,8 @@ function contextBlock(ctx: AgentRequest["context"]) {
  * only tools are Nook's own, and they don't touch a server — each call becomes
  * a validated client action streamed back to the page.
  */
-export async function runCompanion(req: AgentRequest, emit: (e: AgentEvent) => void, signal: AbortSignal) {
+export async function runCompanion(req: AgentRequest, emit: (e: AgentEvent) => void, signal: AbortSignal, userId?: string | null) {
+  const memory = userId ? await readMemory(userId).catch(() => []) : [];
   const act = (a: unknown) => {
     const parsed = ClientAction.safeParse(a);
     if (!parsed.success) return { content: [{ type: "text" as const, text: "參數不正確，沒有執行。" }], isError: true };
@@ -53,6 +60,23 @@ export async function runCompanion(req: AgentRequest, emit: (e: AgentEvent) => v
         { sounds: z.record(z.enum(SOUND_IDS), z.number().min(0).max(1)) },
         async (a) => act({ type: "set_soundscape", ...a }),
       ),
+      ...(userId
+        ? [
+            tool(
+              "remember",
+              `記住關於這位學生的一件事，之後的對話都看得到（最多 ${MEMORY_MAX_KEYS} 件）。`,
+              { key: z.string().min(1).max(40), value: z.string().min(1).max(300) },
+              async (a) => {
+                const ok = await remember(userId, a.key, a.value);
+                return { content: [{ type: "text" as const, text: ok ? "記下了。" : "記憶已滿，請先 forget 不再需要的。" }], isError: !ok };
+              },
+            ),
+            tool("forget", "忘掉一件之前記下的事（key 要跟 <memory> 裡的一樣）。", { key: z.string().min(1).max(40) }, async (a) => {
+              await forget(userId, a.key);
+              return { content: [{ type: "text" as const, text: "忘掉了。" }] };
+            }),
+          ]
+        : []),
       tool("set_scene", `換場景。可用：${SPRITE_SCENES.map((x) => `${x.id} = ${x.name}`).join("，")}。`, { sceneId: z.enum(SCENE_IDS) }, async (a) =>
         act({ type: "set_scene", ...a }),
       ),
@@ -60,7 +84,10 @@ export async function runCompanion(req: AgentRequest, emit: (e: AgentEvent) => v
   });
 
   const transcript = req.messages.map((m) => `${m.role === "user" ? "學生" : "你"}：${m.text}`).join("\n\n");
-  const prompt = `${contextBlock(req.context)}\n\n以下是對話（最後一則是學生剛說的）：\n\n${transcript}`;
+  const mem = userId
+    ? `<memory>\n${memory.length ? memory.map((m) => `${m.key}：${m.value}`).join("\n") : "（還沒有）"}\n</memory>\n\n`
+    : "";
+  const prompt = `${mem}${contextBlock(req.context)}\n\n以下是對話（最後一則是學生剛說的）：\n\n${transcript}`;
 
   const abort = new AbortController();
   signal.addEventListener("abort", () => abort.abort());
@@ -69,10 +96,17 @@ export async function runCompanion(req: AgentRequest, emit: (e: AgentEvent) => v
     prompt,
     options: {
       model: MODEL,
-      systemPrompt: SYSTEM,
+      systemPrompt: userId ? SYSTEM + MEMORY_RULES : SYSTEM + "\n學生沒有登入，你記不住這次對話以外的事；他問起時可以說登入後你就能記得。",
       tools: [],
       mcpServers: { nook },
-      allowedTools: ["mcp__nook__add_tasks", "mcp__nook__complete_task", "mcp__nook__start_focus", "mcp__nook__set_soundscape", "mcp__nook__set_scene"],
+      allowedTools: [
+        "mcp__nook__add_tasks",
+        "mcp__nook__complete_task",
+        "mcp__nook__start_focus",
+        "mcp__nook__set_soundscape",
+        "mcp__nook__set_scene",
+        ...(userId ? ["mcp__nook__remember", "mcp__nook__forget"] : []),
+      ],
       settingSources: [],
       persistSession: false,
       includePartialMessages: true,

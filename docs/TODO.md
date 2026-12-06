@@ -14,7 +14,7 @@
 
 ## C. 之前提過、還沒完成
 - [x] C1 OAuth：Google、GitHub、Discord＋通用 OAuth/OIDC（環境變數設定）；帳號頁顯示可用的登入方式
-- [ ] C2 帳號同步收尾（已可註冊、2 秒內同步）；好友、群組、週排行、AI 記憶（資料庫）
+- [x] C2 帳號同步收尾（已可註冊、2 秒內同步）；好友、群組、週排行、AI 記憶（資料庫）
 - [ ] C3 音樂：YouTube／YouTube Music 貼連結播放（可見的小播放器）、SoundCloud、Spotify／Apple Music／網易雲／Bandcamp 官方嵌入、Spotify SDK（自填 Client ID 模式）、Apple MusicKit（待決定 US$99 或免費申請）
 - [ ] C4 AI 讀書夥伴：Agent SDK 完整支援（附件、圖片、自訂 base URL、模型選擇、串流思考）、更嚴的用量限制（每人每天、登入才能用）、分級路由（本機指令 → 快速模型 → 深度模型）、記憶蒸餾
 - [ ] C5 英文介面（i18n）

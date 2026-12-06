@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, LogOut, UserRound } from "lucide-react";
-import { Button, EmptyState, Input, Label, SegmentedSelect, toast } from "@yuhuanowo/yunui";
+import { KeyRound, LogOut, Trash2, UserRound } from "lucide-react";
+import { Button, EmptyState, IconButton, Input, Label, SegmentedSelect, toast } from "@yuhuanowo/yunui";
 import { linkSocial, listAccounts, signIn, signOut, signUp, useSession } from "@/lib/auth/client";
 import type { ProviderInfo } from "@/lib/auth/providers";
 import { useSessionUser } from "@/lib/auth/session-client";
@@ -72,6 +72,7 @@ export function AccountPane() {
           </p>
           <p className="text-xs text-muted-foreground">任務、紀錄和組合會在你的裝置之間同步；可以加好友、加入讀書群組。</p>
           {status && <LinkedAccounts providers={status.providers} />}
+          <CompanionMemory />
           <Button
             variant="secondary"
             onClick={async () => {
@@ -192,6 +193,49 @@ function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/** Everything the companion keeps about you, each line erasable. */
+function CompanionMemory() {
+  const [items, setItems] = useState<{ key: string; value: string }[] | null>(null);
+  useEffect(() => {
+    fetch("/api/agent/memory")
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((j: { items: { key: string; value: string }[] }) => setItems(j.items))
+      .catch(() => setItems([]));
+  }, []);
+  const del = async (key?: string) => {
+    const r = await fetch(`/api/agent/memory${key ? `?key=${encodeURIComponent(key)}` : ""}`, { method: "DELETE" });
+    if (r.ok) setItems(((await r.json()) as { items: { key: string; value: string }[] }).items);
+  };
+  if (!items) return null;
+  return (
+    <div>
+      <div className="mt-6 mb-2 flex items-center justify-between">
+        <Label>讀書夥伴記得的事</Label>
+        {items.length > 0 && (
+          <Button size="sm" variant="ghost" onClick={() => void del()}>
+            全部忘掉
+          </Button>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <p className="text-xs text-muted-foreground">還沒有。跟夥伴說你的考試日期、科系或讀書習慣，它會記下來，下次直接用上。</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-xl border border-border">
+          {items.map((m) => (
+            <li key={m.key} className="flex items-start gap-2 py-2 pr-1 pl-3 text-sm">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">{m.key}</p>
+                <p className="break-words">{m.value}</p>
+              </div>
+              <IconButton label={`忘掉「${m.key}」`} icon={<Trash2 />} onClick={() => void del(m.key)} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
