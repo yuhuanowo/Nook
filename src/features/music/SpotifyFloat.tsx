@@ -87,6 +87,19 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
   const started = s.startedKey;
   const [now, setNow] = useState(0);
   const key = `${kind}:${id}`;
+  // the list's own cover and name, from the first moment (before Spotify reports a track)
+  const [list, setList] = useState<{ url: string; title?: string; thumbnail?: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/oembed?url=${encodeURIComponent(url)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { title?: string; thumbnail?: string } | null) => alive && j && setList({ url, ...j }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+  const meta = list?.url === url ? list : null;
 
   useEffect(() => {
     void connectSpotify(useMusic.getState().volume);
@@ -110,21 +123,23 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
   const playing = !s.paused && started === key;
   const pos = Math.min(s.duration, s.position + (playing && now > s.at ? now - s.at : 0));
   const ready = s.status === "ready";
-  const title = started === key && s.title ? s.title : "Spotify";
-  const sub = started === key && s.artist ? s.artist : ready ? "按播放，用 Spotify 完整播放" : "連線到 Spotify…";
+  const mine = started === key && !!s.title;
+  const title = mine ? s.title : (meta?.title ?? "Spotify");
+  const sub = mine ? s.artist : ready ? "準備播放…" : "連線到 Spotify…";
+  const cover = mine ? s.cover : (meta?.thumbnail ?? null);
   const playItem = <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void press()} disabled={!ready} />;
 
   return (
     <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
       {expanded ? (
         <div className="relative isolate w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl">
-          <CardCover src={started === key ? s.cover : null} />
+          <CardCover src={cover} />
           <div className="relative flex items-center gap-3 p-3 pb-0">
-            {s.cover && started === key ? (
+            {cover ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={s.cover} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
+              <img src={cover} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
             ) : (
-              <span className="size-16 shrink-0 rounded-xl bg-[#1db954]/20" />
+              <span className="size-16 shrink-0 animate-pulse rounded-xl bg-muted" />
             )}
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{title}</p>
@@ -212,11 +227,11 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
         </div>
       ) : (
         <Toolbar label="Spotify" className="max-w-[calc(100vw-32px)] pl-1">
-          {s.cover && started === key ? (
+          {cover ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={s.cover} alt="" className={cn("size-9 shrink-0 rounded-full object-cover", playing && "animate-[spin_12s_linear_infinite]")} />
+            <img src={cover} alt="" className={cn("size-9 shrink-0 rounded-full object-cover", playing && "animate-[spin_12s_linear_infinite]")} />
           ) : (
-            <span className="size-9 shrink-0 rounded-full bg-[#1db954]/25" />
+            <span className="size-9 shrink-0 animate-pulse rounded-full bg-muted" />
           )}
           <span className="mr-1 ml-2.5 max-w-40 truncate text-sm font-medium">{title}</span>
           {playItem}

@@ -286,6 +286,50 @@ body {
   html[data-contrast="true"][data-idle="true"] :is(.nook-face, .on-scene-svg) {
     opacity: 1;
   }
+  /* idle: the seconds step back — digits fade to a quiet "- -", hands and rings for seconds go,
+     the colon stops blinking. Nothing on screen moves every second any more. */
+  .nook-secs {
+    position: relative;
+    display: inline-block;
+  }
+  .nook-secs > .nook-roll,
+  .nook-secring {
+    transition: opacity 1.2s var(--nook-ease);
+  }
+  .nook-hand-s {
+    transition:
+      transform 420ms var(--nook-spring),
+      opacity 1.2s var(--nook-ease);
+  }
+  .nook-secs-rest {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 0.12em;
+    /* the digit cells sit on the line's bottom; their optical middle is lower than the box's */
+    translate: 0 0.26em;
+    opacity: 0;
+    transition: opacity 1.2s var(--nook-ease);
+  }
+  .nook-secs-rest > i {
+    width: 0.42em;
+    height: 0.09em;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  html[data-idle="true"] .nook-secs > .nook-roll,
+  html[data-idle="true"] .nook-secring,
+  html[data-idle="true"] .nook-hand-s {
+    opacity: 0;
+  }
+  html[data-idle="true"] .nook-secs-rest {
+    opacity: 0.45;
+  }
+  html[data-idle="true"] .nook-colon {
+    animation: none;
+  }
   html[data-idle="true"] .nook-dateline {
     opacity: 1;
   }

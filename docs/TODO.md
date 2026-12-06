@@ -34,7 +34,10 @@
 - [x] H9b Spotify Client ID 跟著 Nook 帳號同步（換裝置只要重新登入 Spotify）
 - [x] H9c Apple 系統「正在播放」（Mac 控制中心、iPhone 鎖定畫面、動態島）：顯示正在播的歌名、封面，而不是「Spotify Embedded Player」
 - [x] H10 即時生成音樂更多風格與變化
-- [ ] H11 Spotify／YouTube 卡片實測（卡片內封面淡化、音量、隨機、重複、讚）
+- [x] H11 （YouTube 實測完成；Spotify 要你的帳號實測）Spotify／YouTube 卡片實測（卡片內封面淡化、音量、隨機、重複、讚）
+- [x] H19 待機時秒數變成「- -」或安靜的動畫，減少吸引注意力
+- [ ] H20 正在播放常駐（待機不淡出、面板打開也看得到）；播放器展開時時鐘也讓位
+- [x] H21 Spotify 一開始的綠色空白中間畫面：先用清單的封面和名稱
 - [ ] H12 讀書夥伴把已有的做完（沒金鑰說明、登入才用、每日用量、base URL、附圖）
 - [x] H13 persist store 補 migrate
 - [x] H14 既有 lint 錯誤

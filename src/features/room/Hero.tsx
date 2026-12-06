@@ -16,7 +16,7 @@ import {
   type Phase,
 } from "@/features/timer/store";
 import { PHASE_LABEL, formatClock, greeting, hhmm } from "./copy";
-import { BigClock, Roll, useClockFont } from "./clock/BigClock";
+import { BigClock, Roll, Secs, useClockFont } from "./clock/BigClock";
 import { FocusTaskPicker } from "./FocusTaskPicker";
 import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs } from "./store";
@@ -224,7 +224,7 @@ function TimerDigits({ text, font }: { text: string; font: string }) {
         <Roll v={mm} trend={-1} />
       </span>
       <span className="nook-colon" aria-hidden />
-      <Roll v={ss} sixty trend={-1} />
+      <Secs v={ss} trend={-1} />
     </p>
   );
 }

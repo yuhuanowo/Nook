@@ -109,7 +109,7 @@ function Face({ style, now }: { style: ClockStyle; now: Date }) {
           <Colon />
           <Roll v={p.m} sixty />
           <Colon />
-          <Roll v={p.s} sixty />
+          <Secs v={p.s} />
           <AmPm v={p.ampm} />
         </p>
       );
@@ -162,6 +162,22 @@ export function Roll({ v, trend = 1 }: { v: string | number; sixty?: boolean; tr
           </span>
         </span>
       ))}
+    </span>
+  );
+}
+
+/**
+ * Seconds that step back when the room goes idle: the ticking digits fade into
+ * a quiet "- -", so a clock left on screen stops pulling at the eye.
+ */
+export function Secs({ v, trend = 1 }: { v: string; trend?: 1 | -1 }) {
+  return (
+    <span className="nook-secs">
+      <Roll v={v} sixty trend={trend} />
+      <span className="nook-secs-rest" aria-hidden>
+        <i />
+        <i />
+      </span>
     </span>
   );
 }
@@ -222,7 +238,7 @@ function Orbit({ now, hour12 }: { now: Date; hour12: boolean }) {
         const y = -Math.cos(a) * g.r;
         const large = g.frac > 0.5 ? 1 : 0;
         return (
-          <g key={i}>
+          <g key={i} className={i === 2 ? "nook-secring" : undefined}>
             <circle r={g.r} fill="none" stroke="currentColor" strokeOpacity={0.14} strokeWidth={1} />
             {g.frac > 0.001 && (
               <path d={`M 0 ${-g.r} A ${g.r} ${g.r} 0 ${large} 1 ${x} ${y}`} fill="none" stroke={g.accent ? "var(--nook-accent)" : "currentColor"} strokeOpacity={g.accent ? 1 : 0.7} strokeWidth={1.4} strokeLinecap="round" />
@@ -283,14 +299,14 @@ function Dial({ now, hour12, font }: { now: Date; hour12: boolean; font: string 
   );
   return (
     <svg viewBox="-120 -120 240 240" style={{ width: size, height: size }} className="on-scene-svg overflow-visible" role="img" aria-label={`${p.h}:${p.m}`}>
-      {ring(102, "s", secOfDay, 10)}
+      <g className="nook-secring">{ring(102, "s", secOfDay, 10)}</g>
       {ring(68, "m", minOfDay, 11)}
       {/* the reading point: the exact minute in an accent bead, a tick on the seconds */}
       <circle cx={68} cy={0} r={13} fill="var(--nook-accent)" />
       <text x={68} y={0} textAnchor="middle" dominantBaseline="central" fontSize={13} fontWeight={700} fill="#fff" className={font}>
         {p.m}
       </text>
-      <line x1={113} y1={0} x2={119} y2={0} stroke="var(--nook-accent)" strokeWidth={2.4} strokeLinecap="round" />
+      <line className="nook-secring" x1={113} y1={0} x2={119} y2={0} stroke="var(--nook-accent)" strokeWidth={2.4} strokeLinecap="round" />
       <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={42} fontWeight={600} fill="currentColor" className={font}>
         {p.h}
       </text>
