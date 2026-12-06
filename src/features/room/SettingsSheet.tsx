@@ -23,6 +23,7 @@ import { SettingRow, SettingsShell } from "@yuhuanowo/yunui/patterns";
 import { useBridge } from "@/engines/bridge/store";
 import { MINIMAL_ID, SPRITE_SCENES, isMinimal } from "@/engines/scene/sprite/scenes";
 import { MinimalThumb } from "@/features/scene/MinimalThumb";
+import { LocalScenes } from "./panels/ScenesPanel";
 import { StatsPanel } from "@/features/stats/StatsPanel";
 import { useTimer } from "@/features/timer/store";
 import { signIn, signOut, useSession } from "@/lib/auth/client";
@@ -95,6 +96,7 @@ function ScenePane() {
   const b = useBridge.getState();
   return (
     <>
+      <LocalScenes sceneId={sceneId} />
       <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
         <ChoiceCard selected={isMinimal(sceneId)} onClick={() => b.setScene(MINIMAL_ID)} media={<MinimalThumb />} title="極簡" description="只有時鐘" />
         {SPRITE_SCENES.map((sc) => (

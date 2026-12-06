@@ -104,7 +104,7 @@ export class GenerativeSource implements MusicSource {
         volume: -8,
       } as never),
     );
-    this.keys.maxPolyphony = 10;
+    this.keys.maxPolyphony = 24; // chords overlap through a 1.6 s release; 10 voices dropped notes
     this.bass = own(
       new T.MonoSynth({
         oscillator: { type: "triangle" },

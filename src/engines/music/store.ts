@@ -104,6 +104,7 @@ export const useMusic = create<MusicState>()(
           await src.play();
           return null;
         } catch (e) {
+          console.error("[nook] music play failed", e);
           const msg = ERR[(e as Error).message] ?? "音樂無法播放";
           if ((e as Error).message === "empty-library") {
             await get().setSource("generative");
@@ -140,6 +141,7 @@ export const useMusic = create<MusicState>()(
         prev: () => current?.src.prev(),
 
         setSource: async (s) => {
+          if (!["generative", "library", "youtube", "spotify"].includes(s)) return { source: get().source, message: null };
           const wasPlaying = get().playing;
           let target = s;
           let message: string | null = null;
@@ -207,3 +209,6 @@ export function getSpotifyEmbedUrl(state: Pick<MusicState, "spotifyUrl">): strin
 
 export { YOUTUBE_STATIONS };
 export type { Mood, SourceId, Track };
+
+// dev-only handle for automated checks
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") (window as unknown as { __nookMusic: typeof useMusic }).__nookMusic = useMusic;

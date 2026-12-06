@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
-import { ChevronDown, Maximize2, Pause, Play, RotateCcw, RotateCw, X } from "lucide-react";
-import { Progress, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
+import { ChevronDown, Maximize2, Pause, Play, X } from "lucide-react";
+import { Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { useMusic } from "@/engines/music";
 import { parseSpotifyUrl } from "@/engines/music/sources/spotify";
 
@@ -60,10 +60,6 @@ export const spotify = {
   },
 };
 
-const fmt = (ms: number) => {
-  const s = Math.max(0, Math.round(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-};
 
 export function SpotifyFloat() {
   const source = useMusic((s) => s.source);
@@ -76,7 +72,12 @@ export function SpotifyFloat() {
 function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const { ready, paused, position, duration, title, cover } = useSpotify();
+  // subscribe field by field: playback_update fires many times a second, the card only needs these
+  const ready = useSpotify((x) => x.ready);
+  const paused = useSpotify((x) => x.paused);
+  const duration = useSpotify((x) => x.duration);
+  const title = useSpotify((x) => x.title);
+  const cover = useSpotify((x) => x.cover);
 
   // cover + title
   useEffect(() => {
@@ -122,7 +123,8 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
     [],
   );
 
-  const pct = duration > 0 ? (position / duration) * 100 : 0;
+  // Spotify serves 30 s previews when the listener isn't signed in (or its cookies are blocked)
+  const preview = duration > 0 && duration <= 31_000;
 
   const playItem = (
     <ToolbarItem label={paused ? "播放" : "暫停"} icon={paused ? <Play /> : <Pause />} onClick={spotify.toggle} disabled={!ready} />
@@ -131,22 +133,16 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
     <div className="nook-ui nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[72px] max-sm:left-1/2 max-sm:-translate-x-1/2">
       {/* the host div keeps its place in the tree in both states, so the official player never reloads */}
       <div className={cn(expanded && "w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl")}>
-        {expanded && cover && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt="" className="nook-swap aspect-square w-full object-cover" />
-        )}
-        {expanded ? (
-          <div className="flex items-center gap-1 p-2 pl-4">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{title || "Spotify"}</p>
-              <p className="text-xs text-muted-foreground tabular-nums">{duration ? `${fmt(position)} / ${fmt(duration)}` : "Spotify"}</p>
-            </div>
-            <ToolbarItem label="倒退 15 秒" icon={<RotateCcw />} onClick={() => spotify.seekBy(-15)} />
-            {playItem}
-            <ToolbarItem label="快轉 15 秒" icon={<RotateCw />} onClick={() => spotify.seekBy(15)} />
-            <ToolbarItem label="縮小" icon={<ChevronDown />} onClick={() => setExpanded(false)} />
+        {expanded && (
+          <div className="nook-swap relative">
+            {cover && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={cover} alt="" className="aspect-square w-full object-cover" />
+            )}
+            <ToolbarItem label="縮小" icon={<ChevronDown />} onClick={() => setExpanded(false)} className="absolute top-2 right-2 bg-background/70 backdrop-blur-xl" />
           </div>
-        ) : (
+        )}
+        {!expanded && (
           <Toolbar label="Spotify" className="mb-2 max-w-[calc(100vw-32px)] pl-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={cover ?? undefined} alt="" className={cn("size-9 shrink-0 rounded-full bg-muted object-cover", !paused && "animate-[spin_12s_linear_infinite]")} />
@@ -156,8 +152,13 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
             <ToolbarItem label="關閉 Spotify" icon={<X />} onClick={() => void useMusic.getState().setSource("generative")} />
           </Toolbar>
         )}
-        {expanded && <Progress value={pct} className="h-0.5 rounded-none" />}
-        <div ref={host} className={cn("overflow-hidden", expanded ? "h-[88px] p-2" : "h-0")} />
+        {/* Spotify's own player (title, controls, preview badge): clipped to its 80px card, no second copy of ours */}
+        <div ref={host} className={cn("overflow-hidden rounded-xl [&_iframe]:block [&_iframe]:rounded-xl", expanded ? "m-2 h-20" : "h-0")} />
+        {expanded && preview && (
+          <p className="px-3 pb-3 text-xs leading-relaxed text-muted-foreground">
+            現在只能聽 30 秒試聽。在這個瀏覽器登入 open.spotify.com 後重新整理，就能聽完整首。
+          </p>
+        )}
       </div>
     </div>
   );

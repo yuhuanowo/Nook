@@ -227,3 +227,6 @@ export function unlockAudio(): AudioGraph | null {
   if (fresh) for (const l of [...listeners]) l(g);
   return g;
 }
+
+// dev-only handle for automated checks (measure what actually reaches the speakers)
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") (window as unknown as { __nookGraph: () => AudioGraph | null }).__nookGraph = getAudioGraph;

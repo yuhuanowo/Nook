@@ -42,6 +42,7 @@ export function ScenesPanel() {
     <div>
       <PanelHeader title="場景" />
       <div className="-mr-2 max-h-[min(56vh,520px)] overflow-y-auto pr-2">
+      <LocalScenes sceneId={sceneId} />
       <div className="grid grid-cols-2 gap-2">
         <ChoiceCard
           selected={isMinimal(sceneId)}
@@ -63,7 +64,6 @@ export function ScenesPanel() {
           );
         })}
       </div>
-      <LocalScenes sceneId={sceneId} />
       </div>
 
       <div className="mt-4 mb-2.5 flex items-center justify-between gap-3 border-t border-border pt-3">
@@ -103,14 +103,14 @@ export function ScenesPanel() {
 }
 
 /** Pictures that live only on this computer (public/local-scenes). Never shown on the public site. */
-function LocalScenes({ sceneId }: { sceneId: string }) {
+export function LocalScenes({ sceneId }: { sceneId: string }) {
   const { files, load } = useLocalScenes();
   useEffect(load, [load]);
   if (files.length === 0) return null;
   return (
     <>
-      <p className="mt-4 mb-2 text-xs text-muted-foreground">只在這台電腦（沒有公開授權，不會上線）</p>
-      <div className="grid grid-cols-2 gap-2">
+      <p className="mb-2 text-xs text-muted-foreground">你的圖（只在這台電腦，不會上線）</p>
+      <div className="mb-4 grid grid-cols-2 gap-2">
         {files.map((f) => (
           <ChoiceCard
             key={f}
