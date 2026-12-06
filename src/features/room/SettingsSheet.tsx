@@ -178,9 +178,6 @@ function ClockPane() {
       <Row title="每日一句" hint="右上角">
         <Switch label="每日一句" checked={p.showQuote} onCheckedChange={(v) => p.set({ showQuote: v })} />
       </Row>
-      <Row title="封面當背景" hint="播音樂時，封面模糊地鋪在場景上">
-        <Switch label="封面當背景" checked={p.coverBackdrop} onCheckedChange={(v) => p.set({ coverBackdrop: v })} />
-      </Row>
       <Row title="高對比" hint="閒置時時鐘不變暗，遠遠也看得清楚">
         <Switch label="高對比" checked={p.highContrast} onCheckedChange={(v) => p.set({ highContrast: v })} />
       </Row>

@@ -5,6 +5,7 @@ import { ChevronDown, ExternalLink, Pause, Play, Repeat, Shuffle, SkipBack, Skip
 import { Button, Slider, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { useYouTubeState, youtube$ } from "@/engines/music/sources/youtube";
 import { VolumeRow } from "./VolumeRow";
+import { CardCover } from "./CoverBackdrop";
 import { useMusic } from "@/engines/music";
 import { PLATFORM_NAME, parseMusicLink } from "@/engines/music/sources/links";
 import { YOUTUBE_STATIONS } from "@/engines/music/sources/youtube-stations";
@@ -45,11 +46,12 @@ export function MediaFloat() {
       <div
         className={cn(
           "nook-media border border-border bg-background/80 shadow-md backdrop-blur-xl",
-          expanded ? "flex w-[min(356px,calc(100vw-32px))] flex-col overflow-hidden rounded-3xl" : "flex h-11 max-w-[calc(100vw-32px)] items-center rounded-full pr-1 pl-1",
+          expanded ? "relative isolate flex w-[min(356px,calc(100vw-32px))] flex-col overflow-hidden rounded-3xl" : "flex h-11 max-w-[calc(100vw-32px)] items-center rounded-full pr-1 pl-1",
         )}
       >
+        {expanded && <CardCover src={track?.artwork} />}
         {expanded && (
-          <div className="flex h-11 items-center gap-1 pr-1 pl-4">
+          <div className="relative flex h-11 items-center gap-1 pr-1 pl-4">
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
             {track?.url && (
               <a href={track.url} target="_blank" rel="noreferrer" className="inline-flex" aria-label={`在 ${PLATFORM_NAME[platform]} 開啟`}>
@@ -98,7 +100,7 @@ function CardControls({ youtube, station, playlist }: { youtube: boolean; statio
   const canStep = station || playlist;
   const seekable = youtube && !y.live && y.duration > 0;
   return (
-    <div className="space-y-2.5 px-4 pt-3 pb-3.5">
+    <div className="relative space-y-2.5 px-4 pt-3 pb-3.5">
       {seekable && (
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
           <span>{mmss(y.position)}</span>

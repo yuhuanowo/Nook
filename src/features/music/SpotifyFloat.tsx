@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { ChevronDown, ExternalLink, Heart, LogIn, Maximize2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
 import { VolumeRow } from "./VolumeRow";
+import { CardCover } from "./CoverBackdrop";
 import { Button, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
 import { spotifyClientId, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "./spotify-auth";
 import { connectSpotify, disconnectSpotify, playOnNook, sdk$, useSpotifySdk } from "./spotify-sdk";
@@ -116,8 +117,9 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
   return (
     <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
       {expanded ? (
-        <div className="w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl">
-          <div className="flex items-center gap-3 p-3 pb-0">
+        <div className="relative isolate w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl">
+          <CardCover src={started === key ? s.cover : null} />
+          <div className="relative flex items-center gap-3 p-3 pb-0">
             {s.cover && started === key ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={s.cover} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
@@ -142,7 +144,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
             )}
             <ToolbarItem label="縮小" icon={<ChevronDown />} onClick={() => setExpanded(false)} className="self-start" />
           </div>
-          <div className="space-y-3 p-4 pt-3">
+          <div className="relative space-y-3 p-4 pt-3">
             {s.problem && <p className="text-xs leading-relaxed text-warning">{s.problem}</p>}
             <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
               <span>{mmss(pos)}</span>
@@ -302,7 +304,8 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
   return (
     <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
       {/* the host div keeps its place in the tree in both states, so the official player never reloads */}
-      <div className={cn(expanded && "w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl")}>
+      <div className={cn(expanded && "relative isolate w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl")}>
+        {expanded && <CardCover src={cover} />}
         {expanded && (
           <div className="nook-swap relative">
             {cover && (
@@ -323,7 +326,7 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
           </Toolbar>
         )}
         {/* Spotify's own player (title, controls, preview badge): clipped to its 80px card, no second copy of ours */}
-        <div ref={host} className={cn("overflow-hidden rounded-xl [&_iframe]:block [&_iframe]:rounded-xl", expanded ? "m-2 h-20" : "pointer-events-none absolute bottom-0 left-0 h-0 w-80")} />
+        <div ref={host} className={cn("relative overflow-hidden rounded-xl [&_iframe]:block [&_iframe]:rounded-xl", expanded ? "m-2 h-20" : "pointer-events-none absolute bottom-0 left-0 h-0 w-80")} />
         {expanded && <SignInHint preview={preview} />}
       </div>
     </div>
@@ -335,7 +338,7 @@ function SignInHint({ preview }: { preview: boolean }) {
   const premium = useSpotifySdk((x) => x.status) === "premium-required";
   const can = !!spotifyClientId();
   return (
-    <div className="space-y-2 px-3 pb-3 text-xs leading-relaxed text-muted-foreground">
+    <div className="relative space-y-2 px-3 pb-3 text-xs leading-relaxed text-muted-foreground">
       {premium ? (
         <p>完整播放需要 Spotify Premium；這個帳號只能用試聽。</p>
       ) : (

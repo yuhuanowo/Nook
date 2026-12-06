@@ -360,30 +360,20 @@ body {
     overflow: hidden;
     transition: height 260ms var(--nook-ease);
   }
-  /* 封面當背景: the playing cover, blurred and faint, over the scene */
-  .nook-cover-layer {
-    filter: blur(56px) saturate(1.35);
+  /* player cards: the playing cover, blurred and faded, behind the controls */
+  .nook-cardcover-layer {
+    filter: blur(32px) saturate(1.4);
     opacity: 0;
-    transform: scale(1.06);
-    transition:
-      opacity 1.4s var(--nook-ease),
-      transform 8s var(--nook-ease);
+    transition: opacity 900ms var(--nook-ease);
   }
-  .nook-cover-layer[data-shown="true"] {
-    opacity: 0.5;
-    transform: scale(1);
+  .nook-cardcover-layer[data-shown="true"] {
+    opacity: 0.42;
   }
-  .nook-cover::after {
-    /* keeps type readable over bright covers */
+  .nook-cardcover::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse at 50% 45%, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.35));
-    opacity: 0;
-    transition: opacity 1.4s var(--nook-ease);
-  }
-  .nook-cover:has([data-shown="true"])::after {
-    opacity: 1;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--background) 55%, transparent));
   }
   /* alarm: the room fills with slow colour — the accent and the scene's own light */
   .nook-alarm {
