@@ -90,7 +90,6 @@ export function BigClock() {
           </div>
         ))}
       </div>
-      <DateLine now={now} />
       <StylePicker />
     </div>
   );
@@ -319,13 +318,9 @@ function Dial({ now, hour12, font }: { now: Date; hour12: boolean; font: string 
   );
 }
 
-/** The date only shows while the room is idle, like a screensaver caption. */
-function DateLine({ now }: { now: Date }) {
-  return (
-    <p className="nook-dateline on-scene pointer-events-none absolute inset-x-0 top-[calc(50%-var(--face-half)-4.5rem)] text-center text-base font-medium text-white/80" suppressHydrationWarning>
-      {now.getMonth() + 1} 月 {now.getDate()} 日 星期{WEEK[now.getDay()]}
-    </p>
-  );
+/** "12 月 6 日 星期日" — shown above the clock while the room is idle, like a screensaver caption. */
+export function dateText(now: Date) {
+  return `${now.getMonth() + 1} 月 ${now.getDate()} 日 星期${WEEK[now.getDay()]}`;
 }
 
 function StylePicker() {

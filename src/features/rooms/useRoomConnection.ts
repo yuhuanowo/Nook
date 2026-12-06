@@ -30,7 +30,7 @@ export function useRoomConnection(code: string | null) {
       fetch(`/api/rooms/${code}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ type: "join", id, name: useRoomPrefs.getState().name, sceneId: useBridge.getState().sceneId }),
+        body: JSON.stringify({ type: "join", id, name: useRoomPrefs.getState().name, sceneId: useBridge.getState().sceneId, minutes: useTimer.getState().minutes }),
       }).catch(() => {});
 
     const es = new EventSource(`/api/rooms/${code}`);

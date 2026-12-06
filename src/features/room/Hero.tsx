@@ -16,7 +16,7 @@ import {
   type Phase,
 } from "@/features/timer/store";
 import { PHASE_LABEL, formatClock, greeting, hhmm } from "./copy";
-import { BigClock, Roll, Secs, useClockFont } from "./clock/BigClock";
+import { BigClock, Roll, Secs, dateText, useClockFont } from "./clock/BigClock";
 import { FocusTaskPicker } from "./FocusTaskPicker";
 import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs } from "./store";
@@ -54,11 +54,18 @@ function HomeExtras() {
   const status = useTimer((s) => s.status);
   const phase = useTimer((s) => s.phase);
   const state = status !== "running" ? "idle" : phase === "focus" ? "focus" : "break";
+  const now = useNow(60_000);
   return (
     <>
       <div className="on-scene pointer-events-none absolute inset-x-0 bottom-[calc(50%+var(--face-half)+1.25rem)] flex flex-col items-center gap-3 px-4 text-center">
         <PinnedNotes />
-        {showGreeting && <p className="text-lg font-medium text-white/85 max-sm:text-base">{greeting(new Date().getHours(), state)}</p>}
+        {/* one place above the clock: the greeting while you're here, the date when the room goes idle */}
+        <div className="grid justify-items-center">
+          {showGreeting && <p className="nook-greet text-lg font-medium text-white/85 [grid-area:1/1] max-sm:text-base">{greeting(new Date(now).getHours(), state)}</p>}
+          <p className="nook-dateline text-base font-medium text-white/80 [grid-area:1/1]" suppressHydrationWarning>
+            {dateText(new Date(now))}
+          </p>
+        </div>
         {status === "running" && <RunningHint />}
       </div>
       <div className="on-scene pointer-events-none absolute inset-x-0 top-[calc(50%+var(--face-half)+5rem)] flex justify-center">

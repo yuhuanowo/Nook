@@ -34,6 +34,8 @@ function freshTimer(phase: Phase = "focus", minutes = DEFAULT_MIN, round = 0): R
 }
 
 function snapshot(r: Room): RoomSnapshot {
+  // never send a phase that has already run out: roll it first
+  settle(r);
   return {
     code: r.code,
     sceneId: r.sceneId,
@@ -109,6 +111,8 @@ export function apply(code: string, a: RoomAction): { ok: true } | { ok: false; 
       if (!me && r.members.size >= MAX_MEMBERS) return { ok: false, error: "room-full" };
       r.members.set(a.id, { id: a.id, name: a.name, state: me?.state ?? "idle", focusedMs: me?.focusedMs ?? 0, joinedAt: me?.joinedAt ?? now, lastSeen: now });
       if (!r.hostId || !r.members.has(r.hostId)) r.hostId = a.id;
+      // an empty room that hasn't started takes the lengths of whoever opens it
+      if (r.members.size === 1 && a.minutes && r.timer.status === "idle" && r.timer.round === 0) r.timer = freshTimer(r.timer.phase, a.minutes, 0);
       r.emptySince = null;
       break;
     }
@@ -185,4 +189,6 @@ function sweep() {
     if (changed) broadcast(r);
   }
 }
-g.__nookSweep ??= setInterval(sweep, 5_000);
+// a finished phase rolls within a second even when nobody does anything
+if (g.__nookSweep) clearInterval(g.__nookSweep);
+g.__nookSweep = setInterval(sweep, 1_000);
