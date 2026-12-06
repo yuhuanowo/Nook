@@ -295,6 +295,8 @@ body {
   .nook-secs {
     position: relative;
     display: inline-block;
+    /* same alignment as the digit cells beside it, or the seconds ride higher */
+    vertical-align: bottom;
   }
   .nook-secs > .nook-roll,
   .nook-secring {
