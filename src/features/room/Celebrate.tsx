@@ -73,7 +73,7 @@ export function Celebrate() {
       </span>
       <span className="shrink-0">
         專注 <span className="font-semibold tabular-nums">+{c.minutes} 分鐘</span>
-        {c.long && <span className="ml-1.5 text-muted-foreground max-sm:hidden">· 接下來長休息</span>}
+        {c.long && <span className="ml-1.5 text-muted-foreground max-sm:hidden">，接下來長休息</span>}
       </span>
       {sessionId && (
         <form
@@ -119,7 +119,7 @@ function notify(title: string, body: string) {
   if (document.visibilityState === "visible") return;
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   try {
-    new Notification(`Nook 窩・${title}`, { body, tag: "nook-timer" });
+    new Notification(title, { body, tag: "nook-timer" });
   } catch {
     /* some mobile browsers need a service worker */
   }

@@ -63,6 +63,9 @@ const CONTOURS = (() => {
 function SpriteStage({ sceneId }: { sceneId: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scene = getSpriteScene(sceneId);
+  useEffect(() => {
+    document.documentElement.style.setProperty("--scene-light", scene.light);
+  }, [scene]);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [ready, setReady] = useState(false);
@@ -172,19 +175,32 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
               data-nook-ui
               label={h.label}
               onClick={() => runHotspot(h)}
-              icon={
-                <span className="relative grid size-5 place-items-center">
-                  <span className="nook-breathe absolute size-5 rounded-full bg-white" style={{ animationDelay: `${-i * 1.1}s` }} />
-                  <span className="size-2 rounded-full bg-white shadow-[0_0_8px_rgb(255_255_255/.8)]" />
-                </span>
-              }
-              className="nook-ui nook-enter absolute -translate-x-1/2 -translate-y-1/2 rounded-full hover:bg-white/10 [animation-delay:900ms]"
-              style={{ left: x, top: y }}
+              icon={<Sparkle px={Math.max(2, Math.round(placement.scale * 0.75))} delay={-i * 1.3} />}
+              className="nook-ui nook-enter absolute -translate-x-1/2 -translate-y-1/2 rounded-md p-2 hover:bg-transparent [animation-delay:900ms] [&:hover_.nook-sparkle]:opacity-100"
+              style={{ left: Math.round(x), top: Math.round(y) }}
             />
           );
         })}
       {ready && placement && <Presence anchors={scene.presence ?? []} placement={placement} />}
     </div>
+  );
+}
+
+/** A four-point pixel sparkle in the room's own light, drawn on the art's pixel grid. */
+function Sparkle({ px, delay }: { px: number; delay: number }) {
+  const cells = [
+    [1, 0],
+    [0, 1],
+    [1, 1],
+    [2, 1],
+    [1, 2],
+  ];
+  return (
+    <span className="nook-sparkle relative block" style={{ width: px * 3, height: px * 3, animationDelay: `${delay}s` }}>
+      {cells.map(([cx, cy]) => (
+        <i key={`${cx}${cy}`} className="absolute bg-[var(--scene-light)]" style={{ left: cx * px, top: cy * px, width: px, height: px, opacity: cx === 1 && cy === 1 ? 1 : 0.7 }} />
+      ))}
+    </span>
   );
 }
 
@@ -211,7 +227,7 @@ function Presence({ anchors, placement }: { anchors: { x: number; y: number }[];
             key={m.id}
             className="nook-ui group absolute -translate-x-1/2 -translate-y-1/2 p-2"
             style={{ left: placement.offsetX + a.x * placement.scale, top: placement.offsetY + a.y * placement.scale }}
-            title={`${m.name} · ${LIGHT_LABEL[m.state]}`}
+            title={`${m.name}，${LIGHT_LABEL[m.state]}`}
           >
             <span className={cn("block rounded-[1px] transition-all duration-1000", LIGHT[m.state])} style={{ width: px, height: px, animationDelay: `${-i * 0.7}s` }} />
           </span>

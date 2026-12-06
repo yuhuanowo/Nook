@@ -28,6 +28,11 @@
     --edge: 16px;
   }
 }
+/* over a scene the clock takes the room's own light (candle, petal, moon…);
+   unlayered like :root above, or :root would win */
+html[data-backdrop="scene"] {
+  --nook-accent: var(--scene-light, #f6b866);
+}
 
 html,
 body {
@@ -42,6 +47,10 @@ body {
 }
 
 @layer components {
+  .font-clock-pixel {
+    font-family: var(--font-pixel), var(--font-noto-tc), monospace;
+    letter-spacing: 0.02em;
+  }
   .font-clock-sono {
     font-family: var(--font-sono), var(--font-noto-tc), monospace;
     font-variation-settings: "MONO" 1;
@@ -111,6 +120,11 @@ body {
   html[data-backdrop="scene"] {
     --face-scale: 0.68;
   }
+  @media (max-width: 639px) {
+    html[data-backdrop="scene"] {
+      --face-scale: 1;
+    }
+  }
   html[data-backdrop="scene"] .nook-face {
     font-weight: 500;
     letter-spacing: 0;
@@ -120,8 +134,17 @@ body {
       0 1px 3px rgb(0 0 0 / 0.3);
   }
   html[data-backdrop="scene"] .nook-hours {
-    color: inherit;
-    text-shadow: inherit;
+    color: var(--nook-accent);
+    text-shadow:
+      0 0 32px color-mix(in srgb, var(--nook-accent) 45%, transparent),
+      0 1px 3px rgb(0 0 0 / 0.3);
+  }
+  /* hotspots twinkle slowly, like a light catching the eye */
+  .nook-sparkle {
+    opacity: 0.55;
+    filter: drop-shadow(0 0 4px var(--scene-light));
+    animation: nook-twinkle 3.6s ease-in-out infinite;
+    transition: opacity 150ms;
   }
   .nook-clock-strip {
     transition: transform 750ms var(--nook-spring);
@@ -225,6 +248,15 @@ body {
   }
 }
 
+@keyframes nook-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
 @keyframes nook-blink {
   50% {
     opacity: 0.15;
@@ -286,6 +318,7 @@ body {
   .nook-enter,
   .nook-swap,
   .nook-breathe,
+  .nook-sparkle,
   .nook-colon {
     animation: none !important;
   }

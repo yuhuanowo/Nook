@@ -75,7 +75,7 @@ export function ExamCountdown({ className }: { className?: string }) {
               <div className="min-w-0 flex-1">
                 <p className={cn("truncate text-sm", e.at <= now && "text-muted-foreground line-through")}>{e.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {new Date(e.at).toLocaleString("zh-TW", { dateStyle: "medium", timeStyle: "short" })} ·{" "}
+                  {new Date(e.at).toLocaleString("zh-TW", { dateStyle: "medium", timeStyle: "short" })}，
                   <span className={e.at > now ? "text-foreground" : undefined}>{formatCountdown(e.at, now)}</span>
                 </p>
               </div>

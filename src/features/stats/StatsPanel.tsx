@@ -133,7 +133,7 @@ export function StatsPanel({ className }: { className?: string }) {
           <Label>近 {HEAT_WEEKS} 週</Label>
           <span className="text-xs text-muted-foreground">
             全部 {fmtMinutes(data.total)}
-            {data.best && ` · 最常在 ${String(data.best.hour).padStart(2, "0")}:00 專注`}
+            {data.best && `，最常在 ${String(data.best.hour).padStart(2, "0")} 點專注`}
           </span>
         </div>
         <Heatmap

@@ -110,7 +110,7 @@ export function SoundsPanel() {
               <span className="text-xs font-normal">
                 {Object.keys(p.mix)
                   .map((k) => SOUND_META[k as SoundId]?.name)
-                  .join(" · ")}
+                  .join("、")}
               </span>
             </Button>
           ))}

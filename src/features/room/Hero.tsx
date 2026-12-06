@@ -91,8 +91,9 @@ function FocusTimer() {
       </div>
       <TimerDigits text={formatMs(remaining)} font={font} />
       <p className="mt-1 text-sm text-white/70">
-        第 {Math.min(round + 1, rounds)} / {rounds} 輪 · {running ? "" : "現在開始，"}
-        <span className="font-medium text-white">{hhmm(Date.now() + remaining, hour12)}</span> {phase === "focus" ? "完成" : "回來"}
+        {running ? "這段會在 " : "現在開始，會在 "}
+        <span className="font-medium text-white">{hhmm(Date.now() + remaining, hour12)}</span>
+        {phase === "focus" ? ` 結束，今天第 ${Math.min(round + 1, rounds)} 輪` : " 回到書桌"}
       </p>
       <div className="nook-ui pointer-events-auto mt-6 flex justify-center">
         <Toolbar label="計時">
@@ -126,7 +127,7 @@ function AmbientCard() {
   const { time, ampm } = formatClock(new Date(now), hour12);
   return (
     <Card className="nook-ui absolute top-[calc(var(--edge)+48px)] right-[var(--edge)] flex w-[220px] flex-col items-center gap-1 rounded-3xl border-border bg-background/80 p-5 text-center shadow-md backdrop-blur-xl max-sm:top-20 max-sm:right-1/2 max-sm:translate-x-1/2">
-      <p className="text-xs text-muted-foreground">{showTimer ? `${PHASE_LABEL[phase]}${status === "paused" ? " · 暫停" : ""}` : "現在"}</p>
+      <p className="text-xs text-muted-foreground">{showTimer ? (status === "paused" ? `${PHASE_LABEL[phase]}暫停中` : `${PHASE_LABEL[phase]}中`) : "現在"}</p>
       <p className={cn("text-[56px] leading-none font-semibold tabular-nums", font)} suppressHydrationWarning>
         {showTimer ? formatMs(remaining) : time}
         {!showTimer && ampm && <span className="ml-1 text-[.35em]">{ampm}</span>}

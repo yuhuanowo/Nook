@@ -44,7 +44,8 @@ function Lobby() {
   };
   return (
     <div>
-      <PanelHeader title="一起讀" meta="共用番茄鐘 · 不用註冊" />
+      <PanelHeader title="一起讀" />
+      <p className="-mt-1 mb-3 text-sm text-muted-foreground">開一間房，把連結傳給朋友，大家跟著同一個番茄鐘讀。</p>
       <Button variant="primary" className="w-full" loading={busy} onClick={() => void create()}>
         <DoorOpen className="size-4" />
         開一間房間

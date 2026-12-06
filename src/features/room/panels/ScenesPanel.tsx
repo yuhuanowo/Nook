@@ -37,7 +37,7 @@ export function ScenesPanel() {
 
   return (
     <div>
-      <PanelHeader title="場景" meta={`${SPRITE_SCENES.length + 1} 個`} />
+      <PanelHeader title="場景" />
       <div className="grid grid-cols-2 gap-2">
         <ChoiceCard
           selected={isMinimal(sceneId)}
@@ -75,7 +75,7 @@ export function ScenesPanel() {
       {syncMode === "live" ? (
         <p className="text-xs text-muted-foreground">
           {weather
-            ? `${weather.locationName ?? "你那裡"} · ${Math.round(weather.tempC)}°C${weather.precip.kind === "rain" ? " · 下雨" : ""}`
+            ? `${weather.locationName ?? "你那裡"}現在 ${Math.round(weather.tempC)}°C${weather.precip.kind === "rain" ? "，下著雨" : ""}`
             : "正在取得你那裡的天氣…"}
         </p>
       ) : (

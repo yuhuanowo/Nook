@@ -63,7 +63,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
             {live && (
               <ToolbarItem label="一起讀的房間" icon={<StatusIndicator status="online" pulse />} onClick={() => useRoomUi.getState().openPanel("together")}>
                 <span className="tabular-nums">
-                  {live.code} · {live.members.length} 人
+                  {live.members.length} 人在房間 {live.code}
                 </span>
               </ToolbarItem>
             )}
@@ -130,7 +130,7 @@ function useTitle() {
   const phase = useTimer((s) => s.phase);
   const remaining = useRemainingMs();
   useEffect(() => {
-    document.title = status === "running" ? `${formatMs(remaining)} ${PHASE_LABEL[phase]}・Nook 窩` : "Nook 窩";
+    document.title = status === "running" ? `${formatMs(remaining)} ${PHASE_LABEL[phase]}中 — Nook 窩` : "Nook 窩";
   }, [status, phase, remaining]);
 }
 

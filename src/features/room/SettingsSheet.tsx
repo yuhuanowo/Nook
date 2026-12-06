@@ -30,6 +30,7 @@ import { ACCENTS, useRoomPrefs, useRoomUi, type Accent, type ClockFont } from ".
 import { CLOCK_STYLES } from "./clock/BigClock";
 
 const FONTS: { id: ClockFont; name: string; note: string; cls: string }[] = [
+  { id: "pixel", name: "Pixelify", note: "像素", cls: "font-clock-pixel" },
   { id: "sono", name: "Sono", note: "圓潤等寬", cls: "font-clock-sono" },
   { id: "courier", name: "Courier", note: "打字機", cls: "font-clock-courier" },
   { id: "wenkai", name: "霞鶩文楷", note: "手寫感", cls: "font-clock-wenkai" },
@@ -110,7 +111,7 @@ function ScenePane() {
             // eslint-disable-next-line @next/next/no-img-element
             media={<img src={sc.thumb} alt="" className="aspect-video object-cover [image-rendering:pixelated]" />}
             title={sc.name}
-            description={`${sc.credit.author.split(" (")[0]} · ${sc.credit.license}`}
+            description={`${sc.credit.author.split(" (")[0]}（${sc.credit.license}）`}
           />
         ))}
       </div>
@@ -138,7 +139,7 @@ function ClockPane() {
       </div>
       <p className="mt-2 text-xs text-muted-foreground">在時鐘畫面按 ← → 也能切換。</p>
       <H>字體</H>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {FONTS.map((f) => (
           <ChoiceCard
             key={f.id}

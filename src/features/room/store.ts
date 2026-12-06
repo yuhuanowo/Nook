@@ -6,7 +6,7 @@ import { persist } from "zustand/middleware";
 export type Mode = "home" | "focus" | "ambient";
 export type Panel = "scenes" | "together" | "companion" | "tasks" | "sounds" | "music";
 export type SettingsTab = "scene" | "clock" | "timer" | "stats" | "account" | "about";
-export type ClockFont = "sono" | "geist" | "courier" | "wenkai";
+export type ClockFont = "pixel" | "sono" | "geist" | "courier" | "wenkai";
 export type ClockStyle = "classic" | "focused" | "stacked" | "analog" | "orbit";
 /** YunUI brand palettes offered for the clock accent. */
 export const ACCENTS = ["violet", "orange", "rose", "amber", "teal", "blue", "lime", "pink"] as const;
@@ -35,7 +35,7 @@ export const useRoomPrefs = create<PrefsState>()(
   persist(
     (set) => ({
       mode: "home",
-      clockFont: "sono",
+      clockFont: "pixel",
       clockStyle: "classic",
       accent: ACCENTS[Math.floor(Math.random() * ACCENTS.length)],
       blink: true,
@@ -49,16 +49,18 @@ export const useRoomPrefs = create<PrefsState>()(
     }),
     {
       name: "nook-room",
-      version: 3,
+      version: 4,
       // v3: the clock became the main character (styles, accent, mono faces);
       // the old display faces are gone and the greeting/quote start off.
       migrate: (old, v) => {
         const o = { ...(old as Partial<PrefsState>) };
         if (v < 3) {
-          if (!["sono", "geist", "courier", "wenkai"].includes(o.clockFont as string)) o.clockFont = "sono";
+          if (!["pixel", "sono", "geist", "courier", "wenkai"].includes(o.clockFont as string)) o.clockFont = "pixel";
           o.showGreeting = false;
           o.showQuote = false;
         }
+        // v4: the pixel face became the default
+        if (v < 4 && (o.clockFont === "sono" || !o.clockFont)) o.clockFont = "pixel";
         return o as PrefsState;
       },
     },

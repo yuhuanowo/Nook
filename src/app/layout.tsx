@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Courier_Prime, Geist, JetBrains_Mono, LXGW_WenKai_Mono_TC, Noto_Sans_TC, Sono } from "next/font/google";
+import { Courier_Prime, Geist, JetBrains_Mono, LXGW_WenKai_Mono_TC, Noto_Sans_TC, Pixelify_Sans, Sono } from "next/font/google";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"], display: "swap" });
@@ -9,7 +9,8 @@ const notoTc = Noto_Sans_TC({
   display: "swap",
   preload: false,
 });
-// clock faces: rounded mono (default), typewriter, and a Chinese mono
+// clock faces: pixel (default — it belongs to the pixel rooms), rounded mono, typewriter, a Chinese mono
+const pixelify = Pixelify_Sans({ variable: "--font-pixel", subsets: ["latin"], weight: "variable", display: "swap" });
 const sono = Sono({ variable: "--font-sono", subsets: ["latin"], axes: ["MONO"], display: "swap" });
 const courier = Courier_Prime({ variable: "--font-courier", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
 const wenkai = LXGW_WenKai_Mono_TC({ variable: "--font-wenkai", subsets: ["latin"], weight: ["400", "700"], display: "swap", preload: false });
@@ -40,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="zh-Hant"
-      className={`${geist.variable} ${notoTc.variable} ${sono.variable} ${courier.variable} ${wenkai.variable} ${jetbrains.variable} dark h-full antialiased`}
+      className={`${geist.variable} ${notoTc.variable} ${pixelify.variable} ${sono.variable} ${courier.variable} ${wenkai.variable} ${jetbrains.variable} dark h-full antialiased`}
       data-theme="dark"
       data-scroll-behavior="smooth"
     >

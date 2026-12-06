@@ -13,8 +13,8 @@ export const CLOCK_STYLES: { id: ClockStyle; label: string }[] = [
   { id: "orbit", label: "軌道" },
 ];
 
-export const FONT_CLASS = { sono: "font-clock-sono", geist: "font-clock-geist", courier: "font-clock-courier", wenkai: "font-clock-wenkai" } as const;
-export const useClockFont = () => FONT_CLASS[useRoomPrefs((s) => s.clockFont)] ?? FONT_CLASS.sono;
+export const FONT_CLASS = { pixel: "font-clock-pixel", sono: "font-clock-sono", geist: "font-clock-geist", courier: "font-clock-courier", wenkai: "font-clock-wenkai" } as const;
+export const useClockFont = () => FONT_CLASS[useRoomPrefs((s) => s.clockFont)] ?? FONT_CLASS.pixel;
 
 export function cycleClockStyle(step: 1 | -1) {
   const p = useRoomPrefs.getState();
@@ -193,7 +193,7 @@ function Orbit({ now, hour12 }: { now: Date; hour12: boolean }) {
 function DateLine({ now }: { now: Date }) {
   return (
     <p className="nook-dateline on-scene pointer-events-none absolute inset-x-0 top-[calc(50%-var(--face-half)-4.5rem)] text-center text-base font-medium text-white/80" suppressHydrationWarning>
-      {now.getMonth() + 1} 月 {now.getDate()} 日 · 週{WEEK[now.getDay()]}
+      {now.getMonth() + 1} 月 {now.getDate()} 日 星期{WEEK[now.getDay()]}
     </p>
   );
 }

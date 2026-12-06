@@ -120,7 +120,7 @@ export function TasksPanel() {
       </div>
       {left > 0 && (
         <p className="mt-3 text-xs text-muted-foreground">
-          還有 {left} 個番茄 · 約 <span className="text-foreground">{hhmm(Date.now() + leftMin * 60_000, hour12)}</span> 讀完
+          還有 {left} 個番茄，照這個步調 <span className="text-foreground">{hhmm(Date.now() + leftMin * 60_000, hour12)}</span> 左右讀完
         </p>
       )}
     </div>
