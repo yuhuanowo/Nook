@@ -314,8 +314,8 @@ body {
     align-items: center;
     justify-content: space-around;
     padding: 0 0.12em;
-    /* the digit cells sit on the line's bottom; their optical middle is lower than the box's */
-    translate: 0 0.26em;
+    /* level with the colon's dots: the digits' optical middle sits below the box's (measured) */
+    translate: 0 0.13em;
     opacity: 0;
     transition: opacity 1.2s var(--nook-ease);
   }
