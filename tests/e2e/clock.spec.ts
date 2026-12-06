@@ -75,6 +75,15 @@ test.describe("clock", () => {
       }
   });
 
+  test("the date shows above the clock, awake and idle", async ({ page }) => {
+    await openRoom(page);
+    const op = () => page.locator(".nook-dateline").evaluate((e) => Number(getComputedStyle(e).opacity));
+    expect(await op()).toBeGreaterThan(0.5);
+    await page.evaluate(() => (document.documentElement.dataset.idle = "true"));
+    await page.waitForTimeout(900);
+    expect(await op()).toBe(1);
+  });
+
   test("styles cycle with the arrows and every style draws a clock", async ({ page }) => {
     await openRoom(page);
     for (let i = 0; i < 6; i++) {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlarmClock, CircleUserRound, Clock3, Keyboard, Image as ImageIcon, Sparkles, Users, AudioLines, Cloud, House, ListChecks, Maximize, Music2, Pause, Play, SkipForward, SlidersHorizontal, Timer, Volume2 } from "lucide-react";
 import { CommandPalette, Kbd, type CommandPaletteItem } from "@yuhuanowo/yunui";
 import { applyPreset, toggleSound } from "@/features/mixer/actions";
@@ -14,6 +13,7 @@ import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { useRoomPrefs, useRoomUi } from "./store";
 import { askCompanion } from "@/features/agent/chat";
 import { toggleFullscreen } from "./useFullscreen";
+import { openLogin } from "@/features/account/LoginDialog";
 import { useAlarms } from "@/features/alarms/store";
 import { CLOCK_STYLES } from "./clock/BigClock";
 import type { SettingsTab } from "./store";
@@ -33,7 +33,6 @@ export function Palette() {
   const open = useRoomUi((s) => s.palette);
   const [query, setQuery] = useState("");
   const running = useTimer((s) => s.status === "running");
-  const router = useRouter();
 
   const all = useMemo<CommandPaletteItem[]>(() => {
     const ui = useRoomUi.getState();
@@ -68,12 +67,12 @@ export function Palette() {
       { id: "cd-stop", group: "倒數", title: "取消倒數", icon: <AlarmClock />, onSelect: () => useAlarms.getState().clearCountdown() },
       ...CLOCK_STYLES.map((c) => ({ id: `style-${c.id}`, group: "時鐘樣式", title: `時鐘：${c.label}`, icon: <Clock3 />, onSelect: () => useRoomPrefs.getState().set({ clockStyle: c.id, mode: "home" }) })),
       ...SETTINGS.map((x) => ({ id: `set-${x.tab}`, group: "設定", title: `設定：${x.label}`, description: x.desc, icon: <SlidersHorizontal />, onSelect: () => ui.setSettings(true, x.tab) })),
-      { id: "login", group: "帳號", title: "登入或註冊", description: "跨裝置同步、好友、群組", icon: <CircleUserRound />, onSelect: () => router.push("/login") },
+      { id: "login", group: "帳號", title: "登入或註冊", description: "跨裝置同步、好友、群組", icon: <CircleUserRound />, onSelect: openLogin },
       { id: "shortcuts", group: "說明", title: "所有快捷鍵", icon: <Keyboard />, onSelect: () => useRoomUi.setState({ shortcuts: true }) },
       { id: "fs", group: "視窗", title: "全螢幕", icon: <Maximize />, onSelect: toggleFullscreen },
     ];
     return items;
-  }, [running, router]);
+  }, [running]);
 
   const q = query.trim().toLowerCase();
   const hits = q ? all.filter((i) => `${i.title} ${i.description ?? ""} ${i.group}`.toLowerCase().includes(q)) : all;

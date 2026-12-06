@@ -59,13 +59,11 @@ function HomeExtras() {
     <>
       <div className="on-scene pointer-events-none absolute inset-x-0 bottom-[calc(50%+var(--face-half)+1.25rem)] flex flex-col items-center gap-3 px-4 text-center">
         <PinnedNotes />
-        {/* one place above the clock: the greeting while you're here, the date when the room goes idle */}
-        <div className="grid justify-items-center">
-          {showGreeting && <p className="nook-greet text-lg font-medium text-white/85 [grid-area:1/1] max-sm:text-base">{greeting(new Date(now).getHours(), state)}</p>}
-          <p className="nook-dateline text-base font-medium text-white/80 [grid-area:1/1]" suppressHydrationWarning>
-            {dateText(new Date(now))}
-          </p>
-        </div>
+        {/* the greeting (if on) goes quiet when idle; the date stays, a little brighter when idle */}
+        {showGreeting && <p className="nook-greet text-lg font-medium text-white/85 max-sm:text-base">{greeting(new Date(now).getHours(), state)}</p>}
+        <p className="nook-dateline text-base font-medium text-white/80" suppressHydrationWarning>
+          {dateText(new Date(now))}
+        </p>
         {status === "running" && <RunningHint />}
       </div>
       <div className="on-scene pointer-events-none absolute inset-x-0 top-[calc(50%+var(--face-half)+5rem)] flex justify-center">

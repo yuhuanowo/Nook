@@ -1,5 +1,6 @@
 "use client";
 
+import { LoginDialog, openLogin } from "@/features/account/LoginDialog";
 import { useNowPlaying } from "@/features/music/nowPlaying";
 import { useAccountSettings } from "@/lib/account-settings";
 import { AlarmOverlay } from "@/features/alarms/AlarmOverlay";
@@ -73,6 +74,13 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useNetworkTime();
   useAuthErrorNotice();
   useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (!q.has("login")) return;
+    openLogin();
+    q.delete("login");
+    history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "") + location.hash);
+  }, []);
+  useEffect(() => {
     if (location.search.includes("spotify_login")) void import("@/features/music/spotify-auth").then((m) => m.resumeSpotifyLoginAfterHop());
   }, []);
   const live = useRoomLive((s) => s.room);
@@ -120,6 +128,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
       <Celebrate />
       <AlarmOverlay />
       <SettingsSheet />
+      <LoginDialog />
       <Palette />
       <ShortcutsDialog />
       <Toaster position="top-center" theme="dark" />

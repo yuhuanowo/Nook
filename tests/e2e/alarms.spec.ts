@@ -3,8 +3,7 @@ import { openRoom } from "./helpers";
 
 test.describe("alarms and countdown", () => {
   test("a countdown rings full screen and can be stopped", async ({ page }) => {
-    await page.goto("/");
-    await page.evaluate(() =>
+    await page.addInitScript(() =>
       localStorage.setItem(
         "nook-alarms",
         JSON.stringify({ state: { alarms: [], pins: [{ id: "p", text: "e2e 釘著的話" }], countdown: { endsAt: Date.now() + 3000, left: null, total: 60000 }, checkedAt: Date.now() }, version: 1 }),
@@ -19,8 +18,10 @@ test.describe("alarms and countdown", () => {
   });
 
   test("an alarm that came due while the page was closed still shows, as missed", async ({ page }) => {
-    await page.goto("/");
-    await page.evaluate(() => {
+    // before any page script runs, or the live ticker writes its own state back over this
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
       const t = new Date(Date.now() - 30 * 60_000);
       const time = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
       localStorage.setItem(

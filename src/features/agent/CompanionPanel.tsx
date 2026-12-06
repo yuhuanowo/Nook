@@ -1,7 +1,7 @@
 "use client";
 
+import { openLogin } from "@/features/account/LoginDialog";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Check, ImagePlus, KeyRound, LogIn, Sparkles, X } from "lucide-react";
 import { Badge, Button, EmptyState, IconButton, cn, toast } from "@yuhuanowo/yunui";
 import { PanelHeader } from "@/features/room/panels/PanelHeader";
@@ -41,12 +41,10 @@ export function CompanionPanel() {
           title="登入後就能聊"
           description="讀書夥伴需要登入（每人每天有固定次數），登入後它也會記得你的考試和習慣。"
           action={
-            <Button variant="primary" asChild>
-              <Link href="/login">
+            <Button variant="primary" onClick={openLogin}>
                 <LogIn className="size-4" />
                 登入或註冊
-              </Link>
-            </Button>
+              </Button>
           }
         />
       </div>

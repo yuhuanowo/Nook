@@ -1,7 +1,7 @@
 "use client";
 
+import { openLogin } from "@/features/account/LoginDialog";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { KeyRound, LogIn, LogOut, Monitor, RefreshCw, Smartphone, Trash2, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage, Badge, Button, EmptyState, IconButton, Input, Label, toast } from "@yuhuanowo/yunui";
 import {
@@ -78,11 +78,9 @@ export function AccountPane() {
             <div className="mt-4 flex items-center gap-3 rounded-xl border border-border p-4">
               <UserRound className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               <p className="flex-1 text-sm text-muted-foreground">登入後任務和紀錄會跨裝置同步，也能加好友、加入讀書群組。</p>
-              <Button variant="primary" asChild>
-                <Link href="/login">
-                  <LogIn className="size-4" />
-                  登入或註冊
-                </Link>
+              <Button variant="primary" onClick={openLogin}>
+                <LogIn className="size-4" />
+                登入或註冊
               </Button>
             </div>
           )}
