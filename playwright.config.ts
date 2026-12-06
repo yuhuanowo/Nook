@@ -1,0 +1,41 @@
+import { defineConfig, devices } from "@playwright/test";
+import { existsSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+/**
+ * End-to-end tests: drive the real app in a browser. `pnpm test:e2e` starts the
+ * dev server if one isn't already running on :3000 (it needs DATABASE_URL for the
+ * account tests; those skip themselves without it).
+ *
+ * Uses the installed Playwright Chromium; if the exact revision isn't downloaded,
+ * falls back to the newest Chrome for Testing in the Playwright cache.
+ */
+function chrome(): string | undefined {
+  if (process.env.PW_CHROMIUM) return process.env.PW_CHROMIUM;
+  const cache = join(homedir(), "Library/Caches/ms-playwright");
+  if (!existsSync(cache)) return undefined;
+  const dirs = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]));
+  for (const d of dirs) {
+    const p = join(cache, d, "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing");
+    if (existsSync(p)) return p;
+  }
+  return undefined;
+}
+
+const launchOptions = { executablePath: chrome(), args: ["--autoplay-policy=no-user-gesture-required"] };
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  timeout: 60_000,
+  expect: { timeout: 8_000 },
+  fullyParallel: false,
+  workers: 2,
+  reporter: [["list"]],
+  use: { baseURL: "http://localhost:3000", trace: "retain-on-failure", screenshot: "only-on-failure" },
+  projects: [
+    { name: "desktop", use: { viewport: { width: 1440, height: 900 }, launchOptions } },
+    { name: "phone", use: { ...devices["iPhone 13"], browserName: "chromium", launchOptions }, grep: /@phone/ },
+  ],
+  webServer: { command: "pnpm dev", url: "http://localhost:3000", reuseExistingServer: true, timeout: 120_000 },
+});

@@ -133,7 +133,8 @@ export const useTimer = create<TimerState>()(
           phase: r.phase,
           endsAt: r.endsAt,
           remainingMs: r.remainingMs,
-          status: r.endsAt ? "running" : "paused",
+          // a room timer that hasn't started (full length left) is idle, not paused — the button says 開始
+          status: r.endsAt ? "running" : r.remainingMs >= ms(get().minutes[r.phase]) ? "idle" : "paused",
           runningSince: r.endsAt ? Date.now() : null,
         });
       },

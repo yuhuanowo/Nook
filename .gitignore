@@ -50,3 +50,5 @@ next-env.d.ts
 /*.png
 /assets-src/
 /.shots
+/test-results
+/playwright-report

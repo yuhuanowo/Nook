@@ -52,7 +52,7 @@ export const ClientAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("add_tasks"), tasks: z.array(z.object({ title: z.string().min(1).max(120), estimate: z.number().int().min(1).max(8) })).min(1).max(10) }),
   z.object({ type: z.literal("complete_task"), title: z.string().min(1).max(120) }),
   z.object({ type: z.literal("start_focus"), minutes: z.number().int().min(5).max(120).optional() }),
-  z.object({ type: z.literal("set_soundscape"), sounds: z.record(z.enum(SOUND_IDS), z.number().min(0).max(1)) }),
+  z.object({ type: z.literal("set_soundscape"), sounds: z.partialRecord(z.enum(SOUND_IDS), z.number().min(0).max(1)) }),
   z.object({ type: z.literal("set_scene"), sceneId: z.enum(SCENE_IDS) }),
 ]);
 export type ClientAction = z.infer<typeof ClientAction>;

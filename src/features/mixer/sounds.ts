@@ -52,7 +52,7 @@ export const BUILTIN_PRESETS: Preset[] = [
 /** `?mix=rain-55_fire-20` — id and percent, underscore separated. */
 export function encodeMix(mix: Mix): string {
   return (Object.entries(mix) as [SoundId, number][])
-    .filter(([id, v]) => id in SOUND_META && v > 0.005)
+    .filter(([id, v]) => Object.hasOwn(SOUND_META, id) && v > 0.005)
     .map(([id, v]) => `${id}-${Math.round(v * 100)}`)
     .join("_");
 }
@@ -62,7 +62,7 @@ export function decodeMix(raw: string): Mix | null {
   for (const part of raw.split("_")) {
     const [id, pct] = part.split("-");
     const n = Number(pct);
-    if (id in SOUND_META && Number.isFinite(n)) mix[id as SoundId] = Math.min(1, Math.max(0, n / 100));
+    if (Object.hasOwn(SOUND_META, id) && Number.isFinite(n)) mix[id as SoundId] = Math.min(1, Math.max(0, n / 100));
   }
   return Object.keys(mix).length ? mix : null;
 }

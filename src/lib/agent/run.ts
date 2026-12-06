@@ -57,7 +57,7 @@ export async function runCompanion(req: AgentRequest, emit: (e: AgentEvent) => v
       tool(
         "set_soundscape",
         `設定背景音景（會取代目前的組合）。值是 0 到 1 的音量。可用：${SOUND_IDS.join(", ")}。`,
-        { sounds: z.record(z.enum(SOUND_IDS), z.number().min(0).max(1)) },
+        { sounds: z.partialRecord(z.enum(SOUND_IDS), z.number().min(0).max(1)) },
         async (a) => act({ type: "set_soundscape", ...a }),
       ),
       ...(userId
