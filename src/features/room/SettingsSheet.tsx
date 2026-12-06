@@ -17,10 +17,8 @@ import {
   cn,
 } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsShell } from "@yuhuanowo/yunui/patterns";
-import { useBridge } from "@/engines/bridge/store";
-import { MINIMAL_ID, SPRITE_SCENES, isMinimal } from "@/engines/scene/sprite/scenes";
-import { MinimalThumb } from "@/features/scene/MinimalThumb";
-import { LocalScenes } from "./panels/ScenesPanel";
+import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
+import { WeatherSettings } from "@/features/scene/WeatherSettings";
 import dynamic from "next/dynamic";
 import { useTimer } from "@/features/timer/store";
 import { ACCENTS, useRoomPrefs, useRoomUi, type Accent } from "./store";
@@ -30,7 +28,7 @@ import { CLOCK_STYLES, CLOCK_FONTS as FONTS, loadWenkai } from "./clock/BigClock
 const ACCENT_NAMES: Record<Accent, string> = { violet: "紫", orange: "橘", rose: "玫瑰", amber: "琥珀", teal: "青綠", blue: "藍", lime: "萊姆", pink: "粉紅" };
 
 const SECTIONS = [
-  { id: "scene", label: "場景", icon: Image, desc: "選一個想待的地方。" },
+  { id: "scene", label: "場景與天氣", icon: Image, desc: "窗外的天氣、時間和地點。" },
   { id: "clock", label: "時鐘", icon: Clock3, desc: "選項就是預覽，點了立刻套用。" },
   { id: "alarms", label: "鬧鐘與倒數", icon: AlarmClock, desc: "倒數、鬧鐘、提醒，還有釘在畫面上的話。" },
   { id: "timer", label: "計時器", icon: Timer, desc: "完成後自動接下一段，不會跳視窗打斷你。" },
@@ -93,34 +91,15 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
 const H = ({ children }: { children: React.ReactNode }) => <Label className="mt-6 mb-2 block first:mt-0">{children}</Label>;
 
 function ScenePane() {
-  const sceneId = useBridge((s) => s.sceneId);
-  const syncMode = useBridge((s) => s.syncMode);
-  const b = useBridge.getState();
   return (
     <>
-      <LocalScenes sceneId={sceneId} />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
-        <ChoiceCard selected={isMinimal(sceneId)} onClick={() => b.setScene(MINIMAL_ID)} media={<MinimalThumb />} title="極簡" description="只有時鐘" />
-        {SPRITE_SCENES.map((sc) => (
-          <ChoiceCard
-            key={sc.id}
-            selected={sc.id === sceneId}
-            onClick={() => b.setScene(sc.id)}
-            // eslint-disable-next-line @next/next/no-img-element
-            media={<img src={sc.thumb} alt="" className="aspect-video object-cover [image-rendering:pixelated]" />}
-            title={sc.name}
-            description={`${sc.credit.author.split(" (")[0]}（${sc.credit.license}）`}
-          />
-        ))}
+      <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 text-sm text-muted-foreground">
+        <span>換場景在左下的「場景」面板（G）。</span>
+        <Button size="sm" variant="secondary" onClick={() => useRoomUi.getState().openPanel("scenes")}>
+          打開場景
+        </Button>
       </div>
-      <H>天氣</H>
-      <Row title="跟著真實天氣" hint="外面下雨，窗外也下雨">
-        <Switch
-          label="跟著真實天氣"
-          checked={syncMode === "live"}
-          onCheckedChange={(v) => b.setSyncMode(v ? "live" : "locked")}
-        />
-      </Row>
+      <WeatherSettings />
     </>
   );
 }
