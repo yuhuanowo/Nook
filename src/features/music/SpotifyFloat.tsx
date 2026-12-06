@@ -130,7 +130,7 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
     <ToolbarItem label={paused ? "播放" : "暫停"} icon={paused ? <Play /> : <Pause />} onClick={spotify.toggle} disabled={!ready} />
   );
   return (
-    <div className="nook-ui nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[72px] max-sm:left-1/2 max-sm:-translate-x-1/2">
+    <div className="nook-ui nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
       {/* the host div keeps its place in the tree in both states, so the official player never reloads */}
       <div className={cn(expanded && "w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl")}>
         {expanded && (
@@ -143,10 +143,10 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
           </div>
         )}
         {!expanded && (
-          <Toolbar label="Spotify" className="mb-2 max-w-[calc(100vw-32px)] pl-1">
+          <Toolbar label="Spotify" className="max-w-[calc(100vw-32px)] pl-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={cover ?? undefined} alt="" className={cn("size-9 shrink-0 rounded-full bg-muted object-cover", !paused && "animate-[spin_12s_linear_infinite]")} />
-            <span className="mx-2 max-w-40 truncate text-sm font-medium">{title || "Spotify"}</span>
+            <span className="mr-1 ml-2.5 max-w-40 truncate text-sm font-medium">{title || "Spotify"}</span>
             {playItem}
             <ToolbarItem label="放大封面" icon={<Maximize2 />} onClick={() => setExpanded(true)} className="max-sm:hidden" />
             <ToolbarItem label="關閉 Spotify" icon={<X />} onClick={() => void useMusic.getState().setSource("generative")} />
