@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
-import { ChevronDown, Maximize2, Pause, Play, X } from "lucide-react";
-import { Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
+import { ChevronDown, ExternalLink, LogIn, Maximize2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import { Button, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
+import { spotifyClientId, spotifySignedIn, spotifySignOut, startSpotifyLogin } from "./spotify-auth";
+import { connectSpotify, disconnectSpotify, playOnNook, sdk$, useSpotifySdk } from "./spotify-sdk";
 import { useMusic } from "@/engines/music";
 import { parseSpotifyUrl } from "@/engines/music/sources/spotify";
 
@@ -65,8 +67,123 @@ export function SpotifyFloat() {
   const source = useMusic((s) => s.source);
   const url = useMusic((s) => s.spotifyUrl);
   const parsed = parseSpotifyUrl(url);
+  const sdkStatus = useSpotifySdk((x) => x.status);
   if (source !== "spotify" || !parsed) return null;
+  // signed in with Spotify (Premium): full tracks through the Web Playback SDK
+  if (spotifySignedIn() && sdkStatus !== "premium-required" && sdkStatus !== "error") return <SdkPlayer kind={parsed.kind} id={parsed.id} url={url} />;
   return <Player kind={parsed.kind} id={parsed.id} url={url} />;
+}
+
+const mmss = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms / 1000) % 60)).padStart(2, "0")}`;
+
+/** Full-track player: Nook is a Spotify Connect device. Spotify's cover, names and a link back stay visible (their terms). */
+function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string }) {
+  const s = useSpotifySdk();
+  const [expanded, setExpanded] = useState(false);
+  const [started, setStarted] = useState<string | null>(null);
+  const [now, setNow] = useState(0);
+  const key = `${kind}:${id}`;
+
+  useEffect(() => {
+    void connectSpotify(useMusic.getState().volume);
+  }, []);
+  // progress bar moves between Spotify's state events
+  useEffect(() => {
+    if (s.paused) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [s.paused]);
+
+  const press = async () => {
+    if (started === key) return sdk$.toggle();
+    try {
+      await playOnNook(kind, id);
+      setStarted(key);
+    } catch (e) {
+      toast.error("Spotify 沒有開始播放", (e as Error).message === "spotify-not-ready" ? "還在連線，等一兩秒再按一次。" : "請再試一次。");
+    }
+  };
+  const playing = !s.paused && started === key;
+  const pos = Math.min(s.duration, s.position + (playing && now > s.at ? now - s.at : 0));
+  const ready = s.status === "ready";
+  const title = started === key && s.title ? s.title : "Spotify";
+  const sub = started === key && s.artist ? s.artist : ready ? "按播放，用 Spotify 完整播放" : "連線到 Spotify…";
+  const playItem = <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void press()} disabled={!ready} />;
+
+  return (
+    <div className="nook-ui nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
+      {expanded ? (
+        <div className="w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl">
+          <div className="relative">
+            {s.cover && started === key ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={s.cover} alt="" className="aspect-square w-full object-cover" />
+            ) : (
+              <div className="grid aspect-square w-full place-items-center bg-[#1db954]/15 text-sm text-muted-foreground">Spotify</div>
+            )}
+            <ToolbarItem label="縮小" icon={<ChevronDown />} onClick={() => setExpanded(false)} className="absolute top-2 right-2 bg-background/70 backdrop-blur-xl" />
+          </div>
+          <div className="space-y-3 p-4">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{title}</p>
+              <p className="truncate text-xs text-muted-foreground">{sub}</p>
+            </div>
+            <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
+              <span>{mmss(pos)}</span>
+              <Slider label="播放位置" value={[pos]} max={Math.max(1, s.duration)} step={1000} onValueChange={([v]) => sdk$.seek(v)} disabled={!playing && started !== key} />
+              <span className="text-right">{mmss(s.duration)}</span>
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <ToolbarItem label="上一首" icon={<SkipBack />} onClick={sdk$.prev} disabled={started !== key} />
+              <Button variant="primary" size="icon" aria-label={playing ? "暫停" : "播放"} onClick={() => void press()} disabled={!ready}>
+                {playing ? <Pause className="size-5" /> : <Play className="ml-0.5 size-5" />}
+              </Button>
+              <ToolbarItem label="下一首" icon={<SkipForward />} onClick={sdk$.next} disabled={started !== key} />
+            </div>
+            <div className="flex items-center justify-between border-t border-border pt-2.5 text-xs text-muted-foreground">
+              <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-foreground">
+                在 Spotify 開啟
+                <ExternalLink className="size-3" />
+              </a>
+              <button
+                type="button"
+                className="hover:text-foreground"
+                onClick={() => {
+                  disconnectSpotify();
+                  spotifySignOut();
+                  useMusic.setState({});
+                  setStarted(null);
+                }}
+              >
+                登出 Spotify
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <Toolbar label="Spotify" className="max-w-[calc(100vw-32px)] pl-1">
+          {s.cover && started === key ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={s.cover} alt="" className={cn("size-9 shrink-0 rounded-full object-cover", playing && "animate-[spin_12s_linear_infinite]")} />
+          ) : (
+            <span className="size-9 shrink-0 rounded-full bg-[#1db954]/25" />
+          )}
+          <span className="mr-1 ml-2.5 max-w-40 truncate text-sm font-medium">{title}</span>
+          {playItem}
+          <ToolbarItem label="下一首" icon={<SkipForward />} onClick={sdk$.next} disabled={started !== key} className="max-sm:hidden" />
+          <ToolbarItem label="展開" icon={<Maximize2 />} onClick={() => setExpanded(true)} className="max-sm:hidden" />
+          <ToolbarItem
+            label="關閉 Spotify"
+            icon={<X />}
+            onClick={() => {
+              sdk$.toggle();
+              void useMusic.getState().setSource("generative");
+            }}
+          />
+        </Toolbar>
+      )}
+    </div>
+  );
 }
 
 function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
@@ -154,12 +271,33 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
         )}
         {/* Spotify's own player (title, controls, preview badge): clipped to its 80px card, no second copy of ours */}
         <div ref={host} className={cn("overflow-hidden rounded-xl [&_iframe]:block [&_iframe]:rounded-xl", expanded ? "m-2 h-20" : "pointer-events-none absolute bottom-0 left-0 h-0 w-80")} />
-        {expanded && preview && (
-          <p className="px-3 pb-3 text-xs leading-relaxed text-muted-foreground">
-            這是 Spotify 嵌入播放器的試聽（30 秒）：瀏覽器擋了它讀取你的 Spotify 登入狀態，不是你的問題。
-          </p>
-        )}
+        {expanded && <SignInHint preview={preview} />}
       </div>
+    </div>
+  );
+}
+
+/** Embed mode: explain the 30 s limit honestly and offer the real fix. */
+function SignInHint({ preview }: { preview: boolean }) {
+  const premium = useSpotifySdk((x) => x.status) === "premium-required";
+  const can = !!spotifyClientId();
+  return (
+    <div className="space-y-2 px-3 pb-3 text-xs leading-relaxed text-muted-foreground">
+      {premium ? (
+        <p>完整播放需要 Spotify Premium；這個帳號只能用試聽。</p>
+      ) : (
+        <>
+          {preview && <p>這是嵌入播放器的試聽（30 秒）：瀏覽器擋了它讀取你的 Spotify 登入，不是你的問題。</p>}
+          {can ? (
+            <Button size="sm" variant="secondary" className="w-full" onClick={() => void startSpotifyLogin()}>
+              <LogIn className="size-4" />
+              用 Spotify 登入，聽完整首
+            </Button>
+          ) : (
+            <p>要聽完整首，請到「音樂 → 我的連結」設定 Spotify 登入。</p>
+          )}
+        </>
+      )}
     </div>
   );
 }

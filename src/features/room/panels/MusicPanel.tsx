@@ -6,6 +6,8 @@ import { Button, ChoiceCard, IconButton, Input, SegmentedSelect, Slider, toast }
 import { loadManifest } from "@/engines/music/sources/library";
 import { PLATFORM_NAME, parseMusicLink, type LinkPlatform } from "@/engines/music/sources/links";
 import { PanelHeader } from "./PanelHeader";
+import { redirectUri, setOwnClientId, spotifyClientId, spotifySignedIn, spotifySignOut, startSpotifyLogin } from "@/features/music/spotify-auth";
+import { disconnectSpotify } from "@/features/music/spotify-sdk";
 import { YOUTUBE_STATIONS, useMusic, type Mood, type SourceId } from "@/engines/music";
 
 type Tab = "generative" | "library" | "youtube" | "links";
@@ -189,10 +191,70 @@ function Links() {
           ))}
         </ul>
       )}
+      <SpotifyAccount />
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
         Spotify、Apple Music 的嵌入播放器在多數瀏覽器只能試聽 30 秒（瀏覽器擋了它們的登入狀態）。網易雲的 VIP 歌曲無法外部播放。
       </p>
     </div>
+  );
+}
+
+/** Full Spotify playback: sign in once (Premium), Nook becomes a Spotify device. */
+function SpotifyAccount() {
+  const [, refresh] = useState(0);
+  const [id, setId] = useState("");
+  const signedIn = typeof window !== "undefined" && spotifySignedIn();
+  const clientId = typeof window !== "undefined" ? spotifyClientId() : null;
+  return (
+    <section className="mt-4 rounded-2xl border border-border p-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">Spotify 完整播放</p>
+          <p className="text-xs text-muted-foreground">{signedIn ? "已登入：貼上的 Spotify 連結會在 Nook 裡完整播放" : "登入後不再只有 30 秒試聽（需要 Premium）"}</p>
+        </div>
+        {signedIn ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              disconnectSpotify();
+              spotifySignOut();
+              refresh((n) => n + 1);
+            }}
+          >
+            登出
+          </Button>
+        ) : clientId ? (
+          <Button size="sm" variant="secondary" onClick={() => void startSpotifyLogin().catch(() => toast.error("沒辦法開始 Spotify 登入"))}>
+            用 Spotify 登入
+          </Button>
+        ) : null}
+      </div>
+      {!signedIn && !clientId && (
+        <form
+          className="mt-3 space-y-2 text-xs text-muted-foreground"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (setOwnClientId(id)) {
+              toast.success("已儲存 Client ID");
+              refresh((n) => n + 1);
+            } else toast.error("Client ID 是 32 個英數字");
+          }}
+        >
+          <p className="leading-relaxed">
+            這個網站還沒設定 Spotify 應用程式。你可以用自己的：到 developer.spotify.com/dashboard 建立 App，勾選 Web API 與 Web Playback SDK，Redirect URI 填
+            <code className="mx-1 rounded bg-foreground/10 px-1 py-0.5 text-foreground">{typeof window !== "undefined" ? redirectUri().replace("//localhost", "//127.0.0.1") : "/spotify-callback"}</code>
+            ，再把 Client ID 貼在這裡。
+          </p>
+          <div className="flex gap-2">
+            <Input value={id} onChange={(e) => setId(e.target.value)} placeholder="Spotify Client ID" aria-label="Spotify Client ID" />
+            <Button type="submit" variant="secondary" disabled={id.trim().length < 32}>
+              儲存
+            </Button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }
 

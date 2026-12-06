@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   devIndicators: false,
   // Let phones on the LAN load dev resources (HMR, chunks).
-  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.local"],
+  allowedDevOrigins: ["127.0.0.1", "192.168.*.*", "10.*.*.*", "*.local"], // 127.0.0.1: Spotify rejects localhost redirect URIs
   // the Agent SDK spawns its bundled Claude Code binary: keep it external and ship its files
   serverExternalPackages: ["@anthropic-ai/claude-agent-sdk"],
   outputFileTracingIncludes: {
