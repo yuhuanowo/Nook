@@ -134,6 +134,8 @@ export function apply(code: string, a: RoomAction): { ok: true } | { ok: false; 
       return { ok: true };
     case "scene":
       if (!me) return { ok: false, error: "not-member" };
+      // the host sets the room's place; members may look elsewhere on their own screen
+      if (a.id !== r.hostId) return { ok: false, error: "host-only" };
       r.sceneId = a.sceneId;
       break;
     case "phase":

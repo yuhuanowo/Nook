@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Clock, Flame, Timer } from "lucide-react";
-import { BarChart, DonutChart, Heatmap, Label, SegmentedSelect, cn } from "@yuhuanowo/yunui";
+import { Clock, Flame, ImageDown, Timer } from "lucide-react";
+import { BarChart, Button, DonutChart, Heatmap, Label, SegmentedSelect, cn } from "@yuhuanowo/yunui";
+import { useBridge } from "@/engines/bridge/store";
+import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { StatCard } from "@yuhuanowo/yunui/patterns";
 import { useSubjects } from "@/features/tasks/subjects";
 import { getDb } from "@/lib/db/local";
@@ -65,9 +67,35 @@ export function StatsPanel({ className }: { className?: string }) {
   }, [rows, today, range]);
 
   const fmt = (v: number) => fmtMinutes(v);
+  const sceneId = useBridge((b) => b.sceneId);
+
+  /** The week as a shareable picture (rendered by /api/week-card over your scene). */
+  const weekCardUrl = () => {
+    const week = lastNDays(minutesByDay((rows ?? []).filter((x) => x.deletedAt == null)), 7, today);
+    const subs = bySubject((rows ?? []).filter((x) => x.deletedAt == null), addDays(today, -6))
+      .slice(0, 3)
+      .map((x) => `${(x.subjectId ? subjects.get(x.subjectId)?.name : undefined) ?? "未分類"}~${Math.round(x.minutes)}`)
+      .join("|");
+    const q = new URLSearchParams({
+      days: week.map((d) => Math.round(d.minutes)).join(","),
+      end: today,
+      streak: String(data.streak),
+      subjects: subs,
+      scene: SPRITE_SCENES.some((x) => x.id === sceneId) ? sceneId : SPRITE_SCENES[0].id,
+    });
+    return `/api/week-card?${q}`;
+  };
 
   return (
     <section className={cn("flex flex-col gap-6", className)} aria-label="統計">
+      <div className="-mb-2 flex justify-end">
+        <Button variant="secondary" size="sm" asChild>
+          <a href={weekCardUrl()} target="_blank" rel="noreferrer" download={`nook-week-${today}.png`}>
+            <ImageDown className="size-4" />
+            這週的分享圖
+          </a>
+        </Button>
+      </div>
       <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
         <StatCard compact inline icon={Clock} label="今天專注" value={fmtMinutes(data.today.minutes)} />
         <StatCard compact inline icon={Timer} label="今天番茄" value={`${data.today.pomodoros} 顆`} />

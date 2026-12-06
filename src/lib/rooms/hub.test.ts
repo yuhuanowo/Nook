@@ -20,6 +20,15 @@ describe("room hub", () => {
     expect(getRoom(c)?.hostId).toBe(B);
   });
 
+  it("only the host changes the room's scene", () => {
+    const c = code();
+    apply(c, { type: "join", id: A, name: "甲" });
+    apply(c, { type: "join", id: B, name: "乙" });
+    expect(apply(c, { type: "scene", id: B, sceneId: "sakura-river" })).toEqual({ ok: false, error: "host-only" });
+    expect(apply(c, { type: "scene", id: A, sceneId: "sakura-river" }).ok).toBe(true);
+    expect(getRoom(c)?.sceneId).toBe("sakura-river");
+  });
+
   it("rejects actions from non-members", () => {
     const c = code();
     apply(c, { type: "join", id: A, name: "甲" });

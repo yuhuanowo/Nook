@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "@yuhuanowo/yunui";
+
 import { useEffect } from "react";
 import { useBridge } from "@/engines/bridge/store";
 import { useRoomPrefs } from "@/features/room/store";
@@ -21,6 +23,8 @@ export function useRoomConnection(code: string | null) {
     let focusedMs = 0;
     let lastTick = Date.now();
     let applyingRemoteScene = false;
+    let lastRoomScene: string | null = null;
+    let toldAboutScene = false;
 
     const join = () =>
       fetch(`/api/rooms/${code}`, {
@@ -54,17 +58,27 @@ export function useRoomConnection(code: string | null) {
         endsAt: t.status === "running" && t.endsAt ? t.endsAt - skew : null,
         remainingMs: t.remainingMs,
       });
-      if (room.sceneId !== useBridge.getState().sceneId) {
-        applyingRemoteScene = true;
-        useBridge.getState().setScene(room.sceneId);
-        applyingRemoteScene = false;
+      // follow the room's place when the host changes it (or when we first arrive)
+      if (room.sceneId !== lastRoomScene) {
+        lastRoomScene = room.sceneId;
+        if (room.sceneId !== useBridge.getState().sceneId) {
+          applyingRemoteScene = true;
+          useBridge.getState().setScene(room.sceneId);
+          applyingRemoteScene = false;
+        }
       }
     };
 
-    // my scene choice becomes the room's
+    // the host's scene choice becomes the room's; a member's only changes their own screen
     const offScene = useBridge.subscribe((s, prev) => {
-      if (s.sceneId !== prev.sceneId && !applyingRemoteScene && useRoomLive.getState().room?.sceneId !== s.sceneId)
-        void sendRoom({ type: "scene", sceneId: s.sceneId });
+      if (s.sceneId === prev.sceneId || applyingRemoteScene) return;
+      const room = useRoomLive.getState().room;
+      if (!room || room.sceneId === s.sceneId) return;
+      if (room.hostId === id) void sendRoom({ type: "scene", sceneId: s.sceneId });
+      else if (!toldAboutScene) {
+        toldAboutScene = true;
+        toast.info("只換了你自己的畫面", "房間的場景由開房的人決定；他換場景時你會跟著換。");
+      }
     });
     const offName = useRoomPrefs.subscribe((s, prev) => {
       if (s.name !== prev.name && s.name.trim()) void sendRoom({ type: "rename", name: s.name.trim().slice(0, 24) });
