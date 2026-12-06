@@ -179,12 +179,20 @@ export async function connectSpotify(volume: number) {
       repeat: s.repeat_mode,
       upNext: (s.track_window.next_tracks ?? []).slice(0, 3).map((n) => ({ name: n.name, artist: n.artists.map((a) => a.name).join(", "), cover: n.album.images[n.album.images.length - 1]?.url ?? null })),
     });
+    saveResume(t?.uri ?? null, s.position);
     const id = t?.id ?? null;
     if (id !== useSpotifySdk.getState().trackId) {
       set({ trackId: id, liked: null });
       if (id) void checkLiked(id);
     }
   });
+  // keep the resume point fresh while it plays, and once more as the page goes away
+  const tickResume = () => {
+    const st = useSpotifySdk.getState();
+    if (!st.paused && st.trackUri) saveResume(st.trackUri, st.position + (Date.now() - st.at));
+  };
+  window.setInterval(tickResume, 5000);
+  window.addEventListener("pagehide", tickResume);
   // the room's music volume drives Spotify too (it never enters our audio graph)
   followMusicVolume((v) => void player?.setVolume(v));
   const ok = await player.connect();
@@ -253,6 +261,35 @@ async function deviceReady() {
  * needs the gesture). A freshly created device can take a moment to be known
  * to Spotify's servers (404 "device not found"): transfer playback to it, then retry.
  */
+const RESUME = "nook.spotify.resume";
+
+/** Remember the track and position within the list Nook started, for the next load. */
+function saveResume(track: string | null, pos: number) {
+  const key = useSpotifySdk.getState().startedKey;
+  if (!key || !track) return;
+  try {
+    localStorage.setItem(RESUME, JSON.stringify({ key, track, pos, at: Date.now() }));
+  } catch {}
+}
+
+/**
+ * Where to pick the list up: what Spotify itself is playing right now if it's
+ * the same list (on any device), else the last place Nook was in it (within a week).
+ */
+async function resumePoint(key: string, uri: string, single: boolean): Promise<{ track: string; pos: number } | null> {
+  const r = await spotifyApi("/me/player").catch(() => null);
+  if (r?.status === 200) {
+    const p = (await r.json().catch(() => null)) as { context?: { uri?: string } | null; item?: { uri?: string } | null; progress_ms?: number } | null;
+    const same = single ? p?.item?.uri === uri : p?.context?.uri === uri;
+    if (same && p?.item?.uri) return { track: p.item.uri, pos: p.progress_ms ?? 0 };
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(RESUME) ?? "null") as { key: string; track: string; pos: number; at: number } | null;
+    if (saved?.key === key && Date.now() - saved.at < 7 * 86_400_000) return { track: saved.track, pos: saved.pos };
+  } catch {}
+  return null;
+}
+
 export async function playOnNook(kind: string, id: string) {
   await player?.activateElement();
   let deviceId = await deviceReady();
@@ -261,7 +298,13 @@ export async function playOnNook(kind: string, id: string) {
     throw new Error("spotify-not-ready");
   }
   useSpotifySdk.setState({ problem: null });
-  const body = kind === "track" || kind === "episode" ? { uris: [`spotify:${kind}:${id}`] } : { context_uri: `spotify:${kind}:${id}` };
+  const single = kind === "track" || kind === "episode";
+  const uri = `spotify:${kind}:${id}`;
+  // the same list again (a reload, another device): carry on where it was, not from the top
+  const at = await resumePoint(`${kind}:${id}`, uri, single);
+  const body = single
+    ? { uris: [uri], ...(at ? { position_ms: at.pos } : {}) }
+    : { context_uri: uri, ...(at ? { offset: { uri: at.track }, position_ms: at.pos } : {}) };
   // a new SDK device can take several seconds to be known to the Web API: keep trying for ~12 s
   for (let attempt = 0; attempt < 7; attempt++) {
     const r = await spotifyApi(`/me/player/play?device_id=${deviceId}`, { method: "PUT", body: JSON.stringify(body) });
