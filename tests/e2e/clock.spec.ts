@@ -15,9 +15,10 @@ test.describe("clock", () => {
     for (const font of ["Pixelify", "Courier", "Sono", "Geist"]) {
       await page.getByRole("button", { name: "時鐘字體" }).click();
       await page.getByRole("menuitemradio", { name: new RegExp(font) }).click();
-      await page.waitForTimeout(500);
+      // wait out the entrance / font swap until all six digits are on screen
+      await expect.poll(async () => (await bottoms(page)).length, { message: font }).toBe(6);
+      await page.waitForTimeout(300);
       const b = await bottoms(page);
-      expect(b.length, font).toBe(6);
       expect(new Set(b).size, `${font} digits misaligned: ${b}`).toBe(1);
     }
     await page.keyboard.press("2");
