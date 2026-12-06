@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AudioLines, Cloud, Flame, House, Image as ImageIcon, ListChecks, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
 import { Badge, Popover, PopoverAnchor, PopoverContent, Separator, Toolbar, ToolbarItem } from "@yuhuanowo/yunui";
@@ -16,10 +16,26 @@ import { useRoomPrefs, useRoomUi, type Mode, type Panel } from "./store";
 import { useFullscreen } from "./useFullscreen";
 
 // rarely opened panels (chat UI, rooms) load on first open, not with the room
-const CompanionPanel = dynamic(() => import("@/features/agent/CompanionPanel").then((m) => m.CompanionPanel), { ssr: false });
-// tasks pull in dnd-kit for drag-to-reorder; load with the panel
-const TasksPanel = dynamic(() => import("./panels/TasksPanel").then((m) => m.TasksPanel), { ssr: false });
-const TogetherPanel = dynamic(() => import("@/features/rooms/TogetherPanel").then((m) => m.TogetherPanel), { ssr: false });
+const loadCompanion = () => import("@/features/agent/CompanionPanel");
+// tasks pull in dnd-kit for drag-to-reorder
+const loadTasks = () => import("./panels/TasksPanel");
+const loadTogether = () => import("@/features/rooms/TogetherPanel");
+const CompanionPanel = dynamic(() => loadCompanion().then((m) => m.CompanionPanel), { ssr: false });
+const TasksPanel = dynamic(() => loadTasks().then((m) => m.TasksPanel), { ssr: false });
+const TogetherPanel = dynamic(() => loadTogether().then((m) => m.TogetherPanel), { ssr: false });
+
+/** Fetch the lazy panels once the room is idle, so the first open never shows an empty box. */
+function usePreloadPanels() {
+  useEffect(() => {
+    const go = () => void Promise.all([loadTasks(), loadTogether(), loadCompanion()]).catch(() => {});
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(go, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(go, 2500);
+    return () => clearTimeout(t);
+  }, []);
+}
 
 /*
  * Every floating control is a YunUI Toolbar (44px pill) of ToolbarItems (36px
@@ -43,6 +59,7 @@ const MODES: { value: Mode; label: string; icon: typeof House; key: string }[] =
 ];
 
 export function Dock() {
+  usePreloadPanels();
   return (
     <>
       <ToolBar />
@@ -66,6 +83,8 @@ function ToolBar() {
   const panel = useRoomUi((s) => s.panel);
   const together = useRoomLive((s) => s.room?.members.length ?? 0);
   const barRef = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState<Panel | null>(panel);
+  if (panel !== null && panel !== shown) setShown(panel);
   return (
     <Popover open={panel !== null} onOpenChange={(o) => !o && useRoomUi.getState().openPanel(null)}>
       <PopoverAnchor asChild>
@@ -98,18 +117,43 @@ function ToolBar() {
           if (barRef.current?.contains(e.target as Node)) e.preventDefault();
         }}
         onOpenAutoFocus={(e) => e.preventDefault()}
-        className="w-[min(420px,calc(100vw-32px))] p-4"
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget && useRoomUi.getState().panel === null) setShown(null);
+        }}
+        className="nook-pop w-[min(420px,calc(100vw-32px))] p-4"
       >
-        <div key={panel} className="nook-swap">
-          {panel === "scenes" && <ScenesPanel />}
-          {panel === "together" && <TogetherPanel />}
-          {panel === "companion" && <CompanionPanel />}
-          {panel === "tasks" && <TasksPanel />}
-          {panel === "sounds" && <SoundsPanel />}
-          {panel === "music" && <MusicPanel />}
-        </div>
+        <AutoHeight>
+          {/* the last panel stays rendered while the popover plays its closing animation */}
+          <div key={shown ?? "none"} className="nook-swap">
+            {shown === "scenes" && <ScenesPanel />}
+            {shown === "together" && <TogetherPanel />}
+            {shown === "companion" && <CompanionPanel />}
+            {shown === "tasks" && <TasksPanel />}
+            {shown === "sounds" && <SoundsPanel />}
+            {shown === "music" && <MusicPanel />}
+          </div>
+        </AutoHeight>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** Animates the popover's height when the panel inside changes, instead of jumping. */
+function AutoHeight({ children }: { children: React.ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    setH(el.offsetHeight);
+    const ro = new ResizeObserver(() => setH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div className="nook-autoheight" style={h === null ? undefined : { height: h }}>
+      <div ref={inner}>{children}</div>
+    </div>
   );
 }
 

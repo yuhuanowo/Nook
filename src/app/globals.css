@@ -156,6 +156,10 @@ body {
   /* rolling digits: a clipped cell per digit, the new digit slides in */
   .nook-digit {
     display: inline-block;
+    /* every digit gets the width of a "0", so fonts without tabular figures
+       (Pixelify) can't change the clock's width and slide it sideways */
+    width: 1ch;
+    text-align: center;
     overflow: clip;
     overflow-clip-margin: 0.06em;
     vertical-align: bottom;
@@ -188,9 +192,9 @@ body {
     opacity: 0;
     transition: opacity 600ms var(--nook-ease);
   }
-  /* screensaver: the selector leaves, the clock rises a little and dims, the date appears */
+  /* screensaver: the selector leaves, the clock dims a little, the date appears.
+     The clock never moves: rising on idle and dropping on every mouse move read as jitter. */
   html[data-idle="true"] :is(.nook-face, .on-scene-svg) {
-    transform: translateY(-2.5rem);
     opacity: 0.85;
   }
   html[data-idle="true"] .nook-dateline {
@@ -255,7 +259,23 @@ body {
     animation: nook-rise 600ms var(--nook-ease) 350ms both;
   }
   .nook-swap {
-    animation: nook-rise-sm 240ms var(--nook-ease) both;
+    animation: nook-swap-in 220ms var(--nook-ease) both;
+  }
+  /* panel popover: one motion for open, close and switch — grows from the toolbar */
+  .nook-pop {
+    --tw-enter-translate-y: 8px;
+    --tw-exit-translate-y: 6px;
+    --tw-enter-scale: 0.97;
+    --tw-exit-scale: 0.98;
+    animation-duration: 220ms;
+    animation-timing-function: var(--nook-ease);
+  }
+  .nook-pop[data-state="closed"] {
+    animation-duration: 160ms;
+  }
+  .nook-autoheight {
+    overflow: hidden;
+    transition: height 240ms var(--nook-ease);
   }
   .nook-ui {
     transition: opacity 600ms var(--nook-ease);
@@ -355,17 +375,26 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nook-enter,
   .nook-swap,
+  .nook-pop,
   .nook-breathe,
   .nook-sparkle,
   .nook-digit-in,
   .nook-colon {
     animation: none !important;
   }
+  .nook-autoheight,
   .nook-clock-strip,
   .nook-hand {
     transition-duration: 1ms;
   }
   .nook-pill.is-in {
     animation: nook-fade 200ms both;
+  }
+}
+
+@keyframes nook-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }

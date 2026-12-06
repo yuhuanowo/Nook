@@ -132,7 +132,7 @@ function AmbientCard() {
   const showTimer = status !== "idle";
   const { time, ampm } = formatClock(new Date(now), hour12);
   return (
-    <Card className="nook-ui absolute top-[calc(var(--edge)+48px)] right-[var(--edge)] flex w-[220px] flex-col items-center gap-1 rounded-3xl border-border bg-background/80 p-5 text-center shadow-md backdrop-blur-xl max-sm:top-20 max-sm:right-1/2 max-sm:translate-x-1/2">
+    <Card className="nook-ui pointer-events-auto absolute top-[calc(var(--edge)+48px)] right-[var(--edge)] flex w-[220px] flex-col items-center gap-1 rounded-3xl border-border bg-background/80 p-5 text-center shadow-md backdrop-blur-xl max-sm:top-20 max-sm:right-1/2 max-sm:translate-x-1/2">
       <p className="text-xs text-muted-foreground">{showTimer ? (status === "paused" ? `${PHASE_LABEL[phase]}暫停中` : `${PHASE_LABEL[phase]}中`) : "現在"}</p>
       <p className={cn("text-[56px] leading-none font-semibold tabular-nums", font)} suppressHydrationWarning>
         {showTimer ? formatMs(remaining) : time}
