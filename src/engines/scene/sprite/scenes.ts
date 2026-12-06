@@ -34,9 +34,12 @@ export const RAINY_WINDOW: SpriteScene = {
     { id: "thunder-scr", src: L("layer16_thunderVFX_Screen_BlendMode"), kind: "thunder", blend: "screen" },
   ],
   hotspots: [
-    { id: "candle", x: 44, y: 84, label: "燭火（開關燭光與營火聲）", action: "lamp" },
-    { id: "window", x: 236, y: 118, label: "窗戶（開窗聽雨更清楚）", action: "window" },
-    { id: "books", x: 12, y: 40, label: "書櫃（今天要讀的）", action: "tasks" },
+    { id: "window", x: 236, y: 118, label: "窗戶（開關，聲音變悶或變清楚）", action: "window" },
+    { id: "glass", x: 112, y: 42, label: "窗上的雨", action: "sound", sound: "rain" },
+    { id: "sky", x: 205, y: 30, label: "遠處的雷", action: "sound", sound: "thunder" },
+    { id: "lamp", x: 44, y: 84, label: "燭火（開關燈光）", action: "lamp" },
+    { id: "shelf", x: 20, y: 110, label: "書架（翻書聲）", action: "sound", sound: "pages" },
+    { id: "books", x: 20, y: 40, label: "今天的任務", action: "tasks" },
   ],
   focus: { x: 160, y: 90 },
   focusPortrait: { x: 74, y: 90 }, // candle + left pane instead of the mullion
@@ -71,9 +74,10 @@ export const SAKURA_RIVER: SpriteScene = {
   depicts: "day",
   layers: [{ id: "bg", src: "/scenes/sakura-river/sheet.png", kind: "loop" }],
   hotspots: [
-    { id: "bench", x: 120, y: 80, label: "長椅（開始專注）", action: "timer" },
-    { id: "tree", x: 40, y: 34, label: "櫻花樹（風聲）", action: "sound", sound: "wind" },
-    { id: "train", x: 226, y: 66, label: "電車（城市聲）", action: "sound", sound: "cafe" },
+    { id: "people", x: 120, y: 80, label: "河邊的人（開始專注）", action: "timer" },
+    { id: "tree", x: 40, y: 34, label: "櫻花樹的風", action: "sound", sound: "wind" },
+    { id: "train", x: 226, y: 66, label: "電車與城市", action: "sound", sound: "cafe" },
+    { id: "river", x: 200, y: 98, label: "河水", action: "sound", sound: "stream" },
   ],
   // lanterns along the riverside railing and on the far bank
   presence: [
@@ -112,9 +116,8 @@ export const MOUNTAIN_DUSK: SpriteScene = {
   depicts: "dusk",
   layers: [{ id: "bg", src: "/scenes/mountain-dusk/sheet.png", kind: "loop" }],
   hotspots: [
-    { id: "moon", x: 135, y: 41, label: "月亮（蟲鳴）", action: "sound", sound: "crickets" },
-    { id: "pines", x: 100, y: 130, label: "松林（風聲）", action: "sound", sound: "wind" },
-    { id: "peak", x: 64, y: 83, label: "山頂（開始專注）", action: "timer" },
+    { id: "forest", x: 100, y: 140, label: "林子裡的蟲", action: "sound", sound: "crickets" },
+    { id: "clouds", x: 60, y: 30, label: "山風", action: "sound", sound: "wind" },
   ],
   presence: row(272, 142),
   focus: { x: 136, y: 80 },
@@ -140,8 +143,9 @@ export const DUSK_CITY: SpriteScene = {
     [0, 1, 1, 2, 2, 3, 3, 4],
   ),
   hotspots: [
-    { id: "tower", x: 166, y: 59, label: "高塔（開始專注）", action: "timer" },
-    { id: "windows", x: 30, y: 96, label: "窗光（咖啡廳）", action: "sound", sound: "cafe" },
+    { id: "street", x: 30, y: 96, label: "街上（城市聲）", action: "sound", sound: "cafe" },
+    { id: "traffic", x: 125, y: 130, label: "車流", action: "sound", sound: "brown" },
+    { id: "sky", x: 60, y: 20, label: "高樓間的風", action: "sound", sound: "wind" },
   ],
   presence: [{ x: 18, y: 100 }, { x: 52, y: 110 }, { x: 96, y: 104 }, { x: 140, y: 112 }, { x: 188, y: 100 }, { x: 222, y: 108 }, { x: 120, y: 92 }, { x: 74, y: 94 }],
   focus: { x: 125, y: 60 },
@@ -163,9 +167,8 @@ export const RED_CLIFFS: SpriteScene = {
   depicts: "dusk",
   layers: layers("red-cliffs", ["0-sky", "1-far-clouds", "2-far-mountains", "3-near-clouds", "4-mountains", "5-trees"], [0, 1, 1, 2, 2, 3]),
   hotspots: [
-    { id: "moon", x: 165, y: 45, label: "月亮（蟲鳴）", action: "sound", sound: "crickets" },
-    { id: "rock", x: 245, y: 130, label: "紅岩（風聲）", action: "sound", sound: "wind" },
-    { id: "cloud", x: 65, y: 80, label: "晚霞（開始專注）", action: "timer" },
+    { id: "forest", x: 80, y: 200, label: "林子裡的蟲", action: "sound", sound: "crickets" },
+    { id: "clouds", x: 245, y: 130, label: "山谷的風", action: "sound", sound: "wind" },
   ],
   presence: row(320, 212),
   focus: { x: 160, y: 110 },

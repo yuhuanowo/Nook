@@ -223,6 +223,12 @@ body {
     animation: nook-twinkle 3.6s ease-in-out infinite;
     transition: opacity 150ms;
   }
+  /* a sound source that is playing glows steadily instead of twinkling */
+  .nook-spot[data-playing="true"] .nook-sparkle {
+    opacity: 1;
+    animation: none;
+    filter: drop-shadow(0 0 6px var(--scene-light)) drop-shadow(0 0 2px var(--scene-light));
+  }
   /* rolling digits: a clipped cell per digit, the new digit slides in */
   .nook-digit {
     display: inline-block;

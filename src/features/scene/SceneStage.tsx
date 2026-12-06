@@ -7,11 +7,11 @@ import { SpritePlayer, type Placement } from "@/engines/scene/sprite/player";
 import { getSpriteScene, isMinimal } from "@/engines/scene/sprite/scenes";
 import { isLocalScene, localFile, localName, localSrc, readPicture } from "@/engines/scene/local";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
-import { setSound } from "@/features/mixer/actions";
 import { useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
 import { clientId, useRoomLive } from "@/features/rooms/store";
 import type { SoundId } from "@/engines/bridge/types";
+import { SoundSpot } from "./SoundSpot";
 import { IconButton, Spinner, cn } from "@yuhuanowo/yunui";
 import type { Hotspot, SpriteScene } from "@/engines/scene/sprite/types";
 
@@ -180,20 +180,11 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
     };
   }, [scene]);
 
+  const clockRect = useClockRect();
   const runHotspot = (h: Hotspot) => {
     const b = useBridge.getState();
     if (h.action === "lamp") b.toggleLamp();
     if (h.action === "window") b.toggleWindow();
-    if (h.action === "sound" && h.sound) {
-      const id = h.sound as SoundId;
-      if ((b.mix[id] ?? 0) > 0.005) {
-        const { [id]: _, ...rest } = b.mix;
-        b.setMix(rest);
-      } else {
-        b.setVolume(id, 0.4);
-        if (!b.soundOn) setSound(true);
-      }
-    }
     if (h.action === "tasks") useRoomUi.getState().openPanel("tasks");
     if (h.action === "timer") {
       useRoomPrefs.getState().set({ mode: "focus" });
@@ -222,17 +213,19 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
         scene.hotspots.map((h, i) => {
           const x = placement.offsetX + h.x * placement.scale;
           const y = placement.offsetY + h.y * placement.scale;
-          if (x < 24 || y < 24 || x > size.w - 24 || y > size.h - 24) return null;
-          // keep clear of the clock / timer block in the middle
-          if (Math.abs(x - size.w / 2) < 280 && Math.abs(y - size.h * 0.47) < 190) return null;
+          if (x < 14 || y < 14 || x > size.w - 14 || y > size.h - 14) return null;
+          // only where the clock actually is (measured), not a fixed box in the middle
+          if (clockRect && x > clockRect.left - 20 && x < clockRect.right + 20 && y > clockRect.top - 20 && y < clockRect.bottom + 20) return null;
+          const icon = <Sparkle px={Math.max(2, Math.round(placement.scale * 0.75))} delay={-i * 1.3} />;
+          if (h.action === "sound" && h.sound) return <SoundSpot key={h.id} sound={h.sound as SoundId} label={h.label} x={x} y={y} icon={icon} />;
           return (
             <IconButton
               key={h.id}
               data-nook-ui
               label={h.label}
               onClick={() => runHotspot(h)}
-              icon={<Sparkle px={Math.max(2, Math.round(placement.scale * 0.75))} delay={-i * 1.3} />}
-              className="nook-ui nook-enter absolute -translate-x-1/2 -translate-y-1/2 rounded-md p-2 hover:bg-transparent [animation-delay:900ms] [&:hover_.nook-sparkle]:opacity-100"
+              icon={icon}
+              className="nook-ui nook-enter nook-spot absolute -translate-x-1/2 -translate-y-1/2 rounded-md p-2 hover:bg-transparent [animation-delay:900ms] [&:hover_.nook-sparkle]:opacity-100"
               style={{ left: Math.round(x), top: Math.round(y) }}
             />
           );
@@ -291,4 +284,34 @@ function Presence({ anchors, placement }: { anchors: { x: number; y: number }[];
       })}
     </>
   );
+}
+
+/** Where the clock (or timer) is drawn right now, so spots never sit on top of it. */
+function useClockRect() {
+  const [r, setR] = useState<DOMRect | null>(null);
+  useEffect(() => {
+    const read = () => {
+      const els = [...document.querySelectorAll<HTMLElement | SVGElement>(".nook-stage [role=timer], .nook-stage svg[role=img]")];
+      // the digits themselves: a <p> face is as wide as the screen, its children are not
+      const box = (e: Element) => {
+        const kids = [...e.children];
+        if (!kids.length || e.tagName.toLowerCase() === "svg") return e.getBoundingClientRect();
+        const rs = kids.map((k) => k.getBoundingClientRect());
+        const l = Math.min(...rs.map((x) => x.left));
+        const t = Math.min(...rs.map((x) => x.top));
+        return new DOMRect(l, t, Math.max(...rs.map((x) => x.right)) - l, Math.max(...rs.map((x) => x.bottom)) - t);
+      };
+      const vis = els.map(box).filter((b) => b.width > 0 && b.right > 0 && b.left < innerWidth);
+      const next = vis[0] ?? null;
+      setR((cur) => (cur && next && Math.abs(cur.left - next.left) < 2 && Math.abs(cur.top - next.top) < 2 && Math.abs(cur.width - next.width) < 2 ? cur : next));
+    };
+    read();
+    const id = window.setInterval(read, 1000);
+    window.addEventListener("resize", read);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("resize", read);
+    };
+  }, []);
+  return r;
 }
