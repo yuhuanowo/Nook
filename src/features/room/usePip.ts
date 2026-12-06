@@ -106,15 +106,13 @@ function drawTimer(ctx: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 export function usePip(): { supported: boolean; open: boolean; toggle: () => void } {
-  const [supported, setSupported] = useState(false);
+  // the room only renders in the browser, so this can be read up front
+  const [supported] = useState(() => typeof window !== "undefined" && (!!docPip() || canVideoPip()));
   const [open, setOpen] = useState(false);
   const cleanup = useRef<(() => void) | null>(null);
   const busy = useRef(false);
 
-  useEffect(() => {
-    setSupported(!!docPip() || canVideoPip());
-    return () => cleanup.current?.();
-  }, []);
+  useEffect(() => () => cleanup.current?.(), []);
 
   const openDoc = useCallback(async (api: DocPipApi) => {
     const win = await api.requestWindow({ width: 280, height: 160 });

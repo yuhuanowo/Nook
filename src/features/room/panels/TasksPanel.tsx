@@ -14,11 +14,13 @@ import { dayKey, type Task } from "@/lib/db/types";
 import { hhmm } from "../copy";
 import { useRoomPrefs } from "../store";
 import { PanelHeader } from "./PanelHeader";
+import { useNow } from "@/lib/useNow";
 import { ExamCountdown } from "@/features/exams";
 
 /** Today's list. Estimates are in pomodoros; the footer turns them into "done by". */
 export function TasksPanel() {
-  const today = dayKey(Date.now());
+  const now = useNow(60_000);
+  const today = dayKey(now);
   const rows = useLiveQuery(() => getDb().tasks.where("day").equals(today).toArray(), [today]);
   const subjects = useSubjects();
   const minutes = useTimer((s) => s.minutes);
@@ -93,7 +95,7 @@ export function TasksPanel() {
       </div>
       {left > 0 && (
         <p className="mt-3 text-xs text-muted-foreground">
-          還有 {left} 個番茄，照這個步調 <span className="text-foreground">{hhmm(Date.now() + leftMin * 60_000, hour12)}</span> 左右讀完
+          還有 {left} 個番茄，照這個步調 <span className="text-foreground">{hhmm(now + leftMin * 60_000, hour12)}</span> 左右讀完
         </p>
       )}
     </div>

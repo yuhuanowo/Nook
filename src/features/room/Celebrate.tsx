@@ -34,11 +34,18 @@ export function Celebrate() {
   const [holding, setHolding] = useState(false);
   const sessionId = useRoomUi((s) => s.lastFocusSessionId);
 
+  // a new completion resets the pill (during render, not in an effect)
+  const [shownFor, setShownFor] = useState(c);
+  if (c !== shownFor) {
+    setShownFor(c);
+    if (c) {
+      setPhase("in");
+      setNote("");
+      setHolding(false);
+    }
+  }
   useEffect(() => {
     if (!c) return;
-    setPhase("in");
-    setNote("");
-    setHolding(false);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!reduced && useRoomPrefs.getState().confetti) void burst(c.long);
   }, [c]);

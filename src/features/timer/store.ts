@@ -168,6 +168,8 @@ export const useTimer = create<TimerState>()(
     {
       name: "nook-timer",
       version: 1,
+      // older saves (no version yet) keep what still fits; missing fields come from the defaults
+      migrate: (old) => old as never,
       partialize: (s) => {
         // functions are dropped automatically; roomId is never restored
         const { roomId: _r, ...rest } = s;

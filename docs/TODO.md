@@ -34,9 +34,9 @@
 - [ ] H10 即時生成音樂更多風格與變化
 - [ ] H11 Spotify／YouTube 卡片實測（卡片內封面淡化、音量、隨機、重複、讚）
 - [ ] H12 讀書夥伴把已有的做完（沒金鑰說明、登入才用、每日用量、base URL、附圖）
-- [ ] H13 persist store 補 migrate
-- [ ] H14 既有 lint 錯誤
-- [ ] H15 工具列帳號圖示
+- [x] H13 persist store 補 migrate
+- [x] H14 既有 lint 錯誤
+- [x] H15 工具列帳號圖示
 - [ ] H16 ⌘K 補齊
 - [ ] H17 手機全部再看一次
 - [ ] H18 STATUS.md 照實更新

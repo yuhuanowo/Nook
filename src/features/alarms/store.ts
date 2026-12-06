@@ -110,6 +110,8 @@ export const useAlarms = create<AlarmState>()(
     {
       name: "nook-alarms",
       version: 1,
+      // older saves (no version yet) keep what still fits; missing fields come from the defaults
+      migrate: (old) => old as never,
       partialize: (s) => ({ alarms: s.alarms, pins: s.pins, countdown: s.countdown, checkedAt: s.checkedAt }),
     },
   ),

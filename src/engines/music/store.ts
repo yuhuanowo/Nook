@@ -241,6 +241,8 @@ export const useMusic = create<MusicState>()(
     {
       name: "nook-music",
       version: 1,
+      // older saves (no version yet) keep what still fits; missing fields come from the defaults
+      migrate: (old) => old as never,
       partialize: (s) => ({
         source: s.source,
         volume: s.volume,

@@ -8,6 +8,7 @@ import type { SoundId } from "@/engines/bridge/types";
 import { applyPreset, setSound } from "@/features/mixer/actions";
 import { BUILTIN_PRESETS, SOUND_META, shareUrl } from "@/features/mixer/sounds";
 import { useSleepTimer } from "@/features/mixer/sleep";
+import { useNow } from "@/lib/useNow";
 import type { Mix } from "@/engines/bridge/types";
 import { PanelHeader } from "./PanelHeader";
 
@@ -144,7 +145,8 @@ const SLEEP_OPTIONS = [15, 30, 45, 60, 90];
 /** Sleep timer: the sounds fade out after N minutes. */
 function SleepMenu() {
   const endsAt = useSleepTimer((s) => s.endsAt);
-  const left = endsAt ? Math.max(1, Math.round((endsAt - Date.now()) / 60_000)) : 0;
+  const now = useNow(30_000);
+  const left = endsAt ? Math.max(1, Math.round((endsAt - now) / 60_000)) : 0;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

@@ -96,6 +96,8 @@ export const useBridge = create<BridgeState>()(
     {
       name: "nook-bridge",
       version: 1,
+      // older saves (no version yet) keep what still fits; missing fields come from the defaults
+      migrate: (old) => old as never,
       // never persist transient / provider data
       partialize: ({ weather: _w, timeOffsetMs: _t, soundOn: _s, ...rest }) => rest,
     },

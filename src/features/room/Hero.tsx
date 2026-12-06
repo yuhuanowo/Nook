@@ -21,16 +21,9 @@ import { FocusTaskPicker } from "./FocusTaskPicker";
 import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs } from "./store";
 import { usePip } from "./usePip";
+import { useNow } from "@/lib/useNow";
 import { CountdownLine, PinnedNotes } from "@/features/alarms/HomeTools";
 
-function useNow(stepMs = 1000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), stepMs);
-    return () => window.clearInterval(id);
-  }, [stepMs]);
-  return now;
-}
 
 const toggleTimer = () => timer.toggle();
 
@@ -104,7 +97,7 @@ function FocusTimer() {
   const hour12 = useRoomPrefs((s) => s.hour12);
   const font = useClockFont();
   const running = status === "running";
-  useNow(30_000);
+  const now = useNow(15_000);
 
   // the digits sit exactly where the home clock does (centre of the screen), so
   // switching between 時鐘 and 專注 doesn't make the time jump; everything else
@@ -130,7 +123,7 @@ function FocusTimer() {
           {phase === "focus" ? `第 ${Math.min(round + 1, rounds)} 輪，` : ""}
           {running ? "" : "現在開始，"}
           <span className="font-medium text-white tabular-nums">
-            {hhmm(Date.now() + remaining, hour12)}
+            {hhmm(now + remaining, hour12)}
           </span>
           {phase === "focus" ? " 結束" : " 回到書桌"}
         </p>
