@@ -684,3 +684,14 @@ body {
     transform: translateY(4px);
   }
 }
+
+/* Unlayered on purpose: it must beat Tailwind's text-white utilities. Small type on the scene
+   (date, greeting, hints) is written white; on pale art in daylight it takes the ink, or it
+   vanishes into the picture. */
+html[data-ink="dark"] .on-scene [class*="text-white"] {
+  color: color-mix(in srgb, var(--scene-ink) 82%, transparent);
+  transition: color 1.6s ease;
+}
+html[data-ink="dark"] .on-scene :is(.text-white, b, strong) {
+  color: var(--scene-ink);
+}

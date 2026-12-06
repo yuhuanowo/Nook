@@ -1,3 +1,4 @@
+import { skyLight } from "./light";
 import type { SpriteScene } from "./types";
 
 export interface PlayerInput {
@@ -8,8 +9,8 @@ export interface PlayerInput {
   /** -0.5..0.5 pointer offset for parallax */
   px: number;
   py: number;
-  /** 0 = night … 1 = full day, for scenes that only depict one part of the day */
-  daylight: number;
+  /** the sun's altitude in degrees where you are (from the real time and place, or the chosen hour) */
+  sunAlt: number;
 }
 
 export interface Viewport {
@@ -44,11 +45,11 @@ export class SpritePlayer {
   private raf = 0;
   private lightLevel = 1;
   private rainLevel = 0;
-  /** the daylight actually drawn: eases toward the input, so a time jump becomes a dusk, not a cut */
-  private dayLevel = -1;
+  /** the sun altitude actually drawn: eases toward the input, so a time jump becomes a dusk, not a cut */
+  private altLevel: number | null = null;
   private sinceDraw = 0;
   private parallax = { x: 0, y: 0 };
-  private input: PlayerInput = { rain: 0, light: true, px: 0, py: 0, daylight: 0 };
+  private input: PlayerInput = { rain: 0, light: true, px: 0, py: 0, sunAlt: 45 };
   private vp: Viewport = { width: 1, height: 1, dpr: 1 };
   placement: Placement = { scale: 1, offsetX: 0, offsetY: 0 };
   ready = false;
@@ -109,7 +110,7 @@ export class SpritePlayer {
 
   /** The daylight being drawn right now (eased), so the type can change with the picture. */
   get daylightNow() {
-    return this.dayLevel < 0 ? this.input.daylight : this.dayLevel;
+    return skyLight(this.altLevel ?? this.input.sunAlt).day;
   }
 
   setInput(i: Partial<PlayerInput>) {
@@ -161,8 +162,8 @@ export class SpritePlayer {
     const k = 1 - Math.exp(-dt / 600);
     this.lightLevel += ((this.input.light ? 1 : 0) - this.lightLevel) * k;
     this.rainLevel += (clamp01(this.input.rain) - this.rainLevel) * (1 - Math.exp(-dt / 1500));
-    if (this.dayLevel < 0) this.dayLevel = this.input.daylight;
-    else this.dayLevel += (this.input.daylight - this.dayLevel) * (1 - Math.exp(-dt / 2500));
+    if (this.altLevel === null) this.altLevel = this.input.sunAlt;
+    else this.altLevel += (this.input.sunAlt - this.altLevel) * (1 - Math.exp(-dt / 2500));
     this.parallax.x += (this.input.px - this.parallax.x) * (1 - Math.exp(-dt / 250));
     this.parallax.y += (this.input.py - this.parallax.y) * (1 - Math.exp(-dt / 250));
 
@@ -183,7 +184,7 @@ export class SpritePlayer {
     const easing =
       Math.abs(this.input.px - this.parallax.x) > 0.01 ||
       Math.abs((this.input.light ? 1 : 0) - this.lightLevel) > 0.01 ||
-      Math.abs(this.input.daylight - this.dayLevel) > 0.004;
+      Math.abs(this.input.sunAlt - (this.altLevel ?? this.input.sunAlt)) > 0.05;
     if (advanced || easing || dt === 0 || (raining && this.sinceDraw >= 33)) {
       this.sinceDraw = 0;
       this.draw();
@@ -247,25 +248,34 @@ export class SpritePlayer {
     // art without its own rain layers gets drawn pixel rain
     if (!this.hasRainLayers && !this.scene.sheltered && this.rainLevel > 0.02) this.drawRain(n);
 
-    // gentle grade when the real time of day differs from what the art depicts
-    const day = this.dayLevel < 0 ? this.input.daylight : this.dayLevel;
-    if (s.depicts === "day" && day < 0.95) {
-      const night = 1 - day;
-      n.globalCompositeOperation = "multiply";
-      n.globalAlpha = night * 0.62;
-      n.fillStyle = "#33407a";
+    // the sky's light over the art, from the sun's altitude: blue hour, golden hour, day, deep night.
+    // Each scene keeps the time of day it was drawn in and gets only what differs.
+    const L = skyLight(this.altLevel ?? this.input.sunAlt);
+    const wash = (mode: GlobalCompositeOperation, color: string, alpha: number) => {
+      if (alpha < 0.01) return;
+      n.globalCompositeOperation = mode;
+      n.globalAlpha = Math.min(1, alpha);
+      n.fillStyle = color;
       n.fillRect(0, 0, s.width, s.height);
-      n.globalCompositeOperation = "source-over";
-      n.globalAlpha = 1;
+    };
+    const night = 1 - L.day;
+    if (s.depicts === "day") {
+      wash("multiply", "#2c3568", night * 0.55 + L.deep * 0.15);
+      wash("multiply", "#5566b8", L.blue * 0.35);
+      wash("soft-light", "#ff9a4d", L.golden * 0.5);
+      wash("multiply", "#ffd2a6", L.golden * 0.18);
+    } else if (s.depicts === "night") {
+      wash("soft-light", "#a9c2e6", L.day * 0.5);
+      wash("soft-light", "#ffb070", L.golden * 0.3);
+    } else if (s.depicts === "dusk") {
+      wash("soft-light", "#c4d4ea", L.day * (1 - L.golden) * 0.3);
+      wash("multiply", "#2c3568", night * 0.4 + L.deep * 0.1);
+    } else {
+      wash("soft-light", "#ff9a4d", L.golden * 0.25);
+      wash("multiply", "#2c3568", night * 0.3);
     }
-    if (s.depicts === "night" && day > 0.05) {
-      n.globalCompositeOperation = "soft-light";
-      n.globalAlpha = day * 0.5;
-      n.fillStyle = "#9fb6d8";
-      n.fillRect(0, 0, s.width, s.height);
-      n.globalCompositeOperation = "source-over";
-      n.globalAlpha = 1;
-    }
+    n.globalCompositeOperation = "source-over";
+    n.globalAlpha = 1;
 
     const c = this.ctx;
     const { scale, offsetX, offsetY } = this.placement;
