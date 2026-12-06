@@ -1,5 +1,6 @@
 "use client";
 
+import { LocalFloat } from "@/features/music/LocalFloat";
 import { LoginDialog, openLogin } from "@/features/account/LoginDialog";
 import { useNowPlaying } from "@/features/music/nowPlaying";
 import { useAccountSettings } from "@/lib/account-settings";
@@ -125,6 +126,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
       </div>
       <SpotifyFloat />
       <MediaFloat />
+      <LocalFloat />
       <Celebrate />
       <AlarmOverlay />
       <SettingsSheet />

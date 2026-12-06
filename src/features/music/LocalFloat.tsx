@@ -1,0 +1,49 @@
+"use client";
+
+import { useState } from "react";
+import { Maximize2, Pause, Play, SkipForward, X } from "lucide-react";
+import { Toolbar, ToolbarItem } from "@yuhuanowo/yunui";
+import { useMusic } from "@/engines/music";
+import { useRoomUi } from "@/features/room/store";
+import { MusicBars } from "./MusicBars";
+
+/**
+ * The floating player for music Nook makes itself (generated, own library):
+ * live level bars, the song's name, play / next, open the music panel. Closing
+ * it pauses; it comes back the next time music plays.
+ */
+export function LocalFloat() {
+  const source = useMusic((s) => s.source);
+  const playing = useMusic((s) => s.playing);
+  const track = useMusic((s) => s.track);
+  const [closedFor, setClosedFor] = useState<string | null>(null);
+  const local = source === "generative" || source === "library";
+  // playing again after closing brings it back
+  if (playing && closedFor) setClosedFor(null);
+  if (!local || !track || closedFor === source) return null;
+  const m = useMusic.getState();
+  return (
+    <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2">
+      <Toolbar label="正在播放" className="max-w-[calc(100vw-32px)] pl-1">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#3b3256,#c27a5a)] p-2 text-white">
+          <MusicBars count={4} playing={playing} className="h-4 w-5" />
+        </span>
+        <span className="mr-1 ml-2.5 min-w-0 max-w-44">
+          <span className="block truncate text-sm font-medium">{track.title}</span>
+          <span className="block truncate text-[11px] text-muted-foreground">{track.artist}</span>
+        </span>
+        <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void m.toggle()} />
+        <ToolbarItem label="下一首" icon={<SkipForward />} onClick={m.next} className="max-sm:hidden" />
+        <ToolbarItem label="音樂面板" icon={<Maximize2 />} onClick={() => useRoomUi.getState().openPanel("music")} className="max-sm:hidden" />
+        <ToolbarItem
+          label="關閉"
+          icon={<X />}
+          onClick={() => {
+            m.pause();
+            setClosedFor(source);
+          }}
+        />
+      </Toolbar>
+    </div>
+  );
+}

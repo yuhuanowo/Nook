@@ -332,3 +332,22 @@ export function arpNote(voicing: number[], step: number, sixteenths: boolean): n
   const cyc = [...up, ...up.slice(1, -1).reverse()];
   return cyc[i % cyc.length];
 }
+
+/** Each song is one pass through the form; its name stays for the whole song. */
+export const SONG_SECTIONS = 5;
+
+const SONG_NAMES: Record<Mood, readonly string[]> = {
+  chill: ["窗邊的午後", "慢慢來", "溫熱的茶", "週末的書桌", "晴天筆記", "散步回家", "半杯咖啡", "鉛筆屑"],
+  jazzy: ["深夜電台", "轉角的店", "藍色和弦", "雨後的街燈", "小酒館", "周日早晨", "即興一段", "老唱片"],
+  sleepy: ["眼皮很重", "被窩", "月亮慢慢走", "安靜的走廊", "睡前一頁", "毛毯", "微光", "夜車"],
+  piano: ["練習曲", "琴房", "白鍵與黑鍵", "下雨的音樂教室", "寫給自己的信", "回聲", "一盞燈", "慢板"],
+  ambient: ["雲層", "遠方", "潮汐", "霧裡", "呼吸", "極光", "無風的湖", "長夜"],
+  bossa: ["海邊的風", "檸檬汽水", "午後陽台", "里約的雨", "藤椅", "沙灘拖鞋", "微醺", "夏天的尾巴"],
+  chiptune: ["第一關", "存檔點", "像素森林", "隱藏關卡", "續關", "8 位元夜晚", "道具屋", "最終頭目前"],
+};
+
+/** A song's name from its seed (same seed → same name), e.g. 「深夜電台」. */
+export function songName(mood: Mood, seed: number): string {
+  const names = SONG_NAMES[mood];
+  return names[seed % names.length];
+}

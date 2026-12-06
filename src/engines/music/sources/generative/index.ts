@@ -8,8 +8,8 @@ import { useBridge } from "@/engines/bridge/store";
 import { daylight, defaultLocation, effectiveTime, effectiveWeather, skyAt } from "@/engines/bridge/derive";
 import { Emitter, type Mood, type MusicBus, type MusicSource, type SourceEnv, type Track } from "../../types";
 import {
-  arpNote, bassNote, COMP_STEPS, drumBar, generateFill, generateProgression, mulberry32, pickBpm, resolveStyle, sectionOf, swingOffset,
-  trackName, voiceChord, type DrumBar, type Progression, type Section, type Style,
+  arpNote, bassNote, COMP_STEPS, SONG_SECTIONS, songName, drumBar, generateFill, generateProgression, mulberry32, pickBpm, resolveStyle, sectionOf, swingOffset,
+  voiceChord, type DrumBar, type Progression, type Section, type Style,
 } from "./theory";
 
 type ToneModule = typeof ToneNS;
@@ -63,6 +63,10 @@ export class GenerativeSource implements MusicSource {
   private lastVoicing: number[] | null = null;
   private cycle = -1;
   private section: Section = "intro";
+  /** the song playing (its seed makes it repeatable), the ones before it, and a switch waiting for the next bar */
+  private seed = (Math.random() * 2 ** 32) >>> 0;
+  private history: number[] = [];
+  private pending: number | null = null;
   private rng = mulberry32((Math.random() * 2 ** 32) >>> 0);
   private unsub: (() => void) | null = null;
   private isPlaying = false;
@@ -235,9 +239,10 @@ export class GenerativeSource implements MusicSource {
     this.out.gain.rampTo(this.volume, 0.6);
     this.nextTime = ctx.currentTime + 0.1;
     this.step = 0;
+    // resuming carries on the same song (from the top of its current section)
     this.bar = 0;
     this.prog = null;
-    this.cycle = -1;
+    this.cycle = Math.max(-1, this.cycle - 1);
     this.timer = setInterval(() => this.tick(), TICK_MS);
     this.tick();
     this.playing$.emit(true);
@@ -261,15 +266,22 @@ export class GenerativeSource implements MusicSource {
     this.playing$.emit(false);
   }
 
-  /** skip: start a fresh progression at the next bar */
+  /** the next song, from the next downbeat (dips the level first so it doesn't lurch) */
   next() {
-    if (!this.isPlaying) return;
-    this.bar = 0;
-    this.step = 0;
-    this.prog = null;
+    this.history.push(this.seed);
+    this.switchTo((Math.random() * 2 ** 32) >>> 0);
   }
+  /** back to the song before (or the start of this one, if it's the first) */
   prev() {
-    this.next();
+    this.switchTo(this.history.pop() ?? this.seed);
+  }
+  private switchTo(seed: number) {
+    if (!this.isPlaying || !this.T) {
+      this.startSong(seed);
+      return;
+    }
+    this.out.gain.rampTo(this.volume * 0.35, 0.25);
+    this.pending = seed;
   }
 
   setVolume(v: number) {
@@ -277,10 +289,14 @@ export class GenerativeSource implements MusicSource {
     if (this.T && this.isPlaying) this.out.gain.rampTo(this.volume, 0.1);
   }
 
+  /** a new style starts a new song in it, on the next downbeat */
   setMood(m: Mood) {
+    if (m === this.mood) return;
     this.mood = m;
     if (this.T) this.applyStyle(resolveStyle(readStyleInput(m)), true);
-    if (this.isPlaying) this.next();
+    this.history.push(this.seed);
+    this.switchTo((Math.random() * 2 ** 32) >>> 0);
+    if (!this.isPlaying) this.track$.emit({ title: songName(m, this.seed), artist: "Nook 生成" });
   }
 
   /* ------------------------------ scheduler ------------------------------ */
@@ -300,7 +316,22 @@ export class GenerativeSource implements MusicSource {
     }
   }
 
+  /** Start a song from its seed: the progression, voicings and fills all follow from it. */
+  private startSong(seed: number) {
+    this.seed = seed;
+    this.rng = mulberry32(seed);
+    this.cycle = -1;
+    this.prog = null;
+    this.bar = 0;
+    this.lastVoicing = null;
+  }
+
   private newProgression() {
+    // one pass through the form is a song; then the next one begins
+    if (this.cycle + 1 >= SONG_SECTIONS) {
+      this.history.push(this.seed);
+      this.startSong((Math.random() * 2 ** 32) >>> 0);
+    }
     const style = resolveStyle(readStyleInput(this.mood));
     this.applyStyle(style, true);
     this.bpm = pickBpm(style, this.rng);
@@ -310,14 +341,23 @@ export class GenerativeSource implements MusicSource {
     this.cycle++;
     this.section = sectionOf(this.cycle);
     this.track$.emit({
-      title: trackName(style, this.prog.chords[0]),
-      artist: "Nook 生成",
+      title: songName(this.mood, this.seed),
+      artist: `Nook 生成 · ${style.label} · ${this.prog.chords[0].symbol}`,
       license: "Generated live (ideas: meel-hd/lofi-engine, MIT)",
     });
   }
 
   private scheduleStep(t0: number) {
     if (!this.T) return;
+    // a song change (next / previous / new style) lands on a downbeat, after a short dip
+    if (this.step === 0 && this.pending !== null) {
+      const seed = this.pending;
+      this.pending = null;
+      this.startSong(seed);
+      this.out.gain.cancelScheduledValues(t0);
+      this.out.gain.setValueAtTime(this.volume * 0.35, t0);
+      this.out.gain.linearRampToValueAtTime(this.volume, t0 + 1.2);
+    }
     if (this.step === 0 && (this.bar >= 8 || !this.prog)) this.newProgression();
     const prog = this.prog!;
     const style = this.style;

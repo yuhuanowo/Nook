@@ -66,14 +66,16 @@ export function getMusicBars(bars: number): number[] | null {
   const a = graph.musicAnalyser;
   if (!spectrumBuf || spectrumBuf.length !== a.frequencyBinCount) spectrumBuf = new Uint8Array(a.frequencyBinCount);
   a.getByteFrequencyData(spectrumBuf);
-  const n = spectrumBuf.length;
+  // lo-fi music lives below ~5 kHz (it's low-passed): spread the bars over that range,
+  // log-spaced from the bass up, and lift the quieter upper bands so every bar moves
+  const top = Math.min(spectrumBuf.length, Math.round((5500 / (a.context.sampleRate / 2)) * spectrumBuf.length));
   const out: number[] = [];
   for (let i = 0; i < bars; i++) {
-    const lo = Math.floor(Math.pow(n * 0.7, i / bars));
-    const hi = Math.max(lo + 1, Math.floor(Math.pow(n * 0.7, (i + 1) / bars)));
+    const lo = Math.max(1, Math.floor(Math.pow(top, i / bars)));
+    const hi = Math.max(lo + 1, Math.floor(Math.pow(top, (i + 1) / bars)));
     let peak = 0;
-    for (let j = lo; j < hi && j < n; j++) peak = Math.max(peak, spectrumBuf[j]);
-    out.push(peak / 255);
+    for (let j = lo; j < hi && j < top; j++) peak = Math.max(peak, spectrumBuf[j]);
+    out.push(Math.min(1, (peak / 255) * (1 + (i / Math.max(1, bars - 1)) * 0.6)));
   }
   return out;
 }

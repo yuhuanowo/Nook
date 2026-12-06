@@ -8,6 +8,7 @@ import { PLATFORM_NAME, parseMusicLink, type LinkPlatform } from "@/engines/musi
 import { PanelHeader } from "./PanelHeader";
 import { useSpotifyAuth } from "@/features/music/spotify-auth";
 import { useRoomUi } from "../store";
+import { MusicBars } from "@/features/music/MusicBars";
 import { YOUTUBE_STATIONS, useMusic, type Mood, type SourceId } from "@/engines/music";
 
 type Tab = "generative" | "library" | "youtube" | "links";
@@ -80,10 +81,12 @@ function Generated({ tab }: { tab: "generative" | "library" }) {
     <>
       <div className="flex items-center gap-3.5">
         <div
-          className="size-14 shrink-0 rounded-xl bg-[linear-gradient(135deg,#3b3256,#c27a5a)] bg-cover bg-center"
+          className="grid size-14 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,#3b3256,#c27a5a)] bg-cover bg-center p-3 text-white/90"
           style={active && m.track?.artwork ? { backgroundImage: `url(${m.track.artwork})` } : undefined}
           aria-hidden
-        />
+        >
+          {!(active && m.track?.artwork) && <MusicBars count={5} playing={active && m.playing} className="h-7 w-8" />}
+        </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{title}</p>
           <p className="truncate text-xs text-muted-foreground">{artist}</p>

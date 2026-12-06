@@ -467,6 +467,14 @@ body {
     overflow: hidden;
     transition: height 260ms var(--nook-ease);
   }
+  /* music level bars: resting low, driven per frame by the analyser (or a stand-in for iframe players) */
+  .nook-bar-i {
+    transform: scaleY(0.12);
+    transition: transform 120ms linear;
+  }
+  .nook-bars.is-fake .nook-bar-i {
+    animation: nook-bars-fake 1.1s ease-in-out infinite alternate;
+  }
   /* player cards: the playing cover, blurred and faded, behind the controls */
   .nook-cardcover-layer {
     filter: blur(32px) saturate(1.4);
@@ -613,6 +621,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nook-enter,
   .nook-swap,
+  .nook-bars.is-fake .nook-bar-i,
   .nook-panel,
   .nook-alarm-sky,
   .nook-alarm-bell,
@@ -664,6 +673,17 @@ body {
   20%,
   40% {
     transform: rotate(12deg);
+  }
+}
+@keyframes nook-bars-fake {
+  0% {
+    transform: scaleY(0.2);
+  }
+  50% {
+    transform: scaleY(0.75);
+  }
+  100% {
+    transform: scaleY(0.35);
   }
 }
 @keyframes nook-panel-in {
