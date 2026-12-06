@@ -483,9 +483,20 @@ body {
   html[data-idle="true"] .nook-ui {
     opacity: 0;
   }
-  /* what's playing stays: the player is the one thing idle doesn't hide */
+  /* what's playing stays: idle hides the toolbar and the player settles slowly into
+     its place (52px down = the toolbar's height plus the gap). Waking uses the quick
+     transition from .nook-float, so it's out of the toolbar's way at once. */
   html[data-idle="true"] .nook-float {
     opacity: 0.8;
+    translate: 0 52px;
+    transition:
+      translate 900ms var(--nook-ease),
+      opacity 900ms var(--nook-ease);
+  }
+  @media (max-width: 639px) {
+    html[data-idle="true"] .nook-float {
+      translate: -50% 52px;
+    }
   }
 }
 
