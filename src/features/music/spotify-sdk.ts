@@ -61,6 +61,7 @@ export const useSpotifySdk = create<{
 // kept on globalThis so a dev hot reload doesn't create a second device and orphan the first
 const g = globalThis as { __nookSpotify?: SdkPlayer | null };
 let player: SdkPlayer | null = g.__nookSpotify ?? null;
+const PLAYER_NAME = "窩 Nook";
 let sdk: Promise<void> | null = null;
 
 const loadSdk = () =>
@@ -85,7 +86,7 @@ export async function connectSpotify(volume: number) {
     return;
   }
   player = g.__nookSpotify = new window.Spotify!.Player({
-    name: "窩 Nook",
+    name: PLAYER_NAME,
     volume,
     getOAuthToken: (cb) => void spotifyToken().then((t) => t && cb(t)),
   });
@@ -151,6 +152,32 @@ export function disconnectSpotify() {
 /** Start a playlist / album / track on the Nook device. Call from a click (iOS needs the gesture). */
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** The devices Spotify's Web API actually knows for this account. */
+async function apiDevices(): Promise<{ id: string; name: string; is_active: boolean; type: string }[]> {
+  const r = await spotifyApi("/me/player/devices").catch(() => null);
+  if (!r?.ok) {
+    console.warn("[nook spotify] devices", r?.status, await r?.text().catch(() => ""));
+    return [];
+  }
+  const j = (await r.json()) as { devices: { id: string; name: string; is_active: boolean; type: string }[] };
+  console.warn("[nook spotify] devices", JSON.stringify(j.devices.map((d) => ({ id: d.id, name: d.name, active: d.is_active, type: d.type }))));
+  return j.devices;
+}
+
+/** The id the Web API uses for this tab's player (it can differ from the SDK's ready id). */
+async function resolveDevice(sdkId: string) {
+  const list = await apiDevices();
+  if (list.some((d) => d.id === sdkId)) return sdkId;
+  const byName = list.filter((d) => d.name === PLAYER_NAME);
+  if (byName.length) {
+    const pick = byName.find((d) => d.is_active) ?? byName[byName.length - 1];
+    console.warn("[nook spotify] using api device id", pick.id, "instead of", sdkId);
+    useSpotifySdk.setState({ deviceId: pick.id });
+    return pick.id;
+  }
+  return sdkId;
+}
+
 async function transferTo(deviceId: string) {
   const r = await spotifyApi("/me/player", { method: "PUT", body: JSON.stringify({ device_ids: [deviceId], play: false }) }).catch(() => null);
   if (r && !r.ok && r.status !== 204) console.warn("[nook spotify] transfer", r.status, await r.text().catch(() => ""));
@@ -175,7 +202,7 @@ async function deviceReady() {
  */
 export async function playOnNook(kind: string, id: string) {
   await player?.activateElement();
-  const deviceId = await deviceReady();
+  let deviceId = await deviceReady();
   if (!deviceId) {
     useSpotifySdk.setState({ problem: useSpotifySdk.getState().problem ?? "Spotify 播放器還沒準備好。" });
     throw new Error("spotify-not-ready");
@@ -202,6 +229,7 @@ export async function playOnNook(kind: string, id: string) {
       throw new Error("spotify-403");
     }
     if (r.status === 404 || r.status === 502 || r.status === 503) {
+      deviceId = await resolveDevice(deviceId);
       await transferTo(deviceId);
       await wait(Math.min(3000, 500 * (attempt + 1)));
       continue;
