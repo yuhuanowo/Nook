@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, DoorOpen, HandHeart, LogOut } from "lucide-react";
-import { Avatar, AvatarFallback, Badge, Button, Input, Label, SegmentedSelect, StatusIndicator, toast } from "@yuhuanowo/yunui";
+import { Avatar, AvatarFallback, Badge, Button, Input, SegmentedSelect, StatusIndicator, toast } from "@yuhuanowo/yunui";
 import { FriendsPane, GroupsPane, useSocial } from "./Social";
 import { PanelHeader } from "@/features/room/panels/PanelHeader";
-import { useRoomPrefs } from "@/features/room/store";
+import { useRoomPrefs, useRoomUi } from "@/features/room/store";
 import { RoomCode } from "@/lib/rooms/protocol";
 import { clientId, sendRoom, useRoomLive } from "./store";
 
@@ -148,20 +148,17 @@ function InRoom({ code }: { code: string }) {
   );
 }
 
+/** Your name as others in the room see it; it's edited in one place, Settings → 帳號. */
 function NameField() {
   const name = useRoomPrefs((s) => s.name);
-  const [v, setV] = useState(name);
   return (
-    <form
-      className="mt-4 flex flex-col gap-1.5 border-t border-border pt-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const n = v.trim().slice(0, 24);
-        if (n) useRoomPrefs.getState().set({ name: n });
-      }}
-    >
-      <Label htmlFor="nook-name">你的名字</Label>
-      <Input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() && useRoomPrefs.getState().set({ name: v.trim().slice(0, 24) })} id="nook-name" maxLength={24} />
-    </form>
+    <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3 text-sm">
+      <span className="min-w-0 truncate text-muted-foreground">
+        別人看到的你：<span className="text-foreground">{name}</span>
+      </span>
+      <Button size="sm" variant="ghost" onClick={() => useRoomUi.getState().setSettings(true, "account")}>
+        改名
+      </Button>
+    </div>
   );
 }

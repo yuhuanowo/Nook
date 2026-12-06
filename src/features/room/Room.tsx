@@ -42,6 +42,11 @@ export function Room({ roomCode = null }: { roomCode?: string | null }) {
 
 function RoomInner({ roomCode }: { roomCode: string | null }) {
   const userId = useSessionUser((s) => s.user?.id);
+  const accountName = useSessionUser((s) => s.user?.name);
+  // signed in, the account's name is the one study rooms show
+  useEffect(() => {
+    if (accountName) useRoomPrefs.getState().set({ name: accountName.slice(0, 24) });
+  }, [accountName]);
   useEffect(() => void useSessionUser.getState().refresh(), []);
   useAudioEngine();
   useTimerTicker();

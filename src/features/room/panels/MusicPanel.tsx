@@ -6,8 +6,8 @@ import { Button, ChoiceCard, IconButton, Input, SegmentedSelect, Slider, toast }
 import { loadManifest } from "@/engines/music/sources/library";
 import { PLATFORM_NAME, parseMusicLink, type LinkPlatform } from "@/engines/music/sources/links";
 import { PanelHeader } from "./PanelHeader";
-import { redirectUri, setOwnClientId, spotifyClientId, spotifyLoginPlace, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "@/features/music/spotify-auth";
-import { disconnectSpotify } from "@/features/music/spotify-sdk";
+import { useSpotifyAuth } from "@/features/music/spotify-auth";
+import { useRoomUi } from "../store";
 import { YOUTUBE_STATIONS, useMusic, type Mood, type SourceId } from "@/engines/music";
 
 type Tab = "generative" | "library" | "youtube" | "links";
@@ -195,65 +195,17 @@ function Links() {
   );
 }
 
-/** Full Spotify playback: one quiet line; the Client ID form only when the site has none. */
+/** One line: whether Spotify plays full tracks here; managing the link lives in Settings → 帳號. */
 function SpotifyAccount() {
   const signedIn = useSpotifyAuth((x) => x.signedIn);
-  const [, refresh] = useState(0);
-  const [setup, setSetup] = useState(false);
-  const [id, setId] = useState("");
-  const clientId = typeof window !== "undefined" ? spotifyClientId() : null;
   return (
-    <div className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <span>{signedIn ? "Spotify 已登入，完整播放" : "Spotify 只有 30 秒試聽"}</span>
-        {signedIn ? (
-          <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { disconnectSpotify(); spotifySignOut(); }}>
-            登出
-          </Button>
-        ) : clientId ? (
-          <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => void startSpotifyLogin().catch((e: Error) => toast.error("沒辦法用 Spotify 登入", e.message))}>
-            用 Spotify 登入
-          </Button>
-        ) : (
-          <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setSetup((v) => !v)}>
-            設定
-          </Button>
-        )}
-      </div>
-      {!signedIn && clientId && <LoginPlaceNote />}
-      {setup && !clientId && (
-        <form
-          className="mt-2 space-y-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (setOwnClientId(id)) {
-              toast.success("已儲存 Client ID");
-              setSetup(false);
-              refresh((n) => n + 1);
-            } else toast.error("Client ID 是 32 個英數字");
-          }}
-        >
-          <p className="leading-relaxed">
-            在 developer.spotify.com/dashboard 建 App（勾 Web API、Web Playback SDK），Redirect URI 填
-            <code className="mx-1 rounded bg-foreground/10 px-1 text-foreground">{typeof window !== "undefined" ? redirectUri().replace("//localhost", "//127.0.0.1") : "/spotify-callback"}</code>
-          </p>
-          <div className="flex gap-2">
-            <Input value={id} onChange={(e) => setId(e.target.value)} placeholder="Client ID" aria-label="Spotify Client ID" />
-            <Button type="submit" variant="secondary" disabled={id.trim().length < 32}>
-              儲存
-            </Button>
-          </div>
-        </form>
-      )}
+    <div className="mt-4 flex min-h-8 items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+      <span>{signedIn ? "Spotify 已連結：完整播放" : "Spotify 沒連結：30 秒試聽"}</span>
+      <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => useRoomUi.getState().setSettings(true, "account")}>
+        {signedIn ? "管理" : "連結 Spotify"}
+      </Button>
     </div>
   );
-}
-
-/** Say up front when this address can't sign in to Spotify (LAN http). */
-function LoginPlaceNote() {
-  const place = typeof window !== "undefined" ? spotifyLoginPlace() : { ok: true as const };
-  if (place.ok || place.hop) return null;
-  return <p className="mt-2 text-xs leading-relaxed text-warning">{place.why}</p>;
 }
 
 function RecentLink({ r, on, onPlay }: { r: { url: string; platform: LinkPlatform; title?: string }; on: boolean; onPlay: () => void }) {

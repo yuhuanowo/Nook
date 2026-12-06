@@ -19,6 +19,7 @@ import { forgetSyncState, syncNow, useSyncStatus } from "@/lib/db/sync-client";
 import { useRoomPrefs } from "./store";
 import type { ProviderInfo } from "@/lib/auth/providers";
 import { useAuthStatus } from "@/features/account/SignInForm";
+import { ConnectedServices } from "@/features/account/ConnectedServices";
 import { useSessionUser } from "@/lib/auth/session-client";
 
 const H = ({ children }: { children: React.ReactNode }) => <Label className="mt-6 mb-2 block first:mt-0">{children}</Label>;
@@ -60,48 +61,103 @@ export function AccountPane() {
       />
     );
 
+  // one page, one order: who you are → this account across devices → what's linked → what's kept → leaving
   return (
-    <>
+    <div>
       {user ? (
-        <div>
+        <>
           <Profile user={user} onSaved={after} />
           <SyncState userId={user.id} />
           {status && <LinkedAccounts providers={status.providers} />}
           <Devices />
-          <CompanionMemory />
-          <Button
-            variant="secondary"
-            className="mt-6"
-            onClick={async () => {
-              await signOut();
-              forgetSyncState();
-              await after();
-            }}
-          >
-            <LogOut className="size-4" />
-            登出
-          </Button>
-          <DeleteAccount onDone={after} />
-        </div>
-      ) : status ? (
-        <div className="space-y-6">
-          <EmptyState
-            icon={<UserRound className="size-5" />}
-            title="還沒登入"
-            description="現在任務、紀錄和設定都存在這台裝置。登入後可以跨裝置同步、加好友、加入讀書群組。"
-            action={
+        </>
+      ) : (
+        <>
+          <LocalName />
+          {status?.enabled && (
+            <div className="mt-4 flex items-center gap-3 rounded-xl border border-border p-4">
+              <UserRound className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+              <p className="flex-1 text-sm text-muted-foreground">登入後任務和紀錄會跨裝置同步，也能加好友、加入讀書群組。</p>
               <Button variant="primary" asChild>
                 <Link href="/login">
                   <LogIn className="size-4" />
                   登入或註冊
                 </Link>
               </Button>
-            }
-          />
-          {status.callbackBase && status.missing && status.missing.length > 0 && <OAuthSetup missing={status.missing} base={status.callbackBase} />}
-        </div>
-      ) : null}
-    </>
+            </div>
+          )}
+        </>
+      )}
+      <ConnectedServices />
+      {user && <CompanionMemory />}
+      {user && (
+        <Button
+          variant="secondary"
+          className="mt-7"
+          onClick={async () => {
+            await signOut();
+            forgetSyncState();
+            await after();
+          }}
+        >
+          <LogOut className="size-4" />
+          登出
+        </Button>
+      )}
+      <DangerZone signedIn={!!user} onDone={after} />
+      {!user && status?.callbackBase && status.missing && status.missing.length > 0 && <OAuthSetup missing={status.missing} base={status.callbackBase} />}
+    </div>
+  );
+}
+
+/** Signed out, you still have a name: the one people in a study room see. Signing in makes it the account's. */
+function LocalName() {
+  const name = useRoomPrefs((s) => s.name);
+  return (
+    <div>
+      <H>你的名字</H>
+      <Input value={name} onChange={(e) => useRoomPrefs.getState().set({ name: e.target.value.slice(0, 24) })} aria-label="你的名字" maxLength={24} className="max-w-xs" />
+      <p className="mt-1 text-xs text-muted-foreground">一起讀的人會看到這個名字。</p>
+    </div>
+  );
+}
+
+/** Everything that can't be undone, in one box at the bottom. */
+function DangerZone({ signedIn, onDone }: { signedIn: boolean; onDone: () => Promise<void> }) {
+  return (
+    <div className="mt-8 divide-y divide-[var(--danger-border-weak)] rounded-xl border border-[var(--danger-border-medium)]">
+      {signedIn && <DeleteAccount onDone={onDone} />}
+      <ClearData />
+    </div>
+  );
+}
+
+/** Wipe everything this browser keeps (tasks, records, settings, alarms, music links, Spotify link). */
+function ClearData() {
+  const [sure, setSure] = useState(false);
+  return (
+    <div className="p-4">
+      <p className="text-sm font-medium">清除這台裝置的資料</p>
+      <p className="mt-1 text-xs text-muted-foreground">任務、專注紀錄、設定、鬧鐘、音樂連結、Spotify 連結都會刪掉，沒辦法復原。登入過的話，雲端那份還在。</p>
+      <Button
+        variant={sure ? "destructive" : "secondary"}
+        size="sm"
+        className="mt-3"
+        onClick={async () => {
+          if (!sure) return setSure(true);
+          localStorage.clear();
+          sessionStorage.clear();
+          await new Promise((r) => {
+            const q = indexedDB.deleteDatabase("nook");
+            q.onsuccess = q.onerror = q.onblocked = r;
+          });
+          location.reload();
+        }}
+      >
+        <Trash2 className="size-4" />
+        {sure ? "確定要全部刪掉" : "清除資料"}
+      </Button>
+    </div>
   );
 }
 
@@ -352,7 +408,7 @@ function DeleteAccount({ onDone }: { onDone: () => Promise<void> }) {
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
-    <div className="mt-8 rounded-xl border border-[var(--danger-border-medium)] p-4">
+    <div className="p-4">
       <p className="text-sm font-medium">刪除帳號</p>
       <p className="mt-1 text-xs text-muted-foreground">雲端的任務、紀錄、好友、群組和讀書夥伴的記憶都會刪除，沒辦法復原。這台裝置上的資料會留著。</p>
       <Button

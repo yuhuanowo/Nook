@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
-import { AlarmClock, ChartNoAxesColumn, Clock3, Image, Info, Timer, Trash2, UserRound } from "lucide-react";
+import { AlarmClock, ChartNoAxesColumn, Clock3, Image, Info, Timer, UserRound } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -244,36 +244,6 @@ function AboutPane() {
       <Button variant="secondary" size="sm" onClick={() => useRoomUi.setState({ settings: false, shortcuts: true })}>
         看所有快捷鍵
       </Button>
-      <ClearData />
     </>
-  );
-}
-
-/** Danger zone: wipe everything this browser keeps (tasks, records, settings, alarms). */
-function ClearData() {
-  const [sure, setSure] = useState(false);
-  return (
-    <div className="mt-8 rounded-xl border border-[var(--danger-border-medium)] p-4">
-      <p className="text-sm font-medium">清除這台裝置的資料</p>
-      <p className="mt-1 text-xs text-muted-foreground">任務、專注紀錄、設定、鬧鐘、音樂連結都會刪掉，沒辦法復原。登入過的話，雲端那份還在。</p>
-      <Button
-        variant={sure ? "destructive" : "secondary"}
-        size="sm"
-        className="mt-3"
-        onClick={async () => {
-          if (!sure) return setSure(true);
-          localStorage.clear();
-          sessionStorage.clear();
-          await new Promise((r) => {
-            const q = indexedDB.deleteDatabase("nook");
-            q.onsuccess = q.onerror = q.onblocked = r;
-          });
-          location.reload();
-        }}
-      >
-        <Trash2 className="size-4" />
-        {sure ? "確定要全部刪掉" : "清除資料"}
-      </Button>
-    </div>
   );
 }

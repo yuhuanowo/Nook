@@ -26,10 +26,27 @@ interface Tokens {
   refresh: string;
   expires: number;
   clientId: string;
+  /** what Spotify actually granted (space separated); missing on older sign-ins */
+  scope?: string;
 }
 
 export function spotifyClientId(): string | null {
   return process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID || (typeof localStorage !== "undefined" ? localStorage.getItem(CLIENT) : null) || null;
+}
+/** Where the Client ID comes from: this site's own app, or one the listener pasted in. */
+export function spotifyClientIdSource(): "site" | "own" | null {
+  if (process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID) return "site";
+  return typeof localStorage !== "undefined" && localStorage.getItem(CLIENT) ? "own" : null;
+}
+export function clearOwnClientId() {
+  localStorage.removeItem(CLIENT);
+}
+/** Granted permissions this sign-in lacks (e.g. Liked Songs for older sign-ins). */
+export function spotifyMissingScopes(): string[] {
+  const t = load();
+  if (!t) return [];
+  const have = new Set((t.scope ?? "").split(" "));
+  return t.scope ? SCOPES.filter((x) => !have.has(x)) : ["user-library-read", "user-library-modify"];
 }
 export function setOwnClientId(id: string) {
   const v = id.trim();
@@ -121,8 +138,8 @@ export async function finishSpotifyLogin(): Promise<{ ok: boolean; returnTo: str
     body: new URLSearchParams({ client_id: saved.clientId, grant_type: "authorization_code", code, redirect_uri: redirectUri(), code_verifier: saved.verifier }),
   });
   if (!r.ok) return { ok: false, returnTo, error: `token-${r.status}` };
-  const j = (await r.json()) as { access_token: string; refresh_token: string; expires_in: number };
-  save({ access: j.access_token, refresh: j.refresh_token, expires: Date.now() + j.expires_in * 1000, clientId: saved.clientId });
+  const j = (await r.json()) as { access_token: string; refresh_token: string; expires_in: number; scope?: string };
+  save({ access: j.access_token, refresh: j.refresh_token, expires: Date.now() + j.expires_in * 1000, clientId: saved.clientId, scope: j.scope });
   return { ok: true, returnTo };
 }
 
@@ -163,8 +180,8 @@ export async function spotifyToken(): Promise<string | null> {
         if (r.status === 400) spotifySignOut();
         return null;
       }
-      const j = (await r.json()) as { access_token: string; refresh_token?: string; expires_in: number };
-      save({ ...t, access: j.access_token, refresh: j.refresh_token ?? t.refresh, expires: Date.now() + j.expires_in * 1000 });
+      const j = (await r.json()) as { access_token: string; refresh_token?: string; expires_in: number; scope?: string };
+      save({ ...t, scope: j.scope ?? t.scope, access: j.access_token, refresh: j.refresh_token ?? t.refresh, expires: Date.now() + j.expires_in * 1000 });
       return j.access_token;
     } finally {
       refreshing = null;
