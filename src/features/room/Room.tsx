@@ -57,6 +57,9 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   usePanelFlag();
   useSleepTimerRunner();
   useWakeLock();
+  useEffect(() => {
+    if (location.search.includes("spotify_login")) void import("@/features/music/spotify-auth").then((m) => m.resumeSpotifyLoginAfterHop());
+  }, []);
   const live = useRoomLive((s) => s.room);
 
   const mode = useRoomPrefs((s) => s.mode);

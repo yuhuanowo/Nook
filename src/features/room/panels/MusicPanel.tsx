@@ -6,7 +6,7 @@ import { Button, ChoiceCard, IconButton, Input, SegmentedSelect, Slider, toast }
 import { loadManifest } from "@/engines/music/sources/library";
 import { PLATFORM_NAME, parseMusicLink, type LinkPlatform } from "@/engines/music/sources/links";
 import { PanelHeader } from "./PanelHeader";
-import { redirectUri, setOwnClientId, spotifyClientId, spotifySignedIn, spotifySignOut, startSpotifyLogin } from "@/features/music/spotify-auth";
+import { redirectUri, setOwnClientId, spotifyClientId, spotifyLoginPlace, spotifySignedIn, spotifySignOut, startSpotifyLogin } from "@/features/music/spotify-auth";
 import { disconnectSpotify } from "@/features/music/spotify-sdk";
 import { YOUTUBE_STATIONS, useMusic, type Mood, type SourceId } from "@/engines/music";
 
@@ -225,11 +225,12 @@ function SpotifyAccount() {
             登出
           </Button>
         ) : clientId ? (
-          <Button size="sm" variant="secondary" onClick={() => void startSpotifyLogin().catch(() => toast.error("沒辦法開始 Spotify 登入"))}>
+          <Button size="sm" variant="secondary" onClick={() => void startSpotifyLogin().catch((e: Error) => toast.error("沒辦法用 Spotify 登入", e.message))}>
             用 Spotify 登入
           </Button>
         ) : null}
       </div>
+      {!signedIn && clientId && <LoginPlaceNote />}
       {!signedIn && !clientId && (
         <form
           className="mt-3 space-y-2 text-xs text-muted-foreground"
@@ -256,6 +257,13 @@ function SpotifyAccount() {
       )}
     </section>
   );
+}
+
+/** Say up front when this address can't sign in to Spotify (LAN http). */
+function LoginPlaceNote() {
+  const place = typeof window !== "undefined" ? spotifyLoginPlace() : { ok: true as const };
+  if (place.ok || place.hop) return null;
+  return <p className="mt-2 text-xs leading-relaxed text-warning">{place.why}</p>;
 }
 
 function RecentLink({ r, on, onPlay }: { r: { url: string; platform: LinkPlatform; title?: string }; on: boolean; onPlay: () => void }) {

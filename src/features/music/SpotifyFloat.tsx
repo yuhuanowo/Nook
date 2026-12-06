@@ -290,7 +290,7 @@ function SignInHint({ preview }: { preview: boolean }) {
         <>
           {preview && <p>這是嵌入播放器的試聽（30 秒）：瀏覽器擋了它讀取你的 Spotify 登入，不是你的問題。</p>}
           {can ? (
-            <Button size="sm" variant="secondary" className="w-full" onClick={() => void startSpotifyLogin()}>
+            <Button size="sm" variant="secondary" className="w-full" onClick={() => void startSpotifyLogin().catch((e: Error) => toast.error("沒辦法用 Spotify 登入", e.message))}>
               <LogIn className="size-4" />
               用 Spotify 登入，聽完整首
             </Button>

@@ -40,13 +40,49 @@ const b64url = (buf: ArrayBuffer | Uint8Array) =>
     .replace(/\//g, "_")
     .replace(/=+$/, "");
 
+const LOOPBACK = new Set(["127.0.0.1", "[::1]"]);
+
+/**
+ * Where Spotify sign-in can run from here. Spotify only redirects to HTTPS
+ * pages or the loopback IP, and PKCE needs crypto.subtle (secure contexts only).
+ */
+export function spotifyLoginPlace(): { ok: true } | { ok: false; hop?: string; why: string } {
+  const h = location.hostname;
+  if (location.protocol === "https:" || LOOPBACK.has(h)) {
+    return isSecureContext && crypto.subtle ? { ok: true } : { ok: false, why: "這個瀏覽器不支援安全登入（缺少 Web Crypto）。" };
+  }
+  if (h === "localhost") return { ok: false, hop: location.href.replace("//localhost", "//127.0.0.1"), why: "Spotify 不接受 localhost，會改用 127.0.0.1 開啟同一個頁面。" };
+  return {
+    ok: false,
+    why: `Spotify 只接受 HTTPS 網站或這台電腦的 127.0.0.1 登入，${h} 這個區網網址不行。正式網站（https）上就能登入；開發時請在跑 Nook 的電腦用 http://127.0.0.1:${location.port || 80} 開。`,
+  };
+}
+
+const HOP = "spotify_login";
+
+/** After the localhost → 127.0.0.1 hop: keep the pasted Client ID and continue signing in. */
+export function resumeSpotifyLoginAfterHop() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has(HOP)) return;
+  const id = q.get(HOP);
+  if (id) setOwnClientId(id);
+  q.delete(HOP);
+  history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "") + location.hash);
+  void startSpotifyLogin();
+}
+
 export async function startSpotifyLogin(returnTo = location.pathname) {
   const clientId = spotifyClientId();
-  if (!clientId) throw new Error("no-client-id");
-  if (location.hostname === "localhost") {
-    // Spotify refuses localhost redirect URIs; hop to the loopback IP first (same app, same port)
-    location.href = location.href.replace("//localhost", "//127.0.0.1");
-    return;
+  if (!clientId) throw new Error("請先貼上 Spotify Client ID。");
+  const place = spotifyLoginPlace();
+  if (!place.ok) {
+    if (place.hop) {
+      const u = new URL(place.hop);
+      u.searchParams.set(HOP, process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID ? "" : clientId);
+      location.href = u.toString();
+      return;
+    }
+    throw new Error(place.why);
   }
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
