@@ -9,6 +9,7 @@ import { useRoomPrefs } from "@/features/room/store";
 import { describeNext, nextOccurrence } from "./due";
 import { useAlarms, type Alarm } from "./store";
 import { useCountdownLeft } from "./useCountdown";
+import { NotifyRow } from "@/features/room/NotifyRow";
 
 const H = ({ children }: { children: React.ReactNode }) => <Label className="mt-7 mb-2 block first:mt-0">{children}</Label>;
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
@@ -35,7 +36,9 @@ export function AlarmsPane() {
       <H>鬧鐘與提醒</H>
       <AlarmList />
       <NewAlarm />
-      <NotifyPermission />
+      <div className="mt-3">
+        <NotifyRow />
+      </div>
       <H>釘在畫面上</H>
       <Pins />
     </>
@@ -168,19 +171,6 @@ function NewAlarm() {
       </div>
       <p className="text-xs text-muted-foreground">{kind === "alarm" ? "鬧鐘會蓋滿畫面、輕輕響到你按掉，可以再睡 5 分鐘。" : "提醒只跳一則通知、響一聲。"}關掉分頁時響過的，回來會告訴你。</p>
     </form>
-  );
-}
-
-function NotifyPermission() {
-  const [perm, setPerm] = useState(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
-  if (perm !== "default") return null;
-  return (
-    <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-muted/60 px-4 py-3 text-sm">
-      <span className="text-muted-foreground">分頁在背景時也想收到？允許通知。</span>
-      <Button size="sm" variant="secondary" onClick={async () => setPerm(await Notification.requestPermission())}>
-        允許通知
-      </Button>
-    </div>
   );
 }
 

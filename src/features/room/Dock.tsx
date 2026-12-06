@@ -2,7 +2,7 @@
 
 import { Suspense, lazy, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { AudioLines, Cloud, Flame, House, Image as ImageIcon, ListChecks, LogIn, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
+import { AudioLines, Cloud, Flame, House, Image as ImageIcon, ListChecks, CircleUserRound, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
 import { Badge, Separator, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { minutesByDay, streak } from "@/features/stats/aggregate";
 import { getDb } from "@/lib/db/local";
@@ -253,7 +253,7 @@ function AccountItem() {
   const router = useRouter();
   if (!loaded) return null;
   const open = () => useRoomUi.getState().setSettings(true, "account");
-  if (!user) return <ToolbarItem label="登入，跨裝置同步" icon={<LogIn />} onClick={() => router.push("/login")} />;
+  if (!user) return <ToolbarItem label="登入，跨裝置同步" icon={<CircleUserRound />} onClick={() => router.push("/login")} />;
   const initial = (user.name || user.email || "?").slice(0, 1).toUpperCase();
   return (
     <ToolbarItem

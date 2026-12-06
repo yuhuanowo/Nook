@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, DoorOpen, HandHeart, LogOut } from "lucide-react";
-import { Avatar, AvatarFallback, Badge, Button, Input, SegmentedSelect, StatusIndicator, toast } from "@yuhuanowo/yunui";
+import { Avatar, AvatarFallback, Badge, Button, Input, StatusIndicator, toast } from "@yuhuanowo/yunui";
 import { FriendsPane, GroupsPane, useSocial } from "./Social";
 import { PanelHeader } from "@/features/room/panels/PanelHeader";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
@@ -23,16 +23,17 @@ export function TogetherPanel() {
   const incoming = useSocial((s) => s.data?.friends.filter((f) => f.status === "incoming").length ?? 0);
   return (
     <div>
-      <PanelHeader title="一起讀" />
-      <SegmentedSelect
-        className="mb-4 w-full"
-        options={[
-          { value: "room", label: "房間" },
-          { value: "friends", label: incoming ? `朋友（${incoming}）` : "朋友" },
-          { value: "groups", label: "群組" },
-        ]}
-        value={tab}
-        onChange={(v) => setTab(v as typeof tab)}
+      <PanelHeader
+        title="一起讀"
+        tabs={{
+          options: [
+            { value: "room", label: "房間" },
+            { value: "friends", label: incoming ? `朋友（${incoming}）` : "朋友" },
+            { value: "groups", label: "群組" },
+          ],
+          value: tab,
+          onChange: setTab,
+        }}
       />
       <div key={tab} className="nook-swap -mr-2 max-h-[min(56vh,520px)] overflow-y-auto pr-2">
         {tab === "room" ? code ? <InRoom code={code} /> : <Lobby /> : tab === "friends" ? <FriendsPane /> : <GroupsPane />}

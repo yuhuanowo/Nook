@@ -46,8 +46,7 @@ export function MusicPanel() {
 
   return (
     <div>
-      <PanelHeader title="音樂" meta={META[tab]} />
-      <SegmentedSelect options={tabs} value={tab} onChange={(t) => setTab(t as Tab)} className="mb-4" />
+      <PanelHeader title="音樂" meta={META[tab]} tabs={{ options: tabs, value: tab, onChange: setTab }} />
       <div key={tab} className="nook-swap">
         {tab === "youtube" ? <Stations /> : tab === "links" ? <Links /> : <Generated tab={tab} />}
       </div>

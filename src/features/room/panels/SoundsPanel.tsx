@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Link2, Moon, Volume2, VolumeX } from "lucide-react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, IconButton, Slider, Tabs, TabsList, TabsTrigger, cn, toast } from "@yuhuanowo/yunui";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, IconButton, Slider, cn, toast } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import type { SoundId } from "@/engines/bridge/types";
 import { applyPreset, setSound } from "@/features/mixer/actions";
@@ -38,18 +38,15 @@ export function SoundsPanel() {
   return (
     <div>
       <PanelHeader
-        title={
-          <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-            <TabsList className="h-9">
-              <TabsTrigger value="sounds" className="px-3 py-1 text-xs">
-                聲音
-              </TabsTrigger>
-              <TabsTrigger value="presets" className="px-3 py-1 text-xs">
-                組合
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        }
+        title="音景"
+        tabs={{
+          options: [
+            { value: "sounds", label: "聲音" },
+            { value: "presets", label: "組合" },
+          ],
+          value: tab,
+          onChange: setTab,
+        }}
         action={
           <div className="flex items-center gap-0.5">
             <IconButton label="複製這組聲音的分享連結" icon={<Link2 className="size-4" />} onClick={() => void copyShare(mix)} disabled={active.length === 0} />

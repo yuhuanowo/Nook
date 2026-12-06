@@ -103,7 +103,9 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
 
       {/* full-size wrappers: the entrance transform must not change where absolute children sit */}
       <div className="nook-enter absolute inset-0">
-        <Hero />
+        <div className="nook-stage absolute inset-0">
+          <Hero />
+        </div>
       </div>
 
       <div className="nook-enter absolute inset-0 [&>*]:pointer-events-auto">

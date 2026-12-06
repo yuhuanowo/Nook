@@ -19,6 +19,7 @@ import {
 import { SettingRow, SettingsShell } from "@yuhuanowo/yunui/patterns";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { WeatherSettings } from "@/features/scene/WeatherSettings";
+import { NotifyRow } from "./NotifyRow";
 import dynamic from "next/dynamic";
 import { useTimer } from "@/features/timer/store";
 import { ACCENTS, useRoomPrefs, useRoomUi, type Accent } from "./store";
@@ -196,6 +197,8 @@ function TimerPane() {
       <Row title="完成時放彩帶" hint="系統開啟「減少動態效果」時不會放">
         <Switch label="完成時放彩帶" checked={confetti} onCheckedChange={(v) => useRoomPrefs.getState().set({ confetti: v })} />
       </Row>
+      <H>提醒</H>
+      <NotifyRow />
     </>
   );
 }
