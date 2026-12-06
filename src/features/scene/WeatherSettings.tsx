@@ -5,7 +5,7 @@ import { CloudRain, CloudSun, LocateFixed, MapPin, Search, Sun } from "lucide-re
 import { Button, Input, Label, SegmentedSelect, Slider, Switch, toast } from "@yuhuanowo/yunui";
 import { SettingRow } from "@yuhuanowo/yunui/patterns";
 import { useBridge } from "@/engines/bridge/store";
-import { DEFAULT_LOCATION } from "@/engines/bridge/derive";
+import { defaultLocation } from "@/engines/bridge/derive";
 
 const WEATHER = [
   { value: "clear", label: "晴", icon: Sun },
@@ -26,7 +26,7 @@ const H = ({ children }: { children: React.ReactNode }) => <Label className="mt-
 /** The place whose sky the scene follows. */
 export function useWeatherPlace() {
   const location = useBridge((s) => s.location);
-  return location?.name ?? (location ? "你的位置" : DEFAULT_LOCATION.name);
+  return location?.name ?? (location ? "你的位置" : defaultLocation().name);
 }
 
 /** One line for the scenes panel: what the sky is doing and why. */
@@ -124,7 +124,7 @@ function Place() {
         <MapPin className="size-4 text-muted-foreground" aria-hidden />
         <span className="flex-1">
           地點：<b>{place}</b>
-          {!location && <span className="text-muted-foreground">（預設）</span>}
+          {!location && <span className="text-muted-foreground">（依你的時區推測）</span>}
         </span>
         <Button
           size="sm"

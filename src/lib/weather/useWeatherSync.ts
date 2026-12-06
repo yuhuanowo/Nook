@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { DEFAULT_LOCATION } from "../../engines/bridge/derive";
+import { defaultLocation } from "../../engines/bridge/derive";
 import { useBridge } from "../../engines/bridge/store";
 import type { WeatherSnapshot } from "../../engines/bridge/types";
 
@@ -10,8 +10,8 @@ const REFRESH_MS = 10 * 60_000;
 /** Mount once in the shell: keeps `useBridge.weather` fresh for the current location. */
 export function useWeatherSync(): void {
   const location = useBridge((s) => s.location);
-  const lat = (location ?? DEFAULT_LOCATION).lat;
-  const lon = (location ?? DEFAULT_LOCATION).lon;
+  const lat = (location ?? defaultLocation()).lat;
+  const lon = (location ?? defaultLocation()).lon;
 
   useEffect(() => {
     let alive = true;

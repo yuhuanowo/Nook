@@ -1,4 +1,4 @@
-import { skyLight } from "./light";
+import { skyLight, type SkyLight } from "./light";
 import type { SpriteScene } from "./types";
 
 export interface PlayerInput {
@@ -45,8 +45,8 @@ export class SpritePlayer {
   private raf = 0;
   private lightLevel = 1;
   private rainLevel = 0;
-  /** the sun altitude actually drawn: eases toward the input, so a time jump becomes a dusk, not a cut */
-  private altLevel: number | null = null;
+  /** the sky light actually drawn: each part eases toward the target, so a time jump becomes a dusk, not a cut */
+  private light: SkyLight | null = null;
   private sinceDraw = 0;
   private parallax = { x: 0, y: 0 };
   private input: PlayerInput = { rain: 0, light: true, px: 0, py: 0, sunAlt: 45 };
@@ -110,7 +110,7 @@ export class SpritePlayer {
 
   /** The daylight being drawn right now (eased), so the type can change with the picture. */
   get daylightNow() {
-    return skyLight(this.altLevel ?? this.input.sunAlt).day;
+    return (this.light ?? skyLight(this.input.sunAlt)).day;
   }
 
   setInput(i: Partial<PlayerInput>) {
@@ -162,8 +162,12 @@ export class SpritePlayer {
     const k = 1 - Math.exp(-dt / 600);
     this.lightLevel += ((this.input.light ? 1 : 0) - this.lightLevel) * k;
     this.rainLevel += (clamp01(this.input.rain) - this.rainLevel) * (1 - Math.exp(-dt / 1500));
-    if (this.altLevel === null) this.altLevel = this.input.sunAlt;
-    else this.altLevel += (this.input.sunAlt - this.altLevel) * (1 - Math.exp(-dt / 2500));
+    const target = skyLight(this.input.sunAlt);
+    if (!this.light) this.light = target;
+    else {
+      const kl = 1 - Math.exp(-dt / 2200);
+      for (const key of ["day", "golden", "blue", "deep"] as const) this.light[key] += (target[key] - this.light[key]) * kl;
+    }
     this.parallax.x += (this.input.px - this.parallax.x) * (1 - Math.exp(-dt / 250));
     this.parallax.y += (this.input.py - this.parallax.y) * (1 - Math.exp(-dt / 250));
 
@@ -184,7 +188,7 @@ export class SpritePlayer {
     const easing =
       Math.abs(this.input.px - this.parallax.x) > 0.01 ||
       Math.abs((this.input.light ? 1 : 0) - this.lightLevel) > 0.01 ||
-      Math.abs(this.input.sunAlt - (this.altLevel ?? this.input.sunAlt)) > 0.05;
+      (this.light !== null && Math.abs(skyLight(this.input.sunAlt).day - this.light.day) + Math.abs(skyLight(this.input.sunAlt).golden - this.light.golden) > 0.004);
     if (advanced || easing || dt === 0 || (raining && this.sinceDraw >= 33)) {
       this.sinceDraw = 0;
       this.draw();
@@ -250,7 +254,7 @@ export class SpritePlayer {
 
     // the sky's light over the art, from the sun's altitude: blue hour, golden hour, day, deep night.
     // Each scene keeps the time of day it was drawn in and gets only what differs.
-    const L = skyLight(this.altLevel ?? this.input.sunAlt);
+    const L = this.light ?? skyLight(this.input.sunAlt);
     const wash = (mode: GlobalCompositeOperation, color: string, alpha: number) => {
       if (alpha < 0.01) return;
       n.globalCompositeOperation = mode;

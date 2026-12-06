@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { effectiveTime, effectiveWeather, skyAt, DEFAULT_LOCATION } from "@/engines/bridge/derive";
+import { effectiveTime, effectiveWeather, skyAt, defaultLocation } from "@/engines/bridge/derive";
 import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { SpritePlayer, type Placement } from "@/engines/scene/sprite/player";
 import { getSpriteScene, isMinimal } from "@/engines/scene/sprite/scenes";
@@ -133,7 +133,7 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
 
     const push = () => {
       const s = useBridge.getState();
-      const loc = s.location ?? DEFAULT_LOCATION;
+      const loc = s.location ?? defaultLocation();
       const sky = skyAt(effectiveTime(s), loc.lat, loc.lon);
       player.setInput({ rain: effectiveWeather(s).rain, light: s.lampOn, sunAlt: (sky.sunAltitude * 180) / Math.PI });
       applyInk(scene, player.daylightNow);

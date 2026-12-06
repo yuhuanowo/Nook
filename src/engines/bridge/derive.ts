@@ -2,8 +2,49 @@ import * as SunCalc from "suncalc";
 import type { BridgeState } from "./store";
 import type { PresenceLight, SceneParams, SkyState } from "./types";
 
-/** Default location when the user hasn't shared one: Zhongli, Taoyuan (YZU). */
+/** Fallback when nothing better is known: Zhongli, Taoyuan (YZU). */
 export const DEFAULT_LOCATION = { lat: 24.97, lon: 121.26, name: "中壢" };
+
+/** A city for common time zones, so sunrise and sunset are roughly right before anyone sets a place. */
+const ZONES: Record<string, { lat: number; lon: number; name: string }> = {
+  "Asia/Taipei": { lat: 25.03, lon: 121.56, name: "台北" },
+  "Asia/Tokyo": { lat: 35.68, lon: 139.69, name: "東京" },
+  "Asia/Seoul": { lat: 37.57, lon: 126.98, name: "首爾" },
+  "Asia/Shanghai": { lat: 31.23, lon: 121.47, name: "上海" },
+  "Asia/Hong_Kong": { lat: 22.32, lon: 114.17, name: "香港" },
+  "Asia/Macau": { lat: 22.2, lon: 113.54, name: "澳門" },
+  "Asia/Singapore": { lat: 1.35, lon: 103.82, name: "新加坡" },
+  "Asia/Kuala_Lumpur": { lat: 3.14, lon: 101.69, name: "吉隆坡" },
+  "Asia/Bangkok": { lat: 13.76, lon: 100.5, name: "曼谷" },
+  "Asia/Manila": { lat: 14.6, lon: 120.98, name: "馬尼拉" },
+  "Asia/Kolkata": { lat: 28.61, lon: 77.21, name: "新德里" },
+  "Europe/London": { lat: 51.51, lon: -0.13, name: "倫敦" },
+  "Europe/Paris": { lat: 48.86, lon: 2.35, name: "巴黎" },
+  "Europe/Berlin": { lat: 52.52, lon: 13.4, name: "柏林" },
+  "America/New_York": { lat: 40.71, lon: -74.01, name: "紐約" },
+  "America/Chicago": { lat: 41.88, lon: -87.63, name: "芝加哥" },
+  "America/Denver": { lat: 39.74, lon: -104.99, name: "丹佛" },
+  "America/Los_Angeles": { lat: 34.05, lon: -118.24, name: "洛杉磯" },
+  "America/Vancouver": { lat: 49.28, lon: -123.12, name: "溫哥華" },
+  "America/Toronto": { lat: 43.65, lon: -79.38, name: "多倫多" },
+  "Australia/Sydney": { lat: -33.87, lon: 151.21, name: "雪梨" },
+  "Australia/Melbourne": { lat: -37.81, lon: 144.96, name: "墨爾本" },
+  "Pacific/Auckland": { lat: -36.85, lon: 174.76, name: "奧克蘭" },
+};
+
+/**
+ * Where to take the sun from when the user hasn't set a place: a city for their
+ * time zone, else a point on their time zone's meridian, else Zhongli.
+ */
+export function defaultLocation(): { lat: number; lon: number; name: string } {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz && ZONES[tz]) return ZONES[tz];
+    const offsetH = -new Date().getTimezoneOffset() / 60;
+    if (Number.isFinite(offsetH) && tz && tz !== "UTC") return { lat: 30, lon: offsetH * 15, name: tz.split("/").pop()!.replace(/_/g, " ") };
+  } catch {}
+  return DEFAULT_LOCATION;
+}
 
 export function skyAt(time: number, lat: number, lon: number): SkyState {
   const d = new Date(time);
@@ -65,7 +106,7 @@ export function deriveSceneParams(
   opts: { now?: number; pointer?: { x: number; y: number }; presence?: PresenceLight[]; quality: SceneParams["quality"] },
 ): SceneParams {
   const time = effectiveTime(s, opts.now);
-  const loc = s.location ?? DEFAULT_LOCATION;
+  const loc = s.location ?? defaultLocation();
   return {
     time,
     sky: skyAt(time, loc.lat, loc.lon),

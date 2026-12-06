@@ -5,7 +5,7 @@
  */
 import type * as ToneNS from "tone";
 import { useBridge } from "@/engines/bridge/store";
-import { daylight, DEFAULT_LOCATION, effectiveTime, effectiveWeather, skyAt } from "@/engines/bridge/derive";
+import { daylight, defaultLocation, effectiveTime, effectiveWeather, skyAt } from "@/engines/bridge/derive";
 import { Emitter, type Mood, type MusicBus, type MusicSource, type SourceEnv, type Track } from "../../types";
 import {
   arpNote, bassNote, COMP_STEPS, drumBar, generateFill, generateProgression, mulberry32, pickBpm, resolveStyle, sectionOf, swingOffset,
@@ -20,7 +20,7 @@ const TICK_MS = 120;
 export function readStyleInput(mood: Mood) {
   const s = useBridge.getState();
   const rain = effectiveWeather(s).rain;
-  const loc = s.location ?? DEFAULT_LOCATION;
+  const loc = s.location ?? defaultLocation();
   const sky = skyAt(effectiveTime(s), loc.lat, loc.lon);
   const night = daylight(sky.sunAltitude) < 0.25;
   return { mood, rain, night };
