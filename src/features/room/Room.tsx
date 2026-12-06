@@ -1,5 +1,8 @@
 "use client";
 
+import { AlarmOverlay } from "@/features/alarms/AlarmOverlay";
+import { useAlarmTicker } from "@/features/alarms/useAlarmTicker";
+import { resetNetworkTime, syncNetworkTime } from "@/lib/clock";
 import { useEffect, useSyncExternalStore } from "react";
 import { StatusIndicator, Toaster, Toolbar, ToolbarItem, applyTheme, toast } from "@yuhuanowo/yunui";
 import { useRoomLive } from "@/features/rooms/store";
@@ -57,6 +60,8 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   usePanelFlag();
   useSleepTimerRunner();
   useWakeLock();
+  useAlarmTicker();
+  useNetworkTime();
   useEffect(() => {
     if (location.search.includes("spotify_login")) void import("@/features/music/spotify-auth").then((m) => m.resumeSpotifyLoginAfterHop());
   }, []);
@@ -101,6 +106,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
       <SpotifyFloat />
       <MediaFloat />
       <Celebrate />
+      <AlarmOverlay />
       <SettingsSheet />
       <Palette />
       <ShortcutsDialog />
@@ -186,8 +192,24 @@ function usePanelFlag() {
 function useClockTheme() {
   const accent = useRoomPrefs((s) => s.accent);
   const blink = useRoomPrefs((s) => s.blink);
+  const contrast = useRoomPrefs((s) => s.highContrast);
   useEffect(() => applyTheme({ brand: accent }), [accent]);
   useEffect(() => {
     document.documentElement.dataset.blink = String(blink);
-  }, [blink]);
+    document.documentElement.dataset.contrast = String(contrast);
+  }, [blink, contrast]);
+}
+
+/** 網路校時: measure the device clock against the server now and every 30 minutes. */
+function useNetworkTime() {
+  const on = useRoomPrefs((s) => s.netTime);
+  useEffect(() => {
+    if (!on) return resetNetworkTime();
+    void syncNetworkTime();
+    const id = window.setInterval(() => void syncNetworkTime(), 30 * 60_000);
+    return () => {
+      window.clearInterval(id);
+      resetNetworkTime();
+    };
+  }, [on]);
 }

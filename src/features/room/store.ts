@@ -5,9 +5,9 @@ import { persist } from "zustand/middleware";
 
 export type Mode = "home" | "focus" | "ambient";
 export type Panel = "scenes" | "together" | "companion" | "tasks" | "sounds" | "music";
-export type SettingsTab = "scene" | "clock" | "timer" | "stats" | "account" | "about";
+export type SettingsTab = "scene" | "clock" | "alarms" | "timer" | "stats" | "account" | "about";
 export type ClockFont = "pixel" | "sono" | "geist" | "courier" | "wenkai";
-export type ClockStyle = "classic" | "focused" | "stacked" | "analog" | "orbit";
+export type ClockStyle = "classic" | "focused" | "stacked" | "analog" | "orbit" | "dial";
 /** YunUI brand palettes offered for the clock accent. */
 export const ACCENTS = ["violet", "orange", "rose", "amber", "teal", "blue", "lime", "pink"] as const;
 export type Accent = (typeof ACCENTS)[number];
@@ -28,6 +28,10 @@ interface PrefsState {
   sound: boolean;
   /** shown to others in study rooms */
   name: string;
+  /** correct the device clock against the server */
+  netTime: boolean;
+  /** keep the clock at full strength in the screensaver (no dimming) */
+  highContrast: boolean;
   set: (p: Partial<Omit<PrefsState, "set">>) => void;
 }
 
@@ -45,6 +49,8 @@ export const useRoomPrefs = create<PrefsState>()(
       confetti: true,
       sound: true,
       name: `同學${Math.floor(100 + Math.random() * 900)}`,
+      netTime: false,
+      highContrast: false,
       set: (p) => set(p),
     }),
     {

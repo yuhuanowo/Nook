@@ -2,7 +2,7 @@ import { ping } from "./kit";
 import type { AudioGraph } from "./graph";
 
 /** Soft synthesised bell. focus-end: gentle falling fourth; break-end: bright rising triad. */
-export function playChime(g: AudioGraph, kind: "focus-end" | "break-end") {
+export function playChime(g: AudioGraph, kind: "focus-end" | "break-end" | "alarm") {
   const { ctx } = g;
   if (ctx.state === "suspended") ctx.resume().catch(() => {});
   const out = ctx.createGain();
@@ -17,11 +17,21 @@ export function playChime(g: AudioGraph, kind: "focus-end" | "break-end") {
           [784, 0],
           [587.3, 0.28],
         ]
-      : [
-          [523.3, 0],
-          [659.3, 0.16],
-          [784, 0.32],
-        ];
+      : kind === "break-end"
+        ? [
+            [523.3, 0],
+            [659.3, 0.16],
+            [784, 0.32],
+          ]
+        : // alarm: a music-box phrase, rising then settling — wakes without a jolt
+          [
+            [659.3, 0],
+            [784, 0.22],
+            [987.8, 0.44],
+            [1318.5, 0.66],
+            [987.8, 1.1],
+            [784, 1.32],
+          ];
   const t0 = ctx.currentTime + 0.05;
   for (const [f, dt] of notes) {
     const t = t0 + dt;

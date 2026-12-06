@@ -21,6 +21,7 @@ import { FocusTaskPicker } from "./FocusTaskPicker";
 import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs } from "./store";
 import { usePip } from "./usePip";
+import { CountdownLine, PinnedNotes } from "@/features/alarms/HomeTools";
 
 function useNow(stepMs = 1000) {
   const [now, setNow] = useState(() => Date.now());
@@ -59,17 +60,18 @@ function HomeExtras() {
   const showGreeting = useRoomPrefs((s) => s.showGreeting);
   const status = useTimer((s) => s.status);
   const phase = useTimer((s) => s.phase);
-  const state =
-    status !== "running" ? "idle" : phase === "focus" ? "focus" : "break";
+  const state = status !== "running" ? "idle" : phase === "focus" ? "focus" : "break";
   return (
-    <div className="on-scene pointer-events-none absolute inset-x-0 top-[calc(50%-var(--face-half)-3rem)] text-center">
-      {showGreeting && (
-        <p className="text-lg font-medium text-white/85 max-sm:text-base">
-          {greeting(new Date().getHours(), state)}
-        </p>
-      )}
-      {status === "running" && <RunningHint />}
-    </div>
+    <>
+      <div className="on-scene pointer-events-none absolute inset-x-0 bottom-[calc(50%+var(--face-half)+1.25rem)] flex flex-col items-center gap-3 px-4 text-center">
+        <PinnedNotes />
+        {showGreeting && <p className="text-lg font-medium text-white/85 max-sm:text-base">{greeting(new Date().getHours(), state)}</p>}
+        {status === "running" && <RunningHint />}
+      </div>
+      <div className="on-scene pointer-events-none absolute inset-x-0 top-[calc(50%+var(--face-half)+5rem)] flex justify-center">
+        <CountdownLine />
+      </div>
+    </>
   );
 }
 
@@ -78,7 +80,7 @@ function RunningHint() {
   const phase = useTimer((s) => s.phase);
   const remaining = useRemainingMs();
   return (
-    <p className="mt-2 text-sm text-white/70">
+    <p className="text-sm text-white/70">
       {PHASE_LABEL[phase]}還有{" "}
       <span className="font-medium text-white tabular-nums">
         {formatMs(remaining)}

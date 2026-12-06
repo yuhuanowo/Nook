@@ -99,4 +99,4 @@ export interface LockedConditions {
 export type BridgeEvent =
   | { type: "thunder"; strength: number }
   | { type: "hotspot"; sceneId: string; hotspotId: string }
-  | { type: "chime"; kind: "focus-end" | "break-end" };
+  | { type: "chime"; kind: "focus-end" | "break-end" | "alarm" };

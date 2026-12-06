@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Type } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, Separator, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
+import { clockNow } from "@/lib/clock";
 import { useRoomPrefs, type ClockFont, type ClockStyle } from "../store";
 
 export const CLOCK_STYLES: { id: ClockStyle; label: string }[] = [
@@ -11,6 +12,7 @@ export const CLOCK_STYLES: { id: ClockStyle; label: string }[] = [
   { id: "stacked", label: "直排" },
   { id: "analog", label: "指針" },
   { id: "orbit", label: "軌道" },
+  { id: "dial", label: "轉盤" },
 ];
 
 export const CLOCK_FONTS: { id: ClockFont; name: string; note: string; cls: string }[] = [
@@ -48,14 +50,14 @@ export function cycleClockStyle(step: 1 | -1) {
 
 /** Ticks on the second boundary so every digit flips together. */
 function useSecond() {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date(clockNow()));
   useEffect(() => {
     let id = 0;
     const tick = () => {
-      setNow(new Date());
-      id = window.setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+      setNow(new Date(clockNow()));
+      id = window.setTimeout(tick, 1000 - (clockNow() % 1000) + 5);
     };
-    id = window.setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    id = window.setTimeout(tick, 1000 - (clockNow() % 1000) + 5);
     return () => window.clearTimeout(id);
   }, []);
   return now;
@@ -131,6 +133,8 @@ function Face({ style, now }: { style: ClockStyle; now: Date }) {
       return <Analog now={now} />;
     case "orbit":
       return <Orbit now={now} hour12={hour12} />;
+    case "dial":
+      return <Dial now={now} hour12={hour12} font={font} />;
   }
 }
 
@@ -233,6 +237,68 @@ function Orbit({ now, hour12 }: { now: Date; hour12: boolean }) {
         );
       })}
       <circle r={2} fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * Two rings of numbers that turn instead of hands: minutes inside, seconds
+ * outside, the current value always arriving at three o'clock where the
+ * accent ring reads it. Angles keep growing through the day so a ring never
+ * spins back at :00.
+ */
+function Dial({ now, hour12, font }: { now: Date; hour12: boolean; font: string }) {
+  const p = parts(now, hour12);
+  const secOfDay = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  const minOfDay = Math.floor(secOfDay / 60);
+  const size = "calc(min(80vmin,30rem) * var(--face-scale))";
+  const ring = (r: number, step: "s" | "m", turn: number, fs: number) => (
+    <g className="nook-dial" style={{ transform: `rotate(${-turn * 6}deg)` }}>
+      {Array.from({ length: 60 }, (_, i) => {
+        const a = (i * 6 * Math.PI) / 180;
+        const major = i % 5 === 0;
+        const x = Math.cos(a);
+        const y = Math.sin(a);
+        return major ? (
+          // labels stay upright while the ring turns: each one counter-rotates about itself
+          <g key={i} transform={`translate(${x * r} ${y * r})`}>
+            <text
+              className="nook-dial"
+              style={{ transform: `rotate(${turn * 6}deg)` }}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={fs}
+              fontWeight={600}
+              fill="currentColor"
+              opacity={0.8}
+            >
+              {i}
+            </text>
+          </g>
+        ) : (
+          <line key={i} x1={x * (r - (step === "s" ? 2.5 : 2))} y1={y * (r - (step === "s" ? 2.5 : 2))} x2={x * (r + 2.5)} y2={y * (r + 2.5)} stroke="currentColor" strokeOpacity={0.35} strokeWidth={0.8} />
+        );
+      })}
+    </g>
+  );
+  return (
+    <svg viewBox="-120 -120 240 240" style={{ width: size, height: size }} className="on-scene-svg overflow-visible" role="img" aria-label={`${p.h}:${p.m}`}>
+      {ring(102, "s", secOfDay, 10)}
+      {ring(68, "m", minOfDay, 11)}
+      {/* the reading point: the exact minute in an accent bead, a tick on the seconds */}
+      <circle cx={68} cy={0} r={13} fill="var(--nook-accent)" />
+      <text x={68} y={0} textAnchor="middle" dominantBaseline="central" fontSize={13} fontWeight={700} fill="#fff" className={font}>
+        {p.m}
+      </text>
+      <line x1={113} y1={0} x2={119} y2={0} stroke="var(--nook-accent)" strokeWidth={2.4} strokeLinecap="round" />
+      <text x={0} y={0} textAnchor="middle" dominantBaseline="central" fontSize={42} fontWeight={600} fill="currentColor" className={font}>
+        {p.h}
+      </text>
+      {p.ampm && (
+        <text x={0} y={24} textAnchor="middle" fontSize={8} fill="currentColor" opacity={0.7}>
+          {p.ampm}
+        </text>
+      )}
     </svg>
   );
 }

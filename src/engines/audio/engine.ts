@@ -125,9 +125,9 @@ export function startAudioEngine(): () => void {
     }, delay);
   };
 
-  const chime = (kind: "focus-end" | "break-end") => {
+  const chime = (kind: "focus-end" | "break-end" | "alarm") => {
     const now = Date.now();
-    if (now - lastChime < 1500) return; // timer + bridge event for the same completion
+    if (kind !== "alarm" && now - lastChime < 1500) return; // timer + bridge event for the same completion
     lastChime = now;
     const g = getAudioGraph();
     if (g) playChime(g, kind);

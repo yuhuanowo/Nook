@@ -128,6 +128,9 @@ body {
   .nook-home:has([data-clock-style="orbit"]) {
     --face-half: calc(min(38vmin, 12rem) * var(--face-scale));
   }
+  .nook-home:has([data-clock-style="dial"]) {
+    --face-half: calc(min(40vmin, 15rem) * var(--face-scale));
+  }
 
   /*
    * Two looks, never mixed. Minimal (no scene): the clock is the poster — accent
@@ -233,6 +236,15 @@ body {
   .nook-hand {
     transition: transform 420ms var(--nook-spring);
   }
+  .nook-dial {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 600ms var(--nook-spring);
+  }
+  g.nook-dial {
+    transform-box: view-box;
+    transform-origin: 0 0;
+  }
   .nook-bead {
     transition: transform 600ms var(--nook-ease);
   }
@@ -244,6 +256,10 @@ body {
      The clock never moves: rising on idle and dropping on every mouse move read as jitter. */
   html[data-idle="true"] :is(.nook-face, .on-scene-svg) {
     opacity: 0.85;
+  }
+  /* 高對比: the screensaver keeps the clock at full strength */
+  html[data-contrast="true"][data-idle="true"] :is(.nook-face, .on-scene-svg) {
+    opacity: 1;
   }
   html[data-idle="true"] .nook-dateline {
     opacity: 1;
@@ -344,6 +360,24 @@ body {
     overflow: hidden;
     transition: height 260ms var(--nook-ease);
   }
+  /* alarm: the room fills with slow colour — the accent and the scene's own light */
+  .nook-alarm {
+    animation: nook-alarm-in 600ms var(--nook-ease) both;
+  }
+  .nook-alarm-sky {
+    background:
+      radial-gradient(60% 60% at 20% 30%, color-mix(in srgb, var(--nook-accent) 75%, transparent), transparent 70%),
+      radial-gradient(55% 55% at 80% 70%, color-mix(in srgb, var(--scene-light, #f6b866) 70%, transparent), transparent 70%),
+      linear-gradient(120deg, rgb(20 14 40), rgb(48 20 60), rgb(18 30 52));
+    background-size: 200% 200%;
+    animation: nook-alarm-sky 14s ease-in-out infinite;
+    backdrop-filter: blur(24px);
+    opacity: 0.94;
+  }
+  .nook-alarm-bell {
+    animation: nook-alarm-bell 1.6s ease-in-out infinite;
+    transform-origin: 50% 10%;
+  }
   .nook-ui {
     transition: opacity 600ms var(--nook-ease);
   }
@@ -443,6 +477,8 @@ body {
   .nook-enter,
   .nook-swap,
   .nook-panel,
+  .nook-alarm-sky,
+  .nook-alarm-bell,
   .nook-breathe,
   .nook-sparkle,
   .nook-digit-in,
@@ -451,6 +487,7 @@ body {
   }
   .nook-autoheight,
   .nook-clock-strip,
+  .nook-dial,
   .nook-hand {
     transition-duration: 1ms;
   }
@@ -459,6 +496,38 @@ body {
   }
 }
 
+@keyframes nook-alarm-sky {
+  0% {
+    background-position: 0% 30%;
+  }
+  50% {
+    background-position: 100% 70%;
+  }
+  100% {
+    background-position: 0% 30%;
+  }
+}
+@keyframes nook-alarm-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes nook-alarm-bell {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30%,
+  50% {
+    transform: rotate(-12deg);
+  }
+  20%,
+  40% {
+    transform: rotate(12deg);
+  }
+}
 @keyframes nook-panel-in {
   from {
     opacity: 0;

@@ -2,22 +2,19 @@
 
 import { useEffect, useState } from "react";
 
-import { ChartNoAxesColumn, Clock3, Image, Info, LogOut, Timer, UserRound } from "lucide-react";
+import { AlarmClock, ChartNoAxesColumn, Clock3, Image, Info, Timer, Trash2, UserRound } from "lucide-react";
 import {
   Button,
   Dialog,
   DialogContent,
   DialogTitle,
   ChoiceCard,
-  EmptyState,
-  Kbd,
   Label,
   PaletteSwatches,
   NumberInput,
   SegmentedSelect,
   Switch,
   cn,
-  toast,
 } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsShell } from "@yuhuanowo/yunui/patterns";
 import { useBridge } from "@/engines/bridge/store";
@@ -26,7 +23,7 @@ import { MinimalThumb } from "@/features/scene/MinimalThumb";
 import { LocalScenes } from "./panels/ScenesPanel";
 import dynamic from "next/dynamic";
 import { useTimer } from "@/features/timer/store";
-import { ACCENTS, useRoomPrefs, useRoomUi, type Accent, type ClockFont } from "./store";
+import { ACCENTS, useRoomPrefs, useRoomUi, type Accent } from "./store";
 import { CLOCK_STYLES, CLOCK_FONTS as FONTS, loadWenkai } from "./clock/BigClock";
 
 
@@ -35,6 +32,7 @@ const ACCENT_NAMES: Record<Accent, string> = { violet: "紫", orange: "橘", ros
 const SECTIONS = [
   { id: "scene", label: "場景", icon: Image, desc: "選一個想待的地方。" },
   { id: "clock", label: "時鐘", icon: Clock3, desc: "選項就是預覽，點了立刻套用。" },
+  { id: "alarms", label: "鬧鐘與倒數", icon: AlarmClock, desc: "倒數、鬧鐘、提醒，還有釘在畫面上的話。" },
   { id: "timer", label: "計時器", icon: Timer, desc: "完成後自動接下一段，不會跳視窗打斷你。" },
   { id: "stats", label: "統計", icon: ChartNoAxesColumn, desc: "專注紀錄存在這台裝置，登入後會同步。" },
   { id: "account", label: "帳號", icon: UserRound, desc: "不登入也能用。" },
@@ -43,12 +41,13 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number]["id"];
 
 const GROUPS = [
-  { key: "room", label: "房間", items: SECTIONS.slice(0, 3).map((x) => ({ key: x.id, label: x.label, icon: x.icon })) },
-  { key: "me", label: "我", items: SECTIONS.slice(3).map((x) => ({ key: x.id, label: x.label, icon: x.icon })) },
+  { key: "room", label: "房間", items: SECTIONS.slice(0, 4).map((x) => ({ key: x.id, label: x.label, icon: x.icon })) },
+  { key: "me", label: "我", items: SECTIONS.slice(4).map((x) => ({ key: x.id, label: x.label, icon: x.icon })) },
 ];
 
 /** Settings: a centred floating dialog with YunUI's SettingsShell (nav + one content lane). */
 // the charts only load when someone opens 統計
+const AlarmsPane = dynamic(() => import("@/features/alarms/AlarmsPane").then((m) => m.AlarmsPane), { ssr: false });
 const StatsPanel = dynamic(() => import("@/features/stats/StatsPanel").then((m) => m.StatsPanel), { ssr: false });
 
 export function SettingsSheet() {
@@ -75,6 +74,7 @@ export function SettingsSheet() {
             <p className="mt-1 mb-5 text-sm text-muted-foreground">{cur.desc}</p>
             {tab === "scene" && <ScenePane />}
             {tab === "clock" && <ClockPane />}
+            {tab === "alarms" && <AlarmsPane />}
             {tab === "timer" && <TimerPane />}
             {tab === "stats" && <StatsPanel />}
             {tab === "account" && <AccountPane />}
@@ -131,7 +131,7 @@ function ClockPane() {
   return (
     <>
       <H>樣式</H>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {CLOCK_STYLES.map((c) => (
           <ChoiceCard key={c.id} selected={p.clockStyle === c.id} onClick={() => p.set({ clockStyle: c.id })} title={c.label} />
         ))}
@@ -177,6 +177,12 @@ function ClockPane() {
       </Row>
       <Row title="每日一句" hint="右上角">
         <Switch label="每日一句" checked={p.showQuote} onCheckedChange={(v) => p.set({ showQuote: v })} />
+      </Row>
+      <Row title="高對比" hint="閒置時時鐘不變暗，遠遠也看得清楚">
+        <Switch label="高對比" checked={p.highContrast} onCheckedChange={(v) => p.set({ highContrast: v })} />
+      </Row>
+      <Row title="網路校時" hint="電腦時間不準時，改用伺服器的時間">
+        <Switch label="網路校時" checked={p.netTime} onCheckedChange={(v) => p.set({ netTime: v })} />
       </Row>
     </>
   );
@@ -238,6 +244,36 @@ function AboutPane() {
       <Button variant="secondary" size="sm" onClick={() => useRoomUi.setState({ settings: false, shortcuts: true })}>
         看所有快捷鍵
       </Button>
+      <ClearData />
     </>
+  );
+}
+
+/** Danger zone: wipe everything this browser keeps (tasks, records, settings, alarms). */
+function ClearData() {
+  const [sure, setSure] = useState(false);
+  return (
+    <div className="mt-8 rounded-xl border border-[var(--danger-border-medium)] p-4">
+      <p className="text-sm font-medium">清除這台裝置的資料</p>
+      <p className="mt-1 text-xs text-muted-foreground">任務、專注紀錄、設定、鬧鐘、音樂連結都會刪掉，沒辦法復原。登入過的話，雲端那份還在。</p>
+      <Button
+        variant={sure ? "destructive" : "secondary"}
+        size="sm"
+        className="mt-3"
+        onClick={async () => {
+          if (!sure) return setSure(true);
+          localStorage.clear();
+          sessionStorage.clear();
+          await new Promise((r) => {
+            const q = indexedDB.deleteDatabase("nook");
+            q.onsuccess = q.onerror = q.onblocked = r;
+          });
+          location.reload();
+        }}
+      >
+        <Trash2 className="size-4" />
+        {sure ? "確定要全部刪掉" : "清除資料"}
+      </Button>
+    </div>
   );
 }
