@@ -48,3 +48,4 @@ next-env.d.ts
 
 # stray screenshots from test scripts
 /*.png
+/assets-src/

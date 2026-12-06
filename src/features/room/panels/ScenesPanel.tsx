@@ -58,8 +58,9 @@ export function ScenesPanel() {
               selected={on}
               onClick={() => b.setScene(sc.id)}
               // eslint-disable-next-line @next/next/no-img-element
-              media={<img src={sc.thumb} alt="" className="aspect-video object-cover [image-rendering:pixelated]" />}
+              media={<img src={sc.thumb} alt="" loading="lazy" className="aspect-video object-cover [image-rendering:pixelated]" />}
               title={sc.name}
+              description={sc.credit.author}
             />
           );
         })}

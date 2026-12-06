@@ -146,6 +146,18 @@ body {
       radial-gradient(ellipse 95% 80% at 50% 46%, rgb(0 0 0 / var(--scene-scrim, 0.2)), transparent 100%),
       linear-gradient(rgb(0 0 0 / calc(var(--scene-scrim, 0.2) * 0.35)), rgb(0 0 0 / calc(var(--scene-scrim, 0.2) * 0.35)));
   }
+  /* pale art in daylight: dark ink straight on the picture, a light halo instead of a shade */
+  html[data-ink="dark"] .nook-scrim {
+    background: radial-gradient(ellipse 80% 60% at 50% 46%, rgb(255 255 255 / calc(var(--scene-scrim, 0.2) * 1.4)), transparent 100%);
+  }
+  html[data-backdrop="scene"][data-ink="dark"] .nook-face {
+    color: var(--scene-ink);
+    text-shadow: 0 0 24px rgb(255 255 255 / 0.55);
+  }
+  html[data-backdrop="scene"][data-ink="dark"] .nook-hours {
+    color: var(--nook-accent);
+    text-shadow: 0 0 24px rgb(255 255 255 / 0.55);
+  }
   /* hotspots twinkle slowly, like a light catching the eye */
   .nook-sparkle {
     opacity: 0.55;
@@ -204,6 +216,12 @@ body {
   /* text that sits directly on the scene keeps a soft shadow for pale art */
   .on-scene {
     text-shadow: 0 1px 16px rgb(0 0 0 / 0.45);
+  }
+  html[data-ink="dark"] .on-scene,
+  html[data-ink="dark"] .on-scene-svg {
+    color: var(--scene-ink);
+    text-shadow: 0 0 18px rgb(255 255 255 / 0.5);
+    filter: none;
   }
 
   .nook-clock {

@@ -27,6 +27,15 @@ export const SCENE_IDS = [
   "mountain-dusk",
   "red-cliffs",
   "dusk-city",
+  "night-highway",
+  "river-morning",
+  "sakura-cat",
+  "spring-skytree",
+  "oarai-lighthouse",
+  "koi-pond",
+  "stadium-path",
+  "maple-egret",
+  "snow-deer",
 ] as const;
 export const SOUND_IDS = ["rain", "thunder", "fire", "waves", "wind", "stream", "birds", "crickets", "cafe", "keyboard", "pages", "white", "pink", "brown"] as const;
 

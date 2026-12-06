@@ -28,8 +28,13 @@ describe("sprite scenes", () => {
           const f = pub(l.src);
           expect(existsSync(f), l.src).toBe(true);
           const { w, h } = pngSize(f);
-          expect(h, l.src).toBe(s.height);
-          expect(w === s.width || w === s.width * s.frameCount, `${l.src} is ${w}px wide`).toBe(true);
+          const cols = s.columns ?? s.frameCount;
+          const rows = Math.ceil(s.frameCount / cols);
+          if (l.kind === "static" && w === s.width) expect(h, l.src).toBe(s.height);
+          else {
+            expect(w, `${l.src} is ${w}px wide`).toBe(s.width * cols);
+            expect(h, `${l.src} is ${h}px tall`).toBe(s.height * rows);
+          }
         }
       });
 

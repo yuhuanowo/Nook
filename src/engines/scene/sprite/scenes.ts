@@ -1,4 +1,5 @@
 import type { SpriteScene } from "./types";
+import { SCENES_1041 } from "./scenes-1041";
 
 const base = "/scenes/rainy-window/";
 const L = (n: string) => base + n + ".png";
@@ -175,7 +176,7 @@ export const RED_CLIFFS: SpriteScene = {
   credit: { title: "Mountain Dusk Parallax background", author: "ansimuz", url: "https://ansimuz.itch.io/mountain-dusk-parallax-background", license: "CC0 1.0" },
 };
 
-export const SPRITE_SCENES: SpriteScene[] = [RAINY_WINDOW, SAKURA_RIVER, MOUNTAIN_DUSK, RED_CLIFFS, DUSK_CITY];
+export const SPRITE_SCENES: SpriteScene[] = [RAINY_WINDOW, ...SCENES_1041, SAKURA_RIVER, MOUNTAIN_DUSK, RED_CLIFFS, DUSK_CITY];
 export const getSpriteScene = (id: string) => SPRITE_SCENES.find((s) => s.id === id) ?? RAINY_WINDOW;
 
 /** No art: a charcoal backdrop with drawn contour lines, where the clock is the whole picture. */

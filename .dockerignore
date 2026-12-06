@@ -42,3 +42,4 @@ docker-compose.yml
 # local-only artwork, never shipped
 public/local-scenes
 docs/research/assets/_Gallery_*
+assets-src

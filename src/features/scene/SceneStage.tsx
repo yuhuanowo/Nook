@@ -13,7 +13,7 @@ import { timer } from "@/features/rooms/timer";
 import { clientId, useRoomLive } from "@/features/rooms/store";
 import type { SoundId } from "@/engines/bridge/types";
 import { IconButton, Spinner, cn } from "@yuhuanowo/yunui";
-import type { Hotspot } from "@/engines/scene/sprite/types";
+import type { Hotspot, SpriteScene } from "@/engines/scene/sprite/types";
 
 /** The backdrop: the minimal contour page, or a pixel scene. Tells CSS which via <html data-backdrop>. */
 export function SceneStage() {
@@ -94,6 +94,22 @@ const CONTOURS = (() => {
   return out;
 })();
 
+/** Dark type on pale art while it's light out; white type (and the scene's own light) otherwise. */
+function applyInk(scene: SpriteScene, dl: number) {
+  const root = document.documentElement;
+  const dark = !!scene.ink && dl > 0.55;
+  if ((root.dataset.ink === "dark") === dark && root.dataset.inkScene === scene.id) return;
+  root.dataset.inkScene = scene.id;
+  if (dark) {
+    root.dataset.ink = "dark";
+    root.style.setProperty("--scene-ink", scene.ink!.color);
+    root.style.setProperty("--scene-light", scene.ink!.accent);
+  } else {
+    delete root.dataset.ink;
+    root.style.setProperty("--scene-light", scene.light);
+  }
+}
+
 /** Full-bleed pixel scene + hotspots. Spec: docs/research/ui-study.md §3.1, §3.3. */
 function SpriteStage({ sceneId }: { sceneId: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -117,7 +133,9 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
       const s = useBridge.getState();
       const loc = s.location ?? DEFAULT_LOCATION;
       const sky = skyAt(effectiveTime(s), loc.lat, loc.lon);
-      player.setInput({ rain: effectiveWeather(s).rain, light: s.lampOn, daylight: daylight(sky.sunAltitude) });
+      const dl = daylight(sky.sunAltitude);
+      player.setInput({ rain: effectiveWeather(s).rain, light: s.lampOn, daylight: dl });
+      applyInk(scene, dl);
     };
     const resize = () => {
       setSize({ w: window.innerWidth, h: window.innerHeight });
@@ -157,6 +175,8 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointer);
       document.removeEventListener("visibilitychange", onVis);
+      delete document.documentElement.dataset.ink;
+      delete document.documentElement.dataset.inkScene;
     };
   }, [scene]);
 

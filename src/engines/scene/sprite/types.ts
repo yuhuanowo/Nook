@@ -41,6 +41,8 @@ export interface SpriteScene {
   height: number;
   frameMs: number;
   frameCount: number;
+  /** spritesheet grid width in frames (long animations wrap into rows); default: one row */
+  columns?: number;
   /** inclusive [start, end] frame range of the idle loop */
   loop: [number, number];
   /** inclusive [start, end] frame range of a lightning strike, if the scene has one */
@@ -57,6 +59,12 @@ export interface SpriteScene {
   sheltered?: boolean;
   /** the room's own light — tints the clock's hours and the hotspot sparkles */
   light: string;
+  /**
+   * pale art: while it's light out, type sits on the picture in dark ink instead
+   * of white over a darkened picture (which turns pastels to grey). `color` is the
+   * text, `accent` the clock's hours. At night (graded darker) white type returns.
+   */
+  ink?: { color: string; accent: string };
   /** black overlay 0..0.6 so white type stays readable on this art (Flocus `--opac`) */
   dim: number;
   /** 16:9 still for pickers */
@@ -66,4 +74,6 @@ export interface SpriteScene {
   /** centre of interest when the screen is taller than wide (phones) */
   focusPortrait?: { x: number; y: number };
   credit: { title: string; author: string; url: string; license: string };
+  /** season shown in the art — the picker groups by it */
+  season?: "spring" | "summer" | "autumn" | "winter";
 }

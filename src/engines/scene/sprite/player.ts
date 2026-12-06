@@ -208,7 +208,9 @@ export class SpritePlayer {
       const dy = Math.round(-this.parallax.y * d);
       n.globalCompositeOperation = l.blend ?? "source-over";
       n.globalAlpha = alpha;
-      n.drawImage(img, f * s.width, 0, s.width, s.height, dx, dy, s.width, s.height);
+      // frames run left to right, wrapping after `columns` (one row when unset)
+      const cols = s.columns ?? s.frameCount;
+      n.drawImage(img, (f % cols) * s.width, Math.floor(f / cols) * s.height, s.width, s.height, dx, dy, s.width, s.height);
     }
     n.globalCompositeOperation = "source-over";
     n.globalAlpha = 1;
