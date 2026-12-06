@@ -116,7 +116,7 @@ function countRows(p: SyncPull) {
   return Object.values(p.changes).reduce((n, r) => n + (r?.length ?? 0), 0);
 }
 
-/** Run sync on sign-in, every 60 s, on `online` and on tab becoming visible. */
+/** Run sync on sign-in, ~2 s after any local edit, every 60 s, on `online` and on tab becoming visible. */
 export function useSync(userId: string | null | undefined) {
   useEffect(() => {
     if (!userId) return;
@@ -124,12 +124,26 @@ export function useSync(userId: string | null | undefined) {
       if (typeof navigator !== "undefined" && !navigator.onLine) return;
       syncNow(userId).catch(() => {});
     };
+    // every local write queues an outbox entry; push shortly after, coalescing bursts
+    let soon = 0;
+    const onWrite = () => {
+      window.clearTimeout(soon);
+      soon = window.setTimeout(go, 2000);
+    };
+    let offHook = () => {};
+    void import("./local").then(({ getDb }) => {
+      const outbox = getDb().outbox;
+      outbox.hook("creating", onWrite);
+      offHook = () => outbox.hook("creating").unsubscribe(onWrite);
+    });
     const onVis = () => document.visibilityState === "visible" && go();
     go();
     const t = setInterval(go, 60_000);
     window.addEventListener("online", go);
     document.addEventListener("visibilitychange", onVis);
     return () => {
+      offHook();
+      window.clearTimeout(soon);
       clearInterval(t);
       window.removeEventListener("online", go);
       document.removeEventListener("visibilitychange", onVis);

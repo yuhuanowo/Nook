@@ -7,7 +7,7 @@ import * as schema from "@/lib/db/schema";
 // NOTE: passkey is not part of better-auth 1.7 core (it lives in the separate
 // `@better-auth/passkey` package, not installed) so it is intentionally off.
 
-function socialProviders() {
+export function socialProviders() {
   const p: Record<string, { clientId: string; clientSecret: string }> = {};
   const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET } =
     process.env;
@@ -25,7 +25,9 @@ function create() {
     secret: process.env.BETTER_AUTH_SECRET,
     trustedOrigins: baseURL ? [baseURL] : [],
     database: drizzleAdapter(getServerDb(), { provider: "pg", schema }),
-    emailAndPassword: { enabled: false },
+    // email + password exists only for local development (NOOK_DEV_EMAIL_LOGIN=1, no OAuth apps needed);
+    // production signs in with Google / GitHub
+    emailAndPassword: { enabled: process.env.NOOK_DEV_EMAIL_LOGIN === "1" && process.env.NODE_ENV !== "production" },
     socialProviders: socialProviders(),
     plugins: [nextCookies()], // keep last
   });
