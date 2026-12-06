@@ -58,6 +58,8 @@ test.describe("together, with two people", () => {
     await b.page.goto(link.startsWith("http") ? link : `http://${link}`);
     await openRoom(b.page, new URL(b.page.url()).pathname);
     await expect(a.page.getByText(/2 人在房間/).first()).toBeVisible({ timeout: 10_000 });
+    // B is a small light in A's scene
+    await expect(a.page.locator('[title^="e2e 乙"]')).toBeAttached({ timeout: 10_000 });
     await b.page.keyboard.press("r");
     await panel(b.page).getByRole("button", { name: "幫大家打氣" }).click();
     await expect(a.page.getByText("e2e 乙 幫大家打氣")).toBeVisible({ timeout: 10_000 });
