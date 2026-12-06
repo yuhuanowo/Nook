@@ -58,7 +58,7 @@ export function ExamCountdown({ className }: { className?: string }) {
   return (
     <Popover onOpenChange={(o) => !o && setEditing(null)}>
       <PopoverTrigger asChild>
-        <ToolbarItem label="考試倒數" icon={<CalendarClock />} className={cn("max-w-full", className)}>
+        <ToolbarItem label={next ? `考試倒數：${next.name}，${formatCountdown(next.at, now)}` : "考試倒數"} icon={<CalendarClock />} className={cn("max-w-full", className)}>
           {next ? (
             <span className="truncate">
               {next.name} <span className="text-muted-foreground">{formatCountdown(next.at, now)}</span>
