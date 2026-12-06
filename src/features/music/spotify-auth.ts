@@ -9,6 +9,7 @@
  */
 
 import { create } from "zustand";
+import { pushAccountSetting } from "@/lib/account-settings";
 
 /** Reactive "signed in to Spotify" so the UI updates without a reload. */
 export const useSpotifyAuth = create<{ signedIn: boolean }>()(() => ({
@@ -40,6 +41,11 @@ export function spotifyClientIdSource(): "site" | "own" | null {
 }
 export function clearOwnClientId() {
   localStorage.removeItem(CLIENT);
+  pushAccountSetting({ spotifyClientId: null });
+}
+/** The account had a Client ID this device didn't: take it without pushing it back. */
+export function adoptClientId(id: string) {
+  if (/^[0-9a-f]{32}$/i.test(id)) localStorage.setItem(CLIENT, id);
 }
 /** Granted permissions this sign-in lacks (e.g. Liked Songs for older sign-ins). */
 export function spotifyMissingScopes(): string[] {
@@ -52,6 +58,7 @@ export function setOwnClientId(id: string) {
   const v = id.trim();
   if (/^[0-9a-f]{32}$/i.test(v)) {
     localStorage.setItem(CLIENT, v);
+    pushAccountSetting({ spotifyClientId: v });
     return true;
   }
   return false;

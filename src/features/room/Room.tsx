@@ -1,5 +1,6 @@
 "use client";
 
+import { useAccountSettings } from "@/lib/account-settings";
 import { AlarmOverlay } from "@/features/alarms/AlarmOverlay";
 import { useAlarmTicker } from "@/features/alarms/useAlarmTicker";
 import { resetNetworkTime, syncNetworkTime } from "@/lib/clock";
@@ -53,6 +54,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useSessionRecorder();
   useWeatherSync();
   useSync(userId);
+  useAccountSettings(userId);
   useSharedMix();
   useRoomHotkeys();
   useIdle();

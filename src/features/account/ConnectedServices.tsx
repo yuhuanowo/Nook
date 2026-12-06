@@ -137,7 +137,7 @@ function ClientIdForm({ onChange }: { onChange: () => void }) {
     return (
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs text-muted-foreground">
         <span>
-          用你自己的 Spotify App：<code className="text-foreground">{current.slice(0, 6)}…{current.slice(-4)}</code>
+          你的 Spotify App（跟著帳號同步）：<code className="text-foreground">{current.slice(0, 6)}…{current.slice(-4)}</code>
         </span>
         <span className="flex gap-1">
           <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>

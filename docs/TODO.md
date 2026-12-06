@@ -31,7 +31,7 @@
 - [x] H7 所有面板同一個標頭
 - [x] H8 面板打開時時鐘讓位（桌面右移、手機淡出）
 - [x] H9 場景聲音熱點（lofi.co 式：名稱、開關、音量；每個場景補齊）
-- [ ] H9b Spotify Client ID 跟著 Nook 帳號同步（換裝置只要重新登入 Spotify）
+- [x] H9b Spotify Client ID 跟著 Nook 帳號同步（換裝置只要重新登入 Spotify）
 - [ ] H9c Apple 系統「正在播放」（Mac 控制中心、iPhone 鎖定畫面、動態島）：顯示正在播的歌名、封面，而不是「Spotify Embedded Player」
 - [ ] H10 即時生成音樂更多風格與變化
 - [ ] H11 Spotify／YouTube 卡片實測（卡片內封面淡化、音量、隨機、重複、讚）
