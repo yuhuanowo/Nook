@@ -1,5 +1,6 @@
 "use client";
 
+import { useSocialRefresh } from "@/features/rooms/socialStore";
 import { LocalFloat } from "@/features/music/LocalFloat";
 import { LoginDialog, openLogin } from "@/features/account/LoginDialog";
 import { useNowPlaying } from "@/features/music/nowPlaying";
@@ -58,6 +59,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useWeatherSync();
   useSync(userId);
   useAccountSettings(userId);
+  useSocialRefresh(userId);
   useSharedMix();
   useRoomHotkeys();
   useIdle();

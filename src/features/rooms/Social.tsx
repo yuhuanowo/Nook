@@ -1,47 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { create } from "zustand";
 import { Check, Copy, LogOut, RefreshCw, Trophy, UserMinus, UserPlus, Users, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage, Badge, Button, EmptyState, IconButton, Input, Label, NumberInput, Progress, toast } from "@yuhuanowo/yunui";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { useRoomUi } from "@/features/room/store";
-import type { PublicUser, SocialState } from "@/lib/social/types";
+import type { PublicUser } from "@/lib/social/types";
+import { useSocial } from "./socialStore";
+export { useSocial };
 
 /* ---------------------------------- data ---------------------------------- */
 
 type Action = Record<string, unknown> & { action: string };
 
-const tz = () => -new Date().getTimezoneOffset();
-
-export const useSocial = create<{
-  data: SocialState | null;
-  loading: boolean;
-  load: () => Promise<void>;
-  act: (a: Action) => Promise<boolean>;
-}>()((set) => ({
-  data: null,
-  loading: false,
-  load: async () => {
-    set({ loading: true });
-    try {
-      const r = await fetch(`/api/social?tz=${tz()}`);
-      if (r.ok) set({ data: (await r.json()) as SocialState });
-    } finally {
-      set({ loading: false });
-    }
-  },
-  act: async (a) => {
-    const r = await fetch(`/api/social?tz=${tz()}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(a) });
-    const j = (await r.json().catch(() => ({}))) as SocialState & { message?: string };
-    if (!r.ok) {
-      toast.error(j.message ?? "沒有成功，請再試一次。");
-      return false;
-    }
-    set({ data: j });
-    return true;
-  },
-}));
 
 const fmt = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} 小時 ${m % 60 ? `${m % 60} 分` : ""}`.trim() : `${m} 分`);
 
