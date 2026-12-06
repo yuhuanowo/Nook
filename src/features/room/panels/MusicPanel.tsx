@@ -278,7 +278,7 @@ function RecentLink({ r, on, onPlay }: { r: { url: string; platform: LinkPlatfor
   const title = meta?.title ?? r.title ?? r.url.replace(/^https:\/\/(www\.)?/, "");
   return (
     <li className="group flex items-center gap-2.5 rounded-xl pr-1 pl-1.5 hover:bg-foreground/5">
-      <button type="button" onClick={onPlay} className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 text-left">
+      <Button variant="ghost" onClick={onPlay} className="h-auto min-w-0 flex-1 justify-start gap-2.5 px-0 py-1.5 text-left font-normal hover:bg-transparent">
         <span
           className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-foreground/10 bg-cover bg-center"
           style={meta?.thumbnail ? { backgroundImage: `url(${meta.thumbnail})` } : undefined}
@@ -292,7 +292,7 @@ function RecentLink({ r, on, onPlay }: { r: { url: string; platform: LinkPlatfor
             {on && " · 播放中"}
           </span>
         </span>
-      </button>
+      </Button>
       <IconButton
         label="從清單移除"
         icon={<X />}

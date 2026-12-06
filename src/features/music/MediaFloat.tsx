@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, ExternalLink, Pause, Play, SkipForward, X } from "lucide-react";
-import { ToolbarItem, cn } from "@yuhuanowo/yunui";
+import { Button, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { useMusic } from "@/engines/music";
 import { PLATFORM_NAME, parseMusicLink } from "@/engines/music/sources/links";
 import { YOUTUBE_STATIONS } from "@/engines/music/sources/youtube-stations";
@@ -59,16 +59,15 @@ export function MediaFloat() {
           </div>
         )}
         {/* the one slot every provider player mounts into; only its size changes */}
-        <button
-          type="button"
-          tabIndex={expanded ? -1 : 0}
-          aria-label={expanded ? undefined : "展開播放器"}
-          onClick={() => !expanded && setExpanded(true)}
-          className={cn("relative shrink-0 overflow-hidden transition-[width,height,border-radius] duration-300", expanded ? "w-full cursor-default" : "h-9 w-16 cursor-pointer rounded-full")}
+        <div
+          className={cn("relative shrink-0 overflow-hidden transition-[width,height,border-radius] duration-300", expanded ? "w-full" : "h-9 w-16 rounded-full")}
           style={expanded ? { height: frameH } : undefined}
         >
           <div id="nook-media-slot" className={cn("absolute inset-0 [&_.nook-media-frame]:h-full [&_.nook-media-frame]:w-full", !expanded && "pointer-events-none")} />
-        </button>
+          {!expanded && (
+            <Button variant="ghost" aria-label="展開播放器" onClick={() => setExpanded(true)} className="absolute inset-0 h-full w-full rounded-full p-0 hover:bg-foreground/10" />
+          )}
+        </div>
         {!expanded && (
           <>
             <span className="mr-1 ml-2.5 max-w-40 truncate text-sm font-medium">{title}</span>

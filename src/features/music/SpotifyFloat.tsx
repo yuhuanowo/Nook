@@ -145,9 +145,10 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
                 在 Spotify 開啟
                 <ExternalLink className="size-3" />
               </a>
-              <button
-                type="button"
-                className="hover:text-foreground"
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 px-2 text-xs text-muted-foreground"
                 onClick={() => {
                   disconnectSpotify();
                   spotifySignOut();
@@ -156,7 +157,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
                 }}
               >
                 登出 Spotify
-              </button>
+              </Button>
             </div>
           </div>
         </div>
