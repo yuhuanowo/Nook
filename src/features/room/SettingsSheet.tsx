@@ -35,7 +35,7 @@ const SECTIONS = [
   { id: "alarms", label: "鬧鐘與倒數", icon: AlarmClock, desc: "倒數、鬧鐘、提醒，還有釘在畫面上的話。" },
   { id: "timer", label: "計時器", icon: Timer, desc: "完成後自動接下一段，不會跳視窗打斷你。" },
   { id: "stats", label: "統計", icon: ChartNoAxesColumn, desc: "專注紀錄存在這台裝置，登入後會同步。" },
-  { id: "account", label: "帳號", icon: UserRound, desc: "不登入也能用。" },
+  { id: "account", label: "帳號", icon: UserRound, desc: "不登入也能用；登入後任務和紀錄會在你的裝置間同步。" },
   { id: "about", label: "關於", icon: Info, desc: "免費、沒有廣告。" },
 ] as const;
 type Section = (typeof SECTIONS)[number]["id"];

@@ -3,6 +3,7 @@
  * `useSync` hook uses React hooks so only import it from client components.
  */
 import { useEffect } from "react";
+import { create } from "zustand";
 import type { SyncPull, SyncPush, SyncTable } from "./types";
 import { lwwMerge } from "./sync-core";
 
@@ -59,13 +60,24 @@ export async function claimLocalRows(userId: string) {
   } catch {}
 }
 
+/** What the account pane shows: when the last round finished, and whether it failed. */
+export const useSyncStatus = create<{ at: number | null; error: string | null; busy: boolean }>()(() => ({ at: null, error: null, busy: false }));
+
 let running: Promise<void> | null = null;
 
 /** One push+pull round. Safe to call concurrently (coalesced). */
 export function syncNow(userId: string): Promise<void> {
-  return (running ??= run(userId).finally(() => {
-    running = null;
-  }));
+  if (!running) useSyncStatus.setState({ busy: true });
+  return (running ??= run(userId)
+    .then(() => useSyncStatus.setState({ at: Date.now(), error: null }))
+    .catch((e: Error) => {
+      useSyncStatus.setState({ error: navigator.onLine ? e.message : "離線中" });
+      throw e;
+    })
+    .finally(() => {
+      running = null;
+      useSyncStatus.setState({ busy: false });
+    }));
 }
 
 async function run(userId: string) {
@@ -149,4 +161,13 @@ export function useSync(userId: string | null | undefined) {
       document.removeEventListener("visibilitychange", onVis);
     };
   }, [userId]);
+}
+
+/** Signed out or account deleted: the next account to sign in here starts a fresh claim and cursor. */
+export function forgetSyncState() {
+  try {
+    localStorage.removeItem(CURSOR_KEY);
+    localStorage.removeItem(CLAIMED_KEY);
+  } catch {}
+  useSyncStatus.setState({ at: null, error: null });
 }

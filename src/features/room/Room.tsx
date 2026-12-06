@@ -62,6 +62,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useWakeLock();
   useAlarmTicker();
   useNetworkTime();
+  useAuthErrorNotice();
   useEffect(() => {
     if (location.search.includes("spotify_login")) void import("@/features/music/spotify-auth").then((m) => m.resumeSpotifyLoginAfterHop());
   }, []);
@@ -212,4 +213,26 @@ function useNetworkTime() {
       resetNetworkTime();
     };
   }, [on]);
+}
+
+const AUTH_ERRORS: Record<string, string> = {
+  access_denied: "你在登入頁按了取消。",
+  account_not_linked: "這個信箱已經用別的方式註冊過，先用原本的方式登入，再到帳號頁連結。",
+  email_not_found: "這個登入方式沒有提供信箱，換一個方式試試。",
+  state_mismatch: "登入逾時或在別的分頁開始的，再按一次登入。",
+  invalid_code: "登入逾時了，再按一次登入。",
+  unable_to_link_account: "這個帳號已經連結到別人了。",
+};
+
+/** OAuth comes back with ?error=… when something went wrong; say what, then tidy the URL. */
+function useAuthErrorNotice() {
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const err = q.get("error");
+    if (!err) return;
+    toast.error("登入沒有完成", AUTH_ERRORS[err] ?? `${err.replaceAll("_", " ")}，再試一次。`);
+    q.delete("error");
+    q.delete("error_description");
+    history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "") + location.hash);
+  }, []);
 }

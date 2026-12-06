@@ -2,7 +2,7 @@
 
 import { Suspense, lazy, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { AudioLines, Cloud, Flame, House, Image as ImageIcon, ListChecks, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
+import { AudioLines, Cloud, Flame, House, Image as ImageIcon, ListChecks, LogIn, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
 import { Badge, Separator, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { minutesByDay, streak } from "@/features/stats/aggregate";
 import { getDb } from "@/lib/db/local";
@@ -13,6 +13,7 @@ import { ScenesPanel } from "./panels/ScenesPanel";
 import { SoundsPanel } from "./panels/SoundsPanel";
 import { useRoomPrefs, useRoomUi, type Mode, type Panel } from "./store";
 import { useFullscreen } from "./useFullscreen";
+import { useSessionUser } from "@/lib/auth/session-client";
 
 // rarely opened panels (chat UI, rooms) load on first open, not with the room
 const loadCompanion = () => import("@/features/agent/CompanionPanel");
@@ -66,6 +67,7 @@ export function Dock() {
         <Modes labelled />
         <Separator orientation="vertical" className="mx-1 h-5" />
         <Streak />
+        <AccountItem />
         <SettingsItem />
         <FullscreenItem />
       </Toolbar>
@@ -240,6 +242,23 @@ function Modes({ labelled = false }: { labelled?: boolean }) {
         />
       ))}
     </>
+  );
+}
+
+/** Signed in: your initial in a ring; signed out: a way to sign in, one click away. */
+function AccountItem() {
+  const user = useSessionUser((s) => s.user);
+  const loaded = useSessionUser((s) => s.loaded);
+  if (!loaded) return null;
+  const open = () => useRoomUi.getState().setSettings(true, "account");
+  if (!user) return <ToolbarItem label="登入，跨裝置同步" icon={<LogIn />} onClick={open} />;
+  const initial = (user.name || user.email || "?").slice(0, 1).toUpperCase();
+  return (
+    <ToolbarItem
+      label={`帳號：${user.name || user.email}`}
+      icon={<span className="grid size-5 place-items-center rounded-full bg-[var(--nook-accent)] text-[11px] font-semibold text-white">{initial}</span>}
+      onClick={open}
+    />
   );
 }
 

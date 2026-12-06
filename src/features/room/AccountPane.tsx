@@ -1,9 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, LogOut, Trash2, UserRound } from "lucide-react";
-import { Button, EmptyState, IconButton, Input, Label, SegmentedSelect, toast } from "@yuhuanowo/yunui";
-import { linkSocial, listAccounts, signIn, signOut, signUp, useSession } from "@/lib/auth/client";
+import { KeyRound, LogOut, Monitor, RefreshCw, Smartphone, Trash2, UserRound } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage, Badge, Button, EmptyState, IconButton, Input, Label, SegmentedSelect, toast } from "@yuhuanowo/yunui";
+import {
+  deleteUser,
+  linkSocial,
+  listAccounts,
+  listSessions,
+  revokeOtherSessions,
+  signIn,
+  signOut,
+  signUp,
+  unlinkAccount,
+  updateUser,
+  useSession,
+} from "@/lib/auth/client";
+import { forgetSyncState, syncNow, useSyncStatus } from "@/lib/db/sync-client";
+import { useRoomPrefs } from "./store";
 import type { ProviderInfo } from "@/lib/auth/providers";
 import { useSessionUser } from "@/lib/auth/session-client";
 
@@ -66,23 +80,25 @@ export function AccountPane() {
   return (
     <>
       {user ? (
-        <div className="space-y-3">
-          <p className="text-sm">
-            已登入：<b>{user.name || user.email}</b>
-          </p>
-          <p className="text-xs text-muted-foreground">任務、紀錄和組合會在你的裝置之間同步；可以加好友、加入讀書群組。</p>
+        <div>
+          <Profile user={user} onSaved={after} />
+          <SyncState userId={user.id} />
           {status && <LinkedAccounts providers={status.providers} />}
+          <Devices />
           <CompanionMemory />
           <Button
             variant="secondary"
+            className="mt-6"
             onClick={async () => {
               await signOut();
+              forgetSyncState();
               await after();
             }}
           >
             <LogOut className="size-4" />
             登出
           </Button>
+          <DeleteAccount onDone={after} />
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -94,7 +110,7 @@ export function AccountPane() {
               variant="secondary"
               disabled={isPending}
               onClick={async () => {
-                const r = await signIn.social({ provider: p.id, callbackURL: location.pathname }).catch((e: Error) => ({ error: e }));
+                const r = await signIn.social({ provider: p.id, callbackURL: location.pathname, errorCallbackURL: location.pathname }).catch((e: Error) => ({ error: e }));
                 if (r && "error" in r && r.error) toast.error("登入失敗", r.error.message ?? "請稍後再試。");
               }}
             >
@@ -158,12 +174,13 @@ function DevEmailLogin({ onDone }: { onDone: () => Promise<void> }) {
 
 /** Which sign-in methods are attached to this account; attach more so any of them gets you in. */
 function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
-  const [linked, setLinked] = useState<string[] | null>(null);
+  const [accounts, setAccounts] = useState<{ providerId: string; accountId: string }[] | null>(null);
   useEffect(() => {
     listAccounts()
-      .then((r) => setLinked((r.data ?? []).map((a: { providerId: string }) => a.providerId)))
-      .catch(() => setLinked([]));
+      .then((r) => setAccounts((r.data ?? []) as { providerId: string; accountId: string }[]))
+      .catch(() => setAccounts([]));
   }, []);
+  const linked = accounts?.map((a) => a.providerId) ?? null;
   if (!linked || providers.length === 0) return null;
   return (
     <div>
@@ -176,13 +193,28 @@ function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
               <ProviderIcon kind={p.kind} />
               <span className="flex-1">{p.name}</span>
               {on ? (
-                <span className="text-xs text-muted-foreground">已連結</span>
+                linked.length > 1 ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={async () => {
+                      const acc = accounts!.find((a) => a.providerId === p.id)!;
+                      const r = await unlinkAccount({ accountId: acc.accountId });
+                      if (r.error) return toast.error("解除失敗", r.error.message ?? "");
+                      setAccounts(accounts!.filter((a) => a.providerId !== p.id));
+                    }}
+                  >
+                    解除
+                  </Button>
+                ) : (
+                  <span className="text-xs text-muted-foreground">已連結</span>
+                )
               ) : (
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={async () => {
-                    const r = await linkSocial({ provider: p.id, callbackURL: location.pathname }).catch((e: Error) => ({ error: e }));
+                    const r = await linkSocial({ provider: p.id, callbackURL: location.pathname, errorCallbackURL: location.pathname }).catch((e: Error) => ({ error: e }));
                     if (r && "error" in r && r.error) toast.error("連結失敗", r.error.message ?? "請稍後再試。");
                   }}
                 >
@@ -236,6 +268,179 @@ function CompanionMemory() {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+interface SignedIn {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+}
+
+/** Who you are here: picture from the provider, a name others see in rooms (editable). */
+function Profile({ user, onSaved }: { user: SignedIn; onSaved: () => Promise<void> }) {
+  const [name, setName] = useState(user.name ?? "");
+  const [busy, setBusy] = useState(false);
+  const dirty = name.trim() !== (user.name ?? "") && name.trim().length > 0;
+  return (
+    <div className="flex items-center gap-4">
+      <Avatar className="size-14">
+        {user.image && <AvatarImage src={user.image} alt="" />}
+        <AvatarFallback>{(user.name || user.email || "?").slice(0, 1).toUpperCase()}</AvatarFallback>
+      </Avatar>
+      <form
+        className="min-w-0 flex-1"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!dirty) return;
+          setBusy(true);
+          const r = await updateUser({ name: name.trim() });
+          setBusy(false);
+          if (r.error) return toast.error("改名失敗", r.error.message ?? "");
+          // the same name in study rooms
+          useRoomPrefs.getState().set({ name: name.trim().slice(0, 24) });
+          toast.success("已更新名字");
+          await onSaved();
+        }}
+      >
+        <div className="flex gap-2">
+          <Input value={name} onChange={(e) => setName(e.target.value)} aria-label="名字" maxLength={40} />
+          {dirty && (
+            <Button type="submit" variant="primary" loading={busy}>
+              儲存
+            </Button>
+          )}
+        </div>
+        <p className="mt-1 truncate text-xs text-muted-foreground">{user.email}，朋友和一起讀的人會看到這個名字</p>
+      </form>
+    </div>
+  );
+}
+
+function ago(t: number) {
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 10) return "剛剛";
+  if (s < 60) return `${s} 秒前`;
+  if (s < 3600) return `${Math.round(s / 60)} 分鐘前`;
+  return `${Math.round(s / 3600)} 小時前`;
+}
+
+/** Sync is automatic; this says when it last happened and lets you push now. */
+function SyncState({ userId }: { userId: string }) {
+  const { at, error, busy } = useSyncStatus();
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => tick((n) => n + 1), 10_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <>
+      <H>同步</H>
+      <div className="flex h-11 items-center gap-3 rounded-xl border border-border pr-1.5 pl-4 text-sm">
+        <span className={error ? "flex-1 text-danger" : "flex-1 text-muted-foreground"}>
+          {busy ? "同步中…" : error ? `沒同步成功（${error}），等一下會再試` : at ? `已同步，${ago(at)}` : "會在你改東西後兩秒內同步"}
+        </span>
+        <Button size="sm" variant="ghost" disabled={busy} onClick={() => void syncNow(userId).catch(() => {})}>
+          <RefreshCw className={busy ? "size-3.5 animate-spin" : "size-3.5"} />
+          立即同步
+        </Button>
+      </div>
+    </>
+  );
+}
+
+interface DeviceSession {
+  id: string;
+  token: string;
+  userAgent?: string | null;
+  createdAt: string | Date;
+  updatedAt: string | Date;
+}
+
+function describeAgent(ua: string | null | undefined) {
+  if (!ua) return { name: "不明的裝置", phone: false };
+  const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "裝置";
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "瀏覽器";
+  return { name: `${os} 上的 ${browser}`, phone: /iPhone|Android/.test(ua) };
+}
+
+/** Where you're signed in; sign the others out if a device is lost or shared. */
+function Devices() {
+  const { data } = useSession();
+  const current = data?.session?.token;
+  const [list, setList] = useState<DeviceSession[] | null>(null);
+  const load = () =>
+    listSessions()
+      .then((r) => setList(((r.data ?? []) as DeviceSession[]).slice().sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt))))
+      .catch(() => setList([]));
+  useEffect(() => {
+    void load();
+  }, []);
+  if (!list || list.length === 0) return null;
+  return (
+    <>
+      <div className="mt-6 mb-2 flex items-center justify-between">
+        <Label>登入中的裝置</Label>
+        {list.length > 1 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={async () => {
+              const r = await revokeOtherSessions();
+              if (r.error) return toast.error("沒登出成功", r.error.message ?? "");
+              toast.success("其他裝置都登出了");
+              void load();
+            }}
+          >
+            登出其他裝置
+          </Button>
+        )}
+      </div>
+      <ul className="divide-y divide-border rounded-xl border border-border">
+        {list.map((d) => {
+          const a = describeAgent(d.userAgent);
+          return (
+            <li key={d.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+              {a.phone ? <Smartphone className="size-4 text-muted-foreground" aria-hidden /> : <Monitor className="size-4 text-muted-foreground" aria-hidden />}
+              <span className="flex-1">{a.name}</span>
+              {d.token === current ? <Badge variant="success">這台</Badge> : <span className="text-xs text-muted-foreground">{ago(+new Date(d.updatedAt))}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/** Leaving: the account and everything synced under it are deleted; this device keeps its own copy. */
+function DeleteAccount({ onDone }: { onDone: () => Promise<void> }) {
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="mt-8 rounded-xl border border-[var(--danger-border-medium)] p-4">
+      <p className="text-sm font-medium">刪除帳號</p>
+      <p className="mt-1 text-xs text-muted-foreground">雲端的任務、紀錄、好友、群組和讀書夥伴的記憶都會刪除，沒辦法復原。這台裝置上的資料會留著。</p>
+      <Button
+        size="sm"
+        className="mt-3"
+        variant={sure ? "destructive" : "secondary"}
+        loading={busy}
+        onClick={async () => {
+          if (!sure) return setSure(true);
+          setBusy(true);
+          const r = await deleteUser({});
+          setBusy(false);
+          if (r.error) return toast.error("沒刪成功", r.error.message ?? "可能要重新登入後再試。");
+          forgetSyncState();
+          toast.success("帳號已刪除");
+          await onDone();
+        }}
+      >
+        <Trash2 className="size-4" />
+        {sure ? "確定刪除帳號" : "刪除帳號"}
+      </Button>
     </div>
   );
 }

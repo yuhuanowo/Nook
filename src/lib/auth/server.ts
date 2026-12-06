@@ -24,6 +24,8 @@ function create() {
     // one person, several ways in: signing in with another provider that reports
     // the same verified email joins the existing account instead of making a second one
     account: { accountLinking: { enabled: true, trustedProviders: ["google", "github", "discord"] } },
+    // people can leave: the account and everything synced under it go (rows cascade on user id)
+    user: { deleteUser: { enabled: true } },
     plugins: [
       ...(oidc ? [genericOAuth({ config: [oidc] })] : []),
       nextCookies(), // keep last
