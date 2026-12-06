@@ -12,13 +12,21 @@
 - [x] B1 從「只在本機」改成正式場景：放進 public/scenes、寫 CREDITS（作者、許可）、場景定義
 - [x] B2 完整適配：場景光色、手機／桌面取景、熱點、presence 光點、天氣（雨／雪疊加）、日夜
 
+## G. 收尾（優先，做完才往下）
+- [x] G1 右下面板切換：不要「先縮小再變大」、切換要順、不卡；設定等大面板不要從左上角飛進來
+- [x] G2 統計熱度圖（近 12 週）：欄寬不一、格子塞「0 分」字、橫向捲動 → 真正的熱度圖
+- [ ] G3 時鐘對齊 RelaxingClock：計時頁（25:00）排版／位置／大小／動畫重新想清楚；描邊陰影、冒號、各元件間距
+- [ ] G4 登入收尾：盤點缺的（個人資料、刪除帳號、錯誤處理、登入後流程…）補齊
+- [ ] G5 Spotify 完整控制：音量、進度、隨機、重複、上一首下一首、封面、喜歡；YouTube 同樣的控制
+- [ ] G6 音樂封面淡化成背景（正在播的封面取色／模糊鋪底）
+
 ## C. 之前提過、還沒完成
 - [x] C1 OAuth：Google、GitHub、Discord＋通用 OAuth/OIDC（環境變數設定）；帳號頁顯示可用的登入方式
 - [x] C2 帳號同步收尾（已可註冊、2 秒內同步）；好友、群組、週排行、AI 記憶（資料庫）
 - [x] C3 音樂（Apple MusicKit 待你決定 US$99 或申請免費；Spotify 完整播放需要你建 Spotify App 給 Client ID）：YouTube／YouTube Music 貼連結播放（可見的小播放器）、SoundCloud、Spotify／Apple Music／網易雲／Bandcamp 官方嵌入、Spotify SDK（自填 Client ID 模式）、Apple MusicKit（待決定 US$99 或免費申請）
 - [ ] C4 AI 讀書夥伴：Agent SDK 完整支援（附件、圖片、自訂 base URL、模型選擇、串流思考）、更嚴的用量限制（每人每天、登入才能用）、分級路由（本機指令 → 快速模型 → 深度模型）、記憶蒸餾
 - [ ] C5 英文介面（i18n）
-
+ˇ
 ## D. 新功能
 - [ ] D1 生成背景（參考 Flocus）：漸層與動態漸層（Thermal、Cotton、Lava Lamp…）用 WebGL/CSS 即時產生
 - [ ] D2 Flocus 設定頁全部功能比對與補齊（app.flocus.com/focus/settings）

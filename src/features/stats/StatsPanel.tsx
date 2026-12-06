@@ -88,14 +88,6 @@ export function StatsPanel({ className }: { className?: string }) {
 
   return (
     <section className={cn("flex flex-col gap-6", className)} aria-label="統計">
-      <div className="-mb-2 flex justify-end">
-        <Button variant="secondary" size="sm" asChild>
-          <a href={weekCardUrl()} target="_blank" rel="noreferrer" download={`nook-week-${today}.png`}>
-            <ImageDown className="size-4" />
-            這週的分享圖
-          </a>
-        </Button>
-      </div>
       <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
         <StatCard compact inline icon={Clock} label="今天專注" value={fmtMinutes(data.today.minutes)} />
         <StatCard compact inline icon={Timer} label="今天番茄" value={`${data.today.pomodoros} 顆`} />
@@ -133,7 +125,8 @@ export function StatsPanel({ className }: { className?: string }) {
               return { id: x.subjectId ?? "none", label: subj?.name ?? "未分類", value: Math.round(x.minutes), color: subj?.color };
             })}
             formatValue={fmt}
-            center={<span className="text-sm font-medium tabular-nums">{fmtMinutes(data.subjects.reduce((a, b) => a + b.minutes, 0))}</span>}
+            size={152}
+            center={<span className="text-xs font-medium whitespace-nowrap tabular-nums">{fmtMinutes(data.subjects.reduce((a, b) => a + b.minutes, 0))}</span>}
             emptyLabel="這段期間還沒有專注紀錄"
           />
           )}
@@ -171,9 +164,20 @@ export function StatsPanel({ className }: { className?: string }) {
           data={WEEKDAY.map((_, d) => data.grid.map((w) => (w[d].future ? null : Math.round(w[d].minutes))))}
           formatValue={fmt}
           tone="success"
+          density="compact"
+          className="max-w-md"
         />
       </div>
       )}
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3">
+        <p className="text-sm text-muted-foreground">把這週畫成一張圖，配上你現在的場景。</p>
+        <Button variant="secondary" size="sm" asChild>
+          <a href={weekCardUrl()} target="_blank" rel="noreferrer" download={`nook-week-${today}.png`}>
+            <ImageDown className="size-4" />
+            下載分享圖
+          </a>
+        </Button>
+      </div>
     </section>
   );
 }

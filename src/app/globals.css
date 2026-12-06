@@ -296,21 +296,34 @@ body {
   .nook-swap {
     animation: nook-swap-in 220ms var(--nook-ease) both;
   }
-  /* panel popover: one motion for open, close and switch — grows from the toolbar */
-  .nook-pop {
-    --tw-enter-translate-y: 8px;
-    --tw-exit-translate-y: 6px;
-    --tw-enter-scale: 0.97;
-    --tw-exit-scale: 0.98;
-    animation-duration: 220ms;
-    animation-timing-function: var(--nook-ease);
+  /* tool panel: pinned above the toolbar, grows upward; one motion for open and close */
+  .nook-panel {
+    left: var(--edge);
+    bottom: calc(var(--edge) - 8px + 44px + 10px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - var(--edge) - 120px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform-origin: 24px 100%;
+    animation: nook-panel-in 220ms var(--nook-ease) both;
   }
-  .nook-pop[data-state="closed"] {
-    animation-duration: 160ms;
+  .nook-panel[data-state="closed"] {
+    animation: nook-panel-out 150ms ease-in both;
+    pointer-events: none;
+  }
+  @media (max-width: 639px) {
+    .nook-panel {
+      left: 16px;
+      bottom: calc(14px + 44px + 10px + env(safe-area-inset-bottom, 0px));
+      max-height: calc(100dvh - 150px - env(safe-area-inset-top, 0px));
+      transform-origin: 50% 100%;
+    }
   }
   .nook-autoheight {
     overflow: hidden;
-    transition: height 240ms var(--nook-ease);
+  }
+  .nook-autoheight[data-ready="true"] {
+    overflow: hidden;
+    transition: height 260ms var(--nook-ease);
   }
   .nook-ui {
     transition: opacity 600ms var(--nook-ease);
@@ -410,7 +423,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nook-enter,
   .nook-swap,
-  .nook-pop,
+  .nook-panel,
   .nook-breathe,
   .nook-sparkle,
   .nook-digit-in,
@@ -427,6 +440,18 @@ body {
   }
 }
 
+@keyframes nook-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes nook-panel-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
 @keyframes nook-swap-in {
   from {
     opacity: 0;
