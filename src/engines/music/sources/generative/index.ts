@@ -296,10 +296,20 @@ export class GenerativeSource implements MusicSource {
     this.playing$.emit(false);
   }
 
+  /** a fresh seed whose song isn't named like the current one (so "next" is visibly next) */
+  private freshSeed() {
+    const now = songName(this.mood, this.seed);
+    for (let i = 0; i < 20; i++) {
+      const s = (Math.random() * 2 ** 32) >>> 0;
+      if (songName(this.mood, s) !== now) return s;
+    }
+    return (this.seed + 1) >>> 0;
+  }
+
   /** the next song, from the next downbeat (dips the level first so it doesn't lurch) */
   next() {
     this.history.push(this.seed);
-    this.switchTo((Math.random() * 2 ** 32) >>> 0);
+    this.switchTo(this.freshSeed());
   }
   /** back to the song before (or the start of this one, if it's the first) */
   prev() {
@@ -364,7 +374,7 @@ export class GenerativeSource implements MusicSource {
     // one pass through the form is a song; then the next one begins
     if (this.cycle + 1 >= SONG_SECTIONS) {
       this.history.push(this.seed);
-      this.startSong((Math.random() * 2 ** 32) >>> 0);
+      this.startSong(this.freshSeed());
     }
     const style = resolveStyle(readStyleInput(this.mood));
     if (!this.arr) this.arr = arrangeSong(style, this.mood, this.rng);

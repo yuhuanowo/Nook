@@ -16,7 +16,11 @@ test.describe("clock", () => {
       await page.getByRole("button", { name: "時鐘字體" }).click();
       await page.getByRole("menuitemradio", { name: new RegExp(font) }).click();
       // wait out the entrance / font swap until all six digits are on screen
-      await expect.poll(async () => (await bottoms(page)).length, { message: font }).toBe(6);
+      await expect
+        .poll(async () => (await bottoms(page)).length, {
+          message: `${font} — ${await page.evaluate(() => `strip ${getComputedStyle(document.querySelector(".nook-clock-strip")!).transform} style ${JSON.parse(localStorage.getItem("nook-room") || "{}").state?.clockStyle} vw ${innerWidth} stage ${getComputedStyle(document.querySelector(".nook-stage")!).translate} panel ${document.documentElement.dataset.panel} player ${document.documentElement.dataset.player}`)}`,
+        })
+        .toBe(6);
       await page.waitForTimeout(300);
       const b = await bottoms(page);
       expect(new Set(b).size, `${font} digits misaligned: ${b}`).toBe(1);
