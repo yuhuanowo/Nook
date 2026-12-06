@@ -10,7 +10,7 @@ import { songCover } from "./cover";
 import { daylight, defaultLocation, effectiveTime, effectiveWeather, skyAt } from "@/engines/bridge/derive";
 import { Emitter, type Mood, type MusicBus, type MusicSource, type SourceEnv, type Track } from "../../types";
 import {
-  arpNote, bassNote, COMP_STEPS, SONG_SECTIONS, songName, drumBar, generateFill, generateProgression, mulberry32, pickBpm, resolveStyle, sectionOf, swingOffset,
+  arpNote, arrangeSong, bassNote, COMP_STEPS, motifMidi, SONG_SECTIONS, songName, walkingNote, type Arrangement, drumBar, generateFill, generateProgression, mulberry32, pickBpm, resolveStyle, sectionOf, swingOffset,
   voiceChord, type DrumBar, type Progression, type Section, type Style,
 } from "./theory";
 
@@ -18,6 +18,9 @@ type ToneModule = typeof ToneNS;
 
 // seconds scheduled ahead: short while visible (snappy controls), long in a background tab,
 // where browsers run timers only about once a second and a short window would leave gaps
+const KEYS_LABEL: Record<string, string> = { rhodes: "電鋼琴", vibes: "顫音琴", piano: "鋼琴", nylon: "吉他", pad: "合成音墊", chip: "方波" };
+const GROOVE_LABEL: Record<string, string> = { boombap: "Boom bap", laidback: "慵懶拍", halftime: "半速", shuffle: "搖擺", sparse: "輕拍", broken: "碎拍" };
+
 const lookahead = () => (typeof document !== "undefined" && document.hidden ? 2.5 : 0.5);
 const TICK_MS = 120;
 
@@ -48,6 +51,7 @@ export class GenerativeSource implements MusicSource {
   private pad!: ToneNS.PolySynth;
   private nylon!: ToneNS.PolySynth;
   private chip!: ToneNS.PolySynth;
+  private vibes!: ToneNS.PolySynth;
   private bass!: ToneNS.MonoSynth;
   private kick!: ToneNS.MembraneSynth;
   private snare!: ToneNS.NoiseSynth;
@@ -72,6 +76,8 @@ export class GenerativeSource implements MusicSource {
   private history: number[] = [];
   private pending: number | null = null;
   private songStarted = false;
+  /** this song's lead sound, groove, bass line and motif */
+  private arr: Arrangement | null = null;
   private rng = mulberry32((Math.random() * 2 ** 32) >>> 0);
   private unsub: (() => void) | null = null;
   private isPlaying = false;
@@ -160,6 +166,19 @@ export class GenerativeSource implements MusicSource {
       } as never),
     );
     this.chip.maxPolyphony = 12;
+    // vibraphone: bright bell-like FM with a slow motor tremolo
+    this.vibes = own(
+      new T.PolySynth(T.FMSynth, {
+        harmonicity: 3.5,
+        modulationIndex: 1.8,
+        oscillator: { type: "sine" },
+        modulation: { type: "sine" },
+        envelope: { attack: 0.002, decay: 1.8, sustain: 0, release: 1.4 },
+        modulationEnvelope: { attack: 0.002, decay: 0.4, sustain: 0, release: 0.4 },
+        volume: -16,
+      } as never),
+    );
+    this.vibes.maxPolyphony = 16;
     this.bass = own(
       new T.MonoSynth({
         oscillator: { type: "triangle" },
@@ -199,6 +218,7 @@ export class GenerativeSource implements MusicSource {
     this.piano.connect(keysBus);
     this.nylon.connect(keysBus);
     this.chip.connect(keysBus);
+    this.vibes.chain(trem, keysBus);
     this.bass.connect(keysBus);
     this.kick.connect(drumBus);
     this.snare.chain(snareFilt, drumBus);
@@ -330,6 +350,7 @@ export class GenerativeSource implements MusicSource {
     this.songStarted = true;
     this.seed = seed;
     this.rng = mulberry32(seed);
+    this.arr = arrangeSong(resolveStyle(readStyleInput(this.mood)), this.mood, this.rng);
     this.cycle = -1;
     this.prog = null;
     this.bar = 0;
@@ -343,6 +364,7 @@ export class GenerativeSource implements MusicSource {
       this.startSong((Math.random() * 2 ** 32) >>> 0);
     }
     const style = resolveStyle(readStyleInput(this.mood));
+    if (!this.arr) this.arr = arrangeSong(style, this.mood, this.rng);
     this.applyStyle(style, true);
     this.bpm = pickBpm(style, this.rng);
     this.prog = generateProgression(style, this.mood, this.rng, this.prog?.key);
@@ -356,7 +378,7 @@ export class GenerativeSource implements MusicSource {
     }
     this.track$.emit({
       title: songName(this.mood, this.seed),
-      artist: `Nook 生成 · ${style.label} · ${this.prog.chords[0].symbol}`,
+      artist: `${style.label} · ${KEYS_LABEL[this.arr?.keys ?? style.instrument]}${style.drums !== "none" && this.arr ? ` · ${GROOVE_LABEL[this.arr.drums]}` : ""} · ${this.prog.chords[0].symbol}`,
       artwork: songCover(this.mood, this.seed),
       license: "Generated live (ideas: meel-hd/lofi-engine, MIT)",
     });
@@ -384,12 +406,15 @@ export class GenerativeSource implements MusicSource {
     const s = this.step;
 
     const sec = this.section;
-    const inst = { rhodes: this.keys, piano: this.piano, pad: this.pad, nylon: this.nylon, chip: this.chip }[style.instrument];
+    if (!this.arr) this.arr = arrangeSong(style, this.mood, this.rng);
+    const arr = this.arr;
+    const inst = { rhodes: this.keys, piano: this.piano, pad: this.pad, nylon: this.nylon, chip: this.chip, vibes: this.vibes }[style.pattern === "block" ? arr.keys : style.instrument];
     if (s === 0) {
       // drums sit out the intro and the break; the B section plays more fills
-      this.drums = sec === "intro" || sec === "break" ? null : drumBar(style, this.rng);
+      this.drums = sec === "intro" || sec === "break" ? null : drumBar(style, this.rng, arr.drums);
       this.lastVoicing = voiceChord(chord, this.lastVoicing, this.rng);
-      const fill = style.fillChance * (sec === "b" ? 1.5 : sec === "intro" ? 0.4 : 1);
+      // the motif carries the A/B sections; free fills fill the rest (and colour the B section)
+      const fill = style.fillChance * (sec === "b" ? 0.8 : sec === "intro" ? 0.4 : sec === "a" ? 0.25 : 1);
       this.fillPending = this.rng() < fill ? generateFill(chord, this.rng, this.mood === "jazzy" || this.mood === "chiptune") : null;
     }
     const v = this.lastVoicing ?? voiceChord(chord, null, this.rng);
@@ -428,9 +453,24 @@ export class GenerativeSource implements MusicSource {
       if (s % 2 === 0 && sec !== "intro") this.bass.triggerAttackRelease(s % 4 === 0 ? root : fifth, stepDur * 1.6, t, 0.55);
     } else if (style.pattern === "arp") {
       // piano carries its own bass
+    } else if (arr.bass === "walking" && sec !== "intro") {
+      if (s % 4 === 0) {
+        const nextChord = prog.chords[prog.barChord[(this.bar + 1) % prog.barChord.length]];
+        this.bass.triggerAttackRelease(mtof(walkingNote(chord, nextChord, s / 4, this.rng)), stepDur * 3.6, t, s === 0 ? 0.8 : 0.62);
+      }
+    } else if (arr.bass === "octave" && (s === 6 || s === 14)) {
+      this.bass.triggerAttackRelease(mtof(bassNote(chord) + 12), stepDur * 2, t, 0.55);
     } else if (s === 0) this.bass.triggerAttackRelease(root, stepDur * 6, t, 0.8);
     else if (s === 10 && this.rng() < 0.55) {
       this.bass.triggerAttackRelease(mtof(bassNote(chord) + (this.rng() < 0.5 ? 7 : 12)), stepDur * 3, t, 0.6);
+    }
+
+    // the song's motif: in the A sections as written, in the B section a step higher
+    if ((sec === "a" || sec === "b") && style.pattern !== "pad") {
+      const at = (this.bar % 2) * 16 + s;
+      const lead = style.instrument === "chip" ? this.chip : arr.keys === "pad" ? this.piano : inst;
+      for (const n of arr.motif)
+        if (n.step === at) lead.triggerAttackRelease(mtof(motifMidi(chord, n.degree + (sec === "b" ? 1 : 0)) + (style.instrument === "chip" ? 12 : 0)), n.len * stepDur * 0.95, t, n.vel);
     }
 
     // melody: the lead instrument (pads ring a piano bell over the swell)

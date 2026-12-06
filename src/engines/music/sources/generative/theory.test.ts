@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  PROGRESSION_BARS, QUALITY_INTERVALS, arpNote, sectionOf, bassNote, drumBar, generateFill, generateProgression,
+  PROGRESSION_BARS, QUALITY_INTERVALS, arpNote, sectionOf, arrangeSong, generateMotif, motifMidi, walkingNote, bassNote, drumBar, generateFill, generateProgression,
   mulberry32, resolveStyle, swingOffset, trackName, voiceChord,
 } from "./theory";
 
@@ -128,5 +128,58 @@ describe("more styles", () => {
     expect([0, 2, 4, 6, 8, 10].map((s) => arpNote(v, s, false))).toEqual([60, 64, 67, 72, 67, 64]);
     expect(arpNote(v, 1, false)).toBeNull();
     expect(arpNote(v, 1, true)).toBe(64);
+  });
+});
+
+describe("songs: arrangement, motif, grooves", () => {
+  const style = (mood: Parameters<typeof resolveStyle>[0]["mood"]) => resolveStyle({ mood, rain: 0, night: false });
+
+  it("the same seed arranges the same song; different seeds vary", () => {
+    const a = arrangeSong(style("chill"), "chill", mulberry32(42));
+    const b = arrangeSong(style("chill"), "chill", mulberry32(42));
+    expect(a).toEqual(b);
+    const seen = new Set<string>();
+    for (let s = 1; s <= 40; s++) {
+      const x = arrangeSong(style("chill"), "chill", mulberry32(s));
+      seen.add(`${x.keys}/${x.drums}/${x.bass}`);
+    }
+    // lead × groove × bass gives many combinations
+    expect(seen.size).toBeGreaterThan(8);
+  });
+
+  it("a motif moves forward in time and ends on a long note inside two bars", () => {
+    for (let s = 1; s <= 20; s++) {
+      const m = generateMotif(mulberry32(s));
+      expect(m.length).toBeGreaterThanOrEqual(4);
+      for (let i = 1; i < m.length; i++) expect(m[i].step).toBeGreaterThan(m[i - 1].step);
+      expect(m[m.length - 1].len).toBe(6);
+      expect(m[m.length - 1].step).toBeLessThan(32);
+    }
+  });
+
+  it("motif notes are chord tones in a singable register", () => {
+    const chord = { root: 2, quality: "m9" as const, bars: 2, symbol: "Dm9" };
+    const pcs = new Set([...QUALITY_INTERVALS.m9, 14].map((i) => (2 + i) % 12));
+    for (let d = 0; d < 8; d++) {
+      const m = motifMidi(chord, d);
+      expect(pcs.has(m % 12)).toBe(true);
+      expect(m).toBeGreaterThanOrEqual(62);
+      expect(m).toBeLessThanOrEqual(88);
+    }
+  });
+
+  it("walking bass starts on the root and steps into the next chord by a half step", () => {
+    const c = { root: 2, quality: "m7" as const, bars: 1, symbol: "Dm7" };
+    const n = { root: 7, quality: "7" as const, bars: 1, symbol: "G7" };
+    expect(walkingNote(c, n, 0, mulberry32(1))).toBe(bassNote(c));
+    expect(Math.abs(walkingNote(c, n, 3, mulberry32(1)) - bassNote(n))).toBe(1);
+  });
+
+  it("every lo-fi groove has a downbeat and a backbeat", () => {
+    for (const p of ["boombap", "laidback", "halftime", "shuffle", "sparse", "broken"] as const) {
+      const d = drumBar(style("chill"), mulberry32(3), p);
+      expect(d.kick[0], p).toBeGreaterThan(0);
+      expect(d.snare.some((v) => v > 0), p).toBe(true);
+    }
   });
 });

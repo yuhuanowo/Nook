@@ -135,6 +135,15 @@ const MAJOR_TEMPLATES: readonly (readonly Step[])[] = [
   [[5, "maj7", 2], [4, "m7", 2], [2, "m9", 2], [0, "maj9", 2]], // IV–iii–ii–I
   [[2, "m7", 1], [7, "7", 1], [0, "maj7", 2], [5, "maj9", 2], [7, "13", 2]], // ii–V–I–IV–V
   [[0, "6/9", 2], [5, "maj9", 2], [4, "m7", 2], [9, "m9", 2]],
+  // more colours: borrowed chords, neo-soul moves, modal vamps
+  [[5, "maj9", 2], [5, "m9", 2], [0, "maj9", 2], [9, "m7", 2]], // IV–iv–I–vi (minor plagal)
+  [[0, "maj9", 2], [10, "9", 2], [5, "maj9", 2], [0, "maj9", 2]], // I–bVII–IV–I (mixolydian)
+  [[2, "m9", 4], [7, "13", 4]], // ii–V vamp
+  [[0, "maj9", 2], [2, "9", 2], [5, "maj9", 2], [5, "m9", 2]], // I–II7–IV–iv (lydian lift, borrowed iv)
+  [[9, "m9", 2], [2, "m9", 2], [7, "13", 2], [0, "maj9", 2]], // vi–ii–V–I
+  [[0, "maj7", 1], [4, "m7", 1], [5, "maj7", 1], [7, "9", 1], [9, "m7", 2], [2, "m9", 1], [7, "13", 1]], // walking-up line
+  [[3, "maj9", 2], [2, "m9", 2], [0, "maj9", 4]], // bIII–ii–I (back-door feel)
+  [[0, "6/9", 2], [4, "7b9", 2], [9, "m9", 2], [7, "13", 2]], // I–III7–vi–V (secondary dominant)
 ];
 
 const DARK_TEMPLATES: readonly (readonly Step[])[] = [
@@ -143,6 +152,11 @@ const DARK_TEMPLATES: readonly (readonly Step[])[] = [
   [[0, "m7", 2], [8, "maj9", 2], [2, "m7b5", 2], [7, "7b9", 2]], // i–bVI–iiø–V
   [[0, "m11", 2], [10, "13", 2], [8, "maj7", 2], [7, "7b9", 2]],
   [[0, "m9", 2], [8, "maj7", 2], [3, "maj9", 2], [10, "9", 2]],
+  [[0, "m9", 4], [5, "9", 4]], // dorian vamp (i–IV7)
+  [[0, "m11", 2], [3, "maj9", 2], [5, "m9", 2], [7, "m7", 2]], // i–bIII–iv–v (aeolian)
+  [[0, "m9", 2], [10, "maj9", 2], [8, "maj9", 2], [10, "9", 2]], // i–bVII–bVI–bVII
+  [[5, "m9", 2], [10, "13", 2], [3, "maj9", 2], [8, "maj9", 2]], // iv–bVII–bIII–bVI
+  [[0, "m7", 2], [1, "maj7", 2], [0, "m7", 2], [10, "9", 2]], // phrygian shimmer
 ];
 
 const SLEEPY_TEMPLATES: readonly (readonly Step[])[] = [
@@ -264,7 +278,154 @@ export interface DrumBar {
   hat: number[];
 }
 
-export function drumBar(style: Style, rng: Rng): DrumBar {
+/** Lo-fi groove families; each song picks one so songs don't all sit on the same beat. */
+export type DrumPattern = "boombap" | "laidback" | "halftime" | "shuffle" | "sparse" | "broken";
+
+function lofiPattern(p: DrumPattern, rng: Rng, d: DrumBar) {
+  const hats = (every: number, vel: number) => {
+    for (let s = 0; s < 16; s += every) d.hat[s] = s % 4 === 0 ? vel : vel * 0.65;
+  };
+  switch (p) {
+    case "laidback": // kick behind the beat, open hats
+      d.kick[0] = 1;
+      d.kick[9] = 0.7;
+      if (rng() < 0.5) d.kick[11] = 0.5;
+      d.snare[4] = 0.75;
+      d.snare[12] = 0.8;
+      hats(4, 0.5);
+      d.hat[6] = d.hat[14] = 0.3;
+      return;
+    case "halftime": // one snare per bar, roomy
+      d.kick[0] = 1;
+      if (rng() < 0.6) d.kick[10] = 0.7;
+      d.snare[8] = 0.85;
+      hats(2, 0.45);
+      return;
+    case "shuffle": // triplet-ish swing feel on the hats
+      d.kick[0] = 1;
+      d.kick[10] = 0.7;
+      d.snare[4] = 0.8;
+      d.snare[12] = 0.8;
+      for (const s of [0, 3, 4, 7, 8, 11, 12, 15]) d.hat[s] = s % 4 === 0 ? 0.5 : 0.3;
+      if (rng() < 0.3) d.snare[15] = 0.25;
+      return;
+    case "sparse": // kick and rim only
+      d.kick[0] = 0.9;
+      if (rng() < 0.5) d.kick[8] = 0.6;
+      d.snare[12] = 0.5;
+      hats(8, 0.35);
+      return;
+    case "broken": // syncopated, kicks off the grid
+      d.kick[0] = 1;
+      d.kick[3] = 0.6;
+      d.kick[10] = 0.8;
+      if (rng() < 0.5) d.kick[13] = 0.5;
+      d.snare[6] = 0.75;
+      d.snare[12] = 0.85;
+      hats(2, 0.4);
+      d.hat[7] = 0.25;
+      return;
+    default: // boom bap
+      d.kick[0] = 1;
+      if (rng() < 0.6) d.kick[7] = 0.6;
+      if (rng() < 0.5) d.kick[10] = 0.8;
+      if (rng() < 0.2) d.kick[14] = 0.5;
+      d.snare[4] = 0.8;
+      d.snare[12] = 0.85;
+      if (rng() < 0.2) d.snare[15] = 0.3;
+      for (let s = 0; s < 16; s += 2) {
+        d.hat[s] = s % 4 === 0 ? 0.55 : 0.35;
+        if (rng() < 0.12) d.hat[s + 1] = 0.2;
+        if (rng() < 0.08) d.hat[s] = 0;
+      }
+  }
+}
+
+/** One note of a song's motif: when (16th step in a 2-bar phrase), which chord tone, how long. */
+export interface MotifNote {
+  step: number;
+  degree: number;
+  len: number;
+  vel: number;
+}
+
+/** What makes a song this song: its lead sound, groove, bass line and a melody it keeps returning to. */
+export interface Arrangement {
+  keys: Style["instrument"] | "vibes";
+  drums: DrumPattern;
+  bass: "root" | "octave" | "walking";
+  motif: MotifNote[];
+}
+
+/** A 2-bar motif: 4–7 notes, mostly stepwise between chord tones, ending on a long note. */
+export function generateMotif(rng: Rng): MotifNote[] {
+  const count = 4 + Math.floor(rng() * 4);
+  const out: MotifNote[] = [];
+  let step = Math.floor(rng() * 4) * 2;
+  let degree = Math.floor(rng() * 3);
+  for (let i = 0; i < count && step < 30; i++) {
+    const last = i === count - 1;
+    const len = last ? 6 : pick([2, 2, 3, 4], rng);
+    out.push({ step, degree, len, vel: 0.4 + rng() * 0.25 });
+    step += len + (rng() < 0.3 ? 2 : 0);
+    degree = Math.max(0, degree + pick([-1, 1, 1, 2, -2], rng));
+  }
+  return out;
+}
+
+export function arrangeSong(style: Style, mood: Mood, rng: Rng): Arrangement {
+  const keys: Record<Mood, Arrangement["keys"][]> = {
+    chill: ["rhodes", "rhodes", "piano", "nylon", "vibes"],
+    jazzy: ["rhodes", "vibes", "piano"],
+    sleepy: ["rhodes", "piano", "vibes"],
+    piano: ["piano"],
+    ambient: ["pad"],
+    bossa: ["nylon"],
+    chiptune: ["chip"],
+  };
+  const drums: Record<Mood, DrumPattern[]> = {
+    chill: ["boombap", "laidback", "halftime", "broken", "sparse"],
+    jazzy: ["shuffle", "boombap", "laidback"],
+    sleepy: ["sparse", "halftime"],
+    piano: ["sparse"],
+    ambient: ["sparse"],
+    bossa: ["boombap"],
+    chiptune: ["boombap"],
+  };
+  const bass: Record<Mood, Arrangement["bass"][]> = {
+    chill: ["root", "octave", "root"],
+    jazzy: ["walking", "walking", "root"],
+    sleepy: ["root"],
+    piano: ["root"],
+    ambient: ["root"],
+    bossa: ["root"],
+    chiptune: ["octave"],
+  };
+  void style;
+  return { keys: pick(keys[mood], rng), drums: pick(drums[mood], rng), bass: pick(bass[mood], rng), motif: generateMotif(rng) };
+}
+
+/** MIDI note for a motif degree over a chord: walks the chord's tones (plus 9th), near the middle register. */
+export function motifMidi(chord: Chord, degree: number, around = 72): number {
+  const pcs = [...new Set([...QUALITY_INTERVALS[chord.quality], 14].map((i) => (chord.root + i) % 12))].sort((a, b) => a - b);
+  const pc = pcs[degree % pcs.length];
+  const octave = Math.floor(degree / pcs.length);
+  let m = pc + 12 * Math.round((around - pc) / 12) + 12 * octave;
+  while (m > 88) m -= 12;
+  while (m < 62) m += 12;
+  return m;
+}
+
+/** A walking bass note for a beat: root, chord tones, then a half-step into the next chord. */
+export function walkingNote(chord: Chord, next: Chord, beat: number, rng: Rng): number {
+  const root = bassNote(chord);
+  const ivs = QUALITY_INTERVALS[chord.quality];
+  if (beat === 0) return root;
+  if (beat === 3) return bassNote(next) + (rng() < 0.5 ? -1 : 1);
+  return root + pick(ivs.slice(1, 3), rng);
+}
+
+export function drumBar(style: Style, rng: Rng, pattern: DrumPattern = "boombap"): DrumBar {
   const z = () => new Array<number>(16).fill(0);
   const d: DrumBar = { kick: z(), snare: z(), hat: z() };
   if (style.drums === "none") return d;
@@ -288,18 +449,7 @@ export function drumBar(style: Style, rng: Rng): DrumBar {
     for (let s = 0; s < 16; s += 2) d.hat[s] = 0.45;
     return d;
   }
-  d.kick[0] = 1;
-  if (rng() < 0.6) d.kick[7] = 0.6;
-  if (rng() < 0.5) d.kick[10] = 0.8;
-  if (rng() < 0.2) d.kick[14] = 0.5;
-  d.snare[4] = 0.8;
-  d.snare[12] = 0.85;
-  if (rng() < 0.2) d.snare[15] = 0.3; // ghost
-  for (let s = 0; s < 16; s += 2) {
-    d.hat[s] = s % 4 === 0 ? 0.55 : 0.35;
-    if (rng() < 0.12) d.hat[s + 1] = 0.2;
-    if (rng() < 0.08) d.hat[s] = 0; // dropped hat
-  }
+  lofiPattern(pattern, rng, d);
   if (style.drums === "soft") {
     d.snare.fill(0);
     d.hat.fill(0);
