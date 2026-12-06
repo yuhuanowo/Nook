@@ -163,7 +163,7 @@ export function Roll({ v, trend = 1 }: { v: string | number; sixty?: boolean; tr
 }
 
 function Colon() {
-  return <span className="nook-colon">:</span>;
+  return <span className="nook-colon" aria-hidden />;
 }
 
 function AmPm({ v }: { v: string }) {

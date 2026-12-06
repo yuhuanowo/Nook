@@ -81,11 +81,30 @@ body {
   }
   .nook-hours {
     color: var(--nook-accent);
-    text-shadow: 0.025em 0.025em 0 rgb(255 255 255 / 0.92);
   }
+  /* the colon is drawn, not typed: two round dots at the digits' optical centre,
+     the same in every font (Geist's colon is two grey squares, Pixelify's sits low) */
   .nook-colon {
-    display: inline-block;
-    margin: 0 0.04em;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.17em;
+    height: 0.72em;
+    margin: 0 0.13em;
+    vertical-align: 0.02em;
+    font-size: inherit;
+  }
+  .nook-colon::before,
+  .nook-colon::after {
+    content: "";
+    width: 0.125em;
+    height: 0.125em;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .font-clock-pixel .nook-colon::before,
+  .font-clock-pixel .nook-colon::after {
+    border-radius: 0;
   }
   html[data-blink="true"] .nook-colon {
     animation: nook-blink 2s steps(1, end) infinite;
