@@ -75,6 +75,7 @@ export function Dock() {
       <Toolbar label="模式與設定" className="nook-ui absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-4 sm:hidden">
         <Modes />
         <Separator orientation="vertical" className="mx-0.5 h-5" />
+        <AccountItem />
         <SettingsItem />
       </Toolbar>
     </>
