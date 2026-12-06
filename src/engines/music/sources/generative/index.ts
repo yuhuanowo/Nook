@@ -63,6 +63,8 @@ export class GenerativeSource implements MusicSource {
   private timer: ReturnType<typeof setInterval> | null = null;
   private nextTime = 0;
   private step = 0;
+  /** 16th steps since play started: the clock the ambient loops phase against */
+  private total = 0;
   private bar = 0;
   private bpm = 80;
   private style: Style = resolveStyle({ mood: "chill", rain: 0, night: false });
@@ -338,6 +340,7 @@ export class GenerativeSource implements MusicSource {
     while (this.nextTime < ctx.currentTime + ahead) {
       this.scheduleStep(this.nextTime);
       this.nextTime += 60 / this.bpm / 4;
+      this.total++;
       if (++this.step >= 16) {
         this.step = 0;
         this.bar++;
@@ -433,9 +436,20 @@ export class GenerativeSource implements MusicSource {
         if (!chip && s === 0) inst.triggerAttackRelease([mtof(bassNote(chord) + 12), mtof(bassNote(chord) + 19)], barDur * 0.9, t, 0.35);
         break;
       }
-      case "pad":
+      case "pad": {
         if (s === 0 && this.bar % 2 === 0) inst.triggerAttackRelease(v.map(mtof), barDur * 2.1, t, 0.5);
+        // Eno-style: three bell tones on loops of 7, 11 and 13 bars (plus an offset) — they
+        // drift in and out of phase, so the same combination practically never comes back
+        if (sec !== "intro")
+          for (const [bars, off, degree] of [
+            [7, 3, 0],
+            [11, 9, 2],
+            [13, 6, 4],
+          ] as const)
+            if (this.total % (bars * 16 + 5) === off * 16)
+              this.piano.triggerAttackRelease(mtof(motifMidi(chord, degree, 79)), barDur * 1.5, t, 0.28 + this.rng() * 0.1);
         break;
+      }
       case "comp":
         if (COMP_STEPS.includes(s) && !(sec === "intro" && s !== 0)) inst.triggerAttackRelease(v.map(mtof), stepDur * 1.6, t, s === 0 ? 0.6 : 0.42 + this.rng() * 0.1);
         break;
