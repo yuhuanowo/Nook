@@ -5,7 +5,7 @@ import { Pause, PictureInPicture2, Play, RotateCcw, SkipForward } from "lucide-r
 import { Card, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer, type Phase } from "@/features/timer/store";
 import { PHASE_LABEL, formatClock, greeting, hhmm } from "./copy";
-import { BigClock, useClockFont } from "./clock/BigClock";
+import { BigClock, Roll, useClockFont } from "./clock/BigClock";
 import { FocusTaskPicker } from "./FocusTaskPicker";
 import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs } from "./store";
@@ -155,9 +155,11 @@ function TimerDigits({ text, font }: { text: string; font: string }) {
   const [mm, ss] = text.split(":");
   return (
     <p className={cn("nook-face mt-4 text-[min(20vw,11rem)]", font)} role="timer">
-      <span className="nook-hours">{mm}</span>
+      <span className="nook-hours">
+        <Roll v={mm} trend={-1} />
+      </span>
       <span className="nook-colon">:</span>
-      {ss}
+      <Roll v={ss} sixty trend={-1} />
     </p>
   );
 }

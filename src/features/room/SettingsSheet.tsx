@@ -27,15 +27,9 @@ import { StatsPanel } from "@/features/stats/StatsPanel";
 import { useTimer } from "@/features/timer/store";
 import { signIn, signOut, useSession } from "@/lib/auth/client";
 import { ACCENTS, useRoomPrefs, useRoomUi, type Accent, type ClockFont } from "./store";
-import { CLOCK_STYLES } from "./clock/BigClock";
+import { CLOCK_STYLES, CLOCK_FONTS as FONTS } from "./clock/BigClock";
 
-const FONTS: { id: ClockFont; name: string; note: string; cls: string }[] = [
-  { id: "pixel", name: "Pixelify", note: "像素", cls: "font-clock-pixel" },
-  { id: "sono", name: "Sono", note: "圓潤等寬", cls: "font-clock-sono" },
-  { id: "courier", name: "Courier", note: "打字機", cls: "font-clock-courier" },
-  { id: "wenkai", name: "霞鶩文楷", note: "手寫感", cls: "font-clock-wenkai" },
-  { id: "geist", name: "Geist", note: "俐落", cls: "font-clock-geist" },
-];
+
 const ACCENT_NAMES: Record<Accent, string> = { violet: "紫", orange: "橘", rose: "玫瑰", amber: "琥珀", teal: "青綠", blue: "藍", lime: "萊姆", pink: "粉紅" };
 
 const SECTIONS = [
@@ -294,24 +288,9 @@ function AboutPane() {
         <p>電台：Lofi Girl（YouTube 嵌入）</p>
       </div>
       <H>快捷鍵</H>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-muted-foreground max-sm:grid-cols-1">
-        {[
-          ["空白鍵", "開始／暫停"],
-          ["1 2 3", "時鐘／專注／氛圍"],
-          ["G R A", "場景／一起讀／夥伴"],
-          ["T S M", "任務／音景／音樂"],
-          ["X", "開關聲音"],
-          ["F", "全螢幕"],
-          ["⌘K", "所有指令"],
-          [",", "設定"],
-          ["?", "快捷鍵"],
-        ].map(([k, v]) => (
-          <p key={k} className="flex items-center justify-between gap-3 border-b border-border py-2">
-            <span>{v}</span>
-            <span className="flex gap-1">{k.split(" ").map((x) => <Kbd key={x}>{x}</Kbd>)}</span>
-          </p>
-        ))}
-      </div>
+      <Button variant="secondary" size="sm" onClick={() => useRoomUi.setState({ settings: false, shortcuts: true })}>
+        看所有快捷鍵
+      </Button>
     </>
   );
 }

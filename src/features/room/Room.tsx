@@ -17,10 +17,13 @@ import { useSync } from "@/lib/db/sync-client";
 import { useWeatherSync } from "@/lib/weather/useWeatherSync";
 import { Celebrate } from "./Celebrate";
 import { SpotifyFloat } from "@/features/music/SpotifyFloat";
+import { useSleepTimerRunner } from "@/features/mixer/sleep";
+import { useWakeLock } from "./useWakeLock";
 import { PHASE_LABEL, quoteOfDay } from "./copy";
 import { Dock } from "./Dock";
 import { Hero } from "./Hero";
 import { Palette } from "./Palette";
+import { ShortcutsDialog } from "./Shortcuts";
 import { SettingsSheet } from "./SettingsSheet";
 import { useRoomPrefs, useRoomUi } from "./store";
 import { useRoomHotkeys } from "./useRoomHotkeys";
@@ -49,6 +52,8 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useCheers();
   useEffect(() => void registerServiceWorker(), []);
   useClockTheme();
+  useSleepTimerRunner();
+  useWakeLock();
   const live = useRoomLive((s) => s.room);
 
   const mode = useRoomPrefs((s) => s.mode);
@@ -91,6 +96,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
       <Celebrate />
       <SettingsSheet />
       <Palette />
+      <ShortcutsDialog />
       <Toaster position="top-center" theme="dark" />
     </div>
   );

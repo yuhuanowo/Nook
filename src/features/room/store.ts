@@ -35,7 +35,7 @@ export const useRoomPrefs = create<PrefsState>()(
   persist(
     (set) => ({
       mode: "home",
-      clockFont: "pixel",
+      clockFont: "geist",
       clockStyle: "classic",
       accent: ACCENTS[Math.floor(Math.random() * ACCENTS.length)],
       blink: true,
@@ -49,7 +49,7 @@ export const useRoomPrefs = create<PrefsState>()(
     }),
     {
       name: "nook-room",
-      version: 4,
+      version: 5,
       // v3: the clock became the main character (styles, accent, mono faces);
       // the old display faces are gone and the greeting/quote start off.
       migrate: (old, v) => {
@@ -61,6 +61,8 @@ export const useRoomPrefs = create<PrefsState>()(
         }
         // v4: the pixel face became the default
         if (v < 4 && (o.clockFont === "sono" || !o.clockFont)) o.clockFont = "pixel";
+        // v5: pixel was too hard to read as a default; Geist (YunUI's face) is back
+        if (v < 5 && o.clockFont === "pixel") o.clockFont = "geist";
         return o as PrefsState;
       },
     },
@@ -74,6 +76,8 @@ interface UiState {
   /** which settings section to show when it opens */
   settingsTab: SettingsTab;
   palette: boolean;
+  /** the "?" shortcut overview */
+  shortcuts: boolean;
   idle: boolean;
   /** bumps on every focus completion so the pill / confetti replay */
   celebrate: { n: number; minutes: number; long: boolean } | null;
@@ -92,6 +96,7 @@ export const useRoomUi = create<UiState>()((set, get) => ({
   settings: false,
   settingsTab: "scene",
   palette: false,
+  shortcuts: false,
   idle: false,
   celebrate: null,
   lastFocusSessionId: null,

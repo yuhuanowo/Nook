@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Volume2, VolumeX } from "lucide-react";
-import { Button, IconButton, Slider, Tabs, TabsList, TabsTrigger, cn } from "@yuhuanowo/yunui";
+import { Link2, Moon, Volume2, VolumeX } from "lucide-react";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, IconButton, Slider, Tabs, TabsList, TabsTrigger, cn, toast } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import type { SoundId } from "@/engines/bridge/types";
 import { applyPreset, setSound } from "@/features/mixer/actions";
-import { BUILTIN_PRESETS, SOUND_META } from "@/features/mixer/sounds";
+import { BUILTIN_PRESETS, SOUND_META, shareUrl } from "@/features/mixer/sounds";
+import { useSleepTimer } from "@/features/mixer/sleep";
+import type { Mix } from "@/engines/bridge/types";
 import { PanelHeader } from "./PanelHeader";
 
 const ORDER: SoundId[] = ["rain", "thunder", "fire", "wind", "stream", "waves", "birds", "crickets", "cafe", "keyboard", "pages", "white", "pink", "brown"];
@@ -49,11 +51,15 @@ export function SoundsPanel() {
           </Tabs>
         }
         action={
-          <IconButton
-            label={soundOn ? "全部靜音" : "打開聲音"}
-            icon={soundOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
-            onClick={() => setSound(!soundOn)}
-          />
+          <div className="flex items-center gap-0.5">
+            <IconButton label="複製這組聲音的分享連結" icon={<Link2 className="size-4" />} onClick={() => void copyShare(mix)} disabled={active.length === 0} />
+            <SleepMenu />
+            <IconButton
+              label={soundOn ? "全部靜音" : "打開聲音"}
+              icon={soundOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+              onClick={() => setSound(!soundOn)}
+            />
+          </div>
         }
       />
 
@@ -123,5 +129,44 @@ export function SoundsPanel() {
         <span className="text-right tabular-nums">{Math.round(master * 100)}</span>
       </div>
     </div>
+  );
+}
+
+async function copyShare(mix: Mix) {
+  const url = shareUrl(mix);
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success("已複製分享連結", "朋友打開就會聽到同一組聲音。");
+  } catch {
+    toast.info("請手動複製這個連結", url);
+  }
+}
+
+const SLEEP_OPTIONS = [15, 30, 45, 60, 90];
+
+/** Sleep timer: the sounds fade out after N minutes. */
+function SleepMenu() {
+  const endsAt = useSleepTimer((s) => s.endsAt);
+  const left = endsAt ? Math.max(1, Math.round((endsAt - Date.now()) / 60_000)) : 0;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton label={endsAt ? `${left} 分鐘後停止` : "睡眠計時"} icon={<Moon className="size-4" />} pressed={!!endsAt} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuLabel>{endsAt ? `還有 ${left} 分鐘` : "多久後停止聲音"}</DropdownMenuLabel>
+        {SLEEP_OPTIONS.map((m) => (
+          <DropdownMenuItem key={m} onSelect={() => useSleepTimer.getState().start(m)}>
+            {m} 分鐘
+          </DropdownMenuItem>
+        ))}
+        {endsAt && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => useSleepTimer.getState().cancel()}>取消計時</DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

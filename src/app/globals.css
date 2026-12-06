@@ -152,6 +152,20 @@ body {
     animation: nook-twinkle 3.6s ease-in-out infinite;
     transition: opacity 150ms;
   }
+  /* rolling digits: a clipped cell per digit, the new digit slides in */
+  .nook-digit {
+    display: inline-block;
+    overflow: clip;
+    overflow-clip-margin: 0.06em;
+    vertical-align: bottom;
+  }
+  .nook-digit-in {
+    display: inline-block;
+    animation: nook-digit-up 420ms var(--nook-ease) both;
+  }
+  .nook-roll[data-trend="-1"] .nook-digit-in {
+    animation-name: nook-digit-down;
+  }
   .nook-clock-strip {
     transition: transform 750ms var(--nook-spring);
     will-change: transform;
@@ -263,6 +277,18 @@ body {
     opacity: 0.85;
   }
 }
+@keyframes nook-digit-up {
+  from {
+    transform: translateY(0.6em);
+    opacity: 0;
+  }
+}
+@keyframes nook-digit-down {
+  from {
+    transform: translateY(-0.6em);
+    opacity: 0;
+  }
+}
 @keyframes nook-blink {
   50% {
     opacity: 0.15;
@@ -325,6 +351,7 @@ body {
   .nook-swap,
   .nook-breathe,
   .nook-sparkle,
+  .nook-digit-in,
   .nook-colon {
     animation: none !important;
   }

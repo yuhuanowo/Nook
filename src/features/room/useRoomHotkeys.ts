@@ -77,7 +77,7 @@ export function useRoomHotkeys() {
           toggleSound();
           return;
         case "?":
-          useRoomUi.getState().setSettings(true, "about");
+          useRoomUi.setState({ shortcuts: true, panel: null, settings: false, palette: false });
           break;
         case ",":
           ui.setSettings(true);

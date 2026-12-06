@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Separator, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
-import { useRoomPrefs, type ClockStyle } from "../store";
+import { ChevronLeft, ChevronRight, Type } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, Separator, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
+import { useRoomPrefs, type ClockFont, type ClockStyle } from "../store";
 
 export const CLOCK_STYLES: { id: ClockStyle; label: string }[] = [
   { id: "classic", label: "經典" },
@@ -13,8 +13,16 @@ export const CLOCK_STYLES: { id: ClockStyle; label: string }[] = [
   { id: "orbit", label: "軌道" },
 ];
 
+export const CLOCK_FONTS: { id: ClockFont; name: string; note: string; cls: string }[] = [
+  { id: "geist", name: "Geist", note: "清楚俐落", cls: "font-clock-geist" },
+  { id: "sono", name: "Sono", note: "圓潤等寬", cls: "font-clock-sono" },
+  { id: "courier", name: "Courier", note: "打字機", cls: "font-clock-courier" },
+  { id: "wenkai", name: "霞鶩文楷", note: "手寫感", cls: "font-clock-wenkai" },
+  { id: "pixel", name: "Pixelify", note: "像素", cls: "font-clock-pixel" },
+];
+
 export const FONT_CLASS = { pixel: "font-clock-pixel", sono: "font-clock-sono", geist: "font-clock-geist", courier: "font-clock-courier", wenkai: "font-clock-wenkai" } as const;
-export const useClockFont = () => FONT_CLASS[useRoomPrefs((s) => s.clockFont)] ?? FONT_CLASS.pixel;
+export const useClockFont = () => FONT_CLASS[useRoomPrefs((s) => s.clockFont)] ?? FONT_CLASS.geist;
 
 export function cycleClockStyle(step: 1 | -1) {
   const p = useRoomPrefs.getState();
@@ -81,9 +89,9 @@ function Face({ style, now }: { style: ClockStyle; now: Date }) {
         <p className={cn("nook-face on-scene text-[calc(min(15vw,15rem)*var(--face-scale))]", font)} role="timer" aria-label={label} suppressHydrationWarning>
           <Hours v={p.h} />
           <Colon />
-          {p.m}
+          <Roll v={p.m} sixty />
           <Colon />
-          {p.s}
+          <Roll v={p.s} sixty />
           <AmPm v={p.ampm} />
         </p>
       );
@@ -92,7 +100,7 @@ function Face({ style, now }: { style: ClockStyle; now: Date }) {
         <p className={cn("nook-face on-scene text-[calc(min(21vw,17rem)*var(--face-scale))]", font)} role="timer" aria-label={label} suppressHydrationWarning>
           <Hours v={p.h} />
           <Colon />
-          {p.m}
+          <Roll v={p.m} sixty />
           <AmPm v={p.ampm} />
         </p>
       );
@@ -100,7 +108,7 @@ function Face({ style, now }: { style: ClockStyle; now: Date }) {
       return (
         <p className={cn("nook-face on-scene flex flex-col items-center text-[calc(min(34vw,28vh)*var(--face-scale))] leading-[.92]", font)} role="timer" aria-label={label} suppressHydrationWarning>
           <Hours v={p.h} />
-          <span>{p.m}</span>
+          <Roll v={p.m} sixty />
         </p>
       );
     case "analog":
@@ -111,7 +119,31 @@ function Face({ style, now }: { style: ClockStyle; now: Date }) {
 }
 
 function Hours({ v }: { v: string }) {
-  return <span className="nook-hours">{v}</span>;
+  return (
+    <span className="nook-hours">
+      <Roll v={v} />
+    </span>
+  );
+}
+
+/**
+ * Two digits that roll when they change: each digit sits in its own clipped
+ * cell and the new one slides in (from below when counting up, from above when
+ * counting down). Unchanged digits stay put, so nothing shifts sideways.
+ */
+export function Roll({ v, trend = 1 }: { v: string | number; sixty?: boolean; trend?: 1 | -1 }) {
+  const text = String(v).padStart(2, "0");
+  return (
+    <span className="nook-roll" data-trend={trend}>
+      {text.split("").map((ch, i) => (
+        <span key={i} className="nook-digit">
+          <span key={ch} className="nook-digit-in">
+            {ch}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
 }
 
 function Colon() {
@@ -212,9 +244,37 @@ function StylePicker() {
         </span>
         <ToolbarItem label="下一個樣式（→）" icon={<ChevronRight />} onClick={() => cycleClockStyle(1)} />
         <Separator orientation="vertical" className="mx-1 h-5" />
+        <FontMenu />
+        <Separator orientation="vertical" className="mx-1 h-5" />
         <ToolbarItem label="24H" showLabel pressed={!hour12} onClick={() => set12(false)} className="px-3" />
         <ToolbarItem label="12H" showLabel pressed={hour12} onClick={() => set12(true)} className="px-3" />
       </Toolbar>
     </div>
+  );
+}
+
+/** Pick the clock's typeface right where you see it; each option is drawn in its own face. */
+function FontMenu() {
+  const font = useRoomPrefs((s) => s.clockFont);
+  const cur = CLOCK_FONTS.find((f) => f.id === font) ?? CLOCK_FONTS[0];
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <ToolbarItem label="時鐘字體" icon={<Type />} className="px-3">
+          <span className={cn("text-sm", cur.cls)}>{cur.name}</span>
+        </ToolbarItem>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="center" side="top" className="w-56">
+        <DropdownMenuRadioGroup value={font} onValueChange={(v) => useRoomPrefs.getState().set({ clockFont: v as ClockFont })}>
+          {CLOCK_FONTS.map((f) => (
+            <DropdownMenuRadioItem key={f.id} value={f.id}>
+              <span className={cn("w-14 text-lg tabular-nums", f.cls)}>21:30</span>
+              <span className="ml-2">{f.name}</span>
+              <span className="ml-auto pl-2 text-xs text-muted-foreground">{f.note}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
