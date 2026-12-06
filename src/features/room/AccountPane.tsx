@@ -27,6 +27,8 @@ interface AuthStatus {
   enabled: boolean;
   providers: ProviderInfo[];
   devEmail: boolean;
+  missing?: ProviderInfo[];
+  callbackBase?: string | null;
 }
 
 /** Brand marks (single colour, follow the button's text colour). */
@@ -118,10 +120,15 @@ export function AccountPane() {
               用 {p.name} 登入
             </Button>
           ))}
+          {status?.callbackBase && status.missing?.map((p) => (
+            <Button key={p.id} className="w-full" variant="secondary" disabled title={`這個網站還沒設定 ${p.name} 登入`}>
+              <ProviderIcon kind={p.kind} />
+              用 {p.name} 登入（還沒設定）
+            </Button>
+          ))}
+          {status?.callbackBase && status.missing && status.missing.length > 0 && <OAuthSetup missing={status.missing} base={status.callbackBase} />}
           {status?.devEmail && <DevEmailLogin onDone={after} />}
-          {status && status.providers.length === 0 && !status.devEmail && (
-            <p className="text-xs text-muted-foreground">這個網站還沒設定登入方式（需要 Google、GitHub、Discord 或 OIDC 的 OAuth 設定）。</p>
-          )}
+          {status && status.providers.length === 0 && !status.callbackBase && <p className="text-xs text-muted-foreground">這個網站還沒開放登入。</p>}
         </div>
       )}
     </>
@@ -441,6 +448,41 @@ function DeleteAccount({ onDone }: { onDone: () => Promise<void> }) {
         <Trash2 className="size-4" />
         {sure ? "確定刪除帳號" : "刪除帳號"}
       </Button>
+    </div>
+  );
+}
+
+const SETUP: Record<string, { where: string; url: string; env: string }> = {
+  github: { where: "GitHub → Settings → Developer settings → OAuth Apps → New OAuth App", url: "https://github.com/settings/applications/new", env: "GITHUB" },
+  google: { where: "Google Cloud Console → APIs & Services → Credentials → OAuth client ID（Web application）", url: "https://console.cloud.google.com/apis/credentials", env: "GOOGLE" },
+  discord: { where: "Discord Developer Portal → New Application → OAuth2 → Redirects", url: "https://discord.com/developers/applications", env: "DISCORD" },
+};
+
+/** Development only: exactly what to create for each missing provider, and where to put it. */
+function OAuthSetup({ missing, base }: { missing: ProviderInfo[]; base: string }) {
+  return (
+    <div className="space-y-3 rounded-xl border border-dashed border-border p-4 text-xs leading-relaxed text-muted-foreground">
+      <p className="text-sm text-foreground">開發用：怎麼打開第三方登入</p>
+      <p>每個登入方式都要你在該網站建一個 OAuth App，把 Client ID 和 Secret 放進 <code>.env.local</code>，重開 dev server 就會出現。</p>
+      <ol className="list-decimal space-y-2.5 pl-4">
+        {missing.map((p) => {
+          const s = SETUP[p.id];
+          if (!s) return null;
+          return (
+            <li key={p.id}>
+              <a href={s.url} target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-2">
+                {p.name}
+              </a>
+              ：{s.where}
+              <br />
+              回呼網址（Callback / Redirect URL）：<code className="break-all text-foreground select-all">{`${base}/${p.id}`}</code>
+              <br />
+              <code className="select-all">{`${s.env}_CLIENT_ID=…`}</code>、<code className="select-all">{`${s.env}_CLIENT_SECRET=…`}</code>
+            </li>
+          );
+        })}
+      </ol>
+      <p>GitHub 最快（不用審核）。正式站上的回呼網址把網域換成 study.yuhuanstudio.com。</p>
     </div>
   );
 }

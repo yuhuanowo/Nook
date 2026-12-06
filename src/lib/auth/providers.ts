@@ -49,3 +49,10 @@ export function listProviders(): ProviderInfo[] {
   if (o) out.push({ id: o.providerId, name: o.name, kind: "oidc" });
   return out;
 }
+
+/** Google / GitHub / Discord without credentials in the environment. */
+export function missingProviders(): ProviderInfo[] {
+  return Object.entries(builtinProviders())
+    .filter(([, c]) => !c)
+    .map(([id]) => ({ id, name: NAMES[id as keyof typeof NAMES], kind: id as ProviderInfo["kind"] }));
+}
