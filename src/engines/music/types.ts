@@ -1,4 +1,4 @@
-export type SourceId = "generative" | "library" | "youtube" | "spotify";
+export type SourceId = "generative" | "library" | "youtube" | "spotify" | "link";
 export type Mood = "chill" | "jazzy" | "sleepy";
 
 export interface Track {

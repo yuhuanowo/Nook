@@ -7,6 +7,8 @@ import { createGenerative } from "./sources/generative";
 import { createLibrary, loadManifest } from "./sources/library";
 import { parseSpotifyUrl, SpotifySource } from "./sources/spotify";
 import { YouTubeSource } from "./sources/youtube";
+import { EmbedSource } from "./sources/embed";
+import { parseMusicLink, type LinkPlatform } from "./sources/links";
 import { DEFAULT_STATION_ID, YOUTUBE_STATIONS } from "./sources/youtube-stations";
 import type { Mood, MusicSource, SourceEnv, SourceId, Track } from "./types";
 
@@ -21,6 +23,10 @@ export interface MusicState {
   youtubeStation: string;
   /** persisted pasted Spotify share URL */
   spotifyUrl: string;
+  /** persisted pasted link for the "link" source (YouTube, SoundCloud, Apple Music, NetEase) */
+  link: string;
+  /** links played before, newest first (max 8) */
+  recentLinks: { url: string; platform: LinkPlatform; title?: string }[];
   /** last user-facing error/notice (zh-TW), cleared on next successful action */
   notice: string | null;
 
@@ -37,6 +43,10 @@ export interface MusicState {
   setYoutubeStation: (id: string) => void;
   /** returns false when the URL isn't a Spotify share link */
   setSpotifyUrl: (url: string) => boolean;
+  /** play any supported music link (Spotify goes to the Spotify player); false when unrecognised */
+  playLink: (url: string) => Promise<boolean>;
+  forgetLink: (url: string) => void;
+  nameLink: (url: string, title: string) => void;
 }
 
 const env: SourceEnv = { getBus: getMusicBus };
@@ -65,6 +75,17 @@ function build(id: SourceId, get: () => MusicState, set: (p: Partial<MusicState>
       );
     case "spotify":
       return new SpotifySource(() => get().spotifyUrl);
+    case "link": {
+      const l = parseMusicLink(get().link);
+      if (l?.platform === "youtube" && l.youtube)
+        return new YouTubeSource(
+          () => get().youtubeStation,
+          () => {},
+          { ...l.youtube, url: l.url },
+        );
+      if (!l || l.platform === "spotify") throw new Error("bad-link");
+      return new EmbedSource(l);
+    }
   }
 }
 
@@ -88,6 +109,8 @@ const ERR: Record<string, string> = {
   "empty-library": "曲庫目前沒有曲目，已改用生成音樂",
   "bad-spotify-url": "請先貼上有效的 Spotify 分享連結",
   "youtube-api-blocked": "無法載入 YouTube 播放器（可能被擋或離線）",
+  "soundcloud-api-blocked": "無法載入 SoundCloud 播放器（可能被擋或離線）",
+  "bad-link": "請先貼上音樂連結",
 };
 
 export const useMusic = create<MusicState>()(
@@ -123,6 +146,8 @@ export const useMusic = create<MusicState>()(
         mood: "chill",
         youtubeStation: DEFAULT_STATION_ID,
         spotifyUrl: "",
+        link: "",
+        recentLinks: [],
         notice: null,
 
         play: doPlay,
@@ -141,7 +166,7 @@ export const useMusic = create<MusicState>()(
         prev: () => current?.src.prev(),
 
         setSource: async (s) => {
-          if (!["generative", "library", "youtube", "spotify"].includes(s)) return { source: get().source, message: null };
+          if (!["generative", "library", "youtube", "spotify", "link"].includes(s)) return { source: get().source, message: null };
           const wasPlaying = get().playing;
           let target = s;
           let message: string | null = null;
@@ -163,7 +188,11 @@ export const useMusic = create<MusicState>()(
             playing: false,
             notice: message,
           });
-          if (wasPlaying && target !== "spotify") await doPlay();
+          if ((wasPlaying && target !== "spotify") || target === "link") {
+            // links: mount the provider's player right away so it's visible to press play in
+            if (target === "link" && !parseMusicLink(get().link)) return { source: target, message };
+            await doPlay();
+          }
           return { source: target, message };
         },
 
@@ -181,6 +210,23 @@ export const useMusic = create<MusicState>()(
           set({ youtubeStation });
           if (current?.src instanceof YouTubeSource) current.src.switchStation();
         },
+        playLink: async (input) => {
+          const l = parseMusicLink(input);
+          if (!l) return false;
+          const recentLinks = [{ url: l.url, platform: l.platform, title: get().recentLinks.find((r) => r.url === l.url)?.title }, ...get().recentLinks.filter((r) => r.url !== l.url)].slice(0, 8);
+          set({ recentLinks });
+          if (l.platform === "spotify") {
+            get().setSpotifyUrl(l.url);
+            await get().setSource("spotify");
+            return true;
+          }
+          disposeCurrent();
+          set({ link: l.url, source: "link", playing: false, track: null, notice: null });
+          await doPlay();
+          return true;
+        },
+        forgetLink: (url) => set({ recentLinks: get().recentLinks.filter((r) => r.url !== url) }),
+        nameLink: (url, title) => set({ recentLinks: get().recentLinks.map((r) => (r.url === url && !r.title ? { ...r, title } : r)) }),
         setSpotifyUrl: (spotifyUrl) => {
           const ok = !!parseSpotifyUrl(spotifyUrl);
           if (ok) set({ spotifyUrl: spotifyUrl.trim(), notice: null });
@@ -197,6 +243,8 @@ export const useMusic = create<MusicState>()(
         mood: s.mood,
         youtubeStation: s.youtubeStation,
         spotifyUrl: s.spotifyUrl,
+        link: s.link,
+        recentLinks: s.recentLinks,
       }),
     },
   ),

@@ -323,13 +323,13 @@ body {
 }
 @keyframes nook-digit-up {
   from {
-    transform: translateY(0.6em);
+    transform: translateY(0.32em);
     opacity: 0;
   }
 }
 @keyframes nook-digit-down {
   from {
-    transform: translateY(-0.6em);
+    transform: translateY(-0.32em);
     opacity: 0;
   }
 }

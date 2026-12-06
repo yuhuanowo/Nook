@@ -1,6 +1,7 @@
 /**
- * YouTube IFrame Player API source. Hidden 1x1 player (kept rendered, NOT
- * display:none, otherwise browsers throttle/pause it). Audio comes from
+ * YouTube IFrame Player API source. The player is VISIBLE (YouTube's terms
+ * forbid hidden players): it mounts into the media float's slot, which shows
+ * it as a small live tile or a full card. Audio comes from
  * YouTube's iframe, so it CANNOT be routed into the Web Audio graph: it does
  * not pass through master/limiter or Media Session, and volume is
  * player.setVolume(0..100) only.
@@ -14,6 +15,8 @@ interface YTPlayer {
   pauseVideo(): void;
   setVolume(v: number): void;
   getVideoData(): { title?: string; author?: string; video_id?: string };
+  nextVideo(): void;
+  previousVideo(): void;
   destroy(): void;
 }
 interface YTNamespace {
@@ -64,6 +67,8 @@ export class YouTubeSource implements MusicSource {
   constructor(
     private getStationId: () => string,
     private setStationId: (id: string) => void,
+    /** a pasted video / playlist instead of the stations */
+    private custom?: { videoId?: string; listId?: string; url: string },
   ) {}
 
   onTrack = this.track$.on;
@@ -80,22 +85,29 @@ export class YouTubeSource implements MusicSource {
   private async doLoad() {
     const YT = await loadApi();
     if (this.disposed) return;
+    // YouTube's terms: the player must stay visible. It lives in the media float's slot.
     const host = document.createElement("div");
-    host.setAttribute("aria-hidden", "true");
-    host.style.cssText =
-      "position:fixed;right:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0.01;pointer-events:none;z-index:-1";
+    host.className = "nook-media-frame";
     const inner = document.createElement("div");
     host.appendChild(inner);
-    document.body.appendChild(host);
+    (await mediaSlot()).appendChild(host);
     this.host = host;
     const st = this.station();
-    this.tries = [st.videoId, ...(st.fallbackIds ?? [])];
+    this.tries = this.custom ? [this.custom.videoId ?? ""] : [st.videoId, ...(st.fallbackIds ?? [])];
+    const list = this.custom?.listId;
     await new Promise<void>((resolve) => {
       this.player = new YT.Player(inner, {
-        width: 1,
-        height: 1,
-        videoId: this.tries[0],
-        playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0, origin: location.origin },
+        width: "100%",
+        height: "100%",
+        ...(this.tries[0] ? { videoId: this.tries[0] } : {}),
+        playerVars: {
+          autoplay: 0,
+          controls: 1,
+          playsinline: 1,
+          rel: 0,
+          origin: location.origin,
+          ...(list ? { listType: "playlist", list } : {}),
+        },
         events: {
           onReady: () => {
             this.player?.setVolume(Math.round(this.volume * 100));
@@ -117,7 +129,7 @@ export class YouTubeSource implements MusicSource {
 
   private emitTrack() {
     const d = this.player?.getVideoData();
-    const st = this.station();
+    const st = this.custom ? { name: "YouTube", videoId: this.custom.videoId ?? "" } : this.station();
     this.track$.emit({
       title: d?.title || st.name,
       artist: d?.author || "YouTube",
@@ -126,6 +138,15 @@ export class YouTubeSource implements MusicSource {
   }
 
   private onError() {
+    if (this.custom) {
+      // a pasted playlist skips unplayable entries; a single video just stops
+      if (this.custom.listId) this.player?.nextVideo();
+      else {
+        this.playing$.emit(false);
+        this.track$.emit({ title: "這部影片無法在外部播放", artist: "可能已下架、是私人影片或禁止嵌入", url: this.custom.url });
+      }
+      return;
+    }
     // 100 not found / 101,150 embedding disabled / live ended: try fallback ids, then next station
     this.tries.shift();
     if (this.tries.length) {
@@ -158,6 +179,11 @@ export class YouTubeSource implements MusicSource {
     this.player?.pauseVideo();
   }
   private step(d: number) {
+    if (this.custom) {
+      if (d > 0) this.player?.nextVideo();
+      else this.player?.previousVideo();
+      return;
+    }
     const i = YOUTUBE_STATIONS.findIndex((s) => s.id === this.station().id);
     const n = YOUTUBE_STATIONS[(i + d + YOUTUBE_STATIONS.length) % YOUTUBE_STATIONS.length];
     this.setStationId(n.id);
@@ -187,3 +213,17 @@ export class YouTubeSource implements MusicSource {
 }
 
 export { DEFAULT_STATION_ID };
+
+/** The media float renders `#nook-media-slot`; wait briefly for it after the source switch re-renders. */
+export async function mediaSlot(): Promise<HTMLElement> {
+  for (let i = 0; i < 60; i++) {
+    const el = document.getElementById("nook-media-slot");
+    if (el) return el;
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  const el = document.createElement("div");
+  el.id = "nook-media-slot";
+  el.style.cssText = "position:fixed;left:16px;bottom:72px;width:320px;height:180px;z-index:30";
+  document.body.appendChild(el);
+  return el;
+}

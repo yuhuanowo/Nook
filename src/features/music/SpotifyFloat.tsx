@@ -156,7 +156,7 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
         <div ref={host} className={cn("overflow-hidden rounded-xl [&_iframe]:block [&_iframe]:rounded-xl", expanded ? "m-2 h-20" : "pointer-events-none absolute bottom-0 left-0 h-0 w-80")} />
         {expanded && preview && (
           <p className="px-3 pb-3 text-xs leading-relaxed text-muted-foreground">
-            現在只能聽 30 秒試聽。在這個瀏覽器登入 open.spotify.com 後重新整理，就能聽完整首。
+            這是 Spotify 嵌入播放器的試聽（30 秒）：瀏覽器擋了它讀取你的 Spotify 登入狀態，不是你的問題。
           </p>
         )}
       </div>

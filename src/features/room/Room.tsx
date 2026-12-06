@@ -17,6 +17,7 @@ import { useSync } from "@/lib/db/sync-client";
 import { useWeatherSync } from "@/lib/weather/useWeatherSync";
 import { Celebrate } from "./Celebrate";
 import { SpotifyFloat } from "@/features/music/SpotifyFloat";
+import { MediaFloat } from "@/features/music/MediaFloat";
 import { useSleepTimerRunner } from "@/features/mixer/sleep";
 import { useWakeLock } from "./useWakeLock";
 import { PHASE_LABEL, quoteOfDay } from "./copy";
@@ -95,6 +96,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
         <Dock />
       </div>
       <SpotifyFloat />
+      <MediaFloat />
       <Celebrate />
       <SettingsSheet />
       <Palette />
