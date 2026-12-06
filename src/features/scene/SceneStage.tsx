@@ -97,7 +97,9 @@ const CONTOURS = (() => {
 /** Dark type on pale art while it's light out; white type (and the scene's own light) otherwise. */
 function applyInk(scene: SpriteScene, dl: number) {
   const root = document.documentElement;
-  const dark = !!scene.ink && dl > 0.55;
+  // two thresholds so twilight doesn't flicker between dark and white type
+  const was = root.dataset.ink === "dark" && root.dataset.inkScene === scene.id;
+  const dark = !!scene.ink && (was ? dl > 0.45 : dl > 0.6);
   if ((root.dataset.ink === "dark") === dark && root.dataset.inkScene === scene.id) return;
   root.dataset.inkScene = scene.id;
   if (dark) {
@@ -135,7 +137,7 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
       const sky = skyAt(effectiveTime(s), loc.lat, loc.lon);
       const dl = daylight(sky.sunAltitude);
       player.setInput({ rain: effectiveWeather(s).rain, light: s.lampOn, daylight: dl });
-      applyInk(scene, dl);
+      applyInk(scene, player.daylightNow);
     };
     const resize = () => {
       setSize({ w: window.innerWidth, h: window.innerHeight });
@@ -160,6 +162,8 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
 
     const unsub = useBridge.subscribe(push);
     const timer = window.setInterval(push, 30_000); // time of day drifts
+    // the type follows the picture as it eases between day and night
+    const inkTimer = window.setInterval(() => player.ready && applyInk(scene, player.daylightNow), 300);
     const offEvents = bridgeEvents.on((e) => {
       if (e.type === "thunder") player.strike();
     });
@@ -172,6 +176,7 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
       unsub();
       offEvents();
       window.clearInterval(timer);
+      window.clearInterval(inkTimer);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointer);
       document.removeEventListener("visibilitychange", onVis);

@@ -77,10 +77,15 @@ body {
     color: rgb(245 245 245);
     transition:
       transform 1s cubic-bezier(0.37, 0, 0.63, 1),
-      opacity 1s ease;
+      opacity 1s ease,
+      color 1.6s ease,
+      text-shadow 1.6s ease;
   }
   .nook-hours {
     color: var(--nook-accent);
+    transition:
+      color 1.6s ease,
+      text-shadow 1.6s ease;
   }
   /* the colon is drawn, not typed: two round dots at the digits' optical centre,
      the same in every font (Geist's colon is two grey squares, Pixelify's sits low) */
@@ -163,14 +168,28 @@ body {
       0 1px 3px rgb(0 0 0 / 0.3);
   }
   /* a soft shade where the clock sits, stronger on pale pictures — never a flat dark veil */
-  .nook-scrim {
+  /* two shades that cross-fade with the ink: dark behind white type, a light halo behind dark type */
+  .nook-scrim::before,
+  .nook-scrim::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transition: opacity 1.6s ease;
+  }
+  .nook-scrim::before {
     background:
       radial-gradient(ellipse 95% 80% at 50% 46%, rgb(0 0 0 / var(--scene-scrim, 0.2)), transparent 100%),
       linear-gradient(rgb(0 0 0 / calc(var(--scene-scrim, 0.2) * 0.35)), rgb(0 0 0 / calc(var(--scene-scrim, 0.2) * 0.35)));
   }
-  /* pale art in daylight: dark ink straight on the picture, a light halo instead of a shade */
-  html[data-ink="dark"] .nook-scrim {
+  .nook-scrim::after {
     background: radial-gradient(ellipse 80% 60% at 50% 46%, rgb(255 255 255 / calc(var(--scene-scrim, 0.2) * 1.4)), transparent 100%);
+    opacity: 0;
+  }
+  html[data-ink="dark"] .nook-scrim::before {
+    opacity: 0;
+  }
+  html[data-ink="dark"] .nook-scrim::after {
+    opacity: 1;
   }
   html[data-backdrop="scene"][data-ink="dark"] .nook-face {
     color: var(--scene-ink);
@@ -260,7 +279,9 @@ body {
     filter: drop-shadow(0 1px 14px rgb(0 0 0 / 0.45));
     transition:
       transform 1s cubic-bezier(0.37, 0, 0.63, 1),
-      opacity 1s ease;
+      opacity 1s ease,
+      color 1.6s ease,
+      filter 1.6s ease;
   }
   .nook-hand {
     transition: transform 420ms var(--nook-spring);
@@ -349,12 +370,17 @@ body {
   /* text that sits directly on the scene keeps a soft shadow for pale art */
   .on-scene {
     text-shadow: 0 1px 16px rgb(0 0 0 / 0.45);
+    /* day ↔ night type colour fades instead of flipping */
+    transition:
+      color 1.6s ease,
+      text-shadow 1.6s ease;
   }
   html[data-ink="dark"] .on-scene,
   html[data-ink="dark"] .on-scene-svg {
     color: var(--scene-ink);
     text-shadow: 0 0 18px rgb(255 255 255 / 0.5);
-    filter: none;
+    /* same function list as the light state, so the filter can fade */
+    filter: drop-shadow(0 1px 14px rgb(0 0 0 / 0));
   }
 
   .nook-clock {

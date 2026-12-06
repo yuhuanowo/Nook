@@ -44,6 +44,8 @@ export class SpritePlayer {
   private raf = 0;
   private lightLevel = 1;
   private rainLevel = 0;
+  /** the daylight actually drawn: eases toward the input, so a time jump becomes a dusk, not a cut */
+  private dayLevel = -1;
   private sinceDraw = 0;
   private parallax = { x: 0, y: 0 };
   private input: PlayerInput = { rain: 0, light: true, px: 0, py: 0, daylight: 0 };
@@ -105,6 +107,11 @@ export class SpritePlayer {
     this.ready = true;
   }
 
+  /** The daylight being drawn right now (eased), so the type can change with the picture. */
+  get daylightNow() {
+    return this.dayLevel < 0 ? this.input.daylight : this.dayLevel;
+  }
+
   setInput(i: Partial<PlayerInput>) {
     this.input = { ...this.input, ...i };
   }
@@ -154,6 +161,8 @@ export class SpritePlayer {
     const k = 1 - Math.exp(-dt / 600);
     this.lightLevel += ((this.input.light ? 1 : 0) - this.lightLevel) * k;
     this.rainLevel += (clamp01(this.input.rain) - this.rainLevel) * (1 - Math.exp(-dt / 1500));
+    if (this.dayLevel < 0) this.dayLevel = this.input.daylight;
+    else this.dayLevel += (this.input.daylight - this.dayLevel) * (1 - Math.exp(-dt / 2500));
     this.parallax.x += (this.input.px - this.parallax.x) * (1 - Math.exp(-dt / 250));
     this.parallax.y += (this.input.py - this.parallax.y) * (1 - Math.exp(-dt / 250));
 
@@ -171,7 +180,10 @@ export class SpritePlayer {
     // (static scenes only step once a second, which made their rain stutter)
     this.sinceDraw += dt;
     const raining = !this.hasRainLayers && !s.sheltered && this.rainLevel > 0.02;
-    const easing = Math.abs(this.input.px - this.parallax.x) > 0.01 || Math.abs((this.input.light ? 1 : 0) - this.lightLevel) > 0.01;
+    const easing =
+      Math.abs(this.input.px - this.parallax.x) > 0.01 ||
+      Math.abs((this.input.light ? 1 : 0) - this.lightLevel) > 0.01 ||
+      Math.abs(this.input.daylight - this.dayLevel) > 0.004;
     if (advanced || easing || dt === 0 || (raining && this.sinceDraw >= 33)) {
       this.sinceDraw = 0;
       this.draw();
@@ -236,8 +248,9 @@ export class SpritePlayer {
     if (!this.hasRainLayers && !this.scene.sheltered && this.rainLevel > 0.02) this.drawRain(n);
 
     // gentle grade when the real time of day differs from what the art depicts
-    if (s.depicts === "day" && this.input.daylight < 0.95) {
-      const night = 1 - this.input.daylight;
+    const day = this.dayLevel < 0 ? this.input.daylight : this.dayLevel;
+    if (s.depicts === "day" && day < 0.95) {
+      const night = 1 - day;
       n.globalCompositeOperation = "multiply";
       n.globalAlpha = night * 0.62;
       n.fillStyle = "#33407a";
@@ -245,9 +258,9 @@ export class SpritePlayer {
       n.globalCompositeOperation = "source-over";
       n.globalAlpha = 1;
     }
-    if (s.depicts === "night" && this.input.daylight > 0.05) {
+    if (s.depicts === "night" && day > 0.05) {
       n.globalCompositeOperation = "soft-light";
-      n.globalAlpha = this.input.daylight * 0.5;
+      n.globalAlpha = day * 0.5;
       n.fillStyle = "#9fb6d8";
       n.fillRect(0, 0, s.width, s.height);
       n.globalCompositeOperation = "source-over";
