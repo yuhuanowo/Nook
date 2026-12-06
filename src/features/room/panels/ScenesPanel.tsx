@@ -118,7 +118,7 @@ export function LocalScenes({ sceneId }: { sceneId: string }) {
             onClick={() => useBridge.getState().setScene(LOCAL_PREFIX + f)}
             // eslint-disable-next-line @next/next/no-img-element
             media={<img src={localSrc(f)} alt="" loading="lazy" className="aspect-video object-cover [image-rendering:pixelated]" />}
-            title={localName(f)}
+            title={localName(f, files)}
           />
         ))}
       </div>

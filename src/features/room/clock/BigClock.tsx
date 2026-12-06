@@ -21,8 +21,24 @@ export const CLOCK_FONTS: { id: ClockFont; name: string; note: string; cls: stri
   { id: "pixel", name: "Pixelify", note: "像素", cls: "font-clock-pixel" },
 ];
 
+/** 霞鶩文楷 is big; fetch its stylesheet only when someone looks at or picks it. */
+export function loadWenkai() {
+  if (typeof document === "undefined" || document.getElementById("font-wenkai")) return;
+  const l = document.createElement("link");
+  l.id = "font-wenkai";
+  l.rel = "stylesheet";
+  l.href = "https://fonts.googleapis.com/css2?family=LXGW+WenKai+Mono+TC:wght@400;700&display=swap";
+  document.head.appendChild(l);
+}
+
 export const FONT_CLASS = { pixel: "font-clock-pixel", sono: "font-clock-sono", geist: "font-clock-geist", courier: "font-clock-courier", wenkai: "font-clock-wenkai" } as const;
-export const useClockFont = () => FONT_CLASS[useRoomPrefs((s) => s.clockFont)] ?? FONT_CLASS.geist;
+export const useClockFont = () => {
+  const font = useRoomPrefs((s) => s.clockFont);
+  useEffect(() => {
+    if (font === "wenkai") loadWenkai();
+  }, [font]);
+  return FONT_CLASS[font] ?? FONT_CLASS.geist;
+};
 
 export function cycleClockStyle(step: 1 | -1) {
   const p = useRoomPrefs.getState();
@@ -236,7 +252,7 @@ function StylePicker() {
   const label = CLOCK_STYLES.find((s) => s.id === style)?.label ?? "";
   const set12 = (v: boolean) => useRoomPrefs.getState().set({ hour12: v });
   return (
-    <div className="nook-ui pointer-events-auto absolute inset-x-0 top-[calc(50%+var(--face-half)+1.5rem)] flex justify-center">
+    <div className="nook-ui nook-stylepicker pointer-events-auto absolute inset-x-0 top-[calc(50%+var(--face-half)+1.5rem)] flex justify-center">
       <Toolbar label="時鐘樣式">
         <ToolbarItem label="上一個樣式（←）" icon={<ChevronLeft />} onClick={() => cycleClockStyle(-1)} />
         <span className="min-w-14 px-1 text-center text-sm font-medium" aria-live="polite">
@@ -258,7 +274,7 @@ function FontMenu() {
   const font = useRoomPrefs((s) => s.clockFont);
   const cur = CLOCK_FONTS.find((f) => f.id === font) ?? CLOCK_FONTS[0];
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(o) => o && loadWenkai()}>
       <DropdownMenuTrigger asChild>
         <ToolbarItem label="時鐘字體" icon={<Type />} className="px-3">
           <span className={cn("text-sm", cur.cls)}>{cur.name}</span>

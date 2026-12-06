@@ -11,7 +11,7 @@ import { useMusic } from "@/engines/music";
 import { useBridge } from "@/engines/bridge/store";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { useRoomPrefs, useRoomUi } from "./store";
-import { askCompanion } from "@/features/agent/CompanionPanel";
+import { askCompanion } from "@/features/agent/chat";
 import { toggleFullscreen } from "./useFullscreen";
 
 /** ⌘K: every action in the room, searchable. */

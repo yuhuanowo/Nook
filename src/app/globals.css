@@ -62,8 +62,9 @@ body {
   .font-clock-courier {
     font-family: var(--font-courier), var(--font-noto-tc), monospace;
   }
+  /* loaded on demand (see loadWenkai): its CJK @font-face list alone is ~200 KB of CSS */
   .font-clock-wenkai {
-    font-family: var(--font-wenkai), var(--font-noto-tc), monospace;
+    font-family: "LXGW WenKai Mono TC", var(--font-noto-tc), monospace;
   }
 
   /* ---------- the big clock ---------- */
@@ -263,6 +264,11 @@ body {
   .nook-breathe {
     animation: nook-breathe 3.2s ease-in-out infinite;
   }
+  /* a floating panel is open: the clock's own controls step aside so nothing stacks behind it */
+  html[data-panel="open"] .nook-stylepicker {
+    opacity: 0;
+    pointer-events: none;
+  }
   html[data-idle="true"] .nook-ui {
     opacity: 0;
   }
@@ -291,7 +297,7 @@ body {
 }
 @keyframes nook-blink {
   50% {
-    opacity: 0.15;
+    opacity: 0.4;
   }
 }
 @keyframes nook-fade {

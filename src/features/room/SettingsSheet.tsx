@@ -24,11 +24,10 @@ import { useBridge } from "@/engines/bridge/store";
 import { MINIMAL_ID, SPRITE_SCENES, isMinimal } from "@/engines/scene/sprite/scenes";
 import { MinimalThumb } from "@/features/scene/MinimalThumb";
 import { LocalScenes } from "./panels/ScenesPanel";
-import { StatsPanel } from "@/features/stats/StatsPanel";
+import dynamic from "next/dynamic";
 import { useTimer } from "@/features/timer/store";
-import { signIn, signOut, useSession } from "@/lib/auth/client";
 import { ACCENTS, useRoomPrefs, useRoomUi, type Accent, type ClockFont } from "./store";
-import { CLOCK_STYLES, CLOCK_FONTS as FONTS } from "./clock/BigClock";
+import { CLOCK_STYLES, CLOCK_FONTS as FONTS, loadWenkai } from "./clock/BigClock";
 
 
 const ACCENT_NAMES: Record<Accent, string> = { violet: "紫", orange: "橘", rose: "玫瑰", amber: "琥珀", teal: "青綠", blue: "藍", lime: "萊姆", pink: "粉紅" };
@@ -49,6 +48,9 @@ const GROUPS = [
 ];
 
 /** Settings: a centred floating dialog with YunUI's SettingsShell (nav + one content lane). */
+// the charts only load when someone opens 統計
+const StatsPanel = dynamic(() => import("@/features/stats/StatsPanel").then((m) => m.StatsPanel), { ssr: false });
+
 export function SettingsSheet() {
   const open = useRoomUi((s) => s.settings);
   const tab = useRoomUi((s) => s.settingsTab);
@@ -125,6 +127,7 @@ function ScenePane() {
 
 function ClockPane() {
   const p = useRoomPrefs();
+  useEffect(loadWenkai, []);
   return (
     <>
       <H>樣式</H>
@@ -212,66 +215,8 @@ function TimerPane() {
   );
 }
 
-async function login(provider: "google" | "github") {
-  try {
-    const r = await signIn.social({ provider });
-    if (r?.error) throw new Error(r.error.message);
-  } catch {
-    toast.error("登入暫時無法使用", "帳號系統還沒開，資料會先存在這台裝置。");
-  }
-}
-
-function useAuthEnabled() {
-  const [enabled, setEnabled] = useState<boolean | null>(null);
-  useEffect(() => {
-    fetch("/api/auth-status")
-      .then((r) => r.json())
-      .then((j: { enabled: boolean }) => setEnabled(j.enabled))
-      .catch(() => setEnabled(false));
-  }, []);
-  return enabled;
-}
-
-function AccountPane() {
-  const { data, isPending } = useSession();
-  const user = data?.user;
-  const enabled = useAuthEnabled();
-  if (enabled === false && !user)
-    return (
-      <EmptyState
-        icon={<UserRound className="size-5" />}
-        title="帳號功能還沒開放"
-        description="現在不用登入：任務、紀錄和設定都存在這台裝置，換瀏覽器或清除資料前都會留著。"
-      />
-    );
-  return (
-    <>
-      <H>帳號</H>
-      {user ? (
-        <div className="space-y-3">
-          <p className="text-sm">
-            已登入：<b>{user.name || user.email}</b>
-          </p>
-          <p className="text-xs text-muted-foreground">任務、紀錄和組合會在你的裝置之間同步。</p>
-          <Button variant="secondary" onClick={() => void signOut()}>
-            <LogOut className="size-4" />
-            登出
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-2.5">
-          <p className="text-xs text-muted-foreground">不登入也能用，資料存在這台裝置。登入後可以跨裝置同步、加入讀書房。</p>
-          <Button className="w-full" variant="secondary" disabled={isPending} onClick={() => void login("google")}>
-            用 Google 登入
-          </Button>
-          <Button className="w-full" variant="secondary" disabled={isPending} onClick={() => void login("github")}>
-            用 GitHub 登入
-          </Button>
-        </div>
-      )}
-    </>
-  );
-}
+// the Better Auth client only loads here, where people actually sign in or out
+const AccountPane = dynamic(() => import("./AccountPane").then((m) => m.AccountPane), { ssr: false });
 
 function AboutPane() {
   return (

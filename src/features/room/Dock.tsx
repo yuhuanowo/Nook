@@ -7,15 +7,19 @@ import { Badge, Popover, PopoverAnchor, PopoverContent, Separator, Toolbar, Tool
 import { minutesByDay, streak } from "@/features/stats/aggregate";
 import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
-import { CompanionPanel } from "@/features/agent/CompanionPanel";
-import { TogetherPanel } from "@/features/rooms/TogetherPanel";
+import dynamic from "next/dynamic";
 import { useRoomLive } from "@/features/rooms/store";
 import { MusicPanel } from "./panels/MusicPanel";
 import { ScenesPanel } from "./panels/ScenesPanel";
 import { SoundsPanel } from "./panels/SoundsPanel";
-import { TasksPanel } from "./panels/TasksPanel";
 import { useRoomPrefs, useRoomUi, type Mode, type Panel } from "./store";
 import { useFullscreen } from "./useFullscreen";
+
+// rarely opened panels (chat UI, rooms) load on first open, not with the room
+const CompanionPanel = dynamic(() => import("@/features/agent/CompanionPanel").then((m) => m.CompanionPanel), { ssr: false });
+// tasks pull in dnd-kit for drag-to-reorder; load with the panel
+const TasksPanel = dynamic(() => import("./panels/TasksPanel").then((m) => m.TasksPanel), { ssr: false });
+const TogetherPanel = dynamic(() => import("@/features/rooms/TogetherPanel").then((m) => m.TogetherPanel), { ssr: false });
 
 /*
  * Every floating control is a YunUI Toolbar (44px pill) of ToolbarItems (36px

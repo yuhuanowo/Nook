@@ -12,7 +12,7 @@ import { ExamCountdown } from "@/features/exams";
 import { useSharedMix } from "@/features/mixer/useSharedMix";
 import { useSessionRecorder } from "@/features/stats/recorder";
 import { formatMs, useRemainingMs, useTimer, useTimerTicker } from "@/features/timer/store";
-import { useSession } from "@/lib/auth/client";
+import { useSessionUser } from "@/lib/auth/session-client";
 import { useSync } from "@/lib/db/sync-client";
 import { useWeatherSync } from "@/lib/weather/useWeatherSync";
 import { Celebrate } from "./Celebrate";
@@ -37,12 +37,13 @@ export function Room({ roomCode = null }: { roomCode?: string | null }) {
 }
 
 function RoomInner({ roomCode }: { roomCode: string | null }) {
-  const { data: session } = useSession();
+  const userId = useSessionUser((s) => s.user?.id);
+  useEffect(() => void useSessionUser.getState().refresh(), []);
   useAudioEngine();
   useTimerTicker();
   useSessionRecorder();
   useWeatherSync();
-  useSync(session?.user?.id);
+  useSync(userId);
   useSharedMix();
   useRoomHotkeys();
   useIdle();
@@ -52,6 +53,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useCheers();
   useEffect(() => void registerServiceWorker(), []);
   useClockTheme();
+  usePanelFlag();
   useSleepTimerRunner();
   useWakeLock();
   const live = useRoomLive((s) => s.room);
@@ -168,6 +170,14 @@ function useSoundOnFirstGesture() {
 }
 
 /** The clock accent is a YunUI brand palette on <html>; the colon blink is a data flag CSS reads. */
+/** Tell CSS when a floating panel is open (the clock's own controls step aside). */
+function usePanelFlag() {
+  const open = useRoomUi((s) => s.panel !== null);
+  useEffect(() => {
+    document.documentElement.dataset.panel = open ? "open" : "closed";
+  }, [open]);
+}
+
 function useClockTheme() {
   const accent = useRoomPrefs((s) => s.accent);
   const blink = useRoomPrefs((s) => s.blink);

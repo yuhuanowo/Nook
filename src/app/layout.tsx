@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Courier_Prime, Geist, JetBrains_Mono, LXGW_WenKai_Mono_TC, Noto_Sans_TC, Pixelify_Sans, Sono } from "next/font/google";
+import { Courier_Prime, Geist, JetBrains_Mono, Noto_Sans_TC, Pixelify_Sans, Sono } from "next/font/google";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"], display: "swap" });
 const notoTc = Noto_Sans_TC({
   variable: "--font-noto-tc",
-  weight: ["400", "500", "700"],
+  // two weights: each adds ~100 KB of @font-face rules for the CJK subsets
+  weight: ["400", "700"],
   display: "swap",
   preload: false,
 });
@@ -13,7 +14,6 @@ const notoTc = Noto_Sans_TC({
 const pixelify = Pixelify_Sans({ variable: "--font-pixel", subsets: ["latin"], weight: "variable", display: "swap" });
 const sono = Sono({ variable: "--font-sono", subsets: ["latin"], axes: ["MONO"], display: "swap" });
 const courier = Courier_Prime({ variable: "--font-courier", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
-const wenkai = LXGW_WenKai_Mono_TC({ variable: "--font-wenkai", subsets: ["latin"], weight: ["400", "700"], display: "swap", preload: false });
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
@@ -41,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="zh-Hant"
-      className={`${geist.variable} ${notoTc.variable} ${pixelify.variable} ${sono.variable} ${courier.variable} ${wenkai.variable} ${jetbrains.variable} dark h-full antialiased`}
+      className={`${geist.variable} ${notoTc.variable} ${pixelify.variable} ${sono.variable} ${courier.variable} ${jetbrains.variable} dark h-full antialiased`}
       data-theme="dark"
       data-scroll-behavior="smooth"
     >

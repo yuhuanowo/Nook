@@ -44,6 +44,7 @@ export class SpritePlayer {
   private raf = 0;
   private lightLevel = 1;
   private rainLevel = 0;
+  private sinceDraw = 0;
   private parallax = { x: 0, y: 0 };
   private input: PlayerInput = { rain: 0, light: true, px: 0, py: 0, daylight: 0 };
   private vp: Viewport = { width: 1, height: 1, dpr: 1 };
@@ -166,8 +167,15 @@ export class SpritePlayer {
         this.thunderFrame = this.thunderFrame >= s.thunder[1] ? -1 : this.thunderFrame + 1;
       }
     }
-    // redraw on new frames, and while easing values are still moving
-    if (advanced || Math.abs(this.input.px - this.parallax.x) > 0.01 || dt === 0) this.draw();
+    // redraw on new frames, while easing values move, and ~30 fps while drawn rain falls
+    // (static scenes only step once a second, which made their rain stutter)
+    this.sinceDraw += dt;
+    const raining = !this.hasRainLayers && !s.sheltered && this.rainLevel > 0.02;
+    const easing = Math.abs(this.input.px - this.parallax.x) > 0.01 || Math.abs((this.input.light ? 1 : 0) - this.lightLevel) > 0.01;
+    if (advanced || easing || dt === 0 || (raining && this.sinceDraw >= 33)) {
+      this.sinceDraw = 0;
+      this.draw();
+    }
   }
 
   private draw() {

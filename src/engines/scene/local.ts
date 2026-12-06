@@ -7,7 +7,11 @@ export const LOCAL_PREFIX = "local:";
 export const isLocalScene = (id: string) => id.startsWith(LOCAL_PREFIX);
 export const localFile = (id: string) => id.slice(LOCAL_PREFIX.length);
 export const localSrc = (file: string) => `/local-scenes/${encodeURIComponent(file)}`;
-export const localName = (file: string) => file.replace(/^_Gallery_/, "").replace(/\.[a-z0-9]+$/i, "");
+/** "你的圖 3" — file names like _Gallery_b_b07 mean nothing to a reader; the order does. */
+export const localName = (file: string, all?: string[]) => {
+  const i = all ? all.indexOf(file) : -1;
+  return i >= 0 ? `你的圖 ${i + 1}` : file.replace(/^_Gallery_/, "").replace(/\.[a-z0-9]+$/i, "");
+};
 
 export const useLocalScenes = create<{ files: string[]; loaded: boolean; load: () => void }>()((set, get) => ({
   files: [],
