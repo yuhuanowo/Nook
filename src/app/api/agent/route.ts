@@ -1,6 +1,7 @@
 import { AgentRequest, type AgentEvent } from "@/lib/agent/protocol";
 import { runCompanion } from "@/lib/agent/run";
 import { getUser } from "@/lib/auth/session";
+import { DAILY_LIMIT, REQUIRE_LOGIN, agentEnabled, takeTurn } from "@/lib/agent/usage";
 
 /** Free product, real API bill: a small per-IP budget. */
 const WINDOW_MS = 60 * 60_000;
@@ -19,15 +20,19 @@ function allow(ip: string) {
 
 export async function POST(req: Request) {
   // production needs an API key; local dev may use the developer's Claude Code login
-  if (process.env.NODE_ENV === "production" && !process.env.ANTHROPIC_API_KEY)
-    return Response.json({ error: "夥伴還沒啟用（伺服器沒有設定 API 金鑰）。" }, { status: 503 });
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!allow(ip)) return Response.json({ error: "這一小時問得有點多了，休息一下再來。" }, { status: 429 });
+  if (!agentEnabled()) return Response.json({ error: "夥伴還沒啟用：這個網站沒有設定 Claude 的 API 金鑰。" }, { status: 503 });
+  const user = process.env.DATABASE_URL ? await getUser().catch(() => null) : null;
+  if (user) {
+    if (!(await takeTurn(user.id))) return Response.json({ error: `今天的 ${DAILY_LIMIT} 次用完了，明天再聊。` }, { status: 429 });
+  } else {
+    if (process.env.DATABASE_URL && REQUIRE_LOGIN) return Response.json({ error: "登入後才能跟夥伴聊。" }, { status: 401 });
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    if (!allow(ip)) return Response.json({ error: "這一小時問得有點多了，休息一下再來。" }, { status: 429 });
+  }
 
   const body = AgentRequest.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
 
-  const user = process.env.DATABASE_URL ? await getUser().catch(() => null) : null;
   const enc = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {

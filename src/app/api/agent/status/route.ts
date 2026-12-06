@@ -1,0 +1,15 @@
+import { getUser } from "@/lib/auth/session";
+import { DAILY_LIMIT, REQUIRE_LOGIN, agentEnabled, usedToday } from "@/lib/agent/usage";
+
+/** What the companion panel shows before anyone types: can it talk, must you sign in, how much is left today. */
+export async function GET() {
+  const enabled = agentEnabled();
+  const db = !!process.env.DATABASE_URL;
+  const user = db ? await getUser().catch(() => null) : null;
+  return Response.json({
+    enabled,
+    needsLogin: db && REQUIRE_LOGIN && !user,
+    limit: user ? DAILY_LIMIT : null,
+    used: user ? await usedToday(user.id).catch(() => 0) : null,
+  });
+}

@@ -15,8 +15,16 @@ export type StudyContext = z.infer<typeof StudyContext>;
 
 export const ChatTurn = z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(4000) });
 
+/** A picture sent with the latest message (notes, a worksheet, a timetable): resized in the browser first. */
+export const ChatImage = z.object({
+  mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  /** base64, no data: prefix; ~1 MB at most */
+  data: z.string().max(1_400_000),
+});
+
 export const AgentRequest = z.object({
   messages: z.array(ChatTurn).min(1).max(20),
+  images: z.array(ChatImage).max(3).optional(),
   context: StudyContext,
 });
 export type AgentRequest = z.infer<typeof AgentRequest>;

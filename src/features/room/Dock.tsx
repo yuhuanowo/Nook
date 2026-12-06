@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, lazy, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AudioLines, Cloud, Flame, House, Image as ImageIcon, ListChecks, CircleUserRound, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
 import { Badge, Separator, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
@@ -147,19 +147,22 @@ function PanelCard({ barRef }: { barRef: React.RefObject<HTMLDivElement | null> 
   // a deferred switch: if the next panel's code is still loading, the current one stays
   const shown = useDeferredValue(last);
   const phase = panel ? "in" : gone ? null : "out";
-  const cardRef = useRef<HTMLDivElement>(null);
-  // the card's height, for the player that sits above it
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el) return;
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  // the card's height, for the player that sits above it. Tracks whichever card
+  // element is mounted right now (quick open/close remounts it), set synchronously
+  // on mount so the player never lifts by a stale height.
+  const roRef = useRef<ResizeObserver | null>(null);
+  const setCard = useCallback((el: HTMLDivElement | null) => {
+    cardRef.current = el;
+    roRef.current?.disconnect();
     const root = document.documentElement;
-    const ro = new ResizeObserver(() => root.style.setProperty("--panel-h", `${el.offsetHeight}px`));
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      root.style.removeProperty("--panel-h");
-    };
-  }, [shown]);
+    if (!el) return;
+    const put = () => root.style.setProperty("--panel-h", `${el.offsetHeight}px`);
+    put();
+    roRef.current = new ResizeObserver(put);
+    roRef.current.observe(el);
+  }, []);
+  useEffect(() => () => roRef.current?.disconnect(), []);
 
   // outside press / Escape close it; presses on the toolbar toggle panels themselves
   useEffect(() => {
@@ -186,7 +189,7 @@ function PanelCard({ barRef }: { barRef: React.RefObject<HTMLDivElement | null> 
   const label = TOOLS.find((t) => t.id === shown)?.label;
   return (
     <div
-      ref={cardRef}
+      ref={setCard}
       id="nook-panel"
       role="region"
       aria-label={label}

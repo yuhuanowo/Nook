@@ -92,8 +92,27 @@ export async function runCompanion(req: AgentRequest, emit: (e: AgentEvent) => v
   const abort = new AbortController();
   signal.addEventListener("abort", () => abort.abort());
 
+  // with pictures the prompt becomes one user message of image blocks + the text
+  const images = req.images ?? [];
+  const input = images.length
+    ? (async function* () {
+        yield {
+          type: "user" as const,
+          message: {
+            role: "user" as const,
+            content: [
+              ...images.map((im) => ({ type: "image" as const, source: { type: "base64" as const, media_type: im.mediaType, data: im.data } })),
+              { type: "text" as const, text: `${prompt}\n\n（學生附了 ${images.length} 張圖，就在上面。）` },
+            ],
+          },
+          parent_tool_use_id: null,
+          session_id: "",
+        };
+      })()
+    : prompt;
+
   const q = query({
-    prompt,
+    prompt: input,
     options: {
       model: MODEL,
       systemPrompt: userId ? SYSTEM + MEMORY_RULES : SYSTEM + "\n學生沒有登入，你記不住這次對話以外的事；他問起時可以說登入後你就能記得。",
