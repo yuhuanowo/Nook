@@ -45,3 +45,6 @@ next-env.d.ts
 # Artwork used only on this machine (no licence to publish it). Never commit or deploy.
 /public/local-scenes/
 /docs/research/assets/_Gallery_*
+
+# stray screenshots from test scripts
+/*.png
