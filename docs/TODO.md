@@ -13,7 +13,7 @@
 - [x] B2 完整適配：場景光色、手機／桌面取景、熱點、presence 光點、天氣（雨／雪疊加）、日夜
 
 ## C. 之前提過、還沒完成
-- [ ] C1 OAuth：Google、GitHub、Discord＋通用 OAuth/OIDC（環境變數設定）；帳號頁顯示可用的登入方式
+- [x] C1 OAuth：Google、GitHub、Discord＋通用 OAuth/OIDC（環境變數設定）；帳號頁顯示可用的登入方式
 - [ ] C2 帳號同步收尾（已可註冊、2 秒內同步）；好友、群組、週排行、AI 記憶（資料庫）
 - [ ] C3 音樂：YouTube／YouTube Music 貼連結播放（可見的小播放器）、SoundCloud、Spotify／Apple Music／網易雲／Bandcamp 官方嵌入、Spotify SDK（自填 Client ID 模式）、Apple MusicKit（待決定 US$99 或免費申請）
 - [ ] C4 AI 讀書夥伴：Agent SDK 完整支援（附件、圖片、自訂 base URL、模型選擇、串流思考）、更嚴的用量限制（每人每天、登入才能用）、分級路由（本機指令 → 快速模型 → 深度模型）、記憶蒸餾
@@ -26,6 +26,11 @@
 - [ ] D4 Gemini 點子挑選實作：幽靈燈火（好友過去同時段的專注）、全站天象共鳴、專注動量自適應聲畫、點燈儀式、專注標本卡、共燃營火、主動微介入、時空膠囊連結＋明信片
 - [ ] D5 端到端互動改走點對點（WebRTC data channel），伺服器只做配對；更多計算放在本機
 - [ ] D6 iOS／iPadOS／macOS Safari 能力研究與實作：主畫面 Web App、推播、Badging、Media Session 鎖定畫面與動態島（用播放狀態顯示計時）、螢幕使用時間的可行替代
+
+## F. 中途新提（依序接在後面）
+- [ ] F1 場景裡的環境音來源（lofi.co 式）不見了：點場景裡的雨、火、窗等可直接開關並調音量
+- [ ] F2 音樂面板「電台」：沒有封面圖、選法很粗糙（膠囊按鈕一排）→ 有封面的電台卡片、正在播的狀態、上一台/下一台
+- [ ] F3 即時生成音樂不夠多不夠豐富：更多風格（lofi、jazz、piano、ambient、bossa、chiptune…）、更多樂器與段落變化
 
 ## E. 持續
 - 效能：每次改動順手量首載大小與重繪
