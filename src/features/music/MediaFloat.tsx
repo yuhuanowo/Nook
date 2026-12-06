@@ -5,6 +5,7 @@ import { ChevronDown, ExternalLink, Pause, Play, Repeat, Shuffle, SkipBack, Skip
 import { Button, Slider, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { useYouTubeState, youtube$ } from "@/engines/music/sources/youtube";
 import { VolumeRow } from "./VolumeRow";
+import { usePlayerOpen } from "./usePlayerOpen";
 import { CardCover } from "./CoverBackdrop";
 import { useMusic } from "@/engines/music";
 import { PLATFORM_NAME, parseMusicLink } from "@/engines/music/sources/links";
@@ -29,6 +30,7 @@ export function MediaFloat() {
   const [view, setView] = useState({ key, expanded: openBig });
   if (view.key !== key) setView({ key, expanded: openBig });
   const expanded = view.expanded;
+  usePlayerOpen(expanded && (source === "youtube" || (source === "link" && !!parsed)));
   const setExpanded = (e: boolean) => setView({ key, expanded: e });
 
   if (source !== "youtube" && source !== "link") return null;

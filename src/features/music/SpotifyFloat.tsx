@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { ChevronDown, ExternalLink, Heart, LogIn, Maximize2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
 import { VolumeRow } from "./VolumeRow";
+import { usePlayerOpen } from "./usePlayerOpen";
 import { CardCover } from "./CoverBackdrop";
 import { Button, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
 import { spotifyClientId, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "./spotify-auth";
@@ -84,6 +85,7 @@ const mmss = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms
 function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string }) {
   const s = useSpotifySdk();
   const [expanded, setExpanded] = useState(false);
+  usePlayerOpen(expanded);
   const started = s.startedKey;
   const [now, setNow] = useState(0);
   const key = `${kind}:${id}`;
@@ -254,6 +256,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
 function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+  usePlayerOpen(expanded);
   // subscribe field by field: playback_update fires many times a second, the card only needs these
   const ready = useSpotify((x) => x.ready);
   const paused = useSpotify((x) => x.paused);

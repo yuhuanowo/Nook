@@ -189,7 +189,8 @@ body {
       opacity 260ms var(--nook-ease);
   }
   @media (min-width: 640px) {
-    html[data-panel="open"] .nook-stage {
+    html[data-panel="open"] .nook-stage,
+    html[data-player="open"] .nook-stage {
       translate: calc((min(420px, 100vw - 32px) + var(--edge)) / 2) 0;
       scale: 0.9;
     }
@@ -210,10 +211,11 @@ body {
       translate: calc(min(420px, 100vw - 32px) + 12px) 0;
     }
   }
+  /* phones: the panel takes the bottom, so the player moves up under the top bar instead of hiding */
   @media (max-width: 639px) {
     html[data-panel="open"] .nook-float {
-      opacity: 0;
-      pointer-events: none;
+      bottom: auto;
+      top: calc(68px + env(safe-area-inset-top, 0px));
     }
   }
   /* hotspots twinkle slowly, like a light catching the eye */
@@ -476,6 +478,10 @@ body {
   }
   html[data-idle="true"] .nook-ui {
     opacity: 0;
+  }
+  /* what's playing stays: the player is the one thing idle doesn't hide */
+  html[data-idle="true"] .nook-float {
+    opacity: 0.8;
   }
 }
 
