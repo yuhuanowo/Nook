@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
-import { Input } from "@yuhuanowo/yunui";
-import { updateSession } from "@/lib/db/local";
+import { Check, X } from "lucide-react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { Button, IconButton, Input, toast } from "@yuhuanowo/yunui";
+import { getDb, setTaskCompleted, updateSession } from "@/lib/db/local";
 import { bridgeEvents } from "@/engines/bridge/store";
 import { timerEvents } from "@/features/timer/store";
 import { PHASE_LABEL } from "./copy";
@@ -24,7 +25,7 @@ export function Celebrate() {
     () =>
       timerEvents.onComplete((s, next) => {
         bridgeEvents.emit({ type: "chime", kind: s.phase === "focus" ? "focus-end" : "break-end" });
-        if (s.phase === "focus") useRoomUi.getState().fireCelebrate(Math.max(1, Math.round(s.durationMs / 60_000)), next === "long");
+        if (s.phase === "focus") useRoomUi.getState().fireCelebrate(Math.max(1, Math.round(s.durationMs / 60_000)), next === "long", s.taskId);
         notify(s.phase === "focus" ? "專注結束，休息一下吧" : "休息結束，回來專注吧", `接下來：${PHASE_LABEL[next]}`);
       }),
     [],
@@ -50,10 +51,13 @@ export function Celebrate() {
     if (!reduced && useRoomPrefs.getState().confetti) void burst(c.long);
   }, [c]);
 
-  // the pill leaves on its own unless you're writing the note
+  // the task this session was for (if one was picked)
+  const task = useLiveQuery(async () => (c?.taskId ? getDb().tasks.get(c.taskId) : undefined), [c?.taskId]);
+
+  // the pill leaves on its own after a while — not while you point at it or write in it
   useEffect(() => {
     if (!c || phase !== "in" || holding) return;
-    const out = window.setTimeout(() => setPhase("out"), 7000);
+    const out = window.setTimeout(() => setPhase("out"), 15_000);
     return () => window.clearTimeout(out);
   }, [c, phase, holding]);
   useEffect(() => {
@@ -62,25 +66,38 @@ export function Celebrate() {
     return () => window.clearTimeout(gone);
   }, [phase]);
 
-  const save = async () => {
+  const save = async (andClose = true) => {
     const v = note.trim();
-    if (v && sessionId) await updateSession(sessionId, { note: v.slice(0, 200) });
+    if (v && sessionId) {
+      await updateSession(sessionId, { note: v.slice(0, 200) });
+      toast.success("記下了", task ? `在「${task.title}」底下看得到` : "在統計 → 最近寫下的");
+      setNote("");
+    }
     setHolding(false);
-    setPhase("out");
+    if (andClose) setPhase("out");
   };
 
   if (!c || !phase) return null;
+  const done = task?.completedAt != null;
   return (
     <div
       role="status"
-      className={`nook-pill flex items-center gap-2.5 rounded-full border border-border bg-background/80 py-1.5 pr-1.5 pl-1.5 text-sm shadow-md backdrop-blur-xl ${phase === "in" ? "is-in" : "is-out"}`}
+      onMouseEnter={() => setHolding(true)}
+      onMouseLeave={() => !note.trim() && setHolding(false)}
+      className={`nook-pill flex max-w-[calc(100vw-24px)] items-center gap-2.5 rounded-full border border-border bg-background/80 py-1.5 pr-1.5 pl-1.5 text-sm shadow-md backdrop-blur-xl ${phase === "in" ? "is-in" : "is-out"}`}
     >
       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-success-soft text-success">
         <Check className="size-4" strokeWidth={2.5} />
       </span>
-      <span className="shrink-0">
-        專注 <span className="font-semibold tabular-nums">+{c.minutes} 分鐘</span>
-        {c.long && <span className="ml-1.5 text-muted-foreground max-sm:hidden">，接下來長休息</span>}
+      <span className="min-w-0 shrink">
+        <span className="whitespace-nowrap">
+          專注 <span className="font-semibold tabular-nums">+{c.minutes} 分鐘</span>
+        </span>
+        {task && (
+          <span className="block max-w-56 truncate text-xs text-muted-foreground">
+            {task.title}（{Math.min(task.done, task.estimate)}/{task.estimate}）
+          </span>
+        )}
       </span>
       {sessionId && (
         <form
@@ -93,13 +110,29 @@ export function Celebrate() {
             value={note}
             onChange={(e) => setNote(e.target.value)}
             onFocus={() => setHolding(true)}
-            onBlur={() => !note.trim() && setHolding(false)}
-            placeholder="完成了什麼？"
+            // what you typed is kept even if you click away
+            onBlur={() => (note.trim() ? void save(false) : setHolding(false))}
+            placeholder={task ? "這段讀到哪？" : "完成了什麼？"}
             aria-label="這段完成了什麼"
-            className="h-8 w-44 rounded-full text-sm max-sm:w-32"
+            className="h-8 w-44 rounded-full text-sm max-sm:w-28"
+            maxLength={200}
           />
         </form>
       )}
+      {task && !done && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="h-8 shrink-0 rounded-full"
+          onClick={async () => {
+            await setTaskCompleted(task.id, true);
+            toast.success("勾掉了", task.title);
+          }}
+        >
+          這項做完了
+        </Button>
+      )}
+      <IconButton label="關閉" icon={<X />} className="size-8 shrink-0" onClick={() => void save()} />
     </div>
   );
 }

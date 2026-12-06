@@ -29,6 +29,15 @@ export function TasksPanel() {
   const [title, setTitle] = useState("");
   const [subjectId, setSubjectId] = useState<string | null>(null);
 
+  // the latest thing written after a focus on each task
+  const notes = useLiveQuery(async () => {
+    const ids = (rows ?? []).map((t) => t.id);
+    if (!ids.length) return new Map<string, string>();
+    const ss = await getDb().sessions.where("taskId").anyOf(ids).toArray();
+    const m = new Map<string, { note: string; at: number }>();
+    for (const x of ss) if (x.note && !x.deletedAt && (m.get(x.taskId!)?.at ?? 0) < x.endedAt) m.set(x.taskId!, { note: x.note, at: x.endedAt });
+    return new Map([...m].map(([k, v]) => [k, v.note]));
+  }, [rows]);
   const list = useMemo(
     () =>
       (rows ?? [])
@@ -77,7 +86,7 @@ export function TasksPanel() {
           <SortableContext items={openIds} strategy={verticalListSortingStrategy}>
             <ul className="-mx-1 flex max-h-[min(46vh,380px)] flex-col overflow-y-auto">
               {list.map((t) => (
-                <TaskRow key={t.id} t={t} sortable={!t.completedAt} subject={t.subjectId ? subjects.byId.get(t.subjectId) : undefined} linked={linked === t.id} onRemove={remove} />
+                <TaskRow key={t.id} t={t} sortable={!t.completedAt} subject={t.subjectId ? subjects.byId.get(t.subjectId) : undefined} note={notes?.get(t.id)} linked={linked === t.id} onRemove={remove} />
               ))}
             </ul>
           </SortableContext>
@@ -102,7 +111,7 @@ export function TasksPanel() {
   );
 }
 
-function TaskRow({ t, sortable, subject, linked: isLinked, onRemove: remove }: { t: Task; sortable: boolean; subject?: { name: string; color: string }; linked: boolean; onRemove: (t: Task) => void }) {
+function TaskRow({ t, sortable, subject, note, linked: isLinked, onRemove: remove }: { t: Task; sortable: boolean; subject?: { name: string; color: string }; note?: string; linked: boolean; onRemove: (t: Task) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: t.id, disabled: !sortable });
   const done = !!t.completedAt;
   return (
@@ -131,6 +140,7 @@ function TaskRow({ t, sortable, subject, linked: isLinked, onRemove: remove }: {
                       {subject.name}
                     </p>
                   )}
+                  {note && <p className="truncate text-xs text-muted-foreground">上次：{note}</p>}
                 </div>
                 {!done && (
                   <div className="flex items-center text-xs text-muted-foreground tabular-nums">

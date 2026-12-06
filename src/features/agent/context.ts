@@ -15,12 +15,18 @@ export async function gatherContext(): Promise<StudyContext> {
   const db = getDb();
   const now = Date.now();
   const today = dayKey(now);
-  const [tasks, subjects, exams, sessions] = await Promise.all([
+  const [tasks, subjects, exams, sessions, allTasks] = await Promise.all([
     db.tasks.where("day").equals(today).toArray(),
     db.subjects.toArray(),
     db.exams.where("at").above(now).toArray(),
     db.sessions.where("startedAt").above(now - 60 * 86_400_000).toArray(),
+    db.tasks.toArray(),
   ]);
+  const taskTitle = new Map(allTasks.map((x) => [x.id, x.title]));
+  const ago = (t: number) => {
+    const h = Math.round((now - t) / 3_600_000);
+    return h < 1 ? "剛剛" : h < 24 ? `${h} 小時前` : `${Math.round(h / 24)} 天前`;
+  };
   const subj = new Map(subjects.map((s) => [s.id, s.name]));
   const live = sessions.filter((s) => !s.deletedAt);
   const t = useTimer.getState();
@@ -41,6 +47,11 @@ export async function gatherContext(): Promise<StudyContext> {
       .sort((a, b) => a.at - b.at)
       .slice(0, 10)
       .map((e) => ({ name: e.name, inDays: Math.ceil((e.at - now) / 86_400_000) })),
+    notes: sessions
+      .filter((x) => !x.deletedAt && x.note)
+      .sort((a, b) => b.endedAt - a.endedAt)
+      .slice(0, 6)
+      .map((x) => ({ task: x.taskId ? (taskTitle.get(x.taskId) ?? null) : null, note: x.note.slice(0, 200), ago: ago(x.endedAt) })),
     sounds: Object.entries(useBridge.getState().mix)
       .filter(([, v]) => (v ?? 0) > 0.005)
       .map(([k]) => k),

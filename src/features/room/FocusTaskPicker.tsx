@@ -50,7 +50,8 @@ export function FocusTaskPicker() {
             <ChevronDown className="!size-3.5 opacity-60" />
           </ToolbarItem>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="center" className="w-72">
+        {/* focus doesn't go back to this button on close: Space should start the timer, not reopen the menu */}
+        <DropdownMenuContent align="center" className="w-72" onCloseAutoFocus={(e) => e.preventDefault()}>
           {open.length > 0 ? (
             <>
               <DropdownMenuLabel>今天的任務</DropdownMenuLabel>

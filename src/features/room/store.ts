@@ -86,7 +86,7 @@ interface UiState {
   shortcuts: boolean;
   idle: boolean;
   /** bumps on every focus completion so the pill / confetti replay */
-  celebrate: { n: number; minutes: number; long: boolean } | null;
+  celebrate: { n: number; minutes: number; long: boolean; taskId?: string } | null;
   /** the focus session that just ended, so the pill can attach a note to it */
   lastFocusSessionId: string | null;
   openPanel: (p: Panel | null) => void;
@@ -94,7 +94,7 @@ interface UiState {
   setSettings: (v: boolean, tab?: SettingsTab) => void;
   setPalette: (v: boolean) => void;
   setIdle: (v: boolean) => void;
-  fireCelebrate: (minutes: number, long: boolean) => void;
+  fireCelebrate: (minutes: number, long: boolean, taskId?: string) => void;
 }
 
 export const useRoomUi = create<UiState>()((set, get) => ({
@@ -111,5 +111,5 @@ export const useRoomUi = create<UiState>()((set, get) => ({
   setSettings: (settings, tab) => set({ settings, panel: null, palette: false, ...(tab ? { settingsTab: tab } : {}) }),
   setPalette: (palette) => set({ palette, panel: null, settings: false }),
   setIdle: (idle) => set({ idle }),
-  fireCelebrate: (minutes, long) => set({ celebrate: { n: (get().celebrate?.n ?? 0) + 1, minutes, long } }),
+  fireCelebrate: (minutes, long, taskId) => set({ celebrate: { n: (get().celebrate?.n ?? 0) + 1, minutes, long, taskId } }),
 }));

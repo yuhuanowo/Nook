@@ -10,6 +10,8 @@ export const StudyContext = z.object({
   tasks: z.array(z.object({ title: z.string().max(120), done: z.boolean(), estimate: z.number(), pomodorosDone: z.number(), subject: z.string().max(40).nullable() })).max(40),
   exams: z.array(z.object({ name: z.string().max(80), inDays: z.number() })).max(10),
   sounds: z.array(z.string().max(20)).max(14),
+  /** what the student wrote after recent focus sessions (newest first) */
+  notes: z.array(z.object({ task: z.string().max(120).nullable(), note: z.string().max(200), ago: z.string().max(20) })).max(6).optional(),
 });
 export type StudyContext = z.infer<typeof StudyContext>;
 
