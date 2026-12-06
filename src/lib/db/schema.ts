@@ -277,3 +277,16 @@ export const agentMemory = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );
 
+
+/** How many times each person asked the companion on a day (UTC day key), for the daily limit. */
+export const agentUsage = pgTable(
+  "agent_usage",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    day: text("day").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
+);

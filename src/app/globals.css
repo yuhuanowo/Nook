@@ -206,16 +206,18 @@ body {
       translate 320ms var(--nook-ease),
       opacity 220ms var(--nook-ease);
   }
-  @media (min-width: 640px) {
-    html[data-panel="open"] .nook-float {
-      translate: calc(min(420px, 100vw - 32px) + 12px) 0;
-    }
+  /* the player rises above an open panel (the card publishes its height as --panel-h),
+     never further than the top of the screen */
+  html[data-panel="open"] .nook-float {
+    translate: 0 calc(-1 * min(var(--panel-h, 0px) + 10px, 100dvh - 190px));
   }
-  /* phones: the panel takes the bottom, so the player moves up under the top bar instead of hiding */
   @media (max-width: 639px) {
+    /* phones centre the player with a -50% x translate; keep it while rising */
+    .nook-float {
+      translate: -50% 0;
+    }
     html[data-panel="open"] .nook-float {
-      bottom: auto;
-      top: calc(68px + env(safe-area-inset-top, 0px));
+      translate: -50% calc(-1 * min(var(--panel-h, 0px) + 10px, 100dvh - 190px));
     }
   }
   /* hotspots twinkle slowly, like a light catching the eye */

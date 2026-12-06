@@ -5,7 +5,7 @@ import { ChevronDown, ExternalLink, Pause, Play, Repeat, Shuffle, SkipBack, Skip
 import { Button, Slider, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { useYouTubeState, youtube$ } from "@/engines/music/sources/youtube";
 import { VolumeRow } from "./VolumeRow";
-import { usePlayerOpen } from "./usePlayerOpen";
+import { useFoldOnPanel, usePlayerOpen } from "./usePlayerOpen";
 import { CardCover } from "./CoverBackdrop";
 import { useMusic } from "@/engines/music";
 import { PLATFORM_NAME, parseMusicLink } from "@/engines/music/sources/links";
@@ -31,6 +31,7 @@ export function MediaFloat() {
   if (view.key !== key) setView({ key, expanded: openBig });
   const expanded = view.expanded;
   usePlayerOpen(expanded && (source === "youtube" || (source === "link" && !!parsed)));
+  useFoldOnPanel(expanded, () => setView({ key, expanded: false }));
   const setExpanded = (e: boolean) => setView({ key, expanded: e });
 
   if (source !== "youtube" && source !== "link") return null;
@@ -44,7 +45,7 @@ export function MediaFloat() {
   const m = useMusic.getState();
 
   return (
-    <div className="nook-ui nook-float pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
+    <div className="nook-ui nook-float pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2">
       <div
         className={cn(
           "nook-media border border-border bg-background/80 shadow-md backdrop-blur-xl",

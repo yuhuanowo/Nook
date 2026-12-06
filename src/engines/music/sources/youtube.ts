@@ -141,6 +141,9 @@ export class YouTubeSource implements MusicSource {
           controls: 1,
           playsinline: 1,
           rel: 0,
+          // the video stays in Nook's card: no YouTube fullscreen (a double-click used to take over the screen)
+          fs: 0,
+          disablekb: 1,
           origin: location.origin,
           ...(list ? { listType: "playlist", list } : {}),
         },

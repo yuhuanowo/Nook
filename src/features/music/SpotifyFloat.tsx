@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { ChevronDown, ExternalLink, Heart, LogIn, Maximize2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
 import { VolumeRow } from "./VolumeRow";
-import { usePlayerOpen } from "./usePlayerOpen";
+import { useFoldOnPanel, usePlayerOpen } from "./usePlayerOpen";
 import { CardCover } from "./CoverBackdrop";
 import { Button, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
 import { spotifyClientId, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "./spotify-auth";
@@ -86,6 +86,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
   const s = useSpotifySdk();
   const [expanded, setExpanded] = useState(false);
   usePlayerOpen(expanded);
+  useFoldOnPanel(expanded, () => setExpanded(false));
   const started = s.startedKey;
   const [now, setNow] = useState(0);
   const key = `${kind}:${id}`;
@@ -132,7 +133,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
   const playItem = <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void press()} disabled={!ready} />;
 
   return (
-    <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
+    <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2">
       {expanded ? (
         <div className="relative isolate w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl">
           <CardCover src={cover} />
@@ -257,6 +258,7 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   usePlayerOpen(expanded);
+  useFoldOnPanel(expanded, () => setExpanded(false));
   // subscribe field by field: playback_update fires many times a second, the card only needs these
   const ready = useSpotify((x) => x.ready);
   const paused = useSpotify((x) => x.paused);
@@ -320,7 +322,7 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
     <ToolbarItem label={paused ? "播放" : "暫停"} icon={paused ? <Play /> : <Pause />} onClick={spotify.toggle} disabled={!ready} />
   );
   return (
-    <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
+    <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2">
       {/* the host div keeps its place in the tree in both states, so the official player never reloads */}
       <div className={cn(expanded && "relative isolate w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl")}>
         {expanded && <CardCover src={cover} />}

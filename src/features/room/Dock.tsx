@@ -148,6 +148,18 @@ function PanelCard({ barRef }: { barRef: React.RefObject<HTMLDivElement | null> 
   const shown = useDeferredValue(last);
   const phase = panel ? "in" : gone ? null : "out";
   const cardRef = useRef<HTMLDivElement>(null);
+  // the card's height, for the player that sits above it
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty("--panel-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--panel-h");
+    };
+  }, [shown]);
 
   // outside press / Escape close it; presses on the toolbar toggle panels themselves
   useEffect(() => {
