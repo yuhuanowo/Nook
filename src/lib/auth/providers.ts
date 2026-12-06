@@ -56,3 +56,6 @@ export function missingProviders(): ProviderInfo[] {
     .filter(([, c]) => !c)
     .map(([id]) => ({ id, name: NAMES[id as keyof typeof NAMES], kind: id as ProviderInfo["kind"] }));
 }
+
+/** Email + password sign-in (on unless NOOK_EMAIL_LOGIN=0). */
+export const emailLoginEnabled = () => process.env.NOOK_EMAIL_LOGIN !== "0";

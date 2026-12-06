@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { genericOAuth } from "better-auth/plugins/generic-oauth";
-import { builtinProviders, oidcProvider } from "./providers";
+import { builtinProviders, emailLoginEnabled, oidcProvider } from "./providers";
 import { getServerDb } from "@/lib/db/server";
 import * as schema from "@/lib/db/schema";
 
@@ -17,9 +17,9 @@ function create() {
     secret: process.env.BETTER_AUTH_SECRET,
     trustedOrigins: baseURL ? [baseURL] : [],
     database: drizzleAdapter(getServerDb(), { provider: "pg", schema }),
-    // email + password exists only for local development (NOOK_DEV_EMAIL_LOGIN=1, no OAuth apps needed);
-    // production signs in with Google / GitHub / Discord / OIDC (see ./providers.ts)
-    emailAndPassword: { enabled: process.env.NOOK_DEV_EMAIL_LOGIN === "1" && process.env.NODE_ENV !== "production" },
+    // email + password is always there (NOOK_EMAIL_LOGIN=0 turns it off), so an account
+    // works even before any OAuth app is set up; Google / GitHub / Discord / OIDC join it (./providers.ts)
+    emailAndPassword: { enabled: emailLoginEnabled(), minPasswordLength: 8, autoSignIn: true },
     socialProviders: Object.fromEntries(Object.entries(builtinProviders()).filter(([, c]) => c)),
     // one person, several ways in: signing in with another provider that reports
     // the same verified email joins the existing account instead of making a second one

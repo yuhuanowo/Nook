@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
-import { ChevronDown, ExternalLink, LogIn, Maximize2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import { ChevronDown, ExternalLink, Heart, LogIn, Maximize2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
+import { VolumeRow } from "./VolumeRow";
 import { Button, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
 import { spotifyClientId, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "./spotify-auth";
 import { connectSpotify, disconnectSpotify, playOnNook, sdk$, useSpotifySdk } from "./spotify-sdk";
@@ -126,7 +127,19 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{title}</p>
               <p className="truncate text-xs text-muted-foreground">{sub}</p>
+              {started === key && s.album && <p className="truncate text-[11px] text-muted-foreground/80">{s.album}</p>}
             </div>
+            {started === key && s.trackId && (
+              <ToolbarItem
+                label={s.liked ? "從已按讚的歌曲移除" : "加到已按讚的歌曲"}
+                icon={<Heart className={s.liked ? "fill-[#1db954] text-[#1db954]" : undefined} />}
+                pressed={!!s.liked}
+                onClick={async () => {
+                  if (!(await sdk$.like())) toast.info("要重新登入 Spotify", "按讚需要讀寫收藏的權限，舊的登入沒有。登出 Spotify 再登入一次就好。");
+                }}
+                className="self-start"
+              />
+            )}
             <ToolbarItem label="縮小" icon={<ChevronDown />} onClick={() => setExpanded(false)} className="self-start" />
           </div>
           <div className="space-y-3 p-4 pt-3">
@@ -136,13 +149,45 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
               <Slider label="播放位置" value={[pos]} max={Math.max(1, s.duration)} step={1000} onValueChange={([v]) => sdk$.seek(v)} disabled={!playing && started !== key} />
               <span className="text-right">{mmss(s.duration)}</span>
             </div>
-            <div className="flex items-center justify-center gap-2">
-              <ToolbarItem label="上一首" icon={<SkipBack />} onClick={sdk$.prev} disabled={started !== key} />
-              <Button variant="primary" size="icon" aria-label={playing ? "暫停" : "播放"} onClick={() => void press()} disabled={!ready}>
-                {playing ? <Pause className="size-5" /> : <Play className="ml-0.5 size-5" />}
-              </Button>
-              <ToolbarItem label="下一首" icon={<SkipForward />} onClick={sdk$.next} disabled={started !== key} />
+            <div className="flex items-center justify-between">
+              <ToolbarItem label={s.shuffle ? "關閉隨機播放" : "隨機播放"} icon={<Shuffle />} pressed={s.shuffle} onClick={sdk$.shuffle} disabled={started !== key} />
+              <div className="flex items-center gap-2">
+                <ToolbarItem label="上一首" icon={<SkipBack />} onClick={sdk$.prev} disabled={started !== key} />
+                <Button variant="primary" size="icon" aria-label={playing ? "暫停" : "播放"} onClick={() => void press()} disabled={!ready}>
+                  {playing ? <Pause className="size-5" /> : <Play className="ml-0.5 size-5" />}
+                </Button>
+                <ToolbarItem label="下一首" icon={<SkipForward />} onClick={sdk$.next} disabled={started !== key} />
+              </div>
+              <ToolbarItem
+                label={["重複播放清單", "只重複這首", "關閉重複"][s.repeat]}
+                icon={s.repeat === 2 ? <Repeat1 /> : <Repeat />}
+                pressed={s.repeat > 0}
+                onClick={sdk$.repeat}
+                disabled={started !== key}
+              />
             </div>
+            <VolumeRow />
+            {started === key && s.upNext.length > 0 && (
+              <div>
+                <p className="mb-1.5 text-[11px] text-muted-foreground">接下來</p>
+                <ul className="space-y-1.5">
+                  {s.upNext.map((t, i) => (
+                    <li key={i} className="flex items-center gap-2.5 text-xs">
+                      {t.cover ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={t.cover} alt="" className="size-7 rounded-md object-cover" />
+                      ) : (
+                        <span className="size-7 rounded-md bg-muted" />
+                      )}
+                      <span className="min-w-0 flex-1 truncate">
+                        {t.name}
+                        <span className="text-muted-foreground"> · {t.artist}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="flex items-center justify-between border-t border-border pt-2.5 text-xs text-muted-foreground">
               <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-foreground">
                 在 Spotify 開啟
@@ -309,3 +354,4 @@ function SignInHint({ preview }: { preview: boolean }) {
     </div>
   );
 }
+

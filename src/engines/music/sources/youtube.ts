@@ -7,6 +7,7 @@
  * player.setVolume(0..100) only.
  */
 import { Emitter, type MusicSource, type Track } from "../types";
+import { create } from "zustand";
 import { DEFAULT_STATION_ID, YOUTUBE_STATIONS } from "./youtube-stations";
 
 interface YTPlayer {
@@ -17,8 +18,40 @@ interface YTPlayer {
   getVideoData(): { title?: string; author?: string; video_id?: string };
   nextVideo(): void;
   previousVideo(): void;
+  getCurrentTime(): number;
+  getDuration(): number;
+  seekTo(sec: number, allowSeekAhead: boolean): void;
+  setShuffle(on: boolean): void;
+  setLoop(on: boolean): void;
+  getPlaylist(): string[] | null;
+  getPlaylistIndex(): number;
   destroy(): void;
 }
+
+/**
+ * What the card shows for the live YouTube player: position (polled once a
+ * second while playing — the iframe API has no time events), playlist place,
+ * and the shuffle / loop switches.
+ */
+export const useYouTubeState = create<{
+  position: number;
+  duration: number;
+  /** a live stream (no length, no seeking) */
+  live: boolean;
+  index: number;
+  count: number;
+  shuffle: boolean;
+  loop: boolean;
+}>()(() => ({ position: 0, duration: 0, live: false, index: 0, count: 0, shuffle: false, loop: false }));
+
+let active: YouTubeSource | null = null;
+
+/** Controls for whichever YouTube player is on screen. */
+export const youtube$ = {
+  seek: (sec: number) => active?.seek(sec),
+  shuffle: () => active?.toggleShuffle(),
+  loop: () => active?.toggleLoop(),
+};
 interface YTNamespace {
   Player: new (el: HTMLElement, opts: Record<string, unknown>) => YTPlayer;
 }
@@ -79,6 +112,9 @@ export class YouTubeSource implements MusicSource {
   }
 
   load(): Promise<void> {
+    // the card's controls act on whichever player loaded last
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    active = this;
     return (this.ready ??= this.doLoad());
   }
 
@@ -120,11 +156,51 @@ export class YouTubeSource implements MusicSource {
     });
   }
 
+  private poll = 0;
   private onState(s: number) {
     if (s === STATE_PLAYING) {
       this.playing$.emit(true);
       this.emitTrack();
-    } else if (s === STATE_PAUSED || s === STATE_ENDED) this.playing$.emit(false);
+      this.readTime();
+      window.clearInterval(this.poll);
+      this.poll = window.setInterval(() => this.readTime(), 1000);
+    } else if (s === STATE_PAUSED || s === STATE_ENDED) {
+      this.playing$.emit(false);
+      window.clearInterval(this.poll);
+      this.readTime();
+    }
+  }
+
+  private readTime() {
+    const p = this.player;
+    if (!p) return;
+    try {
+      const duration = p.getDuration() || 0;
+      const list = p.getPlaylist?.() ?? null;
+      useYouTubeState.setState({
+        position: p.getCurrentTime() || 0,
+        duration,
+        // live streams report a duration that keeps growing with the stream (or 0)
+        live: !this.custom || duration === 0,
+        index: list ? p.getPlaylistIndex() : 0,
+        count: list?.length ?? 0,
+      });
+    } catch {}
+  }
+
+  seek(sec: number) {
+    this.player?.seekTo(sec, true);
+    useYouTubeState.setState({ position: sec });
+  }
+  toggleShuffle() {
+    const v = !useYouTubeState.getState().shuffle;
+    this.player?.setShuffle(v);
+    useYouTubeState.setState({ shuffle: v });
+  }
+  toggleLoop() {
+    const v = !useYouTubeState.getState().loop;
+    this.player?.setLoop(v);
+    useYouTubeState.setState({ loop: v });
   }
 
   private emitTrack() {
@@ -134,6 +210,7 @@ export class YouTubeSource implements MusicSource {
       title: d?.title || st.name,
       artist: d?.author || "YouTube",
       url: `https://www.youtube.com/watch?v=${d?.video_id ?? st.videoId}`,
+      artwork: `https://i.ytimg.com/vi/${d?.video_id ?? st.videoId}/hqdefault.jpg`,
     });
   }
 
@@ -201,6 +278,11 @@ export class YouTubeSource implements MusicSource {
   }
   dispose() {
     this.disposed = true;
+    window.clearInterval(this.poll);
+    if (active === this) {
+      active = null;
+      useYouTubeState.setState({ position: 0, duration: 0, index: 0, count: 0, shuffle: false, loop: false });
+    }
     try {
       this.player?.destroy();
     } catch {}

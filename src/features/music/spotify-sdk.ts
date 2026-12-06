@@ -7,18 +7,31 @@
  */
 import { create } from "zustand";
 import { spotifyApi, spotifySignOut, spotifyToken } from "./spotify-auth";
+import { useMusic } from "@/engines/music";
+
+let offVolume: (() => void) | null = null;
+function followMusicVolume(apply: (v: number) => void) {
+  offVolume?.();
+  offVolume = useMusic.subscribe((s, prev) => {
+    if (s.volume !== prev.volume) apply(s.volume);
+  });
+}
 
 interface SdkTrack {
+  id: string | null;
   name: string;
   uri: string;
   artists: { name: string }[];
-  album: { images: { url: string }[] };
+  album: { name: string; images: { url: string }[] };
 }
 interface SdkState {
   paused: boolean;
   position: number;
   duration: number;
-  track_window: { current_track: SdkTrack | null };
+  shuffle: boolean;
+  /** 0 off, 1 the whole list, 2 this track */
+  repeat_mode: 0 | 1 | 2;
+  track_window: { current_track: SdkTrack | null; next_tracks: SdkTrack[] };
 }
 interface SdkPlayer {
   connect(): Promise<boolean>;
@@ -60,7 +73,15 @@ export const useSpotifySdk = create<{
   candidates: string[];
   /** "kind:id" of what Nook last started, so the card knows the current track belongs to it */
   startedKey: string | null;
-}>()(() => ({ problem: null, candidates: [], startedKey: null, status: "off", deviceId: null, paused: true, position: 0, duration: 0, at: 0, title: "", artist: "", cover: null, trackUri: null }));
+  album: string;
+  trackId: string | null;
+  shuffle: boolean;
+  repeat: 0 | 1 | 2;
+  /** the next couple of tracks Spotify has queued */
+  upNext: { name: string; artist: string; cover: string | null }[];
+  /** is the current track in the listener's Liked Songs (null = unknown / no permission) */
+  liked: boolean | null;
+}>()(() => ({ album: "", trackId: null, shuffle: false, repeat: 0, upNext: [], liked: null, problem: null, candidates: [], startedKey: null, status: "off", deviceId: null, paused: true, position: 0, duration: 0, at: 0, title: "", artist: "", cover: null, trackUri: null }));
 
 // kept on globalThis so a dev hot reload doesn't create a second device and orphan the first
 const g = globalThis as { __nookSpotify?: SdkPlayer | null };
@@ -153,8 +174,19 @@ export async function connectSpotify(volume: number) {
       artist: t?.artists.map((a) => a.name).join(", ") ?? "",
       cover: t?.album.images[0]?.url ?? null,
       trackUri: t?.uri ?? null,
+      album: t?.album.name ?? "",
+      shuffle: s.shuffle,
+      repeat: s.repeat_mode,
+      upNext: (s.track_window.next_tracks ?? []).slice(0, 3).map((n) => ({ name: n.name, artist: n.artists.map((a) => a.name).join(", "), cover: n.album.images[n.album.images.length - 1]?.url ?? null })),
     });
+    const id = t?.id ?? null;
+    if (id !== useSpotifySdk.getState().trackId) {
+      set({ trackId: id, liked: null });
+      if (id) void checkLiked(id);
+    }
   });
+  // the room's music volume drives Spotify too (it never enters our audio graph)
+  followMusicVolume((v) => void player?.setVolume(v));
   const ok = await player.connect();
   log("connect", ok);
   if (!ok) set({ status: "error", problem: "連不上 Spotify 播放器。" });
@@ -280,6 +312,20 @@ function spotifyMessage(body: string) {
   }
 }
 
+async function checkLiked(id: string) {
+  const r = await spotifyApi(`/me/tracks/contains?ids=${id}`).catch(() => null);
+  if (!r?.ok) return; // signed in before the library scopes existed
+  const [liked] = (await r.json()) as boolean[];
+  if (useSpotifySdk.getState().trackId === id) useSpotifySdk.setState({ liked });
+}
+
+/** Web API calls that act on this device (shuffle / repeat take the device id). */
+async function onDevice(path: string) {
+  const id = useSpotifySdk.getState().deviceId;
+  const r = await spotifyApi(`${path}${path.includes("?") ? "&" : "?"}${id ? `device_id=${id}` : ""}`, { method: "PUT" }).catch(() => null);
+  if (r && !r.ok && r.status !== 204) console.warn("[nook spotify]", path, r.status, await r.text().catch(() => ""));
+}
+
 export const sdk$ = {
   toggle: () => void player?.activateElement().then(() => player?.togglePlay()),
   pause: () => void player?.pause(),
@@ -287,6 +333,26 @@ export const sdk$ = {
   prev: () => void player?.previousTrack(),
   seek: (ms: number) => void player?.seek(ms),
   volume: (v: number) => void player?.setVolume(v),
+  shuffle: () => {
+    const v = !useSpotifySdk.getState().shuffle;
+    useSpotifySdk.setState({ shuffle: v });
+    void onDevice(`/me/player/shuffle?state=${v}`);
+  },
+  /** off → whole list → this track → off */
+  repeat: () => {
+    const next = ((useSpotifySdk.getState().repeat + 1) % 3) as 0 | 1 | 2;
+    useSpotifySdk.setState({ repeat: next });
+    void onDevice(`/me/player/repeat?state=${["off", "context", "track"][next]}`);
+  },
+  /** ♥: save to / remove from Liked Songs. Returns false when the sign-in lacks permission. */
+  like: async () => {
+    const { trackId, liked } = useSpotifySdk.getState();
+    if (!trackId) return true;
+    const r = await spotifyApi(`/me/tracks?ids=${trackId}`, { method: liked ? "DELETE" : "PUT" }).catch(() => null);
+    if (r?.status === 403 || r?.status === 401) return false;
+    if (r?.ok) useSpotifySdk.setState({ liked: !liked });
+    return true;
+  },
 };
 
 /** One click from the music panel: connect if needed and start the list right away. */

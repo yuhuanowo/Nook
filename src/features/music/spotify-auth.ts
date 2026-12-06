@@ -15,7 +15,8 @@ export const useSpotifyAuth = create<{ signedIn: boolean }>()(() => ({
   signedIn: typeof localStorage !== "undefined" && !!localStorage.getItem("nook.spotify.tokens"),
 }));
 
-const SCOPES = ["streaming", "user-read-email", "user-read-private", "user-read-playback-state", "user-modify-playback-state"];
+// library scopes are for the ♥ button; older sign-ins without them still play (the heart asks to sign in again)
+const SCOPES = ["streaming", "user-read-email", "user-read-private", "user-read-playback-state", "user-modify-playback-state", "user-library-read", "user-library-modify"];
 const TOKENS = "nook.spotify.tokens";
 const VERIFIER = "nook.spotify.verifier";
 const CLIENT = "nook.spotify.clientId";

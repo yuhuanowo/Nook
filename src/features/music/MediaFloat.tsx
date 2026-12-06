@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ExternalLink, Pause, Play, SkipForward, X } from "lucide-react";
-import { Button, ToolbarItem, cn } from "@yuhuanowo/yunui";
+import { ChevronDown, ExternalLink, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
+import { Button, Slider, ToolbarItem, cn } from "@yuhuanowo/yunui";
+import { useYouTubeState, youtube$ } from "@/engines/music/sources/youtube";
+import { VolumeRow } from "./VolumeRow";
 import { useMusic } from "@/engines/music";
 import { PLATFORM_NAME, parseMusicLink } from "@/engines/music/sources/links";
 import { YOUTUBE_STATIONS } from "@/engines/music/sources/youtube-stations";
@@ -68,6 +70,7 @@ export function MediaFloat() {
             <Button variant="ghost" aria-label="展開播放器" onClick={() => setExpanded(true)} className="absolute inset-0 h-full w-full rounded-full p-0 hover:bg-foreground/10" />
           )}
         </div>
+        {expanded && controllable && <CardControls youtube={platform === "youtube"} station={source === "youtube"} playlist={!!parsed?.youtube?.listId || platform === "soundcloud"} />}
         {!expanded && (
           <>
             <span className="mr-1 ml-2.5 max-w-40 truncate text-sm font-medium">{title}</span>
@@ -81,6 +84,41 @@ export function MediaFloat() {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+
+/** Under the player: where you are in the video, the transport, the volume. */
+function CardControls({ youtube, station, playlist }: { youtube: boolean; station: boolean; playlist: boolean }) {
+  const playing = useMusic((s) => s.playing);
+  const y = useYouTubeState();
+  const m = useMusic.getState();
+  const canStep = station || playlist;
+  const seekable = youtube && !y.live && y.duration > 0;
+  return (
+    <div className="space-y-2.5 px-4 pt-3 pb-3.5">
+      {seekable && (
+        <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
+          <span>{mmss(y.position)}</span>
+          <Slider label="播放位置" value={[y.position]} max={y.duration} step={1} onValueChange={([v]) => youtube$.seek(v)} />
+          <span className="text-right">{mmss(y.duration)}</span>
+        </div>
+      )}
+      <div className="flex items-center justify-between">
+        {youtube && playlist ? <ToolbarItem label={y.shuffle ? "關閉隨機播放" : "隨機播放"} icon={<Shuffle />} pressed={y.shuffle} onClick={youtube$.shuffle} /> : <span className="size-9" />}
+        <div className="flex items-center gap-2">
+          <ToolbarItem label={station ? "上一台" : "上一首"} icon={<SkipBack />} onClick={m.prev} disabled={!canStep} />
+          <Button variant="primary" size="icon" aria-label={playing ? "暫停" : "播放"} onClick={() => void m.toggle()}>
+            {playing ? <Pause className="size-5" /> : <Play className="ml-0.5 size-5" />}
+          </Button>
+          <ToolbarItem label={station ? "下一台" : "下一首"} icon={<SkipForward />} onClick={m.next} disabled={!canStep} />
+        </div>
+        {youtube && playlist ? <ToolbarItem label={y.loop ? "關閉循環" : "循環播放清單"} icon={<Repeat />} pressed={y.loop} onClick={youtube$.loop} /> : <span className="size-9" />}
+      </div>
+      {youtube && playlist && y.count > 0 && <p className="text-center text-[11px] text-muted-foreground tabular-nums">清單第 {y.index + 1} / {y.count} 首</p>}
+      <VolumeRow />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { SoundsPanel } from "./panels/SoundsPanel";
 import { useRoomPrefs, useRoomUi, type Mode, type Panel } from "./store";
 import { useFullscreen } from "./useFullscreen";
 import { useSessionUser } from "@/lib/auth/session-client";
+import { useRouter } from "next/navigation";
 
 // rarely opened panels (chat UI, rooms) load on first open, not with the room
 const loadCompanion = () => import("@/features/agent/CompanionPanel");
@@ -249,9 +250,10 @@ function Modes({ labelled = false }: { labelled?: boolean }) {
 function AccountItem() {
   const user = useSessionUser((s) => s.user);
   const loaded = useSessionUser((s) => s.loaded);
+  const router = useRouter();
   if (!loaded) return null;
   const open = () => useRoomUi.getState().setSettings(true, "account");
-  if (!user) return <ToolbarItem label="登入，跨裝置同步" icon={<LogIn />} onClick={open} />;
+  if (!user) return <ToolbarItem label="登入，跨裝置同步" icon={<LogIn />} onClick={() => router.push("/login")} />;
   const initial = (user.name || user.email || "?").slice(0, 1).toUpperCase();
   return (
     <ToolbarItem

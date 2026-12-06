@@ -32,6 +32,8 @@ interface PrefsState {
   netTime: boolean;
   /** keep the clock at full strength in the screensaver (no dimming) */
   highContrast: boolean;
+  /** the playing track's cover, blurred, over the scene */
+  coverBackdrop: boolean;
   set: (p: Partial<Omit<PrefsState, "set">>) => void;
 }
 
@@ -51,6 +53,7 @@ export const useRoomPrefs = create<PrefsState>()(
       name: `同學${Math.floor(100 + Math.random() * 900)}`,
       netTime: false,
       highContrast: false,
+      coverBackdrop: true,
       set: (p) => set(p),
     }),
     {
