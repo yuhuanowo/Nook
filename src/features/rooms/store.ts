@@ -1,5 +1,6 @@
 "use client";
 
+import { uuid } from "@/lib/uuid";
 import { create } from "zustand";
 import type { RoomAction, RoomSnapshot } from "@/lib/rooms/protocol";
 
@@ -9,12 +10,12 @@ export function clientId() {
   try {
     let id = localStorage.getItem(KEY);
     if (!id) {
-      id = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+      id = uuid().replace(/-/g, "").slice(0, 20);
       localStorage.setItem(KEY, id);
     }
     return id;
   } catch {
-    return (globalThis as { __nookId?: string }).__nookId ??= crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+    return (globalThis as { __nookId?: string }).__nookId ??= uuid().replace(/-/g, "").slice(0, 20);
   }
 }
 

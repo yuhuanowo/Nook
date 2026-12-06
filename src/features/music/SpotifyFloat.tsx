@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { ChevronDown, ExternalLink, LogIn, Maximize2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { Button, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
-import { spotifyClientId, spotifySignedIn, spotifySignOut, startSpotifyLogin } from "./spotify-auth";
+import { spotifyClientId, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "./spotify-auth";
 import { connectSpotify, disconnectSpotify, playOnNook, sdk$, useSpotifySdk } from "./spotify-sdk";
 import { useMusic } from "@/engines/music";
 import { parseSpotifyUrl } from "@/engines/music/sources/spotify";
@@ -68,9 +68,10 @@ export function SpotifyFloat() {
   const url = useMusic((s) => s.spotifyUrl);
   const parsed = parseSpotifyUrl(url);
   const sdkStatus = useSpotifySdk((x) => x.status);
+  const signedIn = useSpotifyAuth((x) => x.signedIn);
   if (source !== "spotify" || !parsed) return null;
   // signed in with Spotify (Premium): full tracks through the Web Playback SDK
-  if (spotifySignedIn() && sdkStatus !== "premium-required" && sdkStatus !== "error") return <SdkPlayer kind={parsed.kind} id={parsed.id} url={url} />;
+  if (signedIn && sdkStatus !== "premium-required" && sdkStatus !== "error") return <SdkPlayer kind={parsed.kind} id={parsed.id} url={url} />;
   return <Player kind={parsed.kind} id={parsed.id} url={url} />;
 }
 
@@ -100,7 +101,8 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
       await playOnNook(kind, id);
       setStarted(key);
     } catch (e) {
-      toast.error("Spotify 沒有開始播放", (e as Error).message === "spotify-not-ready" ? "還在連線，等一兩秒再按一次。" : "請再試一次。");
+      console.warn("[nook spotify] press failed", e);
+      toast.error("Spotify 沒有開始播放", useSpotifySdk.getState().problem ?? (e as Error).message);
     }
   };
   const playing = !s.paused && started === key;
@@ -111,23 +113,24 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
   const playItem = <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void press()} disabled={!ready} />;
 
   return (
-    <div className="nook-ui nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
+    <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
       {expanded ? (
         <div className="w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl">
-          <div className="relative">
+          <div className="flex items-center gap-3 p-3 pb-0">
             {s.cover && started === key ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={s.cover} alt="" className="aspect-square w-full object-cover" />
+              <img src={s.cover} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
             ) : (
-              <div className="grid aspect-square w-full place-items-center bg-[#1db954]/15 text-sm text-muted-foreground">Spotify</div>
+              <span className="size-16 shrink-0 rounded-xl bg-[#1db954]/20" />
             )}
-            <ToolbarItem label="縮小" icon={<ChevronDown />} onClick={() => setExpanded(false)} className="absolute top-2 right-2 bg-background/70 backdrop-blur-xl" />
-          </div>
-          <div className="space-y-3 p-4">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{title}</p>
               <p className="truncate text-xs text-muted-foreground">{sub}</p>
             </div>
+            <ToolbarItem label="縮小" icon={<ChevronDown />} onClick={() => setExpanded(false)} className="self-start" />
+          </div>
+          <div className="space-y-3 p-4 pt-3">
+            {s.problem && <p className="text-xs leading-relaxed text-warning">{s.problem}</p>}
             <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
               <span>{mmss(pos)}</span>
               <Slider label="播放位置" value={[pos]} max={Math.max(1, s.duration)} step={1000} onValueChange={([v]) => sdk$.seek(v)} disabled={!playing && started !== key} />
@@ -177,7 +180,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
             label="關閉 Spotify"
             icon={<X />}
             onClick={() => {
-              sdk$.toggle();
+              sdk$.pause();
               void useMusic.getState().setSource("generative");
             }}
           />
@@ -248,7 +251,7 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
     <ToolbarItem label={paused ? "播放" : "暫停"} icon={paused ? <Play /> : <Pause />} onClick={spotify.toggle} disabled={!ready} />
   );
   return (
-    <div className="nook-ui nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
+    <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
       {/* the host div keeps its place in the tree in both states, so the official player never reloads */}
       <div className={cn(expanded && "w-80 overflow-hidden rounded-3xl border border-border bg-background/80 shadow-md backdrop-blur-xl")}>
         {expanded && (

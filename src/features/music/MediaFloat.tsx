@@ -39,7 +39,7 @@ export function MediaFloat() {
   const m = useMusic.getState();
 
   return (
-    <div className="nook-ui pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
+    <div className="nook-ui nook-float pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2 max-sm:-translate-x-1/2">
       <div
         className={cn(
           "nook-media border border-border bg-background/80 shadow-md backdrop-blur-xl",

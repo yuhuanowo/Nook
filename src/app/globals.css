@@ -158,6 +158,23 @@ body {
     color: var(--nook-accent);
     text-shadow: 0 0 24px rgb(255 255 255 / 0.55);
   }
+  /* floating players step aside while a panel is open: beside it on desktop, out of the way on phones */
+  .nook-float {
+    transition:
+      translate 320ms var(--nook-ease),
+      opacity 220ms var(--nook-ease);
+  }
+  @media (min-width: 640px) {
+    html[data-panel="open"] .nook-float {
+      translate: calc(min(420px, 100vw - 32px) + 12px) 0;
+    }
+  }
+  @media (max-width: 639px) {
+    html[data-panel="open"] .nook-float {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
   /* hotspots twinkle slowly, like a light catching the eye */
   .nook-sparkle {
     opacity: 0.55;

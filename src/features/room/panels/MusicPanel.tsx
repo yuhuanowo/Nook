@@ -6,7 +6,7 @@ import { Button, ChoiceCard, IconButton, Input, SegmentedSelect, Slider, toast }
 import { loadManifest } from "@/engines/music/sources/library";
 import { PLATFORM_NAME, parseMusicLink, type LinkPlatform } from "@/engines/music/sources/links";
 import { PanelHeader } from "./PanelHeader";
-import { redirectUri, setOwnClientId, spotifyClientId, spotifyLoginPlace, spotifySignedIn, spotifySignOut, startSpotifyLogin } from "@/features/music/spotify-auth";
+import { redirectUri, setOwnClientId, spotifyClientId, spotifyLoginPlace, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "@/features/music/spotify-auth";
 import { disconnectSpotify } from "@/features/music/spotify-sdk";
 import { YOUTUBE_STATIONS, useMusic, type Mood, type SourceId } from "@/engines/music";
 
@@ -27,7 +27,7 @@ const META: Record<Tab, string> = {
   generative: "即時生成，不會重複",
   library: "自架授權曲庫",
   youtube: "Lofi Girl 直播",
-  links: "用各平台自己的播放器",
+  links: "YouTube、Spotify、SoundCloud…",
 };
 const tabOf = (s: SourceId): Tab => (s === "spotify" || s === "link" ? "links" : s);
 
@@ -154,6 +154,7 @@ function Links() {
   const spotifyUrl = useMusic((s) => s.spotifyUrl);
   const [url, setUrl] = useState("");
   const parsed = parseMusicLink(url);
+  const playing = useMusic((s) => s.playing);
   const current = source === "link" ? link : source === "spotify" ? parseMusicLink(spotifyUrl)?.url : null;
 
   const play = async (u: string) => {
@@ -171,91 +172,80 @@ function Links() {
           void play(url);
         }}
       >
-        <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="貼上歌曲、歌單或影片連結" aria-label="音樂連結" />
+        <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="貼上音樂連結" aria-label="音樂連結" />
         <Button type="submit" variant="primary" disabled={!url.trim()}>
           播放
         </Button>
       </form>
-      <p className="mt-2 text-xs text-muted-foreground">
-        {url.trim()
-          ? parsed
-            ? `${PLATFORM_NAME[parsed.platform]}：會用 ${PLATFORM_NAME[parsed.platform]} 自己的播放器播放`
-            : "認不得這個連結"
-          : `支援 ${PLATFORMS.map((p) => PLATFORM_NAME[p]).join("、")}、YouTube Music`}
-      </p>
+      {url.trim() && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {parsed ? PLATFORM_NAME[parsed.platform] : `認不得這個連結（支援 ${PLATFORMS.map((p) => PLATFORM_NAME[p]).join("、")}）`}
+        </p>
+      )}
 
       {recent.length > 0 && (
         <ul className="mt-4 space-y-1">
           {recent.map((r) => (
-            <RecentLink key={r.url} r={r} on={current === r.url} onPlay={() => void play(r.url)} />
+            <RecentLink key={r.url} r={r} on={current === r.url && (playing || source === "spotify")} onPlay={() => void play(r.url)} />
           ))}
         </ul>
       )}
       <SpotifyAccount />
-      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        Spotify、Apple Music 的嵌入播放器在多數瀏覽器只能試聽 30 秒（瀏覽器擋了它們的登入狀態）。網易雲的 VIP 歌曲無法外部播放。
-      </p>
     </div>
   );
 }
 
-/** Full Spotify playback: sign in once (Premium), Nook becomes a Spotify device. */
+/** Full Spotify playback: one quiet line; the Client ID form only when the site has none. */
 function SpotifyAccount() {
+  const signedIn = useSpotifyAuth((x) => x.signedIn);
   const [, refresh] = useState(0);
+  const [setup, setSetup] = useState(false);
   const [id, setId] = useState("");
-  const signedIn = typeof window !== "undefined" && spotifySignedIn();
   const clientId = typeof window !== "undefined" ? spotifyClientId() : null;
   return (
-    <section className="mt-4 rounded-2xl border border-border p-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">Spotify 完整播放</p>
-          <p className="text-xs text-muted-foreground">{signedIn ? "已登入：貼上的 Spotify 連結會在 Nook 裡完整播放" : "登入後不再只有 30 秒試聽（需要 Premium）"}</p>
-        </div>
+    <div className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
+      <div className="flex min-h-8 items-center justify-between gap-2">
+        <span>{signedIn ? "Spotify 已登入，完整播放" : "Spotify 只有 30 秒試聽"}</span>
         {signedIn ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              disconnectSpotify();
-              spotifySignOut();
-              refresh((n) => n + 1);
-            }}
-          >
+          <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { disconnectSpotify(); spotifySignOut(); }}>
             登出
           </Button>
         ) : clientId ? (
-          <Button size="sm" variant="secondary" onClick={() => void startSpotifyLogin().catch((e: Error) => toast.error("沒辦法用 Spotify 登入", e.message))}>
+          <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => void startSpotifyLogin().catch((e: Error) => toast.error("沒辦法用 Spotify 登入", e.message))}>
             用 Spotify 登入
           </Button>
-        ) : null}
+        ) : (
+          <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setSetup((v) => !v)}>
+            設定
+          </Button>
+        )}
       </div>
       {!signedIn && clientId && <LoginPlaceNote />}
-      {!signedIn && !clientId && (
+      {setup && !clientId && (
         <form
-          className="mt-3 space-y-2 text-xs text-muted-foreground"
+          className="mt-2 space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (setOwnClientId(id)) {
               toast.success("已儲存 Client ID");
+              setSetup(false);
               refresh((n) => n + 1);
             } else toast.error("Client ID 是 32 個英數字");
           }}
         >
           <p className="leading-relaxed">
-            這個網站還沒設定 Spotify 應用程式。你可以用自己的：到 developer.spotify.com/dashboard 建立 App，勾選 Web API 與 Web Playback SDK，Redirect URI 填
-            <code className="mx-1 rounded bg-foreground/10 px-1 py-0.5 text-foreground">{typeof window !== "undefined" ? redirectUri().replace("//localhost", "//127.0.0.1") : "/spotify-callback"}</code>
-            ，再把 Client ID 貼在這裡。
+            在 developer.spotify.com/dashboard 建 App（勾 Web API、Web Playback SDK），Redirect URI 填
+            <code className="mx-1 rounded bg-foreground/10 px-1 text-foreground">{typeof window !== "undefined" ? redirectUri().replace("//localhost", "//127.0.0.1") : "/spotify-callback"}</code>
           </p>
           <div className="flex gap-2">
-            <Input value={id} onChange={(e) => setId(e.target.value)} placeholder="Spotify Client ID" aria-label="Spotify Client ID" />
+            <Input value={id} onChange={(e) => setId(e.target.value)} placeholder="Client ID" aria-label="Spotify Client ID" />
             <Button type="submit" variant="secondary" disabled={id.trim().length < 32}>
               儲存
             </Button>
           </div>
         </form>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -297,7 +287,7 @@ function RecentLink({ r, on, onPlay }: { r: { url: string; platform: LinkPlatfor
           <span className="block truncate text-sm">{title}</span>
           <span className="block text-xs text-muted-foreground">
             {PLATFORM_NAME[r.platform]}
-            {on && " · 播放中"}
+            {on && " · 目前"}
           </span>
         </span>
       </Button>

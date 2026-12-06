@@ -54,9 +54,13 @@ export const useSpotifySdk = create<{
   artist: string;
   cover: string | null;
   trackUri: string | null;
-}>()(() => ({ status: "off", deviceId: null, paused: true, position: 0, duration: 0, at: 0, title: "", artist: "", cover: null, trackUri: null }));
+  /** last thing Spotify told us went wrong, shown on the card */
+  problem: string | null;
+}>()(() => ({ problem: null, status: "off", deviceId: null, paused: true, position: 0, duration: 0, at: 0, title: "", artist: "", cover: null, trackUri: null }));
 
-let player: SdkPlayer | null = null;
+// kept on globalThis so a dev hot reload doesn't create a second device and orphan the first
+const g = globalThis as { __nookSpotify?: SdkPlayer | null };
+let player: SdkPlayer | null = g.__nookSpotify ?? null;
 let sdk: Promise<void> | null = null;
 
 const loadSdk = () =>
@@ -80,20 +84,46 @@ export async function connectSpotify(volume: number) {
     set({ status: "error" });
     return;
   }
-  player = new window.Spotify!.Player({
+  player = g.__nookSpotify = new window.Spotify!.Player({
     name: "窩 Nook",
     volume,
     getOAuthToken: (cb) => void spotifyToken().then((t) => t && cb(t)),
   });
-  player.addListener("ready", ({ device_id }: { device_id: string }) => set({ status: "ready", deviceId: device_id }));
-  player.addListener("not_ready", () => set({ deviceId: null }));
-  player.addListener("account_error", () => set({ status: "premium-required" }));
-  player.addListener("authentication_error", () => {
-    spotifySignOut();
-    set({ status: "off" });
+  const log = (ev: string, e?: unknown) => console.warn(`[nook spotify] ${ev}`, e ?? "");
+  player.addListener("ready", ({ device_id }: { device_id: string }) => {
+    log("ready", device_id);
+    set({ status: "ready", deviceId: device_id, problem: null });
+    // introduce the new device to Spotify's servers now (without starting anything),
+    // so the first press of play doesn't hit "Device not found"
+    void transferTo(device_id);
   });
-  player.addListener("initialization_error", () => set({ status: "error" }));
+  player.addListener("not_ready", (e: never) => {
+    log("not_ready", e);
+    set({ deviceId: null });
+  });
+  player.addListener("account_error", (e: { message: string }) => {
+    log("account_error", e.message);
+    set({ status: "premium-required", problem: "這個 Spotify 帳號不是 Premium，只能用試聽。" });
+  });
+  player.addListener("authentication_error", (e: { message: string }) => {
+    log("authentication_error", e.message);
+    spotifySignOut();
+    set({ status: "off", problem: `Spotify 登入失效：${e.message}` });
+  });
+  player.addListener("initialization_error", (e: { message: string }) => {
+    log("initialization_error", e.message);
+    set({ status: "error", problem: `這個瀏覽器無法用 Spotify 播放（${e.message}）。` });
+  });
+  player.addListener("playback_error", (e: { message: string }) => {
+    log("playback_error", e.message);
+    set({ problem: `播放出錯：${e.message}` });
+  });
+  player.addListener("autoplay_failed", () => {
+    log("autoplay_failed");
+    set({ problem: "瀏覽器擋了自動播放，請再按一次播放。" });
+  });
   player.addListener("player_state_changed", (s: SdkState | null) => {
+    log("state", s ? { paused: s.paused, track: s.track_window.current_track?.name } : null);
     if (!s) return;
     const t = s.track_window.current_track;
     set({
@@ -107,28 +137,93 @@ export async function connectSpotify(volume: number) {
       trackUri: t?.uri ?? null,
     });
   });
-  await player.connect();
+  const ok = await player.connect();
+  log("connect", ok);
+  if (!ok) set({ status: "error", problem: "連不上 Spotify 播放器。" });
 }
 
 export function disconnectSpotify() {
   player?.disconnect();
-  player = null;
+  player = g.__nookSpotify = null;
   useSpotifySdk.setState({ status: "off", deviceId: null, paused: true, title: "", artist: "", cover: null });
 }
 
 /** Start a playlist / album / track on the Nook device. Call from a click (iOS needs the gesture). */
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function transferTo(deviceId: string) {
+  const r = await spotifyApi("/me/player", { method: "PUT", body: JSON.stringify({ device_ids: [deviceId], play: false }) }).catch(() => null);
+  if (r && !r.ok && r.status !== 204) console.warn("[nook spotify] transfer", r.status, await r.text().catch(() => ""));
+  return !!r && (r.ok || r.status === 204);
+}
+
+/** Wait (up to ~8 s) for the SDK to report its Connect device. */
+async function deviceReady() {
+  for (let i = 0; i < 40; i++) {
+    const { deviceId, status } = useSpotifySdk.getState();
+    if (deviceId) return deviceId;
+    if (status === "premium-required" || status === "error") return null;
+    await wait(200);
+  }
+  return null;
+}
+
+/**
+ * Start a playlist / album / track on the Nook device. Call from a click (iOS
+ * needs the gesture). A freshly created device can take a moment to be known
+ * to Spotify's servers (404 "device not found"): transfer playback to it, then retry.
+ */
 export async function playOnNook(kind: string, id: string) {
   await player?.activateElement();
-  const { deviceId } = useSpotifySdk.getState();
-  if (!deviceId) throw new Error("spotify-not-ready");
+  const deviceId = await deviceReady();
+  if (!deviceId) {
+    useSpotifySdk.setState({ problem: useSpotifySdk.getState().problem ?? "Spotify 播放器還沒準備好。" });
+    throw new Error("spotify-not-ready");
+  }
+  useSpotifySdk.setState({ problem: null });
   const body = kind === "track" || kind === "episode" ? { uris: [`spotify:${kind}:${id}`] } : { context_uri: `spotify:${kind}:${id}` };
-  const r = await spotifyApi(`/me/player/play?device_id=${deviceId}`, { method: "PUT", body: JSON.stringify(body) });
-  if (r.status === 403) useSpotifySdk.setState({ status: "premium-required" });
-  else if (!r.ok && r.status !== 204) throw new Error(`spotify-play-${r.status}`);
+  // a new SDK device can take several seconds to be known to the Web API: keep trying for ~12 s
+  for (let attempt = 0; attempt < 7; attempt++) {
+    const r = await spotifyApi(`/me/player/play?device_id=${deviceId}`, { method: "PUT", body: JSON.stringify(body) });
+    if (r.ok || r.status === 204) return;
+    const detail = await r.text().catch(() => "");
+    console.warn("[nook spotify] play", r.status, detail);
+    if (r.status === 401) {
+      useSpotifySdk.setState({ problem: "Spotify 登入過期，請重新登入。" });
+      throw new Error("spotify-auth");
+    }
+    if (r.status === 403 && /premium/i.test(detail)) {
+      useSpotifySdk.setState({ status: "premium-required", problem: "這個 Spotify 帳號不是 Premium，只能用試聽。" });
+      return;
+    }
+    if (r.status === 403) {
+      // development-mode apps only work for accounts listed under User Management
+      useSpotifySdk.setState({ problem: `Spotify 拒絕了（403）：${spotifyMessage(detail)}。開發模式的 App 要在 Dashboard → User Management 加入你的 Spotify email。` });
+      throw new Error("spotify-403");
+    }
+    if (r.status === 404 || r.status === 502 || r.status === 503) {
+      await transferTo(deviceId);
+      await wait(Math.min(3000, 500 * (attempt + 1)));
+      continue;
+    }
+    useSpotifySdk.setState({ problem: `Spotify 回應 ${r.status}：${spotifyMessage(detail)}` });
+    throw new Error(`spotify-play-${r.status}`);
+  }
+  useSpotifySdk.setState({ problem: "Spotify 一直找不到 Nook 這個播放裝置。打開 Spotify App 的「裝置」看看有沒有「窩 Nook」。" });
+  throw new Error("spotify-not-ready");
+}
+
+function spotifyMessage(body: string) {
+  try {
+    return (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? body.slice(0, 120);
+  } catch {
+    return body.slice(0, 120) || "沒有說明";
+  }
 }
 
 export const sdk$ = {
   toggle: () => void player?.activateElement().then(() => player?.togglePlay()),
+  pause: () => void player?.pause(),
   next: () => void player?.nextTrack(),
   prev: () => void player?.previousTrack(),
   seek: (ms: number) => void player?.seek(ms),

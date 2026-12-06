@@ -3,6 +3,7 @@
  * module is safe to import during SSR as long as nothing calls `getDb()` on
  * the server. Every write appends to `outbox`; the sync layer drains it.
  */
+import { uuid } from "@/lib/uuid";
 import Dexie, { type Table } from "dexie";
 import type {
   Exam,
@@ -79,7 +80,7 @@ async function patchRow<K extends SyncTable>(
 
 const meta = () => {
   const now = Date.now();
-  return { id: crypto.randomUUID(), userId: null, createdAt: now, updatedAt: now, deletedAt: null };
+  return { id: uuid(), userId: null, createdAt: now, updatedAt: now, deletedAt: null };
 };
 
 /* ---------------- generic ---------------- */

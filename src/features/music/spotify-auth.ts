@@ -8,6 +8,13 @@
  *   <origin>/spotify-callback   (Spotify rejects "localhost": use http://127.0.0.1:3000 in dev)
  */
 
+import { create } from "zustand";
+
+/** Reactive "signed in to Spotify" so the UI updates without a reload. */
+export const useSpotifyAuth = create<{ signedIn: boolean }>()(() => ({
+  signedIn: typeof localStorage !== "undefined" && !!localStorage.getItem("nook.spotify.tokens"),
+}));
+
 const SCOPES = ["streaming", "user-read-email", "user-read-private", "user-read-playback-state", "user-modify-playback-state"];
 const TOKENS = "nook.spotify.tokens";
 const VERIFIER = "nook.spotify.verifier";
@@ -120,6 +127,7 @@ export async function finishSpotifyLogin(): Promise<{ ok: boolean; returnTo: str
 
 function save(t: Tokens) {
   localStorage.setItem(TOKENS, JSON.stringify(t));
+  useSpotifyAuth.setState({ signedIn: true });
 }
 function load(): Tokens | null {
   try {
@@ -133,6 +141,7 @@ export const spotifySignedIn = () => typeof localStorage !== "undefined" && !!lo
 
 export function spotifySignOut() {
   localStorage.removeItem(TOKENS);
+  useSpotifyAuth.setState({ signedIn: false });
 }
 
 let refreshing: Promise<string | null> | null = null;
