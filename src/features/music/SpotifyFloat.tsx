@@ -8,7 +8,7 @@ import { useFoldOnPanel, usePlayerOpen } from "./usePlayerOpen";
 import { CardCover } from "./CoverBackdrop";
 import { Button, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
 import { spotifyClientId, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "./spotify-auth";
-import { connectSpotify, disconnectSpotify, playOnNook, sdk$, useSpotifySdk } from "./spotify-sdk";
+import { connectSpotify, disconnectSpotify, playOnNook, readCurrentPlayback, sdk$, useSpotifySdk } from "./spotify-sdk";
 import { useMusic } from "@/engines/music";
 import { parseSpotifyUrl } from "@/engines/music/sources/spotify";
 
@@ -106,6 +106,12 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
 
   useEffect(() => {
     void connectSpotify(useMusic.getState().volume);
+    // show what Spotify is playing right away, and keep it fresh until Nook takes over
+    void readCurrentPlayback();
+    const id = window.setInterval(() => {
+      if (!useSpotifySdk.getState().startedKey) void readCurrentPlayback();
+    }, 15_000);
+    return () => window.clearInterval(id);
   }, []);
   // progress bar moves between Spotify's state events
   useEffect(() => {
@@ -113,6 +119,17 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [s.paused]);
+
+  // it was playing here before the page reloaded: pick it back up on its own once connected
+  // (browsers that already let this site play sound allow it; others wait for a press)
+  const autoTried = useRef(false);
+  useEffect(() => {
+    const r = s.remote;
+    if (autoTried.current || s.status !== "ready" || !r || started === key) return;
+    if (r.context !== `spotify:${kind}:${id}` || r.device !== "窩 Nook" || !r.playing) return;
+    autoTried.current = true;
+    void playOnNook(kind, id).catch(() => {});
+  }, [s.status, s.remote, started, key, kind, id]);
 
   const press = async () => {
     if (started === key) return sdk$.toggle();
@@ -127,9 +144,19 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
   const pos = Math.min(s.duration, s.position + (playing && now > s.at ? now - s.at : 0));
   const ready = s.status === "ready";
   const mine = started === key && !!s.title;
-  const title = mine ? s.title : (meta?.title ?? "Spotify");
-  const sub = mine ? s.artist : ready ? "準備播放…" : "連線到 Spotify…";
-  const cover = mine ? s.cover : (meta?.thumbnail ?? null);
+  // before Nook plays: Spotify's own current song, if it's this list (on any device)
+  const remote = !mine && s.remote && s.remote.context === `spotify:${kind}:${id}` ? s.remote : null;
+  const title = mine ? s.title : remote ? remote.title : (meta?.title ?? "Spotify");
+  const sub = mine
+    ? s.artist
+    : remote
+      ? `${remote.artist}${remote.device && remote.device !== "窩 Nook" ? ` · ${remote.playing ? "正在" : "停在"}「${remote.device}」` : ""}`
+      : s.remote && s.remote.playing
+        ? `Spotify 正在「${s.remote.device}」播「${s.remote.title}」`
+        : ready
+          ? "按播放開始"
+          : "連線到 Spotify…";
+  const cover = mine ? s.cover : remote ? remote.cover : (meta?.thumbnail ?? null);
   const playItem = <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void press()} disabled={!ready} />;
 
   return (

@@ -25,8 +25,11 @@ export function LocalFloat() {
   return (
     <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2">
       <Toolbar label="正在播放" className="max-w-[calc(100vw-32px)] pl-1">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#3b3256,#c27a5a)] p-2 text-white">
-          <MusicBars count={4} playing={playing} className="h-4 w-5" />
+        <span
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#3b3256,#c27a5a)] bg-cover bg-center p-2 text-white"
+          style={track.artwork ? { backgroundImage: `url(${track.artwork})` } : undefined}
+        >
+          <MusicBars count={4} playing={playing} className="h-4 w-5 drop-shadow-[0_1px_2px_rgb(0_0_0/0.5)]" />
         </span>
         <span className="mr-1 ml-2.5 min-w-0 max-w-44">
           <span className="block truncate text-sm font-medium">{track.title}</span>

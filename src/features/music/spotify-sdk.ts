@@ -81,7 +81,9 @@ export const useSpotifySdk = create<{
   upNext: { name: string; artist: string; cover: string | null }[];
   /** is the current track in the listener's Liked Songs (null = unknown / no permission) */
   liked: boolean | null;
-}>()(() => ({ album: "", trackId: null, shuffle: false, repeat: 0, upNext: [], liked: null, problem: null, candidates: [], startedKey: null, status: "off", deviceId: null, paused: true, position: 0, duration: 0, at: 0, title: "", artist: "", cover: null, trackUri: null }));
+  /** what Spotify is playing anywhere right now (read on load, before Nook plays anything) */
+  remote: { title: string; artist: string; cover: string | null; context: string | null; device: string; playing: boolean; position: number; duration: number; at: number } | null;
+}>()(() => ({ remote: null, album: "", trackId: null, shuffle: false, repeat: 0, upNext: [], liked: null, problem: null, candidates: [], startedKey: null, status: "off", deviceId: null, paused: true, position: 0, duration: 0, at: 0, title: "", artist: "", cover: null, trackUri: null }));
 
 // kept on globalThis so a dev hot reload doesn't create a second device and orphan the first
 const g = globalThis as { __nookSpotify?: SdkPlayer | null };
@@ -99,6 +101,39 @@ const loadSdk = () =>
     s.onerror = () => reject(new Error("spotify-sdk-blocked"));
     document.body.appendChild(s);
   }));
+
+/**
+ * Spotify's own idea of what's playing (any device), so the card can show the
+ * real song and where it is the moment the page opens — no press needed to see it.
+ */
+export async function readCurrentPlayback() {
+  const r = await spotifyApi("/me/player?additional_types=episode").catch(() => null);
+  if (!r || r.status === 204 || !r.ok) {
+    useSpotifySdk.setState({ remote: null });
+    return null;
+  }
+  const p = (await r.json().catch(() => null)) as {
+    is_playing?: boolean;
+    progress_ms?: number;
+    device?: { name?: string };
+    context?: { uri?: string } | null;
+    item?: { name?: string; duration_ms?: number; artists?: { name: string }[]; album?: { images?: { url: string }[] }; show?: { name?: string; images?: { url: string }[] } } | null;
+  } | null;
+  if (!p?.item) return null;
+  const remote = {
+    title: p.item.name ?? "",
+    artist: p.item.artists?.map((a) => a.name).join(", ") ?? p.item.show?.name ?? "",
+    cover: p.item.album?.images?.[0]?.url ?? p.item.show?.images?.[0]?.url ?? null,
+    context: p.context?.uri ?? null,
+    device: p.device?.name ?? "",
+    playing: !!p.is_playing,
+    position: p.progress_ms ?? 0,
+    duration: p.item.duration_ms ?? 0,
+    at: Date.now(),
+  };
+  useSpotifySdk.setState({ remote });
+  return remote;
+}
 
 export async function connectSpotify(volume: number) {
   if (player) return;

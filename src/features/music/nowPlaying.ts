@@ -15,6 +15,7 @@
 import { useEffect } from "react";
 import { useMusic } from "@/engines/music";
 import { useYouTubeState } from "@/engines/music/sources/youtube";
+import { useSongClock } from "@/engines/music/sources/generative/songClock";
 import { useBridge } from "@/engines/bridge/store";
 import { getSpriteScene, isMinimal } from "@/engines/scene/sprite/scenes";
 import { formatMs, useTimer } from "@/features/timer/store";
@@ -47,6 +48,12 @@ function current(): Info | null {
     return null;
   }
   if (!m.track) return null;
+  if (m.source === "generative") {
+    // a generated song has a length too: one pass through its form
+    const c = useSongClock.getState();
+    const pos = ((c.pausedAt ?? Date.now()) - c.startedAt) / 1000;
+    return { title: m.track.title, artist: m.track.artist, album: "Nook 即時生成", artwork: m.track.artwork, playing: m.playing, external: false, ...(c.length > 0 ? { position: pos, duration: c.length } : {}) };
+  }
   const external = m.source === "youtube" || m.source === "link";
   const y = useYouTubeState.getState();
   const seekable = external && !y.live && y.duration > 0;
@@ -114,7 +121,9 @@ function publish() {
   const music = current();
   // music without a cover (generated) wears the scene's picture
   const info = music ? { ...music, artwork: music.artwork ?? room.artwork } : room;
-  holdSession(info.external && info.playing);
+  // iframe players need the page to hold the session; generated music plays through a
+  // MediaStream the system may not count as media, so it holds it the same way
+  holdSession(info.playing && (info.external || music !== null));
   const key = `${info.title}|${info.artist}|${info.artwork ?? ""}`;
   if (key !== lastKey) {
     lastKey = key;

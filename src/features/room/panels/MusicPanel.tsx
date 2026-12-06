@@ -85,7 +85,8 @@ function Generated({ tab }: { tab: "generative" | "library" }) {
           style={active && m.track?.artwork ? { backgroundImage: `url(${m.track.artwork})` } : undefined}
           aria-hidden
         >
-          {!(active && m.track?.artwork) && <MusicBars count={5} playing={active && m.playing} className="h-7 w-8" />}
+          {/* live bars over the cover (generated songs have one too) */}
+          {(tab === "generative" || !m.track?.artwork) && <MusicBars count={5} playing={active && m.playing} className="h-7 w-8 drop-shadow-[0_1px_2px_rgb(0_0_0/0.5)]" />}
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{title}</p>

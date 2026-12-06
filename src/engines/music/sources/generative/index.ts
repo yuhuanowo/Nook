@@ -4,7 +4,9 @@
  * Ideas adapted from meel-hd/lofi-engine (MIT, (c) 2025 Mehdi El Oualy).
  */
 import type * as ToneNS from "tone";
+import { useSongClock } from "./songClock";
 import { useBridge } from "@/engines/bridge/store";
+import { songCover } from "./cover";
 import { daylight, defaultLocation, effectiveTime, effectiveWeather, skyAt } from "@/engines/bridge/derive";
 import { Emitter, type Mood, type MusicBus, type MusicSource, type SourceEnv, type Track } from "../../types";
 import {
@@ -69,6 +71,7 @@ export class GenerativeSource implements MusicSource {
   private seed = (Math.random() * 2 ** 32) >>> 0;
   private history: number[] = [];
   private pending: number | null = null;
+  private songStarted = false;
   private rng = mulberry32((Math.random() * 2 ** 32) >>> 0);
   private unsub: (() => void) | null = null;
   private isPlaying = false;
@@ -236,6 +239,8 @@ export class GenerativeSource implements MusicSource {
     if (ctx.state !== "running") await ctx.resume().catch(() => {});
     if (this.isPlaying) return;
     this.isPlaying = true;
+    const clk = useSongClock.getState();
+    if (clk.pausedAt) useSongClock.setState({ startedAt: clk.startedAt + (Date.now() - clk.pausedAt), pausedAt: null });
     this.hiss.start();
     this.out.gain.cancelScheduledValues(0);
     this.out.gain.rampTo(this.volume, 0.6);
@@ -253,6 +258,7 @@ export class GenerativeSource implements MusicSource {
   pause() {
     if (!this.isPlaying) return;
     this.isPlaying = false;
+    useSongClock.setState({ pausedAt: Date.now() });
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     this.out.gain.rampTo(0, 0.35);
@@ -298,7 +304,7 @@ export class GenerativeSource implements MusicSource {
     if (this.T) this.applyStyle(resolveStyle(readStyleInput(m)), true);
     this.history.push(this.seed);
     this.switchTo((Math.random() * 2 ** 32) >>> 0);
-    if (!this.isPlaying) this.track$.emit({ title: songName(m, this.seed), artist: "Nook 生成" });
+    if (!this.isPlaying) this.track$.emit({ title: songName(m, this.seed), artist: "Nook 生成", artwork: songCover(m, this.seed) });
   }
 
   /* ------------------------------ scheduler ------------------------------ */
@@ -321,6 +327,7 @@ export class GenerativeSource implements MusicSource {
 
   /** Start a song from its seed: the progression, voicings and fills all follow from it. */
   private startSong(seed: number) {
+    this.songStarted = true;
     this.seed = seed;
     this.rng = mulberry32(seed);
     this.cycle = -1;
@@ -343,9 +350,14 @@ export class GenerativeSource implements MusicSource {
     this.lastVoicing = null;
     this.cycle++;
     this.section = sectionOf(this.cycle);
+    if (this.cycle === 0) {
+      const barSec = (60 / this.bpm) * 4;
+      useSongClock.setState({ startedAt: Date.now(), length: SONG_SECTIONS * 8 * barSec, pausedAt: null });
+    }
     this.track$.emit({
       title: songName(this.mood, this.seed),
       artist: `Nook 生成 · ${style.label} · ${this.prog.chords[0].symbol}`,
+      artwork: songCover(this.mood, this.seed),
       license: "Generated live (ideas: meel-hd/lofi-engine, MIT)",
     });
   }
