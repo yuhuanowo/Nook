@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Link2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
-import { Button, ChoiceCard, IconButton, Input, Slider, toast } from "@yuhuanowo/yunui";
+import { Button, ChoiceCard, IconButton, Input, Slider, cn, toast } from "@yuhuanowo/yunui";
 import { loadManifest } from "@/engines/music/sources/library";
 import { PLATFORM_NAME, parseMusicLink, type LinkPlatform } from "@/engines/music/sources/links";
 import { PanelHeader } from "./PanelHeader";
@@ -94,7 +94,7 @@ function Generated({ tab }: { tab: "generative" | "library" }) {
         </Button>
         <IconButton label="下一首" icon={<SkipForward className="size-[18px]" />} onClick={m.next} disabled={!active} />
       </div>
-      <div className="mt-4 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="風格">
+      <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1.5" role="radiogroup" aria-label="風格">
         {MOODS.map((x) => (
           <Button
             key={x.value}
@@ -102,7 +102,7 @@ function Generated({ tab }: { tab: "generative" | "library" }) {
             role="radio"
             aria-checked={m.mood === x.value}
             variant={m.mood === x.value ? "secondary" : "ghost"}
-            className={m.mood === x.value ? "ring-1 ring-foreground/40" : "text-muted-foreground"}
+            className={cn("min-w-0 px-1", m.mood === x.value ? "ring-1 ring-foreground/40" : "text-muted-foreground")}
             onClick={() => m.setMood(x.value)}
           >
             {x.label}

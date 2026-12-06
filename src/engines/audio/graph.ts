@@ -13,6 +13,8 @@ export interface AudioGraph {
   musicIn: GainNode;
   master: GainNode;
   analyser: AnalyserNode;
+  /** taps only the music (generated / library) for the players' level bars */
+  musicAnalyser: AnalyserNode;
   /** the window lowpass + its makeup gain (exposed for debugging) */
   windowFilter: BiquadFilterNode;
   /** shared noise hubs (unity gain, RMS ~ HUB_RMS). Fed by a worklet or looped buffers. */
@@ -54,6 +56,28 @@ export function setMasterVolume(v: number) {
 
 let levelBuf: Float32Array<ArrayBuffer> | null = null;
 /** RMS level (0..~1) of the final output. */
+let spectrumBuf: Uint8Array<ArrayBuffer> | null = null;
+/**
+ * The music's spectrum folded into `bars` bands on a roughly logarithmic scale
+ * (bass gets fewer bins, like the ear), each 0..1. Null before audio starts.
+ */
+export function getMusicBars(bars: number): number[] | null {
+  if (!graph) return null;
+  const a = graph.musicAnalyser;
+  if (!spectrumBuf || spectrumBuf.length !== a.frequencyBinCount) spectrumBuf = new Uint8Array(a.frequencyBinCount);
+  a.getByteFrequencyData(spectrumBuf);
+  const n = spectrumBuf.length;
+  const out: number[] = [];
+  for (let i = 0; i < bars; i++) {
+    const lo = Math.floor(Math.pow(n * 0.7, i / bars));
+    const hi = Math.max(lo + 1, Math.floor(Math.pow(n * 0.7, (i + 1) / bars)));
+    let peak = 0;
+    for (let j = lo; j < hi && j < n; j++) peak = Math.max(peak, spectrumBuf[j]);
+    out.push(peak / 255);
+  }
+  return out;
+}
+
 export function getLevel(): number {
   if (!graph) return 0;
   const a = graph.analyser;
@@ -124,6 +148,10 @@ function build(): AudioGraph {
 
   ambientIn.connect(wf).connect(windowGain).connect(master);
   musicIn.connect(master);
+  const musicAnalyser = ctx.createAnalyser();
+  musicAnalyser.fftSize = 256;
+  musicAnalyser.smoothingTimeConstant = 0.72;
+  musicIn.connect(musicAnalyser);
 
   const limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -8;
@@ -160,6 +188,7 @@ function build(): AudioGraph {
     musicIn,
     master,
     analyser,
+    musicAnalyser,
     windowFilter: wf,
     noise,
     noiseMode: () => mode,

@@ -237,7 +237,9 @@ function AutoHeight({ children }: { children: React.ReactNode }) {
     };
   }, []);
   return (
-    <div className="nook-autoheight" data-ready={settled} style={h === null ? undefined : { height: h }}>
+    // the wrapper clips while it animates; 8px of padding (taken back with a negative margin) keeps
+    // slider thumbs and focus rings at the panel's edge from being cut off
+    <div className="nook-autoheight -mx-2 -mb-2 px-2 pb-2" data-ready={settled} style={h === null ? undefined : { height: h + 8 }}>
       <div ref={inner}>{children}</div>
     </div>
   );

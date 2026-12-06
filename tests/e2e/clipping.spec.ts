@@ -1,0 +1,51 @@
+import { expect, test } from "@playwright/test";
+import { openRoom } from "./helpers";
+
+/** Every control in an open panel is fully inside the visible card — nothing cut off. */
+async function clipped(page: import("@playwright/test").Page) {
+  return page.evaluate(() => {
+    const panel = document.querySelector<HTMLElement>(".nook-panel")!;
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>(".nook-panel button, .nook-panel [role=slider], .nook-panel input")) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      // check against every ancestor that clips (the card, the height animator, scroll lists…)
+      for (let p: HTMLElement | null = el.parentElement; p && p !== panel.parentElement; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+        const c = p.getBoundingClientRect();
+        const scrolls = p.scrollHeight > p.clientHeight + 2 && /(auto|scroll)/.test(cs.overflowY);
+        if (r.bottom <= c.top || r.top >= c.bottom) break; // scrolled out of view: fine
+        const cutX = r.left < c.left - 0.5 || r.right > c.right + 0.5;
+        const cutY = !scrolls && (r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5);
+        if (cutX || cutY) {
+          out.push(`${el.getAttribute("aria-label") || el.textContent?.trim().slice(0, 12) || el.tagName} cut by .${(p.className || p.tagName).toString().split(" ")[0]}`);
+          break;
+        }
+        // inside a scrolling list, what's beyond its edge is just scrolled away
+        if (scrolls) break;
+      }
+    }
+    return out;
+  });
+}
+
+for (const tag of ["", " @phone"]) {
+  test(`nothing in a panel is cut off${tag}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      // music at full volume: the slider thumb sits at the very end
+      localStorage.setItem("nook-music", JSON.stringify({ state: { source: "generative", volume: 1, mood: "chill" }, version: 1 }));
+    });
+    await openRoom(page);
+    for (const name of ["任務", "音景", "音樂", "場景", "一起讀", "讀書夥伴"]) {
+      await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+      await expect(page.locator(".nook-panel")).toBeVisible();
+      await page.waitForTimeout(700);
+      expect(await clipped(page), `${name} panel`).toEqual([]);
+      await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+      await expect(page.locator(".nook-panel")).toHaveCount(0);
+    }
+  });
+}
