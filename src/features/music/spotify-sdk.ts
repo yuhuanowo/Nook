@@ -58,7 +58,9 @@ export const useSpotifySdk = create<{
   problem: string | null;
   /** Web API ids named "窩 Nook" (another open tab can add a second one) */
   candidates: string[];
-}>()(() => ({ problem: null, candidates: [], status: "off", deviceId: null, paused: true, position: 0, duration: 0, at: 0, title: "", artist: "", cover: null, trackUri: null }));
+  /** "kind:id" of what Nook last started, so the card knows the current track belongs to it */
+  startedKey: string | null;
+}>()(() => ({ problem: null, candidates: [], startedKey: null, status: "off", deviceId: null, paused: true, position: 0, duration: 0, at: 0, title: "", artist: "", cover: null, trackUri: null }));
 
 // kept on globalThis so a dev hot reload doesn't create a second device and orphan the first
 const g = globalThis as { __nookSpotify?: SdkPlayer | null };
@@ -205,7 +207,7 @@ async function transferTo(deviceId: string) {
 
 /** Wait (up to ~8 s) for the SDK to report its Connect device. */
 async function deviceReady() {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 75; i++) {
     const { deviceId, status } = useSpotifySdk.getState();
     if (deviceId) return deviceId;
     if (status === "premium-required" || status === "error") return null;
@@ -231,7 +233,10 @@ export async function playOnNook(kind: string, id: string) {
   // a new SDK device can take several seconds to be known to the Web API: keep trying for ~12 s
   for (let attempt = 0; attempt < 7; attempt++) {
     const r = await spotifyApi(`/me/player/play?device_id=${deviceId}`, { method: "PUT", body: JSON.stringify(body) });
-    if (r.ok || r.status === 204) return;
+    if (r.ok || r.status === 204) {
+      useSpotifySdk.setState({ startedKey: `${kind}:${id}` });
+      return;
+    }
     const detail = await r.text().catch(() => "");
     console.warn("[nook spotify] play", r.status, detail);
     if (r.status === 401) {
@@ -283,3 +288,13 @@ export const sdk$ = {
   seek: (ms: number) => void player?.seek(ms),
   volume: (v: number) => void player?.setVolume(v),
 };
+
+/** One click from the music panel: connect if needed and start the list right away. */
+export async function playSpotify(kind: string, id: string, volume: number) {
+  if (!player) await connectSpotify(volume);
+  try {
+    await playOnNook(kind, id);
+  } catch (e) {
+    console.warn("[nook spotify] autoplay failed", e);
+  }
+}

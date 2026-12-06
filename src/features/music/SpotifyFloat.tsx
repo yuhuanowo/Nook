@@ -16,6 +16,7 @@ import { parseSpotifyUrl } from "@/engines/music/sources/spotify";
  */
 
 interface Controller {
+  play(): void;
   togglePlay(): void;
   seek(seconds: number): void;
   loadUri(uri: string): void;
@@ -81,7 +82,7 @@ const mmss = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms
 function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string }) {
   const s = useSpotifySdk();
   const [expanded, setExpanded] = useState(false);
-  const [started, setStarted] = useState<string | null>(null);
+  const started = s.startedKey;
   const [now, setNow] = useState(0);
   const key = `${kind}:${id}`;
 
@@ -99,7 +100,6 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
     if (started === key) return sdk$.toggle();
     try {
       await playOnNook(kind, id);
-      setStarted(key);
     } catch (e) {
       console.warn("[nook spotify] press failed", e);
       toast.error("Spotify 沒有開始播放", useSpotifySdk.getState().problem ?? (e as Error).message);
@@ -156,7 +156,6 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
                   disconnectSpotify();
                   spotifySignOut();
                   useMusic.setState({});
-                  setStarted(null);
                 }}
               >
                 登出 Spotify
@@ -217,6 +216,7 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
     const uri = `spotify:${kind}:${id}`;
     if (controller) {
       controller.loadUri(uri);
+      controller.play();
       return;
     }
     let alive = true;
@@ -226,7 +226,11 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
       host.current.appendChild(el);
       api.createController(el, { uri, width: "100%", height: 80 }, (c) => {
         controller = c;
-        c.addListener("ready", () => useSpotify.setState({ ready: true }));
+        c.addListener("ready", () => {
+          useSpotify.setState({ ready: true });
+          // picking a list in the panel means "play it": no second press
+          c.play();
+        });
         c.addListener("playback_update", (e) => useSpotify.setState({ paused: e.data.isPaused, position: e.data.position, duration: e.data.duration }));
       });
     });

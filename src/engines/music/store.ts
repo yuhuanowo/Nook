@@ -218,6 +218,10 @@ export const useMusic = create<MusicState>()(
           if (l.platform === "spotify") {
             get().setSpotifyUrl(l.url);
             await get().setSource("spotify");
+            // signed in with Spotify: start the list right away, no extra press on the card
+            const sp = parseSpotifyUrl(l.url);
+            if (sp && typeof localStorage !== "undefined" && localStorage.getItem("nook.spotify.tokens"))
+              void import("@/features/music/spotify-sdk").then((m) => m.playSpotify(sp.kind, sp.id, get().volume));
             return true;
           }
           disposeCurrent();
