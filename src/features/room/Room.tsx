@@ -57,7 +57,9 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   return (
     <div className="nook-room pointer-events-none fixed inset-0 z-10 text-white">
       <div className="nook-ui nook-enter pointer-events-auto absolute top-[calc(var(--edge)-8px+env(safe-area-inset-top,0px))] left-[var(--edge)] flex items-center gap-2 max-sm:top-[calc(12px+env(safe-area-inset-top,0px))] max-sm:h-11">
-        <p className="on-scene mr-1 text-lg font-semibold tracking-tight">窩 Nook</p>
+        <p className="on-scene mr-1 flex items-baseline gap-1.5 text-lg font-semibold">
+          窩<span className="font-clock-pixel text-xl font-medium">Nook</span>
+        </p>
         {(live || mode !== "ambient") && (
           <Toolbar label="房間資訊" className="max-sm:hidden">
             {live && (

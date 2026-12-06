@@ -181,4 +181,4 @@ export const getSpriteScene = (id: string) => SPRITE_SCENES.find((s) => s.id ===
 /** No art: a charcoal backdrop with drawn contour lines, where the clock is the whole picture. */
 export const MINIMAL_ID = "minimal";
 export const isMinimal = (id: string) => id === MINIMAL_ID;
-export const sceneName = (id: string) => (isMinimal(id) ? "極簡" : getSpriteScene(id).name);
+export const sceneName = (id: string) => (isMinimal(id) ? "極簡" : id.startsWith("local:") ? id.slice(6).replace(/^_Gallery_/, "").replace(/\.[a-z0-9]+$/i, "") : getSpriteScene(id).name);

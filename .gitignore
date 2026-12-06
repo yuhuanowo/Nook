@@ -41,3 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 !.env.example
+
+# Artwork used only on this machine (no licence to publish it). Never commit or deploy.
+/public/local-scenes/
+/docs/research/assets/_Gallery_*

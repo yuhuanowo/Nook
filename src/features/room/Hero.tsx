@@ -6,6 +6,7 @@ import { Card, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer, type Phase } from "@/features/timer/store";
 import { PHASE_LABEL, formatClock, greeting, hhmm } from "./copy";
 import { BigClock, useClockFont } from "./clock/BigClock";
+import { FocusTaskPicker } from "./FocusTaskPicker";
 import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs } from "./store";
 import { usePip } from "./usePip";
@@ -90,6 +91,11 @@ function FocusTimer() {
         </Toolbar>
       </div>
       <TimerDigits text={formatMs(remaining)} font={font} />
+      {phase === "focus" && (
+        <div className="nook-ui pointer-events-auto mt-2 mb-1 flex justify-center">
+          <FocusTaskPicker />
+        </div>
+      )}
       <p className="mt-1 text-sm text-white/70">
         {running ? "這段會在 " : "現在開始，會在 "}
         <span className="font-medium text-white">{hhmm(Date.now() + remaining, hour12)}</span>

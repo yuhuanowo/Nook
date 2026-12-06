@@ -5,6 +5,7 @@ import { daylight, effectiveTime, effectiveWeather, skyAt, DEFAULT_LOCATION } fr
 import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { SpritePlayer, type Placement } from "@/engines/scene/sprite/player";
 import { getSpriteScene, isMinimal } from "@/engines/scene/sprite/scenes";
+import { isLocalScene, localFile, localName, localSrc, readPicture } from "@/engines/scene/local";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
 import { setSound } from "@/features/mixer/actions";
 import { useTimer } from "@/features/timer/store";
@@ -21,7 +22,41 @@ export function SceneStage() {
   useEffect(() => {
     document.documentElement.dataset.backdrop = minimal ? "minimal" : "scene";
   }, [minimal]);
-  return minimal ? <MinimalBackdrop /> : <SpriteStage sceneId={sceneId} />;
+  if (minimal) return <MinimalBackdrop />;
+  if (isLocalScene(sceneId)) return <LocalStage key={sceneId} file={localFile(sceneId)} />;
+  return <SpriteStage sceneId={sceneId} />;
+}
+
+/** A local-only animated picture (GIF/WebP/video), cropped to cover, kept pixel-crisp. */
+function LocalStage({ file }: { file: string }) {
+  const [ready, setReady] = useState(false);
+  const src = localSrc(file);
+  const video = /\.(mp4|webm)$/i.test(file);
+  const cls = "absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out [image-rendering:pixelated]";
+  return (
+    <div className="fixed inset-0 z-0 overflow-hidden bg-black" role="img" aria-label={`場景：${localName(file)}`}>
+      {video ? (
+        <video className={cls} style={{ opacity: ready ? 1 : 0 }} src={src} autoPlay muted loop playsInline onCanPlay={() => setReady(true)} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className={cls}
+          style={{ opacity: ready ? 1 : 0 }}
+          src={src}
+          alt=""
+          onLoad={(e) => {
+            const { light, brightness } = readPicture(e.currentTarget);
+            const root = document.documentElement.style;
+            root.setProperty("--scene-light", light);
+            // pale pictures get a deeper shade behind the clock (0.12 on dark art, up to ~0.45 on bright skies)
+            root.setProperty("--scene-scrim", String(Math.min(0.34, Math.max(0.1, (brightness - 0.3) * 0.7))));
+            setReady(true);
+          }}
+        />
+      )}
+      <div className="nook-scrim pointer-events-none absolute inset-0" />
+    </div>
+  );
 }
 
 /** Charcoal with a few hand-wavy contour rings, like a topographic map left on the desk. */
@@ -65,6 +100,7 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
   const scene = getSpriteScene(sceneId);
   useEffect(() => {
     document.documentElement.style.setProperty("--scene-light", scene.light);
+    document.documentElement.style.setProperty("--scene-scrim", String(Math.min(0.5, scene.dim * 1.6)));
   }, [scene]);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -155,7 +191,7 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
         role="img"
         aria-label={`場景：${scene.name}`}
       />
-      <div className="pointer-events-none absolute inset-0 bg-black transition-opacity duration-100" style={{ opacity: scene.dim }} />
+      <div className="nook-scrim pointer-events-none absolute inset-0" />
       {!ready && (
         <div className="absolute inset-0 grid place-items-center" aria-hidden>
           <Spinner />

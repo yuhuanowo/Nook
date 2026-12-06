@@ -1,10 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
+
 import { CloudRain, CloudSun, Sun } from "lucide-react";
 import { ChoiceCard, SegmentedSelect, Slider } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import { MINIMAL_ID, SPRITE_SCENES, isMinimal } from "@/engines/scene/sprite/scenes";
 import { MinimalThumb } from "@/features/scene/MinimalThumb";
+import { LOCAL_PREFIX, localName, localSrc, useLocalScenes } from "@/engines/scene/local";
 import { PanelHeader } from "./PanelHeader";
 
 const WEATHER = [
@@ -38,6 +41,7 @@ export function ScenesPanel() {
   return (
     <div>
       <PanelHeader title="場景" />
+      <div className="-mr-2 max-h-[min(56vh,520px)] overflow-y-auto pr-2">
       <div className="grid grid-cols-2 gap-2">
         <ChoiceCard
           selected={isMinimal(sceneId)}
@@ -58,6 +62,8 @@ export function ScenesPanel() {
             />
           );
         })}
+      </div>
+      <LocalScenes sceneId={sceneId} />
       </div>
 
       <div className="mt-4 mb-2.5 flex items-center justify-between gap-3 border-t border-border pt-3">
@@ -93,5 +99,29 @@ export function ScenesPanel() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Pictures that live only on this computer (public/local-scenes). Never shown on the public site. */
+function LocalScenes({ sceneId }: { sceneId: string }) {
+  const { files, load } = useLocalScenes();
+  useEffect(load, [load]);
+  if (files.length === 0) return null;
+  return (
+    <>
+      <p className="mt-4 mb-2 text-xs text-muted-foreground">只在這台電腦（沒有公開授權，不會上線）</p>
+      <div className="grid grid-cols-2 gap-2">
+        {files.map((f) => (
+          <ChoiceCard
+            key={f}
+            selected={sceneId === LOCAL_PREFIX + f}
+            onClick={() => useBridge.getState().setScene(LOCAL_PREFIX + f)}
+            // eslint-disable-next-line @next/next/no-img-element
+            media={<img src={localSrc(f)} alt="" loading="lazy" className="aspect-video object-cover [image-rendering:pixelated]" />}
+            title={localName(f)}
+          />
+        ))}
+      </div>
+    </>
   );
 }

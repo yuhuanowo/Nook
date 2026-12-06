@@ -139,6 +139,12 @@ body {
       0 0 32px color-mix(in srgb, var(--nook-accent) 45%, transparent),
       0 1px 3px rgb(0 0 0 / 0.3);
   }
+  /* a soft shade where the clock sits, stronger on pale pictures — never a flat dark veil */
+  .nook-scrim {
+    background:
+      radial-gradient(ellipse 95% 80% at 50% 46%, rgb(0 0 0 / var(--scene-scrim, 0.2)), transparent 100%),
+      linear-gradient(rgb(0 0 0 / calc(var(--scene-scrim, 0.2) * 0.35)), rgb(0 0 0 / calc(var(--scene-scrim, 0.2) * 0.35)));
+  }
   /* hotspots twinkle slowly, like a light catching the eye */
   .nook-sparkle {
     opacity: 0.55;

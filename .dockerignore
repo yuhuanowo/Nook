@@ -38,3 +38,7 @@ public/music/files
 Dockerfile
 .dockerignore
 docker-compose.yml
+
+# local-only artwork, never shipped
+public/local-scenes
+docs/research/assets/_Gallery_*
