@@ -14,7 +14,9 @@ import {
 
 type ToneModule = typeof ToneNS;
 
-const LOOKAHEAD = 0.5; // s scheduled ahead
+// seconds scheduled ahead: short while visible (snappy controls), long in a background tab,
+// where browsers run timers only about once a second and a short window would leave gaps
+const lookahead = () => (typeof document !== "undefined" && document.hidden ? 2.5 : 0.5);
 const TICK_MS = 120;
 
 export function readStyleInput(mood: Mood) {
@@ -306,7 +308,8 @@ export class GenerativeSource implements MusicSource {
     const ctx = this.bus.ctx;
     // after a long stall (tab throttled) don't burst-play the backlog
     if (this.nextTime < ctx.currentTime - 0.2) this.nextTime = ctx.currentTime + 0.05;
-    while (this.nextTime < ctx.currentTime + LOOKAHEAD) {
+    const ahead = lookahead();
+    while (this.nextTime < ctx.currentTime + ahead) {
       this.scheduleStep(this.nextTime);
       this.nextTime += 60 / this.bpm / 4;
       if (++this.step >= 16) {
