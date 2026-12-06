@@ -8,12 +8,15 @@ import { useEffect, useState } from "react";
  * cross-fade when the track changes. Put it first inside a `relative
  * overflow-hidden` card; the content after it sits above.
  */
+let seq = 0;
+
 export function CardCover({ src }: { src: string | null | undefined }) {
   const [layers, setLayers] = useState<{ url: string; key: number }[]>([]);
   useEffect(() => {
     if (!src) return;
     const img = new Image();
-    img.onload = () => setLayers((l) => [...l.slice(-1), { url: src, key: Date.now() }]);
+    img.onload = () =>
+      setLayers((l) => (l[l.length - 1]?.url === src ? l : [...l.slice(-1), { url: src, key: ++seq }]));
     img.src = src;
   }, [src]);
   return (
