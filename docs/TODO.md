@@ -37,7 +37,7 @@
 - [x] H13 persist store 補 migrate
 - [x] H14 既有 lint 錯誤
 - [x] H15 工具列帳號圖示
-- [ ] H16 ⌘K 補齊
+- [x] H16 ⌘K 補齊
 - [ ] H17 手機全部再看一次
 - [ ] H18 STATUS.md 照實更新
 
