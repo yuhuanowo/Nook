@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { AlarmClock, ChartNoAxesColumn, Clock3, Image, Info, Timer, UserRound } from "lucide-react";
+import { AlarmClock, ChartNoAxesColumn, Clock3, Image, Info, LayoutDashboard, Timer, UserRound } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -20,6 +20,7 @@ import { SettingRow, SettingsShell } from "@yuhuanowo/yunui/patterns";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { WeatherSettings } from "@/features/scene/WeatherSettings";
 import { NotifyRow } from "./NotifyRow";
+import { WidgetsPane } from "@/features/widgets/WidgetsPane";
 import dynamic from "next/dynamic";
 import { useTimer } from "@/features/timer/store";
 import { ACCENTS, useRoomPrefs, useRoomUi, type Accent } from "./store";
@@ -31,6 +32,7 @@ const ACCENT_NAMES: Record<Accent, string> = { violet: "紫", orange: "橘", ros
 const SECTIONS = [
   { id: "scene", label: "場景與天氣", icon: Image, desc: "窗外的天氣、時間和地點。" },
   { id: "clock", label: "時鐘", icon: Clock3, desc: "選項就是預覽，點了立刻套用。" },
+  { id: "widgets", label: "小工具", icon: LayoutDashboard, desc: "浮在場景上的小卡片：哪些要顯示、什麼時候顯示。拖到哪就待在哪。" },
   { id: "alarms", label: "鬧鐘與倒數", icon: AlarmClock, desc: "倒數、鬧鐘、提醒，還有釘在畫面上的話。" },
   { id: "timer", label: "計時器", icon: Timer, desc: "完成後自動接下一段，不會跳視窗打斷你。" },
   { id: "stats", label: "統計", icon: ChartNoAxesColumn, desc: "專注紀錄存在這台裝置，登入後會同步。" },
@@ -40,8 +42,8 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number]["id"];
 
 const GROUPS = [
-  { key: "room", label: "房間", items: SECTIONS.slice(0, 4).map((x) => ({ key: x.id, label: x.label, icon: x.icon })) },
-  { key: "me", label: "我", items: SECTIONS.slice(4).map((x) => ({ key: x.id, label: x.label, icon: x.icon })) },
+  { key: "room", label: "房間", items: SECTIONS.slice(0, 5).map((x) => ({ key: x.id, label: x.label, icon: x.icon })) },
+  { key: "me", label: "我", items: SECTIONS.slice(5).map((x) => ({ key: x.id, label: x.label, icon: x.icon })) },
 ];
 
 /** Settings: a centred floating dialog with YunUI's SettingsShell (nav + one content lane). */
@@ -73,6 +75,7 @@ export function SettingsSheet() {
             <p className="mt-1 mb-5 text-sm text-muted-foreground">{cur.desc}</p>
             {tab === "scene" && <ScenePane />}
             {tab === "clock" && <ClockPane />}
+            {tab === "widgets" && <WidgetsPane />}
             {tab === "alarms" && <AlarmsPane />}
             {tab === "timer" && <TimerPane />}
             {tab === "stats" && <StatsPanel />}

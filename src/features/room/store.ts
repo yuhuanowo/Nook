@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 
 export type Mode = "home" | "focus" | "ambient";
 export type Panel = "scenes" | "together" | "companion" | "tasks" | "sounds" | "music";
-export type SettingsTab = "scene" | "clock" | "alarms" | "timer" | "stats" | "account" | "about";
+export type SettingsTab = "scene" | "clock" | "widgets" | "alarms" | "timer" | "stats" | "account" | "about";
 export type ClockFont = "pixel" | "sono" | "geist" | "courier" | "wenkai";
 export type ClockStyle = "classic" | "focused" | "stacked" | "analog" | "orbit" | "dial";
 /** YunUI brand palettes offered for the clock accent. */
@@ -32,8 +32,6 @@ interface PrefsState {
   netTime: boolean;
   /** keep the clock at full strength in the screensaver (no dimming) */
   highContrast: boolean;
-  /** where the 氛圍 card was dragged to (top-left, as a fraction of the viewport); null = top-right corner */
-  ambientPos: { x: number; y: number } | null;
   set: (p: Partial<Omit<PrefsState, "set">>) => void;
 }
 
@@ -53,7 +51,6 @@ export const useRoomPrefs = create<PrefsState>()(
       name: `同學${Math.floor(100 + Math.random() * 900)}`,
       netTime: false,
       highContrast: false,
-      ambientPos: null,
       set: (p) => set(p),
     }),
     {
@@ -115,7 +112,8 @@ export const useRoomUi = create<UiState>()((set, get) => ({
   openPanel: (panel) => set({ panel, settings: false, palette: false }),
   togglePanel: (p) => set({ panel: get().panel === p ? null : p, settings: false, palette: false }),
   setSettings: (settings, tab) => set({ settings, panel: null, palette: false, ...(tab ? { settingsTab: tab } : {}) }),
-  setPalette: (palette) => set({ palette, panel: null, settings: false }),
+  // opening ⌘K closes the rest; closing it must not (a command may have just opened settings)
+  setPalette: (palette) => set(palette ? { palette, panel: null, settings: false } : { palette }),
   setIdle: (idle) => set({ idle }),
   fireCelebrate: (minutes, long, taskId) => set({ celebrate: { n: (get().celebrate?.n ?? 0) + 1, minutes, long, taskId } }),
 }));

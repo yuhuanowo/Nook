@@ -214,12 +214,6 @@ body {
       scale: 0.9;
     }
   }
-  /* the 氛圍 card sits where you put it: the stage doesn't shove it aside */
-  .nook-stage:has(.nook-ambient) {
-    translate: none !important;
-    scale: none !important;
-    opacity: 1 !important;
-  }
   @media (max-width: 639px) {
     html[data-panel="open"] .nook-stage {
       opacity: 0;
@@ -528,6 +522,22 @@ body {
   }
   html[data-idle="true"] .nook-ui {
     opacity: 0;
+  }
+  /* widgets are information: idle only quiets them and hides their buttons */
+  .nook-widget {
+    transition:
+      opacity 600ms var(--nook-ease),
+      box-shadow 200ms var(--nook-ease);
+  }
+  .nook-widget-ctl {
+    transition: opacity 600ms var(--nook-ease);
+  }
+  html[data-idle="true"] .nook-widget {
+    opacity: 0.82;
+  }
+  html[data-idle="true"] .nook-widget .nook-widget-ctl {
+    opacity: 0;
+    pointer-events: none;
   }
   /* what's playing stays: idle hides the toolbar and the player settles slowly into
      its place (52px down = the toolbar's height plus the gap). Waking uses the quick

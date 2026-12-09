@@ -21,6 +21,7 @@ import type { SettingsTab } from "./store";
 const SETTINGS: { tab: SettingsTab; label: string; desc: string }[] = [
   { tab: "scene", label: "場景與天氣", desc: "天氣、地點、雨聲" },
   { tab: "clock", label: "時鐘", desc: "樣式、字體、顏色" },
+  { tab: "widgets", label: "小工具", desc: "時間、今天、現在讀的、考試、便利貼" },
   { tab: "alarms", label: "鬧鐘與倒數", desc: "鬧鐘、提醒、釘選的話" },
   { tab: "timer", label: "計時器", desc: "番茄鐘長度、通知" },
   { tab: "stats", label: "統計", desc: "專注紀錄" },

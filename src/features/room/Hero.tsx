@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 
 import {
   Pause,
@@ -31,7 +30,8 @@ const toggleTimer = () => timer.toggle();
 /** Centre of the screen: greeting + clock (home) or the pomodoro (focus). */
 export function Hero() {
   const mode = useRoomPrefs((s) => s.mode);
-  if (mode === "ambient") return <AmbientCard />;
+  // 氛圍: the scene is the point; time and the rest are widgets (features/widgets)
+  if (mode === "ambient") return null;
   if (mode === "home")
     return (
       <div key="home" className="nook-swap nook-home absolute inset-0">
@@ -168,104 +168,6 @@ function FocusTimer() {
         </div>
       </div>
     </div>
-  );
-}
-
-/** Ambient mode: the scene is the point; time shrinks into a card you can drag anywhere. */
-function AmbientCard() {
-  const now = useNow();
-  const hour12 = useRoomPrefs((s) => s.hour12);
-  const pos = useRoomPrefs((s) => s.ambientPos);
-  const font = useClockFont();
-  const status = useTimer((s) => s.status);
-  const phase = useTimer((s) => s.phase);
-  const remaining = useRemainingMs();
-  const showTimer = status !== "idle";
-  const { time, ampm } = formatClock(new Date(now), hour12);
-  const card = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ dx: number; dy: number; id: number } | null>(null);
-  const [live, setLive] = useState<{ x: number; y: number } | null>(null);
-  const [box, setBox] = useState<{ vw: number; vh: number; w: number; h: number } | null>(null);
-
-  // keep a dragged card on screen when the window (or the card) changes size
-  useEffect(() => {
-    const el = card.current;
-    if (!el) return;
-    const on = () => setBox({ vw: window.innerWidth, vh: window.innerHeight, w: el.offsetWidth, h: el.offsetHeight });
-    on();
-    const ro = new ResizeObserver(on);
-    ro.observe(el);
-    window.addEventListener("resize", on);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", on);
-    };
-  }, []);
-
-  const clamp = (x: number, y: number) => {
-    const m = 8;
-    const w = box?.w ?? 220;
-    const h = box?.h ?? 180;
-    const vw = box?.vw ?? 1280;
-    const vh = box?.vh ?? 800;
-    return { x: Math.min(Math.max(m, x), vw - w - m), y: Math.min(Math.max(m, y), vh - h - m) };
-  };
-
-  const onDown = (e: React.PointerEvent) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
-    const r = card.current!.getBoundingClientRect();
-    drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
-    card.current!.setPointerCapture(e.pointerId);
-    setLive({ x: r.left, y: r.top });
-  };
-  const onMove = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    setLive(clamp(e.clientX - d.dx, e.clientY - d.dy));
-  };
-  const onUp = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    drag.current = null;
-    if (live) useRoomPrefs.getState().set({ ambientPos: { x: live.x / window.innerWidth, y: live.y / window.innerHeight } });
-    setLive(null);
-  };
-
-  const placed = live ?? (pos && box ? clamp(pos.x * box.vw, pos.y * box.vh) : null);
-  // the button says exactly what pressing it does (after a focus it starts the break, not a focus)
-  const label = status === "running" ? "暫停" : `${status === "paused" ? "繼續" : "開始"}${PHASE_LABEL[phase]}`;
-
-  return (
-    <Card
-      ref={card}
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      onDoubleClick={(e) => {
-        if (!(e.target as HTMLElement).closest("button")) useRoomPrefs.getState().set({ ambientPos: null });
-      }}
-      title="拖曳移動，雙擊回到右上角"
-      style={placed ? { left: placed.x, top: placed.y, right: "auto" } : undefined}
-      className={cn(
-        "nook-ambient nook-ui pointer-events-auto absolute flex w-max min-w-[220px] touch-none flex-col items-center gap-1 rounded-3xl border-border bg-background/80 p-5 text-center shadow-md backdrop-blur-xl select-none",
-        live ? "cursor-grabbing" : "cursor-grab",
-        !placed && "top-[calc(var(--edge)+48px)] right-[var(--edge)] max-sm:right-1/2 max-sm:translate-x-1/2",
-      )}
-    >
-      <p className="text-xs text-muted-foreground">
-        {showTimer ? (status === "paused" ? `${PHASE_LABEL[phase]}暫停中` : `${PHASE_LABEL[phase]}中`) : phase === "focus" ? "現在" : `現在 · 接下來${PHASE_LABEL[phase]}`}
-      </p>
-      <p className={cn("text-[56px] leading-none font-semibold tabular-nums", font)} suppressHydrationWarning>
-        {showTimer ? formatMs(remaining) : time}
-        {!showTimer && ampm && <span className="ml-1 text-[.35em]">{ampm}</span>}
-      </p>
-      <Toolbar label="計時" className="mt-3">
-        {showTimer && <ToolbarItem label="重設" icon={<RotateCcw />} onClick={timer.reset} />}
-        <ToolbarItem label={label} icon={status === "running" ? <Pause /> : <Play />} showLabel emphasis onClick={toggleTimer} />
-        {showTimer && <ToolbarItem label="跳過這段" icon={<SkipForward />} onClick={timer.skip} />}
-      </Toolbar>
-    </Card>
   );
 }
 
