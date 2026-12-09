@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ExternalLink, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
+import { ChevronDown, ExternalLink, Maximize2, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
 import { Button, Slider, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { useYouTubeState, youtube$ } from "@/engines/music/sources/youtube";
 import { VolumeRow } from "./VolumeRow";
@@ -40,7 +40,13 @@ export function MediaFloat() {
   const platform = parsed?.platform ?? "youtube";
   const controllable = platform === "youtube" || platform === "soundcloud";
   const st = YOUTUBE_STATIONS.find((s) => s.id === station);
-  const title = track?.title && track.title !== PLATFORM_NAME[platform] ? track.title : source === "youtube" ? (st?.name ?? "Lofi Girl") : PLATFORM_NAME[platform];
+  // a station shows its own clean name (YouTube's live titles carry emoji and long tails)
+  const title =
+    source === "youtube"
+      ? (st?.name.replace("Lofi Girl · ", "") ?? "Lofi Girl")
+      : track?.title && track.title !== PLATFORM_NAME[platform]
+        ? track.title
+        : PLATFORM_NAME[platform];
   const frameH = platform === "youtube" ? 200 : parsed!.height;
   const m = useMusic.getState();
 
@@ -85,6 +91,8 @@ export function MediaFloat() {
             {controllable && (source === "youtube" || parsed?.youtube?.listId || platform === "soundcloud") && (
               <ToolbarItem label={source === "youtube" ? "下一台" : "下一首"} icon={<SkipForward />} onClick={m.next} className="max-sm:hidden" />
             )}
+            {/* same order as the other players: play · next · expand · close */}
+            <ToolbarItem label="展開" icon={<Maximize2 />} onClick={() => setExpanded(true)} className="max-sm:hidden" />
             <ToolbarItem label="關閉" icon={<X />} onClick={() => void m.setSource("generative")} />
           </>
         )}
