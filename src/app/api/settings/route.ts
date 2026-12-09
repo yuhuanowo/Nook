@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getUser } from "@/lib/auth/session";
@@ -21,6 +22,7 @@ async function read(userId: string) {
 }
 
 export async function GET() {
+  await connection(); // per request, never the build-time answer
   if (!process.env.DATABASE_URL) return Response.json({});
   const user = await getUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });

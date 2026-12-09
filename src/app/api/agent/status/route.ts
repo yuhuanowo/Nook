@@ -1,8 +1,11 @@
+import { connection } from "next/server";
 import { getUser } from "@/lib/auth/session";
 import { DAILY_LIMIT, REQUIRE_LOGIN, agentEnabled, usedToday } from "@/lib/agent/usage";
 
 /** What the companion panel shows before anyone types: can it talk, must you sign in, how much is left today. */
 export async function GET() {
+  // per request: otherwise Next can serve the answer worked out at BUILD time (no key there → "not enabled")
+  await connection();
   const enabled = agentEnabled();
   const db = !!process.env.DATABASE_URL;
   const user = db ? await getUser().catch(() => null) : null;

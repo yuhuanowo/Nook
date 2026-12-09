@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getUser } from "@/lib/auth/session";
@@ -17,6 +18,7 @@ const fail = (e: unknown, status = 400) => Response.json({ error: (e as Error)?.
 
 /** The connected calendars, and whether Google is possible on this deployment. */
 export async function GET() {
+  await connection(); // per request, never the build-time answer
   const user = await getUser();
   if (!user) return unauthorized();
   const db = getServerDb();
