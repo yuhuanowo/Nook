@@ -19,6 +19,9 @@ RUN --mount=type=cache,id=nook-pnpm-store,target=/pnpm/store \
 FROM base AS builder
 ARG NEXT_PUBLIC_APP_URL=https://study.yuhuanstudio.com
 ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
+# public (not a secret): the site's Spotify app; empty = each listener pastes their own Client ID
+ARG NEXT_PUBLIC_SPOTIFY_CLIENT_ID=
+ENV NEXT_PUBLIC_SPOTIFY_CLIENT_ID=${NEXT_PUBLIC_SPOTIFY_CLIENT_ID}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm build

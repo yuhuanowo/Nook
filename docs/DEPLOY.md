@@ -55,12 +55,30 @@ Note: the GHCR path is lowercased by CI. Use the lowercase form (for example `gh
 
 ## 4. Configure OAuth callbacks
 
-In Google Cloud Console and GitHub OAuth app settings, set the redirect URIs to:
+Set these redirect URIs exactly (they must match `BETTER_AUTH_URL`):
 
-- `https://study.yuhuanstudio.com/api/auth/callback/google`
-- `https://study.yuhuanstudio.com/api/auth/callback/github`
+| Service | Where | Redirect URI |
+| --- | --- | --- |
+| Google (sign-in + Calendar) | Google Cloud Console → APIs & Services → Credentials → OAuth client (Web) | `https://study.yuhuanstudio.com/api/auth/callback/google` |
+| GitHub | GitHub → Settings → Developer settings → OAuth Apps | `https://study.yuhuanstudio.com/api/auth/callback/github` |
+| Discord (optional) | Discord Developer Portal → OAuth2 | `https://study.yuhuanstudio.com/api/auth/callback/discord` |
+| Spotify | Spotify Developer Dashboard → app → Redirect URIs | `https://study.yuhuanstudio.com/spotify-callback` |
+
+Google, extra steps for Calendar sync:
+
+1. **APIs & Services → Library**: enable **Google Calendar API**.
+2. **OAuth consent screen → Scopes**: add `https://www.googleapis.com/auth/calendar` (Nook asks for it only when you connect Google Calendar in 設定 → 帳號).
+3. While the app is in **Testing**, add your own Google account under **Test users**. Otherwise Google refuses the sign-in.
+
+Spotify: the Client ID is public and baked in at build time. In GitHub, set **Settings → Secrets and variables → Actions → Variables → `NEXT_PUBLIC_SPOTIFY_CLIENT_ID`**. Without it, each listener pastes their own Client ID in the music panel. In Development mode Spotify only lets the users you list under **User Management** sign in, and playback in the browser needs Premium.
+
+Apple Calendar (iCloud) needs no server setup: each user connects with their Apple ID and an app-specific password in 設定 → 帳號. The password is stored encrypted with a key derived from `BETTER_AUTH_SECRET`. **Changing `BETTER_AUTH_SECRET` signs everyone out and makes stored calendar passwords unreadable**, so set it once.
+
+**Never set `NOOK_CALDAV_ALLOW_PRIVATE` in production.** It lets CalDAV URLs point at private addresses and is only for testing against a local server.
 
 ## 5. Run database migrations (once per release that changes the schema)
+
+The first deploy needs all of `drizzle/0000`–`0003` (accounts, profiles, AI usage, calendar sync). The migrate image applies whatever is missing.
 
 The runtime image does not contain `drizzle-kit`, so migrations use the `:migrate` image. Run it as a one-off container on the same Dokploy network as Postgres:
 

@@ -59,6 +59,7 @@ jobs:
           push: true
           build-args: |
             NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'https://study.yuhuanstudio.com' }}
+            NEXT_PUBLIC_SPOTIFY_CLIENT_ID=${{ vars.NEXT_PUBLIC_SPOTIFY_CLIENT_ID }}
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.sha }}
@@ -73,6 +74,7 @@ jobs:
           push: true
           build-args: |
             NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'https://study.yuhuanstudio.com' }}
+            NEXT_PUBLIC_SPOTIFY_CLIENT_ID=${{ vars.NEXT_PUBLIC_SPOTIFY_CLIENT_ID }}
           tags: ${{ env.IMAGE }}:migrate
           cache-from: type=gha
           cache-to: type=gha,mode=max
