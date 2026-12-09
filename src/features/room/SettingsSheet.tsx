@@ -41,7 +41,7 @@ const PRESET_NAMES: Record<string, string> = {
 const SECTIONS = [
   { id: "scene", label: "場景與天氣", icon: Image, desc: "窗外的天氣、時間和地點。" },
   { id: "clock", label: "時鐘與配色", icon: Clock3, desc: "選項就是預覽，點了立刻套用。" },
-  { id: "widgets", label: "小工具", icon: LayoutDashboard, desc: "浮在場景上的小卡片：哪些要顯示、什麼時候顯示。拖到哪就待在哪。" },
+  { id: "widgets", label: "小工具", icon: LayoutDashboard, desc: "浮在場景上的小卡片，排在格子上：哪些要顯示、什麼時候顯示。" },
   { id: "alarms", label: "鬧鐘與倒數", icon: AlarmClock, desc: "倒數、鬧鐘、提醒，還有釘在畫面上的話。" },
   { id: "timer", label: "計時器", icon: Timer, desc: "完成後自動接下一段，不會跳視窗打斷你。" },
   { id: "stats", label: "統計", icon: ChartNoAxesColumn, desc: "專注紀錄存在這台裝置，登入後會同步。" },

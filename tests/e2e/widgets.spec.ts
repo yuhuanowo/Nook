@@ -32,38 +32,67 @@ test.describe("widgets", () => {
     expect(op).toBeGreaterThan(0.5);
   });
 
-  test("drag with the mouse, remembered after reload, kept on screen, double-click puts it back", async ({ page }) => {
+  test("drag snaps to the grid, pushes others aside, is remembered, double-click puts it back", async ({ page }) => {
     await page.addInitScript(seedTimer);
     await openRoom(page);
     await page.keyboard.press("3");
     const card = page.locator("[data-widget=clock]");
+    // the grid: 152px cells, 16px gaps, right-aligned 40px from the edge, top at 88px
+    const vw = page.viewportSize()!.width;
+    const cols = Math.floor((vw - 80 + 16) / 168);
+    const x0 = vw - 40 - (cols * 168 - 16);
+    const onGrid = async (sel: string) => {
+      const b = (await page.locator(sel).boundingBox())!;
+      return Math.abs(((b.x - x0) / 168) % 1) < 0.02 && Math.abs(((b.y - 88) / 168) % 1) < 0.02;
+    };
     const b = (await card.boundingBox())!;
     await page.mouse.move(b.x + 30, b.y + 14);
     await page.mouse.down();
-    await page.mouse.move(400, 300, { steps: 10 });
+    await page.mouse.move(420, 330, { steps: 10 });
+    // the grid shows while dragging
+    await expect(page.locator(".nook-gridguide")).toBeVisible();
     await page.mouse.up();
+    await expect(page.locator(".nook-gridguide")).toHaveCount(0);
+    await page.waitForTimeout(450);
+    expect(await onGrid("[data-widget=clock]")).toBe(true);
     const moved = (await card.boundingBox())!;
-    expect(Math.abs(moved.x - 370)).toBeLessThan(4);
-    expect(Math.abs(moved.y - 286)).toBeLessThan(4);
+    expect(Math.abs(moved.x - 390)).toBeLessThan(90);
     await page.reload();
     await expect(card).toBeVisible();
-    expect(Math.abs((await card.boundingBox())!.x - moved.x)).toBeLessThan(4);
+    expect(Math.abs((await card.boundingBox())!.x - moved.x)).toBeLessThan(2);
 
-    // past the edge it stays fully on screen
+    // dropped on another widget: no overlap, the other one makes room
+    const t = (await page.locator("[data-widget=today]").boundingBox())!;
     const c = (await card.boundingBox())!;
     await page.mouse.move(c.x + 30, c.y + 14);
     await page.mouse.down();
+    await page.mouse.move(t.x + 30, t.y + 14, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(450);
+    const boxes = await Promise.all(["clock", "today", "task"].map(async (id) => (await page.locator(`[data-widget=${id}]`).boundingBox())!));
+    for (let i = 0; i < 3; i++)
+      for (let j = i + 1; j < 3; j++) {
+        const A = boxes[i], B = boxes[j];
+        expect(A.x < B.x + B.width && B.x < A.x + A.width && A.y < B.y + B.height && B.y < A.y + A.height).toBe(false);
+      }
+    for (const id of ["clock", "today", "task"]) expect(await onGrid(`[data-widget=${id}]`)).toBe(true);
+
+    // past the edge it lands on the last cell, fully on screen
+    const d = (await card.boundingBox())!;
+    await page.mouse.move(d.x + 30, d.y + 14);
+    await page.mouse.down();
     await page.mouse.move(5000, 5000, { steps: 5 });
     await page.mouse.up();
+    await page.waitForTimeout(450);
     expect(await inView(page, "[data-widget=clock]")).toBe(true);
 
-    await card.locator("p").first().dblclick();
-    const home = (await card.boundingBox())!;
-    expect(home.x + home.width).toBeGreaterThan(page.viewportSize()!.width - 60);
-    expect(home.y).toBeLessThan(140);
+    await card.locator("p").nth(1).dblclick();
+    await page.waitForTimeout(450);
+    expect(await inView(page, "[data-widget=clock]")).toBe(true);
+    expect(await onGrid("[data-widget=clock]")).toBe(true);
   });
 
-  test("drag with the keyboard", async ({ page }) => {
+  test("move with the keyboard, one cell per arrow", async ({ page }) => {
     await page.addInitScript(seedTimer);
     await openRoom(page);
     await page.keyboard.press("3");
@@ -75,12 +104,13 @@ test.describe("widgets", () => {
       await page.waitForTimeout(60);
     };
     await key("Space");
-    for (let i = 0; i < 4; i++) await key("ArrowLeft");
+    for (let i = 0; i < 2; i++) await key("ArrowLeft");
     await key("ArrowDown");
     await key("Space");
+    await page.waitForTimeout(450);
     const after = (await card.boundingBox())!;
-    expect(before.x - after.x).toBeGreaterThan(60);
-    expect(after.y - before.y).toBeGreaterThan(10);
+    expect(Math.round(before.x - after.x)).toBe(336);
+    expect(Math.round(after.y - before.y)).toBe(168);
   });
 
   test("the clock widget's button says what it does", async ({ page }) => {

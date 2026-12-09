@@ -29,7 +29,7 @@ export function WidgetsPane() {
       ))}
       <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
         <Button size="sm" variant="secondary" disabled={!moved} onClick={() => useWidgets.getState().resetPositions()}>
-          全部放回右上角
+          重新排列
         </Button>
         {mode !== "ambient" && (
           <Button size="sm" variant="ghost" onClick={() => useRoomPrefs.getState().set({ mode: "ambient" })}>
@@ -37,7 +37,7 @@ export function WidgetsPane() {
           </Button>
         )}
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">直接拖小工具到想要的位置（鍵盤：Tab 到上方把手，空白鍵拿起、方向鍵移動）；雙擊放回右上角。</p>
+      <p className="mt-3 text-xs text-muted-foreground">小工具排在格子上：拖曳時會顯示格線，放開就吸到最近的格子；放到別的小工具上，它會讓到旁邊的空格。鍵盤：Tab 到上方把手，空白鍵拿起，方向鍵一次移一格。雙擊放回預設位置。</p>
     </>
   );
 }
