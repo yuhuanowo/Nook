@@ -4,12 +4,12 @@ import { openRoom } from "./helpers";
 test.describe("tool panels", () => {
   test("each key opens its panel, one at a time, with a title", async ({ page }) => {
     await openRoom(page);
-    const titles: Record<string, string> = { t: "今天的任務", s: "音景", m: "音樂", g: "場景", r: "一起讀", a: "讀書夥伴" };
+    const titles: Record<string, string> = { t: "任務", s: "音景", m: "音樂", g: "場景", r: "一起讀", a: "讀書夥伴" };
     for (const [key, title] of Object.entries(titles)) {
       await page.keyboard.press(key);
       const panel = page.locator(".nook-panel");
       await expect(panel).toHaveCount(1);
-      await expect(panel.getByRole("heading", { name: title })).toBeVisible();
+      await expect(panel.getByRole("heading", { name: title, exact: true })).toBeVisible();
     }
     await page.keyboard.press("Escape");
     await expect(page.locator(".nook-panel")).toHaveCount(0);
@@ -41,6 +41,52 @@ test.describe("tool panels", () => {
     await expect(panel.getByText(/還有 \d+ 個番茄/)).toBeVisible();
     await panel.getByRole("checkbox").first().click();
     await expect(panel.getByText(/1 \/ \d+ 完成/)).toBeVisible();
+  });
+
+  test("tasks: plan ahead, move between days, carry yesterday's over, keep a 待辦 list", async ({ page }) => {
+    await openRoom(page);
+    await page.keyboard.press("t");
+    const panel = page.locator(".nook-panel");
+    const input = panel.getByRole("textbox", { name: "新增任務" });
+    const tab = (name: RegExp) => panel.getByRole("button", { name }).or(panel.getByRole("radio", { name })).first();
+
+    // 之後: lands on tomorrow by default, grouped under 明天
+    await tab(/^之後/).click();
+    await input.fill("e2e 複習期中");
+    await input.press("Enter");
+    await expect(panel.getByText("明天", { exact: true })).toBeVisible();
+    await expect(panel.getByText("e2e 複習期中")).toBeVisible();
+    await expect(tab(/之後 · 1/)).toBeVisible();
+
+    // 今天: add one, then move it to yesterday with its date menu → shows as left over
+    await tab(/^今天/).click();
+    await input.fill("e2e 寫作業");
+    await input.press("Enter");
+    const row = panel.locator("li", { hasText: "e2e 寫作業" });
+    await row.hover();
+    await row.getByRole("button", { name: /日期：今天/ }).click();
+    const y = await page.evaluate(() => {
+      const d = new Date(Date.now() - 86_400_000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    });
+    await page.getByRole("textbox", { name: "選日期" }).or(page.getByLabel("選日期")).first().fill(y);
+    await expect(panel.getByText("之前沒做完的")).toBeVisible();
+    await expect(row.getByText("昨天的")).toBeVisible();
+    await panel.getByRole("button", { name: "全部移到今天" }).click();
+    await expect(panel.getByText("之前沒做完的")).toHaveCount(0);
+
+    // to 待辦 and back
+    await row.hover();
+    await row.getByRole("button", { name: /日期：今天/ }).click();
+    await page.getByRole("button", { name: "不排日期（移到待辦）" }).click();
+    await tab(/^待辦/).click();
+    await expect(panel.getByText("e2e 寫作業")).toBeVisible();
+    const b = panel.locator("li", { hasText: "e2e 寫作業" });
+    await b.hover();
+    await b.getByRole("button", { name: "排日期" }).click();
+    await page.getByRole("button", { name: /^今天/ }).last().click();
+    await tab(/^今天/).click();
+    await expect(panel.getByText("e2e 寫作業")).toBeVisible();
   });
 
   test("settings opens from the centre, not a corner", async ({ page }) => {

@@ -29,6 +29,7 @@ export const SHORTCUT_GROUPS: { title: string; keys: [string, string][] }[] = [
   {
     title: "其他",
     keys: [
+      ["W", "編輯小工具"],
       ["X", "開關聲音"],
       ["F", "全螢幕"],
       ["⌘ K", "搜尋所有功能，或直接問夥伴"],

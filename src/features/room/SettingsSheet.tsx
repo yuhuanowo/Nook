@@ -75,7 +75,7 @@ export function SettingsSheet() {
           e.preventDefault();
           (e.currentTarget as HTMLElement | null)?.focus();
         }}
-        className="h-[min(640px,88dvh)] w-[calc(100%-2rem)] max-w-[880px] overflow-hidden p-0"
+        className="h-[min(640px,88dvh)] w-[calc(100%-2rem)] max-w-[880px] overflow-hidden p-0 outline-none focus-visible:outline-none focus-visible:ring-0"
       >
         <SettingsShell
           header={<DialogTitle className="text-sm font-semibold">設定</DialogTitle>}

@@ -197,7 +197,7 @@ function Pins() {
           setText("");
         }}
       >
-        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="一句話，一直顯示在時鐘上方（最多 5 則）" aria-label="釘選的話" maxLength={140} />
+        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="一句話，一直顯示在時鐘上方（最多 5 則）" aria-label="釘選的話" maxLength={140} className="min-w-0 flex-1" />
         <Button type="submit" variant="secondary" disabled={!text.trim()}>
           <PinIcon className="size-4" />
           釘上

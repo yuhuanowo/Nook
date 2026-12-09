@@ -1,5 +1,6 @@
 "use client";
 
+import { useWidgets } from "@/features/widgets/store";
 import { useEffect } from "react";
 import { toggleSound } from "@/features/mixer/actions";
 import { useTimer } from "@/features/timer/store";
@@ -71,6 +72,10 @@ export function useRoomHotkeys() {
         case "f":
         case "F":
           toggleFullscreen();
+          return;
+        case "w":
+        case "W":
+          useWidgets.getState().setEditing(!useWidgets.getState().editing);
           return;
         case "x":
         case "X":
