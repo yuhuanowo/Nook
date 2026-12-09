@@ -24,6 +24,8 @@ export interface Grid {
   /** pixel position of the top-left cell */
   x0: number;
   y0: number;
+  /** how unplaced widgets fill in: down the right-hand column (desktop) or row by row (phone, like iOS) */
+  flow?: "column" | "row";
 }
 
 export const px = (cells: number) => cells * STEP - GAP;
@@ -35,7 +37,7 @@ export function gridFor(vw: number, vh: number, edge: number, phone: boolean): G
   const cols = Math.max(1, Math.floor((vw - 2 * edge + GAP) / STEP));
   const rows = Math.max(1, Math.floor((bottom - top + GAP) / STEP));
   const w = px(cols);
-  return { cols, rows, x0: phone ? (vw - w) / 2 : vw - edge - w, y0: top };
+  return { cols, rows, x0: phone ? (vw - w) / 2 : vw - edge - w, y0: top, flow: phone ? "row" : "column" };
 }
 
 /** Pixel box of a widget at a cell. */
@@ -79,7 +81,12 @@ export function layout<Id extends string>(items: Item<Id>[], g: Grid): Map<Id, C
   // every spot a widget of this size could take, in "fresh home screen" order (right column first, top down)
   const spots = (s: Size) => {
     const out: Cell[] = [];
-    for (let c = 0; c <= Math.max(0, g.cols - s.w); c++) for (let r = 0; r <= Math.max(0, g.rows - s.h); r++) out.push({ c, r });
+    const maxC = Math.max(0, g.cols - s.w);
+    const maxR = Math.max(0, g.rows - s.h);
+    if (g.flow === "row")
+      // left to right, top down (c counts from the right, so the leftmost spot is maxC)
+      for (let r = 0; r <= maxR; r++) for (let c = maxC; c >= 0; c--) out.push({ c, r });
+    else for (let c = 0; c <= maxC; c++) for (let r = 0; r <= maxR; r++) out.push({ c, r });
     return out;
   };
 

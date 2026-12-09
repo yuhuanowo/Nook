@@ -379,7 +379,11 @@ body {
   html[data-ink="dark"] .on-scene-svg {
     color: var(--scene-ink);
     text-shadow: 0 0 18px rgb(255 255 255 / 0.5);
-    /* same function list as the light state, so the filter can fade */
+  }
+  /* only the SVG faces carry a filter (same function list as the light state, so it can fade).
+     A filter on .on-scene itself — a container — stopped every frosted toolbar inside it from
+     blurring the scene. */
+  html[data-ink="dark"] .on-scene-svg {
     filter: drop-shadow(0 1px 14px rgb(0 0 0 / 0));
   }
 
@@ -432,11 +436,14 @@ body {
    * --ease-out for things arriving, 160ms for swaps, 240ms for panels/modes,
    * 600ms for the first entrance (which waits for the scene to start fading in).
    */
+  /* entrances fill backwards only: a finished animation that keeps holding opacity
+     makes Chrome treat the element as a compositing boundary, and every frosted bar
+     inside it stopped blurring the scene (pixels showed straight through) */
   .nook-enter {
-    animation: nook-rise 600ms var(--nook-ease) 350ms both;
+    animation: nook-rise 600ms var(--nook-ease) 350ms backwards;
   }
   .nook-swap {
-    animation: nook-swap-in 220ms var(--nook-ease) both;
+    animation: nook-swap-in 220ms var(--nook-ease) backwards;
   }
   /* tool panel: pinned above the toolbar, grows upward; one motion for open and close */
   .nook-panel {
@@ -446,7 +453,7 @@ body {
     overflow-y: auto;
     overscroll-behavior: contain;
     transform-origin: 24px 100%;
-    animation: nook-panel-in 220ms var(--nook-ease) both;
+    animation: nook-panel-in 220ms var(--nook-ease) backwards;
   }
   .nook-panel[data-state="closed"] {
     animation: nook-panel-out 150ms ease-in both;
@@ -568,7 +575,7 @@ body {
     animation: nook-fade 260ms both;
   }
   .nook-gallery {
-    animation: nook-gallery-in 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    animation: nook-gallery-in 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
   }
   .nook-widget-done {
     animation: nook-fade 260ms both;
@@ -816,4 +823,20 @@ html[data-ink="dark"] .on-scene [class*="text-white"] {
 }
 html[data-ink="dark"] .on-scene :is(.text-white, b, strong) {
   color: var(--scene-ink);
+}
+
+/* Small type on the scene (date, greeting, "第 1 輪…結束", hints) crosses busy pixel art: a wide
+   soft glow doesn't separate it from a dark rail or a bright sky. A tight halo in the opposite
+   tone does. The big digits keep their own glow. */
+.on-scene :is(p, span):not(.nook-face, .nook-face *, .nook-hours, .nook-secs, .nook-secs *, [role="toolbar"] *, button *, .nook-ui *) {
+  text-shadow:
+    0 0 1px rgb(0 0 0 / 0.55),
+    0 1px 3px rgb(0 0 0 / 0.45),
+    0 0 12px rgb(0 0 0 / 0.3);
+}
+html[data-ink="dark"] .on-scene :is(p, span):not(.nook-face, .nook-face *, .nook-hours, .nook-secs, .nook-secs *, [role="toolbar"] *, button *, .nook-ui *) {
+  text-shadow:
+    0 0 1px rgb(255 255 255 / 0.9),
+    0 0 3px rgb(255 255 255 / 0.8),
+    0 0 12px rgb(255 255 255 / 0.55);
 }

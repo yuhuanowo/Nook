@@ -29,6 +29,21 @@ describe("widget grid", () => {
     expect(l.get("c")).toEqual({ c: 0, r: 2 });
   });
 
+  it("on a phone they fill row by row from the left, like iOS", () => {
+    const phone: Grid = { cols: 2, rows: 4, x0: 27, y0: 72, flow: "row" };
+    const l = layout(
+      [
+        { id: "a", size: M, want: null },
+        { id: "b", size: S, want: null },
+        { id: "c", size: S, want: null },
+      ],
+      phone,
+    );
+    expect(l.get("a")).toEqual({ c: 0, r: 0 });
+    expect(l.get("b")).toEqual({ c: 1, r: 1 }); // left
+    expect(l.get("c")).toEqual({ c: 0, r: 1 }); // right
+  });
+
   it("never overlaps: a taken cell sends the next one to the nearest free spot", () => {
     const l = layout(
       [

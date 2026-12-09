@@ -177,7 +177,7 @@ export function WidgetLayer() {
       <div className="nook-widgets pointer-events-none absolute inset-0" data-editing={editing || undefined}>
         {/* edit mode: the room dims a little and a tap on empty space finishes */}
         {editing && <div className="nook-widget-scrim pointer-events-auto absolute inset-0" onPointerDown={() => useWidgets.getState().setEditing(false)} aria-hidden />}
-        {(drag || editing) && <GridGuide grid={grid} landing={drag && dragged ? boxOf(drag.to, SIZES[dragged.size], grid) : null} />}
+        {drag && <GridGuide grid={grid} landing={dragged ? boxOf(drag.to, SIZES[dragged.size], grid) : null} />}
         {visible.map((v, i) => (
           <Widget
             key={v.def.id}
@@ -351,7 +351,8 @@ function Widget({
           icon={<Minus />}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => removeWidget(def.id)}
-          className="nook-widget-remove absolute -top-2 -left-2 z-20 size-6 rounded-full border border-border bg-muted p-0 text-foreground shadow-md hover:bg-muted [&_svg]:size-3.5"
+          // centred on the corner's curve (28px radius → 45° point ≈ 8px in), opaque, like iOS
+          className="nook-widget-remove absolute -top-[3px] -left-[3px] z-20 grid size-[22px] place-items-center rounded-full bg-[#48484a] p-0 text-white shadow-[0_1px_4px_rgb(0_0_0/0.5)] hover:bg-[#5a5a5e] hover:text-white [&_svg]:size-3 [&_svg]:stroke-[3]"
         />
       )}
       {/* a new size cross-fades in (the box itself glides to its new size) */}

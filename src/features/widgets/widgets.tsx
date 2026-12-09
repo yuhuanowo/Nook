@@ -6,7 +6,7 @@ import { CalendarClock, Check, Clock3, Flame, ListTodo, Pause, Pin, Play, Rotate
 import { Button, Checkbox, IconButton, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
-import { PHASE_LABEL, formatClock } from "@/features/room/copy";
+import { PHASE_LABEL, formatClock, hhmm } from "@/features/room/copy";
 import { dateText, useClockFont } from "@/features/room/clock/BigClock";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
 import { useAlarms } from "@/features/alarms/store";
@@ -59,6 +59,9 @@ function useClockState() {
   return {
     now,
     status,
+    phase,
+    remaining,
+    hour12,
     showTimer,
     big: showTimer ? formatMs(remaining) : time,
     ampm: showTimer ? "" : ampm,
@@ -93,11 +96,21 @@ function ClockBody({ size }: { size: SizeKey }) {
     </Toolbar>
   );
   if (size === "m")
+    // iOS medium: the time on the left, the controls stacked on the right
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-        <Caption>{c.caption}</Caption>
-        {digits("text-[48px]")}
-        {controls}
+      <div className="flex h-full items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-col justify-center gap-1.5">
+          <Caption icon={Clock3}>{c.caption}</Caption>
+          {digits("text-[52px]")}
+          <p className="truncate text-xs text-muted-foreground" suppressHydrationWarning>
+            {c.showTimer ? `${hhmm(c.now + c.remaining, c.hour12)} ${c.phase === "focus" ? "結束" : "回到書桌"}` : dateText(new Date(c.now))}
+          </p>
+        </div>
+        <Toolbar label="計時" orientation="vertical" className="nook-widget-ctl shrink-0">
+          {c.showTimer && <ToolbarItem label="重設" icon={<RotateCcw />} onClick={timer.reset} />}
+          <ToolbarItem label={c.label} icon={c.status === "running" ? <Pause /> : <Play />} emphasis onClick={() => timer.toggle()} />
+          {c.showTimer && <ToolbarItem label="跳過這段" icon={<SkipForward />} onClick={timer.skip} />}
+        </Toolbar>
       </div>
     );
   return (

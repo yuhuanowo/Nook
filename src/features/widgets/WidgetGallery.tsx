@@ -27,7 +27,7 @@ export function WidgetGallery() {
         <h2 className="text-sm font-semibold">小工具</h2>
         <p className="text-xs text-muted-foreground max-sm:hidden">拖曳排列；按 − 移除，右鍵換大小；點空白處或按 Esc 完成。</p>
       </div>
-      <ul className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+      <ul className="-mx-3 -mt-2 flex gap-3 overflow-x-auto px-3 pt-3 pb-1">
         {WIDGETS.map((w) => {
           const on = widgetVisible(show[w.id], mode);
           const size = pick[w.id] ?? sizeOf(w, chosen[w.id]);
@@ -44,22 +44,23 @@ export function WidgetGallery() {
           };
           return (
             <li key={w.id} className="flex w-[176px] shrink-0 flex-col gap-1.5 max-sm:w-[148px]">
-              <div className="relative">
-                {/* a live preview (inert: it's a picture; the + is the control) */}
-                <div inert aria-hidden className="grid h-[88px] place-items-center rounded-2xl bg-muted/40 max-sm:h-[72px]">
-                  <span className="pointer-events-none relative overflow-hidden rounded-[14px] border border-border bg-background/80 shadow-sm" style={{ width: px(s.w) * PREVIEW, height: Math.min(80, px(s.h) * PREVIEW) }}>
+              <div className="grid h-[92px] place-items-center max-sm:h-[76px]">
+                <span className="relative">
+                  {/* a live preview of the real widget (inert: it's a picture; the badge is the control) */}
+                  <span inert aria-hidden className="pointer-events-none relative block overflow-hidden rounded-[14px] border border-border bg-background/80 shadow-sm" style={{ width: px(s.w) * PREVIEW, height: Math.min(84, px(s.h) * PREVIEW) }}>
                     <span className="absolute top-0 left-0 block origin-top-left p-4" style={{ width: px(s.w), height: px(s.h), scale: String(PREVIEW) }}>
                       <w.Body size={size} />
                     </span>
                   </span>
-                </div>
-                {on ? (
-                  <span className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-[var(--nook-accent)] text-white" aria-label={`「${w.name}」已在畫面上`}>
-                    <Check className="size-3.5" />
-                  </span>
-                ) : (
-                  <IconButton label={`加入「${w.name}」`} icon={<Plus />} onClick={add} className="absolute top-1 right-1 size-7 rounded-full bg-foreground p-0 text-background shadow-md hover:bg-foreground/90 hover:text-background [&_svg]:size-4" />
-                )}
+                  {/* on the preview's corner curve (14px radius → ≈4px in) */}
+                  {on ? (
+                    <span className="absolute -top-[9px] -right-[9px] grid size-[22px] place-items-center rounded-full bg-[var(--nook-accent)] text-white shadow-[0_1px_4px_rgb(0_0_0/0.5)]" aria-label={`「${w.name}」已在畫面上`}>
+                      <Check className="size-3" strokeWidth={3} />
+                    </span>
+                  ) : (
+                    <IconButton label={`加入「${w.name}」`} icon={<Plus />} onClick={add} className="absolute -top-[9px] -right-[9px] grid size-[22px] place-items-center rounded-full bg-white p-0 text-black shadow-[0_1px_4px_rgb(0_0_0/0.5)] hover:bg-white/90 hover:text-black [&_svg]:size-3 [&_svg]:stroke-[3]" />
+                  )}
+                </span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <p className="truncate text-sm font-medium">{w.name}</p>
