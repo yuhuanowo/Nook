@@ -64,7 +64,7 @@ export function SubjectPicker({
       placeholder="科目"
       creatableText="新增科目「{value}」"
       labels={{ clear: "清除科目", toggle: "選擇科目" }}
-      className={cn("w-32 shrink-0", className)}
+      className={cn("w-32 shrink-0 max-sm:w-24", className)}
     />
   );
 }

@@ -163,7 +163,7 @@ function Place() {
           setHits(await searchPlaces(q.trim()));
         }}
       >
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋城市（台北、Tokyo…）" aria-label="搜尋城市" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋城市" aria-label="搜尋城市" />
         <Button type="submit" variant="secondary" disabled={!q.trim()}>
           <Search className="size-4" />
           搜尋

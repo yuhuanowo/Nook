@@ -112,7 +112,7 @@ function ScenePane() {
   return (
     <>
       <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 text-sm text-muted-foreground">
-        <span>換場景在左下的「場景」面板（G）。</span>
+        <span>換場景在工具列的「場景」面板<span className="max-sm:hidden">（G）</span>。</span>
         <Button size="sm" variant="secondary" onClick={() => useRoomUi.getState().openPanel("scenes")}>
           打開場景
         </Button>

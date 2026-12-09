@@ -62,10 +62,10 @@ export function WidgetGallery() {
                   )}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col items-start gap-1.5">
                 <p className="truncate text-sm font-medium">{w.name}</p>
                 {w.sizes.length > 1 && (
-                  <SegmentedSelect options={w.sizes.map((k) => ({ value: k, label: SIZES[k].label }))} value={size} onChange={(v) => choose(v as SizeKey)} className="shrink-0" />
+                  <SegmentedSelect options={w.sizes.map((k) => ({ value: k, label: SIZES[k].label }))} value={size} onChange={(v) => choose(v as SizeKey)} />
                 )}
               </div>
             </li>
