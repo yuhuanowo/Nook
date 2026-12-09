@@ -53,7 +53,7 @@ test.describe("widgets", () => {
     await expect(page.locator(".nook-gridguide")).toBeVisible();
     await page.mouse.up();
     await expect(page.locator(".nook-gridguide")).toHaveCount(0);
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(700);
     expect(await onGrid("[data-widget=clock]")).toBe(true);
     const moved = (await card.boundingBox())!;
     expect(Math.abs(moved.x - 390)).toBeLessThan(90);
@@ -68,7 +68,7 @@ test.describe("widgets", () => {
     await page.mouse.down();
     await page.mouse.move(t.x + 30, t.y + 14, { steps: 10 });
     await page.mouse.up();
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(700);
     const boxes = await Promise.all(["clock", "today", "task"].map(async (id) => (await page.locator(`[data-widget=${id}]`).boundingBox())!));
     for (let i = 0; i < 3; i++)
       for (let j = i + 1; j < 3; j++) {
@@ -83,11 +83,11 @@ test.describe("widgets", () => {
     await page.mouse.down();
     await page.mouse.move(5000, 5000, { steps: 5 });
     await page.mouse.up();
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(700);
     expect(await inView(page, "[data-widget=clock]")).toBe(true);
 
     await card.locator("p").nth(1).dblclick();
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(700);
     expect(await inView(page, "[data-widget=clock]")).toBe(true);
     expect(await onGrid("[data-widget=clock]")).toBe(true);
   });
@@ -107,7 +107,7 @@ test.describe("widgets", () => {
     for (let i = 0; i < 2; i++) await key("ArrowLeft");
     await key("ArrowDown");
     await key("Space");
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(700);
     const after = (await card.boundingBox())!;
     expect(Math.round(before.x - after.x)).toBe(336);
     expect(Math.round(after.y - before.y)).toBe(168);

@@ -71,10 +71,24 @@ export function WidgetLayer() {
   const pos = useWidgets((s) => s.pos);
   const grid = useGrid();
   const [drag, setDrag] = useState<{ id: WidgetId; to: Cell } | null>(null);
+  // the widget just dropped: where it was let go, relative to its new cell, so it can spring in from there
+  const [settle, setSettle] = useState<{ id: WidgetId; dx: number; dy: number; n: number } | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: byCell }));
 
   const visible = useMemo(() => WIDGETS.filter((w) => widgetVisible(show[w.id], mode)), [show, mode]);
   const cells = useMemo(() => (grid ? layout(visible.map((w) => ({ id: w.id, size: w.size, want: pos[w.id] ?? null })), grid) : null), [visible, pos, grid]);
+
+  /** The layout if the dragged widget landed on `to`: it takes that cell, the rest make room. */
+  const arrange = (id: WidgetId, to: Cell) =>
+    layout(
+      [
+        { id, size: WIDGETS.find((w) => w.id === id)!.size, want: to },
+        ...visible.filter((w) => w.id !== id).map((w) => ({ id: w.id, size: w.size, want: cells?.get(w.id) ?? null })),
+      ],
+      grid!,
+    );
+  // while dragging, the others already move out of the way (like a home screen)
+  const live = useMemo(() => (drag && grid && cells ? arrange(drag.id, drag.to) : cells), [drag, grid, cells]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const target = (e: DragMoveEvent | DragEndEvent) => {
     const r = e.active.rect.current.translated;
@@ -88,24 +102,41 @@ export function WidgetLayer() {
   };
   const onDragEnd = (e: DragEndEvent) => {
     const to = target(e);
+    const r = e.active.rect.current.translated;
     setDrag(null);
-    if (!to || !grid || !cells) return;
+    if (!to || !grid || !cells || !r) return;
     const id = e.active.id as WidgetId;
-    // the dropped one gets its cell; everyone else keeps theirs or moves to the nearest free one
-    const items = [
-      { id, size: WIDGETS.find((w) => w.id === id)!.size, want: to },
-      ...visible.filter((w) => w.id !== id).map((w) => ({ id: w.id, size: w.size, want: cells.get(w.id) ?? null })),
-    ];
-    useWidgets.getState().placeAll(Object.fromEntries(layout(items, grid)));
+    const next = arrange(id, to);
+    const def = WIDGETS.find((w) => w.id === id)!;
+    const box = boxOf(next.get(id)!, def.size, grid);
+    // all in one commit: new cells + where it was let go, so there's never a frame back in the old cell
+    const n = (settle?.n ?? 0) + 1;
+    setSettle({ id, dx: r.left - box.left, dy: r.top - box.top, n });
+    window.setTimeout(() => setSettle((s) => (s?.n === n ? null : s)), 520);
+    useWidgets.getState().placeAll(Object.fromEntries(next));
   };
 
-  if (!visible.length || !grid || !cells) return null;
+  if (!visible.length || !grid || !cells || !live) return null;
   const dragged = drag ? WIDGETS.find((w) => w.id === drag.id) : null;
   return (
-    <DndContext sensors={sensors} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={() => setDrag(null)} accessibility={accessibility} autoScroll={false}>
+    <DndContext
+      sensors={sensors}
+      onDragStart={(e) => setDrag({ id: e.active.id as WidgetId, to: cells.get(e.active.id as WidgetId)! })}
+      onDragMove={onDragMove}
+      onDragEnd={onDragEnd}
+      onDragCancel={() => setDrag(null)}
+      accessibility={accessibility}
+      autoScroll={false}
+    >
       {drag && dragged && <GridGuide grid={grid} landing={boxOf(drag.to, dragged.size, grid)} />}
       {visible.map((w) => (
-        <Widget key={w.id} def={w} box={boxOf(cells.get(w.id)!, w.size, grid)} />
+        <Widget
+          key={w.id}
+          def={w}
+          // the dragged one stays anchored to its old cell (the pointer moves it); the rest show the live arrangement
+          box={boxOf((drag?.id === w.id ? cells : live).get(w.id)!, w.size, grid)}
+          settle={settle?.id === w.id ? settle : null}
+        />
       ))}
     </DndContext>
   );
@@ -118,33 +149,33 @@ function GridGuide({ grid, landing }: { grid: Grid; landing: Box }) {
   return (
     <div className="nook-gridguide pointer-events-none absolute inset-0" aria-hidden>
       {cells.map((b, i) => (
-        <span key={i} className="absolute rounded-3xl border border-dashed border-white/20" style={b} />
+        <span key={i} className="absolute rounded-3xl border border-white/[.07] bg-white/[.03]" style={b} />
       ))}
-      <span className="absolute rounded-3xl border border-white/55 bg-white/10 transition-[left,top] duration-150 ease-out" style={landing} />
+      <span className="nook-landing absolute rounded-3xl bg-white/12 ring-1 ring-white/30" style={landing} />
     </div>
   );
 }
 
-function Widget({ def, box }: { def: WidgetDef; box: Box }) {
+/* iOS-ish curves: moves ease out long and soft; a drop springs with a little overshoot */
+const SPRING = "cubic-bezier(.34,1.32,.5,1)";
+
+function Widget({ def, box, settle }: { def: WidgetDef; box: Box; settle: { dx: number; dy: number; n: number } | null }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({ id: def.id });
   const node = useRef<HTMLDivElement | null>(null);
-  const last = useRef<DOMRect | null>(null);
 
-  // FLIP: when the widget's cell changes (a drop, a push, a resize) it glides there
-  // instead of jumping; a dropped one glides from where you let go into its cell
+  // dropped: start where the finger let go (still lifted) and spring into the cell
   useLayoutEffect(() => {
     const el = node.current;
-    if (!el) return;
-    const now = el.getBoundingClientRect();
-    const prev = last.current;
-    last.current = now;
-    if (!prev || transform) return;
-    const dx = prev.left - now.left;
-    const dy = prev.top - now.top;
-    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    if (!el || !settle) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
-  });
+    el.animate(
+      [
+        { translate: `${settle.dx}px ${settle.dy}px`, scale: "1.05" },
+        { translate: "0 0", scale: "1" },
+      ],
+      { duration: 480, easing: SPRING },
+    );
+  }, [settle?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Card
@@ -153,6 +184,8 @@ function Widget({ def, box }: { def: WidgetDef; box: Box }) {
         setNodeRef(el);
       }}
       data-widget={def.id}
+      data-dragging={isDragging || undefined}
+      data-settling={settle ? true : undefined}
       // the whole card drags (not just the grip), except from its own buttons
       onPointerDown={(e: React.PointerEvent) => {
         if (!(e.target as HTMLElement).closest("button:not([data-grip])")) listeners?.onPointerDown?.(e);
@@ -163,8 +196,8 @@ function Widget({ def, box }: { def: WidgetDef; box: Box }) {
       title="拖曳到別的格子；雙擊放回預設位置"
       style={{ ...box, transform: CSS.Translate.toString(transform) }}
       className={cn(
-        "nook-widget group pointer-events-auto absolute touch-none overflow-hidden rounded-3xl border-border bg-background/80 px-4 pt-5 pb-3 shadow-md backdrop-blur-xl select-none",
-        isDragging ? "z-20 cursor-grabbing shadow-2xl" : "cursor-grab",
+        "nook-widget group pointer-events-auto absolute touch-none overflow-hidden rounded-3xl border-border bg-background/80 px-4 pt-6 pb-3 shadow-md backdrop-blur-xl select-none",
+        isDragging ? "z-20 cursor-grabbing" : "cursor-grab",
       )}
     >
       <IconButton
