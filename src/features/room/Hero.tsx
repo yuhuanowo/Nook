@@ -30,8 +30,8 @@ const toggleTimer = () => timer.toggle();
 /** Centre of the screen: greeting + clock (home) or the pomodoro (focus). */
 export function Hero() {
   const mode = useRoomPrefs((s) => s.mode);
-  // 氛圍: the scene is the point; time and the rest are widgets (features/widgets)
-  if (mode === "ambient") return null;
+  // 氛圍: the scene is the point — just the time, small, in a corner
+  if (mode === "ambient") return <AmbientCorner />;
   if (mode === "home")
     return (
       <div key="home" className="nook-swap nook-home absolute inset-0">
@@ -167,6 +167,28 @@ function FocusTimer() {
           </Toolbar>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** 氛圍's only text: the time and the date, quiet, top right. */
+function AmbientCorner() {
+  const now = useNow(15_000);
+  const hour12 = useRoomPrefs((s) => s.hour12);
+  const font = useClockFont();
+  const status = useTimer((s) => s.status);
+  const phase = useTimer((s) => s.phase);
+  const remaining = useRemainingMs();
+  const { time, ampm } = formatClock(new Date(now), hour12);
+  return (
+    <div key="ambient" className="nook-swap on-scene pointer-events-none absolute top-[calc(var(--edge)-6px)] right-[var(--edge)] text-right max-sm:top-20 max-sm:right-5" suppressHydrationWarning>
+      <p className={cn("text-[44px] leading-none font-semibold tabular-nums max-sm:text-4xl", font)}>
+        {time}
+        {ampm && <span className="ml-1 text-[.4em]">{ampm}</span>}
+      </p>
+      <p className="mt-1.5 text-sm font-medium text-white/80">
+        {status === "running" ? `${PHASE_LABEL[phase]}還有 ${formatMs(remaining)}` : dateText(new Date(now))}
+      </p>
     </div>
   );
 }

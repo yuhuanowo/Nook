@@ -44,8 +44,8 @@ export function WidgetGallery() {
     useWidgets.getState().setSize(def.id, k);
     if (!on) {
       useWidgets.getState().place(def.id, null);
-      // in 氛圍 it belongs to 氛圍; added in 時鐘 / 專注 it stays on screen everywhere
-      useWidgets.getState().setShow(def.id, mode === "ambient" ? "ambient" : "always");
+      // added on the home screen it lives there; added in 專注 / 氛圍 you want it there too
+      useWidgets.getState().setShow(def.id, mode === "home" ? "home" : "always");
     }
   };
 

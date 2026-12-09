@@ -31,8 +31,9 @@ export interface Grid {
 export const px = (cells: number) => cells * STEP - GAP;
 
 /** The grid that fits this viewport (leaves room for the top bar and the toolbars). */
-export function gridFor(vw: number, vh: number, edge: number, phone: boolean): Grid {
-  const top = phone ? 72 : edge + 48;
+export function gridFor(vw: number, vh: number, edge: number, phone: boolean, phoneHome = false): Grid {
+  // on a phone's home screen the clock keeps the top half; widgets take the bottom
+  const top = phone ? (phoneHome ? Math.round(vh * 0.46) : 72) : edge + 48;
   const bottom = vh - (phone ? 96 : edge + 72);
   const cols = Math.max(1, Math.floor((vw - 2 * edge + GAP) / STEP));
   const rows = Math.max(1, Math.floor((bottom - top + GAP) / STEP));

@@ -207,12 +207,21 @@ body {
       scale 420ms var(--nook-ease),
       opacity 260ms var(--nook-ease);
   }
+  /* 時鐘 with widgets: the clock sits in the space they leave (StandBy) */
+  html[data-home-widgets="true"] .nook-stage {
+    translate: var(--home-x, 0px) var(--home-y, 0px);
+    scale: var(--home-s, 1);
+  }
   @media (min-width: 640px) {
-    html[data-panel="open"] .nook-stage,
-    html[data-player="open"] .nook-stage {
+    html:not([data-home-widgets="true"])[data-panel="open"] .nook-stage,
+    html:not([data-home-widgets="true"])[data-player="open"] .nook-stage {
       translate: calc((min(420px, 100vw - 32px) + var(--edge)) / 2) 0;
       scale: 0.9;
     }
+  }
+  /* a panel opens over the clock's corner of the home screen: the clock steps back */
+  html[data-home-widgets="true"][data-panel="open"] .nook-stage {
+    opacity: 0;
   }
   @media (max-width: 639px) {
     html[data-panel="open"] .nook-stage {
@@ -542,6 +551,10 @@ body {
   .nook-widget-body {
     animation: nook-fade 280ms var(--nook-ease) both;
   }
+  /* the home stack flips like iOS: the next widget slides in from the way you scrolled */
+  .nook-widget.nook-stack-card {
+    animation: nook-stack-in 520ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  }
   .nook-widget[data-dragging] {
     scale: 1.05;
     box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.55);
@@ -625,6 +638,13 @@ body {
   }
 }
 
+@keyframes nook-stack-in {
+  from {
+    translate: 0 calc(var(--stack-dir, 1) * 36px);
+    scale: 0.94;
+    opacity: 0;
+  }
+}
 @keyframes nook-widget-in {
   from {
     scale: 0.6;

@@ -33,10 +33,11 @@ import {
   cn,
 } from "@yuhuanowo/yunui";
 import { useRoomPrefs } from "@/features/room/store";
-import { useWidgets, widgetVisible, type SizeKey, type WidgetId, type WidgetOpts, type WidgetShow } from "./store";
+import { stackOrder, useWidgets, widgetVisible, type SizeKey, type WidgetId, type WidgetOpts, type WidgetShow } from "./store";
 import { SIZES, WIDGETS, optOf, sizeOf, type WidgetDef } from "./widgets";
 import { GAP, STEP, boxOf, gridFor, layout, snap, type Cell, type Grid } from "./grid";
 import { WidgetGallery } from "./WidgetGallery";
+import { STACK_H, STACK_W, WidgetStack } from "./WidgetStack";
 
 const nameOf = (id: string | number) => WIDGETS.find((w) => w.id === id)?.name ?? "小工具";
 
@@ -61,18 +62,69 @@ const byCell: KeyboardCoordinateGetter = (e, { currentCoordinates: p }) => {
   return { x: p.x + d[0], y: p.y + d[1] };
 };
 
-function useGrid(): Grid | null {
+function useGrid(phoneHome: boolean): Grid | null {
   const [g, setG] = useState<Grid | null>(null);
   useEffect(() => {
     const on = () => {
       const edge = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--edge")) || 40;
-      setG(gridFor(window.innerWidth, window.innerHeight, edge, window.innerWidth < 640));
+      const phone = window.innerWidth < 640;
+      setG(gridFor(window.innerWidth, window.innerHeight, edge, phone, phone && phoneHome));
     };
     on();
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
-  }, []);
+  }, [phoneHome]);
   return g;
+}
+
+/**
+ * The home screen (時鐘) with widgets is laid out like StandBy: the big clock
+ * moves to the middle of the space the widgets leave, and shrinks only if it
+ * must. Phones: the clock rises to the top half. Published as CSS variables the
+ * stage reads (--home-x, --home-y, --home-s) and a flag (data-home-widgets).
+ */
+function useHomeFit(boxes: Box[] | null, home: boolean) {
+  const clockStyle = useRoomPrefs((s) => s.clockStyle);
+  const clockFont = useRoomPrefs((s) => s.clockFont);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const clear = () => {
+      delete root.dataset.homeWidgets;
+      for (const v of ["--home-x", "--home-y", "--home-s"]) root.style.removeProperty(v);
+    };
+    if (!home || !boxes?.length) return clear();
+    const fit = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const edge = parseFloat(getComputedStyle(root).getPropertyValue("--edge")) || 40;
+      const face = [...document.querySelectorAll<HTMLElement>(".nook-stage .nook-face, .nook-stage svg[role=img]")].find((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.right > 0 && r.left < vw;
+      });
+      const s0 = parseFloat(root.style.getPropertyValue("--home-s")) || 1;
+      const natural = face ? face.getBoundingClientRect().width / s0 : vw * 0.6;
+      root.dataset.homeWidgets = "true";
+      if (vw < 640) {
+        root.style.setProperty("--home-x", "0px");
+        root.style.setProperty("--home-y", `${Math.round(vh * 0.24 - vh / 2)}px`);
+        root.style.setProperty("--home-s", String(Math.min(1, (vw - 2 * edge) / natural, 0.9)));
+        return;
+      }
+      const left = Math.min(...boxes.map((b) => b.left));
+      const avail = left - edge - 48;
+      root.style.setProperty("--home-x", `${Math.round(edge + avail / 2 - vw / 2)}px`);
+      root.style.setProperty("--home-y", "0px");
+      root.style.setProperty("--home-s", String(Math.max(0.45, Math.min(1, (avail - 32) / natural))));
+    };
+    fit();
+    // fonts and clock styles change the face's width
+    const t = window.setTimeout(fit, 400);
+    return () => window.clearTimeout(t);
+  }, [boxes, home, clockStyle, clockFont]);
+  useEffect(() => () => {
+    const root = document.documentElement;
+    delete root.dataset.homeWidgets;
+  }, []);
 }
 
 type Box = { left: number; top: number; width: number; height: number };
@@ -101,19 +153,28 @@ export function WidgetLayer() {
   const show = useWidgets((s) => s.show);
   const sizes = useWidgets((s) => s.size);
   const pos = useWidgets((s) => s.pos);
-  const editing = useWidgets((s) => s.editing);
   const allOpts = useWidgets((s) => s.opts);
-  const grid = useGrid();
+  const editing = useWidgets((s) => s.editing);
+  const grid = useGrid(false);
   const [drag, setDrag] = useState<{ id: WidgetId; to: Cell } | null>(null);
   // the widget just dropped: where it was let go, relative to its new cell, so it springs in from there
   const [settle, setSettle] = useState<{ id: WidgetId; dx: number; dy: number; n: number } | null>(null);
   const [menu, setMenu] = useState<{ id: WidgetId; x: number; y: number } | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: byCell }));
 
+  // 時鐘: every widget on it lives in the Smart Stack; elsewhere only 每個模式 ones float on the grid
+  const home = mode === "home";
   const visible = useMemo(
-    () => WIDGETS.filter((w) => widgetVisible(show[w.id], mode)).map((w) => ({ def: w, size: sizeOf(w, sizes[w.id]) })),
-    [show, mode, sizes],
+    () => (home ? [] : WIDGETS.filter((w) => widgetVisible(show[w.id], mode)).map((w) => ({ def: w, size: sizeOf(w, sizes[w.id]) }))),
+    [show, mode, sizes, home],
   );
+  const order = useWidgets((s) => s.order);
+  const stack = useMemo(() => {
+    if (!home) return [];
+    // the big clock is the home screen's hero: the 時鐘 widget would only repeat it
+    const ids = WIDGETS.filter((w) => w.id !== "clock" && widgetVisible(show[w.id], "home")).map((w) => w.id);
+    return stackOrder(ids, order).map((id) => ({ def: WIDGETS.find((w) => w.id === id)!, opts: allOpts[id] ?? {} }));
+  }, [home, show, order, allOpts]);
   // the widget you last resized keeps its spot; the rest make room around it
   const [prio, setPrio] = useState<WidgetId | null>(null);
   const cells = useMemo(() => {
@@ -135,6 +196,23 @@ export function WidgetLayer() {
   // when the resize ends, everyone's new spot is kept
   const resizeEnd = () => cells && useWidgets.getState().placeAll(Object.fromEntries(cells));
   const sizeKeyOf = (id: WidgetId) => visible.find((v) => v.def.id === id)!.size;
+  // where the stack sits: right side, centred (phones: under the clock)
+  const [vp, setVp] = useState<{ w: number; h: number; edge: number } | null>(null);
+  useEffect(() => {
+    const on = () => setVp({ w: window.innerWidth, h: window.innerHeight, edge: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--edge")) || 40 });
+    on();
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  const stackBox = useMemo(() => {
+    if (!vp || !stack.length) return null;
+    const phone = vp.w < 640;
+    const width = STACK_W + (stack.length > 1 ? 18 : 0);
+    if (phone) return { left: (vp.w - STACK_W) / 2, top: Math.round(vp.h * 0.4), width: STACK_W, height: STACK_H + 18 };
+    return { left: vp.w - vp.edge - width, top: Math.round((vp.h - STACK_H) / 2) - 8, width, height: STACK_H };
+  }, [vp, stack.length]);
+  const homeBoxes = useMemo(() => (stackBox ? [stackBox] : null), [stackBox]);
+  useHomeFit(homeBoxes, home);
 
   /** The layout if `id` landed on `to`: it takes that cell, the rest make room. */
   const arrange = (id: WidgetId, to: Cell) =>
@@ -214,6 +292,15 @@ export function WidgetLayer() {
             onResizeEnd={resizeEnd}
           />
         ))}
+        {stackBox && (
+          <WidgetStack
+            items={stack}
+            editing={editing}
+            style={{ left: stackBox.left, top: stackBox.top }}
+            onMenu={(id, x, y) => setMenu({ id, x, y })}
+            onRemove={removeWidget}
+          />
+        )}
         {editing && (
           <>
             <Toolbar label="編輯小工具" className="nook-widget-done pointer-events-auto absolute top-[calc(var(--edge)-8px)] left-1/2 -translate-x-1/2 max-sm:top-3">
@@ -262,11 +349,11 @@ function WidgetMenu({ menu, onClose }: { menu: { id: WidgetId; x: number; y: num
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <span className="flex-1">顯示在</span>
-              <span className="pl-3 text-xs text-muted-foreground">{show[def.id] === "always" ? "每個模式" : "氛圍"}</span>
+              <span className="pl-3 text-xs text-muted-foreground">{show[def.id] === "always" ? "每個模式" : "時鐘"}</span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
-              <DropdownMenuRadioGroup value={show[def.id] === "always" ? "always" : "ambient"} onValueChange={(v) => useWidgets.getState().setShow(def.id, v as WidgetShow)}>
-                <DropdownMenuRadioItem value="ambient">只在氛圍模式</DropdownMenuRadioItem>
+              <DropdownMenuRadioGroup value={show[def.id] === "always" ? "always" : "home"} onValueChange={(v) => useWidgets.getState().setShow(def.id, v as WidgetShow)}>
+                <DropdownMenuRadioItem value="home">只在時鐘</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="always">每個模式</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuSubContent>
