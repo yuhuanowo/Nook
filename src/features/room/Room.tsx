@@ -44,8 +44,8 @@ const subscribe = () => () => {};
 
 // dev-only handles for automated visual checks (ring an alarm, fire the celebration…)
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
-  void Promise.all([import("@/features/alarms/store"), import("./store"), import("@/features/widgets/store")]).then(([a, r, w]) => {
-    (window as unknown as { __nook: unknown }).__nook = { alarms: a.useAlarms, ui: r.useRoomUi, prefs: r.useRoomPrefs, widgets: w.useWidgets };
+  void Promise.all([import("@/features/alarms/store"), import("./store"), import("@/features/widgets/store"), import("@/lib/db/local")]).then(([a, r, w, d]) => {
+    (window as unknown as { __nook: unknown }).__nook = { alarms: a.useAlarms, ui: r.useRoomUi, prefs: r.useRoomPrefs, widgets: w.useWidgets, db: d };
   });
 }
 

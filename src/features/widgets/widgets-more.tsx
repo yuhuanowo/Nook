@@ -296,7 +296,7 @@ export function WeekBody({ opts }: BodyProps) {
     <div className="grid h-full grid-cols-[1fr_1.3fr] gap-4">
       <div className="flex flex-col">
         <Caption icon={CalendarDays}>這 7 天</Caption>
-        <p className="mt-1 text-2xl leading-tight font-semibold tabular-nums">{total > 0 ? fmtMinutes(Math.round(total)) : "還沒開始"}</p>
+        <p className="mt-1 text-xl leading-tight font-semibold whitespace-nowrap tabular-nums">{total > 0 ? fmtMinutes(Math.round(total)) : "還沒開始"}</p>
         {goal > 0 && (
           <div className="mt-auto">
             <div className="h-1.5 overflow-hidden rounded-full bg-muted-foreground/25" role="progressbar" aria-valuenow={Math.round(total)} aria-valuemax={goal} aria-label="每週目標">

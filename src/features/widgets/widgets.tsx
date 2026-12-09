@@ -122,7 +122,7 @@ function useToday() {
 function TodayBody({ size, opts }: BodyProps) {
   const d = useToday();
   const goal = Number(opts.goal ?? "0");
-  const headline = <p className="mt-1 text-2xl leading-tight font-semibold tabular-nums">{d.minutes > 0 ? fmtMinutes(Math.round(d.minutes)) : "還沒開始"}</p>;
+  const headline = <p className={cn("mt-1 leading-tight font-semibold whitespace-nowrap tabular-nums", size === "s" ? "text-xl" : "text-2xl")}>{d.minutes > 0 ? fmtMinutes(Math.round(d.minutes)) : "還沒開始"}</p>;
   const facts = (
     <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
       {goal > 0 && (
@@ -271,15 +271,19 @@ function ExamBody({ size }: BodyProps) {
   return (
     <div className="flex h-full flex-col">
       <Caption icon={CalendarClock}>考試倒數</Caption>
-      <ul className="mt-2 flex flex-col gap-1.5">
-        {next.slice(0, 3).map((e, i) => (
-          <li key={e.id} className="flex items-baseline gap-3">
-            <span className={cn("min-w-0 flex-1 truncate", i === 0 ? "text-base font-medium" : "text-sm text-foreground/85")}>{e.name}</span>
-            <span className="shrink-0 text-xs text-muted-foreground">{when(e.at)}</span>
-            <span className={cn("shrink-0 text-right tabular-nums", i === 0 ? "font-semibold" : "text-sm")}>{formatCountdown(e.at, now)}</span>
-          </li>
-        ))}
-      </ul>
+      <p className="mt-1 truncate text-base font-medium">{next[0].name}</p>
+      <p className="text-xl leading-snug font-semibold tabular-nums">{formatCountdown(next[0].at, now)}</p>
+      <p className="text-xs text-muted-foreground">{when(next[0].at)}</p>
+      {next.length > 1 && (
+        <ul className="mt-auto flex flex-col gap-0.5">
+          {next.slice(1, 3).map((e) => (
+            <li key={e.id} className="flex items-baseline gap-2 text-xs">
+              <span className="min-w-0 flex-1 truncate text-foreground/85">{e.name}</span>
+              <span className="shrink-0 text-muted-foreground tabular-nums">{formatCountdown(e.at, now)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

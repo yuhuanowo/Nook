@@ -2,12 +2,13 @@
 
 import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { AudioLines, Cloud, Flame, House, Image as ImageIcon, ListChecks, CircleUserRound, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
+import { AudioLines, Cloud, Flame, House, LayoutDashboard, Image as ImageIcon, ListChecks, CircleUserRound, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
 import { Badge, Separator, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { minutesByDay, streak } from "@/features/stats/aggregate";
 import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
 import { useRoomLive } from "@/features/rooms/store";
+import { useWidgets } from "@/features/widgets/store";
 import { MusicPanel } from "./panels/MusicPanel";
 import { ScenesPanel } from "./panels/ScenesPanel";
 import { SoundsPanel } from "./panels/SoundsPanel";
@@ -68,6 +69,7 @@ export function Dock() {
         <Modes labelled />
         <Separator orientation="vertical" className="mx-1 h-5" />
         <Streak />
+        <WidgetsItem />
         <AccountItem />
         <SettingsItem />
         <FullscreenItem />
@@ -279,6 +281,12 @@ function AccountItem() {
       onClick={open}
     />
   );
+}
+
+/** Where people find widgets: edit mode (add, arrange, resize) is one click away. */
+function WidgetsItem() {
+  const editing = useWidgets((s) => s.editing);
+  return <ToolbarItem label="小工具（W）" icon={<LayoutDashboard />} pressed={editing} onClick={() => useWidgets.getState().setEditing(!editing)} />;
 }
 
 function SettingsItem() {
