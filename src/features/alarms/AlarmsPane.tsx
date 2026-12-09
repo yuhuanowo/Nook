@@ -67,15 +67,19 @@ function CountdownBlock() {
   return (
     <>
       <H>倒數</H>
-      <div className="flex flex-wrap items-center gap-2">
+      {/* presets in one even row, then "your own" with its start button: tidy on a phone too */}
+      <div className="grid grid-cols-6 gap-2">
         {QUICK.map((m) => (
-          <Button key={m} size="sm" variant="secondary" onClick={() => s.startCountdown(m)}>
+          <Button key={m} size="sm" variant="secondary" onClick={() => s.startCountdown(m)} className="px-0">
             {m} 分
           </Button>
         ))}
-        <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <span className="text-sm text-muted-foreground">自訂</span>
         <NumberInput value={custom} min={1} max={600} onChange={setCustom} aria-label="自訂倒數分鐘" className="w-32" />
-        <Button size="sm" variant="primary" onClick={() => s.startCountdown(custom)}>
+        <span className="text-sm text-muted-foreground">分</span>
+        <Button size="sm" variant="primary" onClick={() => s.startCountdown(custom)} className="ml-auto">
           <Play className="size-3.5" />
           開始
         </Button>
@@ -147,7 +151,9 @@ function NewAlarm() {
     >
       <div className="flex flex-wrap items-center gap-2">
         <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="時間" className="w-40 tabular-nums" required />
-        <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={kind === "alarm" ? "名稱（起床、上課…）" : "要提醒什麼"} aria-label="名稱" className="min-w-40 flex-1" maxLength={60} />
+        <div className="min-w-40 flex-1 max-sm:order-last max-sm:basis-full">
+          <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={kind === "alarm" ? "名稱（起床、上課…）" : "要提醒什麼"} aria-label="名稱" className="w-full" maxLength={60} />
+        </div>
         <SegmentedSelect
           options={[
             { value: "alarm", label: "鬧鐘" },

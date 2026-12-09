@@ -508,8 +508,7 @@ body {
       linear-gradient(120deg, rgb(20 14 40), rgb(48 20 60), rgb(18 30 52));
     background-size: 200% 200%;
     animation: nook-alarm-sky 14s ease-in-out infinite;
-    backdrop-filter: blur(24px);
-    opacity: 0.94;
+    /* fully opaque: at 0.94 the room's own clock and toolbars ghosted through behind the alarm */
   }
   .nook-alarm-bell {
     animation: nook-alarm-bell 1.6s ease-in-out infinite;

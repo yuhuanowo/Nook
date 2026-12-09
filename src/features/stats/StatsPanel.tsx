@@ -88,7 +88,7 @@ export function StatsPanel({ className }: { className?: string }) {
 
   return (
     <section className={cn("flex flex-col gap-6", className)} aria-label="統計">
-      <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
+      <div className="grid grid-cols-3 gap-2 max-sm:[&_svg]:hidden">
         <StatCard compact inline icon={Clock} label="今天專注" value={fmtMinutes(data.today.minutes)} />
         <StatCard compact inline icon={Timer} label="今天番茄" value={`${data.today.pomodoros} 顆`} />
         <StatCard compact inline icon={Flame} label="連續天數" value={`${data.streak} 天`} tone={data.streak > 0 ? "amber" : undefined} />

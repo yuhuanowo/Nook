@@ -24,6 +24,7 @@ export function WidgetsPane() {
           key={w.id}
           title={w.name}
           description={w.desc}
+          className="max-sm:flex-col max-sm:items-start max-sm:gap-2"
           control={<SegmentedSelect options={OPTIONS} value={show[w.id]} onChange={(v) => useWidgets.getState().setShow(w.id, v as WidgetShow)} />}
         />
       ))}

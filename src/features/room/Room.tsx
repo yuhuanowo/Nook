@@ -42,6 +42,13 @@ import { useRoomHotkeys } from "./useRoomHotkeys";
 
 const subscribe = () => () => {};
 
+// dev-only handles for automated visual checks (ring an alarm, fire the celebration…)
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
+  void Promise.all([import("@/features/alarms/store"), import("./store"), import("@/features/widgets/store")]).then(([a, r, w]) => {
+    (window as unknown as { __nook: unknown }).__nook = { alarms: a.useAlarms, ui: r.useRoomUi, prefs: r.useRoomPrefs, widgets: w.useWidgets };
+  });
+}
+
 /** Everything over the scene. Mounted client-side only (persisted prefs + clock). */
 export function Room({ roomCode = null }: { roomCode?: string | null }) {
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);

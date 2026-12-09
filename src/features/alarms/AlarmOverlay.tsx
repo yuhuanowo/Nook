@@ -40,6 +40,8 @@ export function AlarmOverlay() {
             size="lg"
             variant="primary"
             autoFocus
+            // the one thing to press: solid, like the start button
+            className="bg-white text-black hover:bg-white/90 hover:text-black"
             onClick={() => {
               s.dismiss(r.id);
               if (r.kind === "countdown") s.clearCountdown();
