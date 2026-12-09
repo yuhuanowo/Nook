@@ -6,9 +6,14 @@ import { connection } from "next/server";
  */
 export async function GET() {
   await connection();
-  // a computed key: Next inlines process.env.NEXT_PUBLIC_* at BUILD time even on the server, and
-  // this has to be what the server was started with (Dokploy env)
-  const env = process.env;
-  const id = env["SPOTIFY_CLIENT_ID"] || env["NEXT_PUBLIC_" + "SPOTIFY_CLIENT_ID"] || null;
-  return Response.json({ spotifyClientId: id }, { headers: { "cache-control": "no-store" } });
+  return Response.json({ spotifyClientId: runtimeEnv("SPOTIFY_CLIENT_ID") ?? runtimeEnv("NEXT_PUBLIC_SPOTIFY_CLIENT_ID") }, { headers: { "cache-control": "no-store" } });
+}
+
+/**
+ * A variable as the server was started with it. Next replaces process.env.NEXT_PUBLIC_* with its
+ * BUILD-time value (even a computed key gets folded), so look it up by walking the real env.
+ */
+function runtimeEnv(name: string): string | null {
+  for (const [k, v] of Object.entries(process.env)) if (k === name && v) return v.trim();
+  return null;
 }
