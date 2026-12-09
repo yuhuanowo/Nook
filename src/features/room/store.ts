@@ -32,6 +32,8 @@ interface PrefsState {
   netTime: boolean;
   /** keep the clock at full strength in the screensaver (no dimming) */
   highContrast: boolean;
+  /** where the 氛圍 card was dragged to (top-left, as a fraction of the viewport); null = top-right corner */
+  ambientPos: { x: number; y: number } | null;
   set: (p: Partial<Omit<PrefsState, "set">>) => void;
 }
 
@@ -51,6 +53,7 @@ export const useRoomPrefs = create<PrefsState>()(
       name: `同學${Math.floor(100 + Math.random() * 900)}`,
       netTime: false,
       highContrast: false,
+      ambientPos: null,
       set: (p) => set(p),
     }),
     {

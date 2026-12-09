@@ -83,8 +83,11 @@ function roomInfo(): Info {
 
 let silent: HTMLAudioElement | null = null;
 function silentWav() {
-  // 1 s of silence, 8 kHz mono 8-bit, looped
-  const n = 8000;
+  // 30 s of silence, 4 kHz mono 8-bit, looped. Safari only lets media that is long
+  // enough count as "main content" for Now Playing: a 1 s loop was ignored there,
+  // so the iframe's "Spotify Embedded Player" won some of the time.
+  const rate = 4000;
+  const n = rate * 30;
   const buf = new ArrayBuffer(44 + n);
   const v = new DataView(buf);
   const w = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -94,8 +97,8 @@ function silentWav() {
   v.setUint32(16, 16, true);
   v.setUint16(20, 1, true);
   v.setUint16(22, 1, true);
-  v.setUint32(24, 8000, true);
-  v.setUint32(28, 8000, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate, true);
   v.setUint16(32, 1, true);
   v.setUint16(34, 8, true);
   w(36, "data");
@@ -103,17 +106,30 @@ function silentWav() {
   for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
   return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
 }
-function holdSession(on: boolean) {
+let claimedFor = "";
+function holdSession(on: boolean, key: string) {
   if (on) {
     silent ??= Object.assign(new Audio(silentWav()), { loop: true });
-    // play() after the iframe started, so this page becomes the most recent (active) session
-    if (silent.paused) silent.play().catch(() => {});
-  } else silent?.pause();
+    // the system shows the most recently *started* media: an iframe starting a new
+    // track takes the session back, so restart the silent track after it
+    if (silent.paused || claimedFor !== key) {
+      claimedFor = key;
+      silent.pause();
+      silent.play().catch(() => {
+        claimedFor = ""; // no gesture yet: try again on the next publish
+      });
+    }
+  } else if (silent && !silent.paused) {
+    claimedFor = "";
+    silent.pause();
+  }
 }
 
 /* ---------------- publish ---------------- */
 
 let lastKey = "";
+let lastPlaying: boolean | null = null;
+let lastPos: { pos: number; dur: number; at: number } | null = null;
 function publish() {
   if (!("mediaSession" in navigator)) return;
   const ms = navigator.mediaSession;
@@ -123,8 +139,8 @@ function publish() {
   const info = music ? { ...music, artwork: music.artwork ?? room.artwork } : room;
   // iframe players need the page to hold the session; generated music plays through a
   // MediaStream the system may not count as media, so it holds it the same way
-  holdSession(info.playing && (info.external || music !== null));
   const key = `${info.title}|${info.artist}|${info.artwork ?? ""}`;
+  holdSession(info.playing && (info.external || music !== null), key);
   if (key !== lastKey) {
     lastKey = key;
     try {
@@ -140,12 +156,35 @@ function publish() {
       /* MediaMetadata unsupported */
     }
   }
-  ms.playbackState = info.playing ? "playing" : "paused";
-  if (info.duration && info.duration > 0 && info.position !== undefined && "setPositionState" in ms) {
-    try {
-      ms.setPositionState({ duration: info.duration, position: Math.min(info.duration, Math.max(0, info.position)), playbackRate: 1 });
-    } catch {}
+  if (info.playing !== lastPlaying) {
+    lastPlaying = info.playing;
+    ms.playbackState = info.playing ? "playing" : "paused";
+    lastPos = null;
   }
+  // the system runs the progress bar by itself: only correct it when it would be off
+  // (a seek, a new track, a pause) — not on every player update, which can be many a second
+  if (info.duration && info.duration > 0 && info.position !== undefined && "setPositionState" in ms) {
+    const now = Date.now();
+    const expected = lastPos ? lastPos.pos + (info.playing ? (now - lastPos.at) / 1000 : 0) : NaN;
+    if (!lastPos || lastPos.dur !== info.duration || !(Math.abs(expected - info.position) < 1.5)) {
+      const position = Math.min(info.duration, Math.max(0, info.position));
+      lastPos = { pos: position, dur: info.duration, at: now };
+      try {
+        ms.setPositionState({ duration: info.duration, position, playbackRate: 1 });
+      } catch {}
+    }
+  } else lastPos = null;
+}
+
+/** Store updates can come many times a second (Spotify's embed reports constantly): publish at most once a frame. */
+let queued = false;
+function schedule() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    publish();
+  });
 }
 
 const musicOn = () => current() !== null;
@@ -191,13 +230,13 @@ export function useNowPlaying() {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     wireActions();
     publish();
-    const offs = [useMusic.subscribe(publish), useSpotifySdk.subscribe(publish), useSpotify.subscribe(publish), useBridge.subscribe(publish), useTimer.subscribe(publish)];
+    const offs = [useMusic.subscribe(schedule), useSpotifySdk.subscribe(schedule), useSpotify.subscribe(schedule), useBridge.subscribe(schedule), useTimer.subscribe(schedule)];
     // the timer and progress move on their own
     const id = window.setInterval(publish, 1000);
     return () => {
       offs.forEach((f) => f());
       window.clearInterval(id);
-      holdSession(false);
+      holdSession(false, "");
     };
   }, []);
 }

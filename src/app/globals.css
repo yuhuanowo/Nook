@@ -214,6 +214,12 @@ body {
       scale: 0.9;
     }
   }
+  /* the 氛圍 card sits where you put it: the stage doesn't shove it aside */
+  .nook-stage:has(.nook-ambient) {
+    translate: none !important;
+    scale: none !important;
+    opacity: 1 !important;
+  }
   @media (max-width: 639px) {
     html[data-panel="open"] .nook-stage {
       opacity: 0;
