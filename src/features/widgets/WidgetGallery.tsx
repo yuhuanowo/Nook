@@ -5,7 +5,7 @@ import { Check, Plus } from "lucide-react";
 import { Card, IconButton, SegmentedSelect } from "@yuhuanowo/yunui";
 import { useRoomPrefs } from "@/features/room/store";
 import { useWidgets, widgetVisible, type SizeKey, type WidgetId } from "./store";
-import { SIZES, WIDGETS, sizeOf } from "./widgets";
+import { CATEGORIES, SIZES, WIDGETS, sizeOf, type WidgetCategory } from "./widgets";
 import { px } from "./grid";
 
 const PREVIEW = 0.5;
@@ -19,16 +19,21 @@ export function WidgetGallery() {
   const mode = useRoomPrefs((s) => s.mode);
   const show = useWidgets((s) => s.show);
   const chosen = useWidgets((s) => s.size);
+  const opts = useWidgets((s) => s.opts);
+  const [cat, setCat] = useState<WidgetCategory>("time");
   const [pick, setPick] = useState<Partial<Record<WidgetId, SizeKey>>>({});
 
   return (
     <Card className="nook-gallery pointer-events-auto absolute bottom-[calc(var(--edge)-8px)] left-1/2 w-[min(100vw-2rem,1000px)] -translate-x-1/2 rounded-[28px] border-border bg-background/85 p-4 shadow-2xl backdrop-blur-xl max-sm:bottom-3">
-      <div className="mb-2.5 flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold">小工具</h2>
+      <div className="mb-2.5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h2 className="text-sm font-semibold">小工具</h2>
+          <SegmentedSelect options={CATEGORIES} value={cat} onChange={(v) => setCat(v as WidgetCategory)} />
+        </div>
         <p className="text-xs text-muted-foreground max-sm:hidden">拖曳排列；按 − 移除，右鍵換大小；點空白處或按 Esc 完成。</p>
       </div>
       <ul className="-mx-3 -mt-2 flex gap-3 overflow-x-auto px-3 pt-3 pb-1">
-        {WIDGETS.map((w) => {
+        {WIDGETS.filter((w) => w.category === cat).map((w) => {
           const on = widgetVisible(show[w.id], mode);
           const size = pick[w.id] ?? sizeOf(w, chosen[w.id]);
           const s = SIZES[size];
@@ -49,7 +54,7 @@ export function WidgetGallery() {
                   {/* a live preview of the real widget (inert: it's a picture; the badge is the control) */}
                   <span inert aria-hidden className="pointer-events-none relative block overflow-hidden rounded-[14px] border border-border bg-background/80 shadow-sm" style={{ width: px(s.w) * PREVIEW, height: Math.min(84, px(s.h) * PREVIEW) }}>
                     <span className="absolute top-0 left-0 block origin-top-left p-4" style={{ width: px(s.w), height: px(s.h), scale: String(PREVIEW) }}>
-                      <w.Body size={size} />
+                      <w.Body size={size} opts={opts[w.id] ?? {}} />
                     </span>
                   </span>
                   {/* on the preview's corner curve (14px radius → ≈4px in) */}

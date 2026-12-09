@@ -132,26 +132,49 @@ test.describe("widgets", () => {
     await expect(card.getByRole("button", { name: "繼續短休息" })).toBeVisible();
   });
 
-  test("settings: a widget set to 常駐 shows in every mode; 關 hides it", async ({ page }) => {
+  test("right-click: show it in every mode, and its own options (clock seconds, today's goal)", async ({ page }) => {
+    await page.addInitScript(seedTimer);
     await openRoom(page);
-    await expect(page.locator("[data-widget]")).toHaveCount(0);
-    await page.keyboard.press("Control+k");
-    await page.getByRole("combobox", { name: "想做什麼？" }).fill("小工具");
-    await page.keyboard.press("Enter");
-    const row = page.locator("div", { has: page.getByText("考試倒數", { exact: true }) }).filter({ has: page.getByRole("button", { name: "常駐" }) }).last();
-    await row.getByRole("button", { name: "常駐" }).click();
-    await page.keyboard.press("Escape");
-    await expect(page.locator("[data-widget=exam]")).toBeVisible();
-    await expect(page.locator("[data-widget=exam]")).toContainText("還沒有要考的試");
-    await page.keyboard.press("2");
-    await expect(page.locator("[data-widget=exam]")).toBeVisible();
-    await page.keyboard.press("Control+k");
-    await page.getByRole("combobox", { name: "想做什麼？" }).fill("小工具");
-    await page.keyboard.press("Enter");
-    await row.getByRole("button", { name: "關" }).click();
-    await page.keyboard.press("Escape");
-    await expect(page.locator("[data-widget=exam]")).toHaveCount(0);
+    await page.keyboard.press("3");
+    await page.waitForTimeout(550);
+    const clock = page.locator("[data-widget=clock]");
+    let b = (await clock.boundingBox())!;
+    await page.mouse.click(b.x + 80, b.y + 60, { button: "right" });
+    await page.getByRole("menuitem", { name: "秒數" }).hover();
+    await page.getByRole("menuitemradio", { name: "開" }).click();
+    await expect(clock.getByText(/\d{1,2}:\d{2}:\d{2}/)).toBeVisible();
+
+    b = (await clock.boundingBox())!;
+    await page.mouse.click(b.x + 80, b.y + 60, { button: "right" });
+    await page.getByRole("menuitem", { name: "顯示在" }).hover();
+    await page.getByRole("menuitemradio", { name: "每個模式" }).click();
+    await page.keyboard.press("1");
+    await expect(clock).toBeVisible();
+    await expect(page.locator("[data-widget=today]")).toHaveCount(0); // still 氛圍 only
+
+    await page.keyboard.press("3");
+    await page.waitForTimeout(550);
+    const today = page.locator("[data-widget=today]");
+    const t = (await today.boundingBox())!;
+    await page.mouse.click(t.x + 60, t.y + 60, { button: "right" });
+    await page.getByRole("menuitem", { name: "每日目標" }).hover();
+    await page.getByRole("menuitemradio", { name: "120 分" }).click();
+    await expect(today.getByRole("progressbar", { name: "每日目標" })).toBeVisible();
   });
+
+  test("gallery: categories, and a new widget (weather) goes on the grid", async ({ page }) => {
+    await openRoom(page);
+    await page.keyboard.press("3");
+    await page.keyboard.press("w");
+    const gallery = page.locator(".nook-gallery");
+    await gallery.getByRole("button", { name: "房間" }).or(gallery.getByRole("radio", { name: "房間" })).first().click();
+    await gallery.getByRole("button", { name: "加入「天氣」" }).click();
+    await expect(page.locator("[data-widget=weather]")).toBeVisible();
+    await gallery.getByRole("button", { name: "時間" }).or(gallery.getByRole("radio", { name: "時間" })).first().click();
+    await gallery.getByRole("button", { name: "加入「月曆」" }).click();
+    await expect(page.locator("[data-widget=calendar]")).toContainText(String(new Date().getDate()));
+  });
+
   test("edit mode: long-press, gallery adds, badge removes, right-click resizes; no console errors", async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -169,6 +192,8 @@ test.describe("widgets", () => {
     await expect(page.getByRole("button", { name: "完成" })).toBeVisible();
 
     // add 考試倒數 from the gallery
+    const gallery = page.locator(".nook-gallery");
+    await gallery.getByRole("button", { name: "讀書" }).or(gallery.getByRole("radio", { name: "讀書" })).first().click();
     await page.getByRole("button", { name: "加入「考試倒數」" }).click();
     await expect(page.locator("[data-widget=exam]")).toBeVisible();
     // remove 今天 with its badge (it pops out)
@@ -182,6 +207,7 @@ test.describe("widgets", () => {
     // right-click → 大
     const t = (await page.locator("[data-widget=task]").boundingBox())!;
     await page.mouse.click(t.x + 100, t.y + 60, { button: "right" });
+    await page.getByRole("menuitem", { name: "大小" }).hover();
     await page.getByRole("menuitemradio", { name: "大" }).click();
     await expect(page.locator("[data-widget=task]")).toHaveAttribute("data-size", "l");
     await page.waitForTimeout(700);

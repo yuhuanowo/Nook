@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { CalendarClock, Check, Clock3, Flame, ListTodo, Pause, Pin, Play, RotateCcw, SkipForward, Target } from "lucide-react";
+import { AlarmClock, CalendarClock, CalendarDays, ChartNoAxesColumn, Check, Clock3, CloudSun, Flame, ListTodo, Music2, Pause, Pin, Play, Quote, RotateCcw, SkipForward, Target, Timer, Users, Waves } from "lucide-react";
 import { Button, Checkbox, IconButton, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
@@ -16,39 +16,14 @@ import { fmtMinutes, lastNDays, minutesByDay, streak, todayStats } from "@/featu
 import { getDb, setTaskCompleted } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
 import { useNow } from "@/lib/useNow";
-import type { SizeKey, WidgetId } from "./store";
-import type { Size } from "./grid";
-
-export const SIZES: Record<SizeKey, Size & { label: string }> = {
-  s: { w: 1, h: 1, label: "小" },
-  m: { w: 2, h: 1, label: "中" },
-  l: { w: 2, h: 2, label: "大" },
-};
-
-export interface WidgetDef {
-  id: WidgetId;
-  name: string;
-  desc: string;
-  icon: React.ComponentType<{ className?: string }>;
-  /** the sizes this widget comes in, and the one it starts with */
-  sizes: SizeKey[];
-  initial: SizeKey;
-  Body: React.ComponentType<{ size: SizeKey }>;
-}
-
-/** The label at the top of every widget (iOS: small, quiet, with the app's glyph). */
-function Caption({ icon: Icon, children, className }: { icon?: React.ComponentType<{ className?: string }>; children: React.ReactNode; className?: string }) {
-  return (
-    <p className={cn("flex items-center gap-1.5 text-xs font-medium text-muted-foreground", className)}>
-      {Icon && <Icon className="size-3.5 shrink-0" aria-hidden />}
-      <span className="truncate">{children}</span>
-    </p>
-  );
-}
+import type { SizeKey } from "./store";
+import { Caption, ON_OFF, type BodyProps, type WidgetDef } from "./parts";
+import { AlarmBody, CalendarBody, CountdownBody, MusicBody, QuoteBody, SoundsBody, TogetherBody, WeatherBody, WeekBody } from "./widgets-more";
+export { SIZES, sizeOf, optOf, CATEGORIES, type WidgetDef, type WidgetOption, type WidgetCategory } from "./parts";
 
 /* ---------------- time / timer ---------------- */
 
-function useClockState() {
+function useClockState(seconds = false) {
   const now = useNow();
   const hour12 = useRoomPrefs((s) => s.hour12);
   const status = useTimer((s) => s.status);
@@ -63,7 +38,7 @@ function useClockState() {
     remaining,
     hour12,
     showTimer,
-    big: showTimer ? formatMs(remaining) : time,
+    big: showTimer ? formatMs(remaining) : seconds ? `${time}:${String(new Date(now).getSeconds()).padStart(2, "0")}` : time,
     ampm: showTimer ? "" : ampm,
     caption: showTimer ? (status === "paused" ? `${PHASE_LABEL[phase]}暫停中` : `${PHASE_LABEL[phase]}中`) : phase === "focus" ? "現在" : `接下來${PHASE_LABEL[phase]}`,
     // the button says exactly what pressing it does (after a focus it starts the break, not a focus)
@@ -71,8 +46,9 @@ function useClockState() {
   };
 }
 
-function ClockBody({ size }: { size: SizeKey }) {
-  const c = useClockState();
+function ClockBody({ size, opts }: BodyProps) {
+  const c = useClockState(opts.seconds === "on");
+  const showDate = opts.date !== "off";
   const font = useClockFont();
   const digits = (cls: string) => (
     <p className={cn("leading-none font-semibold tabular-nums", font, cls)} suppressHydrationWarning>
@@ -84,7 +60,7 @@ function ClockBody({ size }: { size: SizeKey }) {
     return (
       <div className="flex h-full flex-col">
         <Caption icon={Clock3}>{c.caption}</Caption>
-        <div className="flex flex-1 items-center">{digits("text-[40px]")}</div>
+        <div className="flex flex-1 items-center">{digits(opts.seconds === "on" ? "text-[26px]" : "text-[40px]")}</div>
         <IconButton label={c.label} icon={c.status === "running" ? <Pause /> : <Play />} onClick={() => timer.toggle()} className="nook-widget-ctl -mb-1 -ml-1.5 self-start" />
       </div>
     );
@@ -101,10 +77,12 @@ function ClockBody({ size }: { size: SizeKey }) {
       <div className="flex h-full items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col justify-center gap-1.5">
           <Caption icon={Clock3}>{c.caption}</Caption>
-          {digits("text-[52px]")}
-          <p className="truncate text-xs text-muted-foreground" suppressHydrationWarning>
-            {c.showTimer ? `${hhmm(c.now + c.remaining, c.hour12)} ${c.phase === "focus" ? "結束" : "回到書桌"}` : dateText(new Date(c.now))}
-          </p>
+          {digits(opts.seconds === "on" ? "text-[40px]" : "text-[52px]")}
+          {(c.showTimer || showDate) && (
+            <p className="truncate text-xs text-muted-foreground" suppressHydrationWarning>
+              {c.showTimer ? `${hhmm(c.now + c.remaining, c.hour12)} ${c.phase === "focus" ? "結束" : "回到書桌"}` : dateText(new Date(c.now))}
+            </p>
+          )}
         </div>
         <Toolbar label="計時" orientation="vertical" className="nook-widget-ctl shrink-0">
           {c.showTimer && <ToolbarItem label="重設" icon={<RotateCcw />} onClick={timer.reset} />}
@@ -116,10 +94,12 @@ function ClockBody({ size }: { size: SizeKey }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
       <Caption>{c.caption}</Caption>
-      {digits("text-[76px]")}
-      <p className="text-sm text-muted-foreground" suppressHydrationWarning>
-        {dateText(new Date(c.now))}
-      </p>
+      {digits(opts.seconds === "on" ? "text-[56px]" : "text-[76px]")}
+      {showDate && (
+        <p className="text-sm text-muted-foreground" suppressHydrationWarning>
+          {dateText(new Date(c.now))}
+        </p>
+      )}
       <div className="mt-2">{controls}</div>
     </div>
   );
@@ -139,11 +119,17 @@ function useToday() {
   }, [rows, today]);
 }
 
-function TodayBody({ size }: { size: SizeKey }) {
+function TodayBody({ size, opts }: BodyProps) {
   const d = useToday();
+  const goal = Number(opts.goal ?? "0");
   const headline = <p className="mt-1 text-2xl leading-tight font-semibold tabular-nums">{d.minutes > 0 ? fmtMinutes(Math.round(d.minutes)) : "還沒開始"}</p>;
   const facts = (
     <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+      {goal > 0 && (
+        <div className="mb-1.5 h-1.5 overflow-hidden rounded-full bg-muted-foreground/25" role="progressbar" aria-valuenow={Math.round(d.minutes)} aria-valuemax={goal} aria-label="每日目標">
+          <div className="h-full rounded-full bg-[var(--nook-accent)]" style={{ width: `${Math.min(100, (d.minutes / goal) * 100)}%` }} />
+        </div>
+      )}
       <span className="tabular-nums">{d.pomodoros} 顆番茄</span>
       {d.streak > 0 && (
         <span className="flex items-center gap-1 tabular-nums">
@@ -186,7 +172,7 @@ function TodayBody({ size }: { size: SizeKey }) {
 
 /* ---------------- current task ---------------- */
 
-function TaskBody({ size }: { size: SizeKey }) {
+function TaskBody({ size }: BodyProps) {
   const taskId = useTimer((s) => s.taskId);
   const [today] = useState(() => dayKey(Date.now()));
   const tasks = useLiveQuery(() => getDb().tasks.where("day").equals(today).toArray(), [today]);
@@ -261,7 +247,7 @@ function TaskBody({ size }: { size: SizeKey }) {
 
 /* ---------------- exam ---------------- */
 
-function ExamBody({ size }: { size: SizeKey }) {
+function ExamBody({ size }: BodyProps) {
   const now = useNow(60_000);
   const rows = useLiveQuery(() => getDb().exams.toArray(), []);
   const next = (rows ?? []).filter((e) => e.deletedAt == null && e.at > now).sort((a, b) => a.at - b.at);
@@ -300,7 +286,7 @@ function ExamBody({ size }: { size: SizeKey }) {
 
 /* ---------------- pinned notes ---------------- */
 
-function NotesBody({ size }: { size: SizeKey }) {
+function NotesBody({ size }: BodyProps) {
   const pins = useAlarms((s) => s.pins);
   return (
     <div className="flex h-full flex-col gap-1.5">
@@ -324,13 +310,94 @@ function NotesBody({ size }: { size: SizeKey }) {
   );
 }
 
-export const WIDGETS: WidgetDef[] = [
-  { id: "clock", name: "時鐘", desc: "現在幾點；計時中顯示剩下的時間和控制", icon: Clock3, sizes: ["s", "m", "l"], initial: "m", Body: ClockBody },
-  { id: "today", name: "今天", desc: "今天專注了多久、幾顆番茄、連續幾天", icon: Flame, sizes: ["s", "m"], initial: "s", Body: TodayBody },
-  { id: "task", name: "現在讀的", desc: "這段計時選的任務；大的還列出今天的任務", icon: Target, sizes: ["m", "l"], initial: "m", Body: TaskBody },
-  { id: "exam", name: "考試倒數", desc: "最近的考試還有多久", icon: CalendarClock, sizes: ["s", "m"], initial: "s", Body: ExamBody },
-  { id: "notes", name: "便利貼", desc: "釘在畫面上的話", icon: Pin, sizes: ["m", "l"], initial: "m", Body: NotesBody },
-];
+const GOALS = (unit: string, list: number[]) => [{ value: "0", label: "不設" }, ...list.map((n) => ({ value: String(n), label: `${n} ${unit}` }))];
 
-/** The size a widget is shown at (the chosen one if it still offers it). */
-export const sizeOf = (def: WidgetDef, chosen?: SizeKey): SizeKey => (chosen && def.sizes.includes(chosen) ? chosen : def.initial);
+export const WIDGETS: WidgetDef[] = [
+  {
+    id: "clock",
+    name: "時鐘",
+    desc: "現在幾點；計時中顯示剩下的時間和控制",
+    icon: Clock3,
+    category: "time",
+    sizes: ["s", "m", "l"],
+    initial: "m",
+    options: [
+      { key: "seconds", label: "秒數", choices: ON_OFF, initial: "off" },
+      { key: "date", label: "日期", choices: ON_OFF, initial: "on" },
+    ],
+    Body: ClockBody,
+  },
+  { id: "countdown", name: "倒數", desc: "煮泡麵、洗衣服：跟番茄鐘分開的倒數", icon: Timer, category: "time", sizes: ["s", "m"], initial: "s", Body: CountdownBody },
+  { id: "alarm", name: "鬧鐘", desc: "下一個鬧鐘或提醒", icon: AlarmClock, category: "time", sizes: ["s"], initial: "s", Body: AlarmBody },
+  {
+    id: "calendar",
+    name: "月曆",
+    desc: "今天幾號；大的看整個月，有考試和任務的日子有點",
+    icon: CalendarDays,
+    category: "time",
+    sizes: ["s", "l"],
+    initial: "s",
+    options: [
+      {
+        key: "first",
+        label: "一週從",
+        choices: [
+          { value: "mon", label: "週一" },
+          { value: "sun", label: "週日" },
+        ],
+        initial: "mon",
+      },
+    ],
+    Body: CalendarBody,
+  },
+  {
+    id: "today",
+    name: "今天",
+    desc: "今天專注了多久、幾顆番茄、連續幾天",
+    icon: Flame,
+    category: "study",
+    sizes: ["s", "m"],
+    initial: "s",
+    options: [{ key: "goal", label: "每日目標", choices: GOALS("分", [60, 120, 180, 240]), initial: "0" }],
+    Body: TodayBody,
+  },
+  {
+    id: "week",
+    name: "本週",
+    desc: "這 7 天每天讀了多久",
+    icon: ChartNoAxesColumn,
+    category: "study",
+    sizes: ["m"],
+    initial: "m",
+    options: [{ key: "goal", label: "每週目標", choices: GOALS("小時", [5, 10, 15, 20, 30]), initial: "0" }],
+    Body: WeekBody,
+  },
+  { id: "task", name: "現在讀的", desc: "這段計時選的任務；大的還列出今天的任務", icon: Target, category: "study", sizes: ["m", "l"], initial: "m", Body: TaskBody },
+  { id: "exam", name: "考試倒數", desc: "最近的考試還有多久", icon: CalendarClock, category: "study", sizes: ["s", "m"], initial: "s", Body: ExamBody },
+  { id: "notes", name: "便利貼", desc: "釘在畫面上的話", icon: Pin, category: "study", sizes: ["m", "l"], initial: "m", Body: NotesBody },
+  {
+    id: "weather",
+    name: "天氣",
+    desc: "窗外的天氣；中的加上日出日落",
+    icon: CloudSun,
+    category: "room",
+    sizes: ["s", "m"],
+    initial: "s",
+    options: [
+      {
+        key: "unit",
+        label: "溫度",
+        choices: [
+          { value: "c", label: "°C" },
+          { value: "f", label: "°F" },
+        ],
+        initial: "c",
+      },
+    ],
+    Body: WeatherBody,
+  },
+  { id: "music", name: "正在播放", desc: "現在的歌和播放控制", icon: Music2, category: "room", sizes: ["s", "m"], initial: "m", Body: MusicBody },
+  { id: "sounds", name: "音景", desc: "一鍵開關雨聲、營火、咖啡廳…", icon: Waves, category: "room", sizes: ["m", "l"], initial: "m", Body: SoundsBody },
+  { id: "together", name: "一起讀", desc: "房間裡有誰、幾個人在專注", icon: Users, category: "room", sizes: ["s", "m"], initial: "s", Body: TogetherBody },
+  { id: "quote", name: "每日一句", desc: "每天換一句", icon: Quote, category: "room", sizes: ["m"], initial: "m", Body: QuoteBody },
+];

@@ -23,6 +23,9 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   IconButton,
   Toolbar,
@@ -30,8 +33,8 @@ import {
   cn,
 } from "@yuhuanowo/yunui";
 import { useRoomPrefs } from "@/features/room/store";
-import { useWidgets, widgetVisible, type SizeKey, type WidgetId } from "./store";
-import { SIZES, WIDGETS, sizeOf, type WidgetDef } from "./widgets";
+import { useWidgets, widgetVisible, type SizeKey, type WidgetId, type WidgetOpts, type WidgetShow } from "./store";
+import { SIZES, WIDGETS, optOf, sizeOf, type WidgetDef } from "./widgets";
 import { STEP, boxOf, gridFor, layout, snap, type Cell, type Grid } from "./grid";
 import { WidgetGallery } from "./WidgetGallery";
 
@@ -99,6 +102,7 @@ export function WidgetLayer() {
   const sizes = useWidgets((s) => s.size);
   const pos = useWidgets((s) => s.pos);
   const editing = useWidgets((s) => s.editing);
+  const allOpts = useWidgets((s) => s.opts);
   const grid = useGrid();
   const [drag, setDrag] = useState<{ id: WidgetId; to: Cell } | null>(null);
   // the widget just dropped: where it was let go, relative to its new cell, so it springs in from there
@@ -183,6 +187,7 @@ export function WidgetLayer() {
             key={v.def.id}
             def={v.def}
             size={v.size}
+            opts={allOpts[v.def.id] ?? {}}
             index={i}
             editing={editing}
             // the dragged one stays anchored to its old cell (the pointer moves it); the rest show the live arrangement
@@ -205,9 +210,11 @@ export function WidgetLayer() {
   );
 }
 
-/** Right-click on a widget: its sizes, edit mode, remove. */
+/** Right-click on a widget (iOS "Edit Widget"): size, where it shows, its own options, remove. */
 function WidgetMenu({ menu, onClose }: { menu: { id: WidgetId; x: number; y: number } | null; onClose: () => void }) {
   const sizes = useWidgets((s) => s.size);
+  const show = useWidgets((s) => s.show);
+  const opts = useWidgets((s) => s.opts);
   const def = menu ? WIDGETS.find((w) => w.id === menu.id)! : null;
   return (
     <DropdownMenu open={!!menu} onOpenChange={(o) => !o && onClose()}>
@@ -215,17 +222,54 @@ function WidgetMenu({ menu, onClose }: { menu: { id: WidgetId; x: number; y: num
         <span className="pointer-events-none fixed size-px" style={menu ? { left: menu.x, top: menu.y } : { left: -10, top: -10 }} aria-hidden />
       </DropdownMenuTrigger>
       {def && (
-        <DropdownMenuContent align="start" className="w-48">
+        <DropdownMenuContent align="start" className="w-52">
           <DropdownMenuLabel>{def.name}</DropdownMenuLabel>
           {def.sizes.length > 1 && (
-            <DropdownMenuRadioGroup value={sizeOf(def, sizes[def.id])} onValueChange={(v) => useWidgets.getState().setSize(def.id, v as SizeKey)}>
-              {def.sizes.map((s) => (
-                <DropdownMenuRadioItem key={s} value={s}>
-                  {SIZES[s].label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <span className="flex-1">大小</span>
+                <span className="pl-3 text-xs text-muted-foreground">{SIZES[sizeOf(def, sizes[def.id])].label}</span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={sizeOf(def, sizes[def.id])} onValueChange={(v) => useWidgets.getState().setSize(def.id, v as SizeKey)}>
+                  {def.sizes.map((s) => (
+                    <DropdownMenuRadioItem key={s} value={s}>
+                      {SIZES[s].label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
           )}
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <span className="flex-1">顯示在</span>
+              <span className="pl-3 text-xs text-muted-foreground">{show[def.id] === "always" ? "每個模式" : "氛圍"}</span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup value={show[def.id] === "always" ? "always" : "ambient"} onValueChange={(v) => useWidgets.getState().setShow(def.id, v as WidgetShow)}>
+                <DropdownMenuRadioItem value="ambient">只在氛圍模式</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="always">每個模式</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          {def.options?.map((o) => (
+            <DropdownMenuSub key={o.key}>
+              <DropdownMenuSubTrigger>
+                <span className="flex-1">{o.label}</span>
+                <span className="pl-3 text-xs text-muted-foreground">{o.choices.find((c) => c.value === optOf(def, opts[def.id], o.key))?.label}</span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={optOf(def, opts[def.id], o.key)} onValueChange={(v) => useWidgets.getState().setOpt(def.id, o.key, v)}>
+                  {o.choices.map((c) => (
+                    <DropdownMenuRadioItem key={c.value} value={c.value}>
+                      {c.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => useWidgets.getState().setEditing(true)}>編輯小工具…</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => removeWidget(def.id)}>移除「{def.name}」</DropdownMenuItem>
@@ -254,6 +298,7 @@ const LONG_PRESS = 550;
 function Widget({
   def,
   size,
+  opts,
   index,
   editing,
   box,
@@ -262,6 +307,7 @@ function Widget({
 }: {
   def: WidgetDef;
   size: SizeKey;
+  opts: WidgetOpts;
   index: number;
   editing: boolean;
   box: Box;
@@ -357,7 +403,7 @@ function Widget({
       )}
       {/* a new size cross-fades in (the box itself glides to its new size) */}
       <div key={size} className={cn("nook-widget-body h-full overflow-hidden rounded-[inherit] p-4", editing && "pointer-events-none")}>
-        <def.Body size={size} />
+        <def.Body size={size} opts={opts} />
       </div>
     </Card>
   );
