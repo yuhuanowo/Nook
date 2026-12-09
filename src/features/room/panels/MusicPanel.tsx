@@ -105,8 +105,9 @@ function Generated({ tab }: { tab: "generative" | "library" }) {
             size="sm"
             role="radio"
             aria-checked={m.mood === x.value}
-            variant={m.mood === x.value ? "secondary" : "ghost"}
-            className={cn("min-w-0 px-1", m.mood === x.value ? "ring-1 ring-foreground/40" : "text-muted-foreground")}
+            // every style is a chip, like the sound grid: the chosen one is filled
+            variant={m.mood === x.value ? "primary" : "secondary"}
+            className="min-w-0 px-1"
             onClick={() => m.setMood(x.value)}
           >
             {x.label}
