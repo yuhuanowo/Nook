@@ -439,4 +439,62 @@ test.describe("widgets", () => {
     expect(await page.evaluate((e) => (e as Element).isConnected, before)).toBe(false);
     await expect(page.locator("[data-key=today]")).toBeVisible();
   });
+  test("主畫面 never hides a widget: when they don't fit it scrolls, and dragging still lands on the right cell", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await openRoom(page);
+    await page.evaluate(() => {
+      const w = (window as unknown as { __nook: { widgets: { getState: () => { add: (p: string, i: string, s?: string) => string } } } }).__nook.widgets.getState();
+      for (const id of ["notes", "sounds", "clock", "countdown", "alarm", "together", "clock", "notes"]) w.add("desk", id, "m");
+    });
+    await page.keyboard.press("4");
+    await page.waitForTimeout(1200);
+    const n = await page.evaluate(() => (window as unknown as { __nook: { widgets: { getState: () => { boards: { desk: { ids: string[] } } } } } }).__nook.widgets.getState().boards.desk.ids.length);
+    await expect(page.locator("[data-widget]")).toHaveCount(n);
+    const layer = page.locator(".nook-widgets");
+    expect(await layer.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+    await page.mouse.move(700, 400);
+    await page.mouse.wheel(0, 2000);
+    await page.waitForTimeout(500);
+    const card = page.locator("[data-widget=countdown]");
+    const b = (await card.boundingBox())!;
+    const st = (await gridOf(page)).cell + 16;
+    await page.mouse.move(b.x + 40, b.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 40 - st, b.y + 40 - st, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+    const a = (await card.boundingBox())!;
+    expect(Math.round(b.x - a.x)).toBe(st);
+    expect(Math.round(b.y - a.y)).toBe(st);
+  });
+  test("主畫面 dragging: never cut off, holding near the bottom scrolls (and stops at the end), the drop lands on a cell", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await openRoom(page);
+    await page.evaluate(() => {
+      const w = (window as unknown as { __nook: { widgets: { getState: () => { add: (p: string, i: string, s?: string) => string } } } }).__nook.widgets.getState();
+      for (const id of ["notes", "sounds", "clock", "countdown", "alarm", "together", "clock", "notes"]) w.add("desk", id, "m");
+    });
+    await page.keyboard.press("4");
+    await page.waitForTimeout(1200);
+    const layer = page.locator(".nook-widgets");
+    const max = await layer.evaluate((e) => e.scrollHeight - e.clientHeight);
+    const card = page.locator("[data-widget=alarm]");
+    const c = (await card.boundingBox())!;
+    await page.mouse.move(c.x + 40, c.y + 30);
+    await page.mouse.down();
+    await page.mouse.move(c.x + 40, 735, { steps: 12 });
+    await page.waitForTimeout(1500);
+    // it scrolled, but not past the end of the page
+    const sy = await layer.evaluate((e) => e.scrollTop);
+    expect(sy).toBeGreaterThan(50);
+    expect(sy).toBeLessThanOrEqual(max + 1);
+    // the card being dragged isn't faded or clipped
+    expect(await card.evaluate((e) => getComputedStyle(e).maskImage)).toBe("none");
+    await page.mouse.up();
+    await page.waitForTimeout(900);
+    const g = await gridOf(page);
+    const top = (await card.boundingBox())!.y + (await layer.evaluate((e) => e.scrollTop));
+    const f = (top - g.y0) / (g.cell + 16);
+    expect(Math.abs(f - Math.round(f))).toBeLessThan(0.02);
+  });
 });

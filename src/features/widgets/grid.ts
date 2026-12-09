@@ -33,7 +33,12 @@ export interface Grid {
   y0: number;
   /** how unplaced widgets fill in: down the right-hand column (desktop) or row by row (phone, like iOS) */
   flow?: "column" | "row";
+  /** top of the usable area (a grid taller than the window starts here and scrolls) */
+  top?: number;
 }
+
+/** The same grid with more rows, starting at the top of the usable area: a page that scrolls. */
+export const taller = (g: Grid, rows: number): Grid => ({ ...g, rows, y0: g.top ?? g.y0 });
 
 /** Width of `cells` cells at the design size (gallery previews). */
 export const px = (cells: number) => cells * STEP - GAP;
@@ -65,6 +70,7 @@ export function gridFor(vw: number, vh: number, edge: number, phone: boolean): G
     x0: Math.round((vw - w) / 2),
     y0: Math.round(top + (availH - h) / 2),
     flow: phone ? "row" : "column",
+    top,
   };
 }
 

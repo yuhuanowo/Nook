@@ -52,7 +52,11 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
 
 /** Everything over the scene. Mounted client-side only (persisted prefs + clock). */
 export function Room({ roomCode = null }: { roomCode?: string | null }) {
-  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   return mounted ? <RoomInner roomCode={roomCode} /> : null;
 }
 
@@ -105,7 +109,8 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
 
   return (
     <div className="nook-room pointer-events-none fixed inset-0 z-10 text-white">
-      <div className="nook-ui nook-enter pointer-events-auto absolute top-[calc(var(--edge)-8px+env(safe-area-inset-top,0px))] left-[var(--edge)] flex items-center gap-2 max-sm:top-[calc(12px+env(safe-area-inset-top,0px))] max-sm:h-11">
+      {/* z-30: above the widget layer (a scrolling 主畫面 passes under the top bar and the dock) */}
+      <div className="nook-ui nook-enter pointer-events-auto absolute z-30 top-[calc(var(--edge)-8px+env(safe-area-inset-top,0px))] left-[var(--edge)] flex items-center gap-2 max-sm:top-[calc(12px+env(safe-area-inset-top,0px))] max-sm:h-11">
         <p className="on-scene mr-1 flex items-baseline gap-1.5 text-lg font-semibold">
           窩<span className="font-clock-pixel text-xl font-medium">Nook</span>
         </p>
@@ -123,9 +128,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
         )}
       </div>
       {showQuote && mode !== "ambient" && (
-        <p className="nook-ui nook-enter on-scene absolute top-[calc(var(--edge)-2px)] right-[var(--edge)] max-w-[300px] text-right text-sm text-white/75 max-sm:hidden">
-          {quoteOfDay()}
-        </p>
+        <p className="nook-ui nook-enter on-scene absolute top-[calc(var(--edge)-2px)] right-[var(--edge)] max-w-[300px] text-right text-sm text-white/75 max-sm:hidden">{quoteOfDay()}</p>
       )}
 
       {/* full-size wrappers: the entrance transform must not change where absolute children sit */}
@@ -137,7 +140,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
 
       {/* keyed by page: switching pages mounts fresh widgets (they pop in), nothing glides across */}
       <WidgetLayer key={mode} />
-      <div className="nook-enter absolute inset-0 [&>*]:pointer-events-auto">
+      <div className="nook-enter absolute inset-0 z-30 [&>*]:pointer-events-auto">
         <Dock />
       </div>
       <RoomMenu />

@@ -872,3 +872,23 @@ html {
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/* 主畫面 taller than the window: it scrolls, clipped between the top bar and the dock. (No mask:
+   a mask on an ancestor would stop the cards' backdrop blur.) */
+.nook-widgets-scroll {
+  scrollbar-width: none;
+}
+/* …and each card fades out on its own as it nears an edge, so nothing is ever cut by a hard line.
+   In the card's own coordinates the clip edges sit at --ft (top) and --fb (bottom). The mask is on
+   the card itself, which keeps its backdrop blur working. */
+.nook-widgets-scroll :is(.nook-widget:not([data-dragging]), .nook-gridguide) {
+  --ft: calc(var(--clip-top) + var(--sy, 0px) - var(--bt));
+  --fb: calc(var(--clip-bot) + var(--sy, 0px) - var(--bt));
+  /* a fade only on a side with more to scroll to (none at the very top, none at the very end) */
+  --fade-t: min(44px, var(--sy, 0px));
+  --fade-b: min(44px, var(--rest, 44px));
+  mask-image: linear-gradient(to bottom, transparent var(--ft), #000 calc(var(--ft) + var(--fade-t)), #000 calc(var(--fb) - var(--fade-b)), transparent var(--fb));
+}
+.nook-widgets-scroll::-webkit-scrollbar {
+  display: none;
+}

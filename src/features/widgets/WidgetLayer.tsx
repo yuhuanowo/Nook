@@ -26,7 +26,7 @@ import { useRoomPrefs } from "@/features/room/store";
 import { typeOf, useWidgets, type Page, type SizeKey, type WidgetKey, type WidgetOpts } from "./store";
 import { SIZES, WIDGETS, optOf, sizeOf, type WidgetDef } from "./widgets";
 import { useGridInfo } from "./fit";
-import { GAP, STEP, boxOf, cellsUnder, gridFor, layout, snap, stepOf, type Cell, type Grid } from "./grid";
+import { GAP, STEP, boxOf, cellsUnder, gridFor, layout, snap, span, stepOf, taller, type Cell, type Grid } from "./grid";
 import { WidgetGallery } from "./WidgetGallery";
 
 const nameOf = (key: string | number) => WIDGETS.find((w) => w.id === typeOf(String(key)))?.name ?? "小工具";
@@ -190,7 +190,7 @@ export function WidgetLayer() {
   const board = useWidgets((s) => s.boards[page]);
   const allOpts = useWidgets((s) => s.opts);
   const editing = useWidgets((s) => s.editing);
-  const grid = useGrid();
+  const base = useGrid();
   const pos = board.pos;
   const [drag, setDrag] = useState<{ id: WidgetKey; to: Cell } | null>(null);
   // the widget just dropped: where it was let go, relative to its new cell, so it springs in from there
@@ -216,20 +216,34 @@ export function WidgetLayer() {
               {
                 key,
                 def,
-                size: fitSize(def, sizeOf(def, board.size[key]), grid?.cols ?? 99),
+                size: fitSize(def, sizeOf(def, board.size[key]), base?.cols ?? 99),
               },
             ]
           : [];
       }),
-    [board, grid],
+    [board, base],
   );
   // the clock / timer's cells are off-limits; the widget you last resized keeps its spot
-  const reserved = useReserved(page, grid);
+  const reserved = useReserved(page, base);
   const [prio, setPrio] = useState<WidgetKey | null>(null);
   // a widget with no room at its size beside the clock steps down (中 → 小) until it fits,
   // the way StandBy shows a smaller face; only one that fits at no size is left out
-  const { visible, cells } = useMemo(() => {
-    if (!grid) return { visible: wanted, cells: null };
+  // 主畫面 never hides or shrinks anything: it grows rows and scrolls instead
+  const { visible, cells, grid } = useMemo(() => {
+    if (!base) return { visible: wanted, cells: null, grid: null };
+    if (page === "desk") {
+      const fit = (g: Grid) =>
+        layout(
+          wanted.map((v) => ({ id: v.key, size: SIZES[v.size], want: pos[v.key] ?? null })),
+          g,
+          [],
+        );
+      let g = base;
+      let placed = fit(g);
+      for (let rows = base.rows + 1; placed.size < wanted.length && rows <= base.rows + 60; rows++) placed = fit((g = taller(base, rows)));
+      return { visible: wanted, cells: placed, grid: g };
+    }
+    const grid = base;
     const cur = wanted.map((v) => ({ ...v }));
     const smaller = (v: (typeof cur)[number]) =>
       [...v.def.sizes].filter((k) => SIZES[k].w * SIZES[k].h < SIZES[v.size].w * SIZES[v.size].h).sort((a, b) => SIZES[b].w * SIZES[b].h - SIZES[a].w * SIZES[a].h)[0];
@@ -245,10 +259,18 @@ export function WidgetLayer() {
         reserved,
       );
       const miss = cur.find((v) => !placed.has(v.key) && smaller(v));
-      if (!miss) return { visible: cur, cells: placed };
+      if (!miss) return { visible: cur, cells: placed, grid };
       miss.size = smaller(miss)!;
     }
-  }, [wanted, pos, grid, prio, reserved]);
+  }, [wanted, pos, base, prio, reserved, page]);
+  const scrolls = !!grid && !!base && grid.rows > base.rows;
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const scrollY = () => scroller.current?.scrollTop ?? 0;
+  const clipTop = Math.max(0, (grid?.top ?? 0) - 12);
+  // the fades need how far it's scrolled and how much is left below; set once it's laid out
+  useLayoutEffect(() => {
+    if (scrolls && scroller.current) setScrollVars(scroller.current);
+  }, [scrolls, grid]);
   // widgets with no room at any size aren't shown — never on top of the clock
   const shown = useMemo(() => visible.filter((v) => cells?.has(v.key)), [visible, cells]);
   // and those: listed in edit mode, so they can always be moved or removed
@@ -309,7 +331,7 @@ export function WidgetLayer() {
 
   const target = (e: DragMoveEvent | DragEndEvent) => {
     const r = e.active.rect.current.translated;
-    return r && grid ? snap(r.left, r.top, SIZES[sizeKeyOf(e.active.id as WidgetKey)], grid) : null;
+    return r && grid ? snap(r.left, r.top + scrollY(), SIZES[sizeKeyOf(e.active.id as WidgetKey)], grid) : null;
   };
   const onDragMove = (e: DragMoveEvent) => {
     const to = target(e);
@@ -325,7 +347,7 @@ export function WidgetLayer() {
     const box = boxOf(next.get(id)!, SIZES[sizeKeyOf(id)], grid);
     // one commit: new cells + where it was let go, so there's never a frame back in the old cell
     const n = (settle?.n ?? 0) + 1;
-    setSettle({ id, dx: r.left - box.left, dy: r.top - box.top, n });
+    setSettle({ id, dx: r.left - box.left, dy: r.top + scrollY() - box.top, n });
     window.setTimeout(() => setSettle((s) => (s?.n === n ? null : s)), 520);
     useWidgets.getState().placeAll(page, Object.fromEntries(next));
   };
@@ -345,10 +367,17 @@ export function WidgetLayer() {
       onDragEnd={onDragEnd}
       onDragCancel={() => setDrag(null)}
       accessibility={accessibility}
-      autoScroll={false}
+      // a page that scrolls scrolls along when you hold a widget near its top or bottom (iOS)
+      autoScroll={scrolls ? { threshold: { x: 0, y: 0.15 }, acceleration: 6 } : false}
     >
       <div
-        className="nook-widgets pointer-events-none absolute inset-0"
+        ref={scroller}
+        className={cn("nook-widgets absolute inset-0", scrolls ? "nook-widgets-scroll pointer-events-auto overflow-y-auto overscroll-contain" : "pointer-events-none")}
+        // scrolling, the whole window scrolls (nothing you drag is ever cut off); cards fade out
+        // near the top bar and the dock, which sit above this layer
+        style={scrolls ? ({ "--clip-top": `${clipTop}px`, "--clip-bot": `calc(100dvh - ${CLIP_BOTTOM}px)` } as React.CSSProperties) : undefined}
+        // the cards fade near the edges (CSS reads how far it's scrolled)
+        onScroll={(e) => setScrollVars(e.currentTarget)}
         data-editing={editing || undefined}
         data-cell={grid.cell}
         data-x0={grid.x0}
@@ -358,32 +387,36 @@ export function WidgetLayer() {
         data-rows={grid.rows}
       >
         {/* edit mode: the room dims a little and a tap on empty space finishes */}
-        {editing && <div className="nook-widget-scrim pointer-events-auto absolute inset-0" onPointerDown={() => useWidgets.getState().setEditing(false)} aria-hidden />}
-        {drag && <GridGuide grid={grid} reserved={reserved} landing={dragged && live.get(drag.id) ? boxOf(live.get(drag.id)!, SIZES[dragged.size], grid) : null} />}
-        {shown.map((v, i) => (
-          <Widget
-            key={v.key}
-            def={v.def}
-            size={v.size}
-            wkey={v.key}
-            opts={allOpts[v.key] ?? {}}
-            index={i}
-            editing={editing}
-            // the dragged one stays anchored to its old cell (the pointer moves it); the rest show the live arrangement
-            box={boxOf((drag?.id === v.key ? cells : live).get(v.key)!, SIZES[v.size], grid)}
-            settle={settle?.id === v.key ? settle : null}
-            onMenu={(x, y) => setMenu({ id: v.key, x, y })}
-            onResize={(to) => resize(v.key, to)}
-            onResizeEnd={resizeEnd}
-          />
-        ))}
+        {editing && <div className="nook-widget-scrim pointer-events-auto fixed inset-0" onPointerDown={() => useWidgets.getState().setEditing(false)} aria-hidden />}
+        {/* the page itself (as tall as its rows when it scrolls) */}
+        {/* clipped to its own height: a dragged card mustn't make the page taller (auto-scroll would run away) */}
+        <div className={cn("pointer-events-none relative", scrolls && "overflow-clip")} style={scrolls ? { height: grid.y0 + span(grid.rows, grid) + CLIP_BOTTOM + 24 } : { height: "100%" }}>
+          {drag && <GridGuide grid={grid} reserved={reserved} landing={dragged && live.get(drag.id) ? boxOf(live.get(drag.id)!, SIZES[dragged.size], grid) : null} />}
+          {shown.map((v, i) => (
+            <Widget
+              key={v.key}
+              def={v.def}
+              size={v.size}
+              wkey={v.key}
+              opts={allOpts[v.key] ?? {}}
+              index={i}
+              editing={editing}
+              // the dragged one stays anchored to its old cell (the pointer moves it); the rest show the live arrangement
+              box={boxOf((drag?.id === v.key ? cells : live).get(v.key)!, SIZES[v.size], grid)}
+              settle={settle?.id === v.key ? settle : null}
+              onMenu={(x, y) => setMenu({ id: v.key, x, y })}
+              onResize={(to) => resize(v.key, to)}
+              onResizeEnd={resizeEnd}
+            />
+          ))}
+        </div>
         {editing && (
           <>
-            <Toolbar label="編輯小工具" className="nook-widget-done pointer-events-auto absolute top-[calc(var(--edge)-8px)] left-1/2 -translate-x-1/2 max-sm:top-3">
+            <Toolbar label="編輯小工具" className="nook-widget-done pointer-events-auto fixed top-[calc(var(--edge)-8px)] left-1/2 -translate-x-1/2 max-sm:top-3">
               <ToolbarItem label="完成" showLabel emphasis onClick={() => useWidgets.getState().setEditing(false)} />
             </Toolbar>
             {hidden.length > 0 && (
-              <Toolbar label="放不下的小工具" className="nook-widget-hidden pointer-events-auto absolute top-[calc(var(--edge)+44px)] left-1/2 -translate-x-1/2 max-sm:top-16">
+              <Toolbar label="放不下的小工具" className="nook-widget-hidden pointer-events-auto fixed top-[calc(var(--edge)+44px)] left-1/2 -translate-x-1/2 max-sm:top-16">
                 <span className="px-3 text-sm whitespace-nowrap text-muted-foreground">{hidden.map((v) => `「${v.def.name}」`).join("")}這頁放不下</span>
                 {page !== "desk" && <ToolbarItem label="移到主畫面" showLabel onClick={() => hidden.forEach((v) => useWidgets.getState().move(page, "desk", v.key))} />}
                 <ToolbarItem label="移除" showLabel onClick={() => hidden.forEach((v) => useWidgets.getState().remove(page, v.key))} />
@@ -520,7 +553,7 @@ function GridGuide({ grid, reserved, landing }: { grid: Grid; reserved: string[]
         off: reserved.includes(`${c},${r}`),
       });
   return (
-    <div className="nook-gridguide pointer-events-none absolute inset-0" aria-hidden>
+    <div className="nook-gridguide pointer-events-none absolute inset-0" style={{ "--bt": "0px" } as React.CSSProperties} aria-hidden>
       {/* free cells faint; the clock's cells not drawn at all (you can't drop there) */}
       {cells.map(({ off, ...b }, i) => (off ? null : <span key={i} className="absolute rounded-[28px] border border-white/[.08] bg-white/[.04]" style={b} />))}
       {landing && <span className="nook-landing absolute rounded-[28px] bg-white/12 ring-1 ring-white/30" style={landing} />}
@@ -529,6 +562,14 @@ function GridGuide({ grid, reserved, landing }: { grid: Grid; reserved: string[]
 }
 
 const LONG_PRESS = 550;
+/** How far a scrolling page is scrolled, and how much is left below (CSS fades the edges with these). */
+function setScrollVars(el: HTMLElement) {
+  el.style.setProperty("--sy", `${el.scrollTop}px`);
+  el.style.setProperty("--rest", `${Math.max(0, el.scrollHeight - el.clientHeight - el.scrollTop)}px`);
+}
+
+/** a scrolling 主畫面 fades out this far above the window's bottom (the dock) */
+const CLIP_BOTTOM = 84;
 
 function Widget({
   wkey,
@@ -620,6 +661,8 @@ function Widget({
       style={
         {
           ...box,
+          // where it sits on the page, for the fade at a scrolling page's edges
+          "--bt": `${box.top}px`,
           transform: CSS.Translate.toString(transform),
           "--jiggle-delay": `${(index % 3) * -90}ms`,
         } as React.CSSProperties

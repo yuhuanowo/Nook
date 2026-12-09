@@ -46,7 +46,7 @@ export function WidgetGallery() {
   const add = (k: SizeKey) => useWidgets.getState().add(page, def.id, k);
 
   return (
-    <Card className="nook-gallery pointer-events-auto absolute bottom-[calc(var(--edge)-8px)] left-1/2 flex h-[300px] w-[min(100vw-2rem,880px)] -translate-x-1/2 overflow-hidden rounded-[28px] border-border bg-background/85 p-0 shadow-2xl backdrop-blur-xl max-sm:bottom-3 max-sm:h-[340px] max-sm:flex-col">
+    <Card className="nook-gallery pointer-events-auto fixed bottom-[calc(var(--edge)-8px)] left-1/2 flex h-[300px] w-[min(100vw-2rem,880px)] -translate-x-1/2 overflow-hidden rounded-[28px] border-border bg-background/85 p-0 shadow-2xl backdrop-blur-xl max-sm:bottom-3 max-sm:h-[340px] max-sm:flex-col">
       {/* the list, like the apps column */}
       <nav aria-label="小工具清單" className="flex w-56 shrink-0 flex-col border-r border-border max-sm:w-full max-sm:border-r-0 max-sm:border-b">
         <div className="relative p-3 pb-2">
