@@ -20,6 +20,7 @@ import { useRoomPrefs } from "./store";
 import type { ProviderInfo } from "@/lib/auth/providers";
 import { useAuthStatus } from "@/features/account/SignInForm";
 import { ConnectedServices } from "@/features/account/ConnectedServices";
+import { CalendarServices } from "@/features/account/CalendarServices";
 import { useSessionUser } from "@/lib/auth/session-client";
 
 const H = ({ children }: { children: React.ReactNode }) => <Label className="mt-6 mb-2 block first:mt-0">{children}</Label>;
@@ -87,6 +88,7 @@ export function AccountPane() {
         </>
       )}
       <ConnectedServices />
+      {user && <CalendarServices userId={user.id} />}
       {user && <CompanionMemory />}
       {user && (
         <Button

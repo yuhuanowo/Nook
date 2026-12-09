@@ -5,6 +5,7 @@ import { LocalFloat } from "@/features/music/LocalFloat";
 import { LoginDialog, openLogin } from "@/features/account/LoginDialog";
 import { useNowPlaying } from "@/features/music/nowPlaying";
 import { useAccountSettings } from "@/lib/account-settings";
+import { useCalendarSync } from "@/features/account/useCalendarSync";
 import { AlarmOverlay } from "@/features/alarms/AlarmOverlay";
 import { useAlarmTicker } from "@/features/alarms/useAlarmTicker";
 import { resetNetworkTime, syncNetworkTime } from "@/lib/clock";
@@ -61,6 +62,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useWeatherSync();
   useSync(userId);
   useAccountSettings(userId);
+  useCalendarSync(userId);
   useSocialRefresh(userId);
   useSharedMix();
   useRoomHotkeys();

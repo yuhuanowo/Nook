@@ -70,6 +70,11 @@ export function SettingsSheet() {
       <DialogContent
         closeLabel="關閉設定"
         aria-describedby={undefined}
+        // focus the dialog, not the first nav item: its focus ring made 場景與天氣 look selected on every page
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement | null)?.focus();
+        }}
         className="h-[min(640px,88dvh)] w-[calc(100%-2rem)] max-w-[880px] overflow-hidden p-0"
       >
         <SettingsShell

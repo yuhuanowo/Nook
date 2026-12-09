@@ -87,4 +87,4 @@
 - [x] J4c 小工具互動照 iOS：拿起放大＋陰影、拖曳中其他小工具即時讓位（不是放開才跳）、放開用彈簧從手指位置落進格子、全程不跳。
 - [x] J4d 小工具完整照 iOS／iPadOS／macOS：編輯模式（長按／右鍵／設定／⌘K 進入，抖動、移除徽章、底部小工具庫含即時預覽、完成鍵）；小／中／大三種尺寸各自排版；右鍵選單換尺寸、移除；加入、移除、換尺寸都有彈簧動畫；修錯位。
 - [x] J5 主題顏色：YunUI 全部 24 個主色、12 組配色組合（主色＋輔色＋底色）、介面底色；設定 → 時鐘與配色。
-- [ ] J6 連結日曆：Google Calendar、Apple（iCloud CalDAV）等，雙向同步（任務／考試 ↔ 行事曆事件，兩邊改都會同步）。需要 Google OAuth App（使用者建）與 iCloud App 專用密碼；先做資料模型與同步引擎，沒有憑證時照實顯示要設定什麼。
+- [x] J6 連結日曆：Google Calendar、Apple（iCloud CalDAV）等，雙向同步（任務／考試 ↔ 行事曆事件，兩邊改都會同步）。需要 Google OAuth App（使用者建）與 iCloud App 專用密碼；先做資料模型與同步引擎，沒有憑證時照實顯示要設定什麼。→ CalDAV（iCloud 等）完成並實測；Google 程式完成但要 OAuth App 才能實測（docs/CALENDAR.md）。

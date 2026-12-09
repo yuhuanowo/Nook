@@ -290,3 +290,44 @@ export const agentUsage = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
+
+/* ------------------------- Calendar sync (two-way) ------------------------- */
+
+/** A calendar someone connected: Google Calendar, or any CalDAV one (iCloud, Fastmail, Nextcloud…). */
+export const calendarLinks = pgTable(
+  "calendar_links",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<"google" | "caldav">().notNull(),
+    /** shown in the UI: "Google 行事曆 · 窩 Nook", "iCloud · 讀書" */
+    label: text("label").notNull(),
+    /** provider settings; a CalDAV password is stored encrypted (lib/calendar/secret.ts) */
+    config: jsonb("config").$type<Record<string, string>>().notNull(),
+    syncExams: boolean("sync_exams").notNull().default(true),
+    syncTasks: boolean("sync_tasks").notNull().default(true),
+    lastSyncAt: bigint("last_sync_at", { mode: "number" }),
+    lastError: text("last_error"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("calendar_links_user_idx").on(t.userId)],
+);
+
+/** One synced pair: a Nook row and its calendar event, as they were after the last sync. */
+export const calendarItems = pgTable(
+  "calendar_items",
+  {
+    linkId: text("link_id")
+      .notNull()
+      .references(() => calendarLinks.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"exams" | "tasks">().notNull(),
+    localId: text("local_id").notNull(),
+    remoteId: text("remote_id").notNull(),
+    etag: text("etag").notNull(),
+    localVersion: bigint("local_version", { mode: "number" }).notNull(),
+    durationMs: bigint("duration_ms", { mode: "number" }),
+  },
+  (t) => [primaryKey({ columns: [t.linkId, t.kind, t.localId] })],
+);

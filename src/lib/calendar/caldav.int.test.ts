@@ -1,0 +1,62 @@
+/**
+ * Against a real CalDAV server (Radicale in Docker, see docs/CALENDAR.md):
+ *   CALDAV_TEST_URL=http://localhost:5232 CALDAV_TEST_USER=nook CALDAV_TEST_PASS=… pnpm test caldav
+ * Skipped otherwise.
+ */
+import { describe, expect, it } from "vitest";
+import { calDavAdapter, listCalDavCalendars, makeNookCalendar } from "./caldav";
+import { examEvent, plan, taskEvent, type ExamRow, type Mapping, type TaskRow } from "./engine";
+
+const url = process.env.CALDAV_TEST_URL;
+const cfg = { serverUrl: url ?? "", username: process.env.CALDAV_TEST_USER ?? "", password: process.env.CALDAV_TEST_PASS ?? "" };
+
+describe.skipIf(!url)("CalDAV (real server)", () => {
+  it("makes a calendar, and a full two-way round trip works", async () => {
+    const calendarUrl = await makeNookCalendar(cfg);
+    expect(calendarUrl).toBeTruthy();
+    expect((await listCalDavCalendars(cfg)).some((c) => c.url === calendarUrl)).toBe(true);
+    const a = await calDavAdapter({ ...cfg, calendarUrl: calendarUrl! });
+
+    const T = Date.UTC(2026, 11, 20, 1);
+    const exams: ExamRow[] = [{ id: "e1", name: "微積分期末", at: T, updatedAt: 100, deletedAt: null }];
+    const tasks: TaskRow[] = [{ id: "t1", title: "讀第三章", day: "2026-12-19", completedAt: null, updatedAt: 100, deletedAt: null }];
+    const opts = { exams: true, tasks: true };
+
+    // 1. push both up
+    let maps: Mapping[] = [];
+    let p = plan({ exams, tasks }, maps, await a.list(), opts);
+    expect(p.create).toHaveLength(2);
+    for (const c of p.create) {
+      const r = await a.create(c.event);
+      maps.push({ kind: c.kind, localId: c.id, remoteId: r.remoteId, etag: r.etag, localVersion: 100 });
+    }
+    // etags as the server has them
+    const listed = await a.list();
+    maps = maps.map((m) => ({ ...m, etag: listed.find((r) => r.remoteId === m.remoteId)!.etag }));
+    expect(listed.map((r) => r.event.summary).sort()).toEqual(["微積分期末", "讀第三章"]);
+
+    // 2. nothing changed → nothing to do
+    p = plan({ exams, tasks }, maps, await a.list(), opts);
+    expect([p.create, p.update, p.remove, p.pull, p.drop, p.adopt].every((x) => x.length === 0)).toBe(true);
+
+    // 3. edit on the "calendar side" (as another client would): the task is ticked off and moved a day
+    const tm = maps.find((m) => m.kind === "tasks")!;
+    const ev = { ...taskEvent(tasks[0])!, summary: "✓ 讀第三章", start: "2026-12-20", end: "2026-12-21", lastModified: 500 };
+    await a.update(tm.remoteId, tm.etag, ev);
+    p = plan({ exams, tasks }, maps, await a.list(), opts);
+    expect(p.pull.map((x) => x.map.localId)).toEqual(["t1"]);
+    expect(p.pull[0].remote.event).toMatchObject({ summary: "✓ 讀第三章", start: "2026-12-20" });
+
+    // 4. delete the exam on the calendar side → Nook drops it
+    const em = maps.find((m) => m.kind === "exams")!;
+    await a.remove(em.remoteId, "");
+    p = plan({ exams, tasks }, maps, await a.list(), opts);
+    expect(p.drop.map((m) => m.localId)).toEqual(["e1"]);
+
+    // 5. an event someone adds in their calendar app comes into Nook
+    await a.create({ uid: "outside-1", summary: "社團開會", allDay: false, start: T + 86_400_000, end: T + 90_000_000 });
+    p = plan({ exams, tasks }, maps, await a.list(), opts);
+    expect(p.adopt.map((r) => r.event.summary)).toEqual(["社團開會"]);
+    void examEvent;
+  });
+});

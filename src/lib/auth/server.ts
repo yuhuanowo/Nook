@@ -20,7 +20,12 @@ function create() {
     // email + password is always there (NOOK_EMAIL_LOGIN=0 turns it off), so an account
     // works even before any OAuth app is set up; Google / GitHub / Discord / OIDC join it (./providers.ts)
     emailAndPassword: { enabled: emailLoginEnabled(), minPasswordLength: 8, autoSignIn: true },
-    socialProviders: Object.fromEntries(Object.entries(builtinProviders()).filter(([, c]) => c)),
+    socialProviders: Object.fromEntries(
+      Object.entries(builtinProviders())
+        .filter(([, c]) => c)
+        // Google: ask for a refresh token, so calendar sync keeps working after the first hour
+        .map(([id, c]) => [id, id === "google" ? { ...c, accessType: "offline", prompt: "select_account consent" } : c]),
+    ),
     // one person, several ways in: signing in with another provider that reports
     // the same verified email joins the existing account instead of making a second one
     account: { accountLinking: { enabled: true, trustedProviders: ["google", "github", "discord"] } },
