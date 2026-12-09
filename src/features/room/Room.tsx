@@ -239,6 +239,10 @@ function useClockTheme() {
   const neutral = useRoomPrefs((s) => s.neutral);
   const blink = useRoomPrefs((s) => s.blink);
   const contrast = useRoomPrefs((s) => s.highContrast);
+  const sceneAccent = useRoomPrefs((s) => s.sceneAccent);
+  useEffect(() => {
+    document.documentElement.dataset.sceneAccent = String(sceneAccent);
+  }, [sceneAccent]);
   useEffect(() => applyTheme({ brand: accent, neutral }), [accent, neutral]);
   useEffect(() => {
     document.documentElement.dataset.blink = String(blink);

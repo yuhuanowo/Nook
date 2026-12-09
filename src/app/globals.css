@@ -28,9 +28,15 @@
     --edge: 16px;
   }
 }
-/* over a scene the clock takes the room's own light (candle, petal, moon…);
-   unlayered like :root above, or :root would win */
+/* a chosen colour over a scene: the palette's lighter step (the base of its alpha tints), so it
+   glows on a night picture instead of sinking into it; older browsers mix in a little white */
 html[data-backdrop="scene"] {
+  --nook-accent: color-mix(in oklab, var(--brand-solid-strong) 72%, white);
+  --nook-accent: rgb(from var(--brand-alpha-strong) r g b / 1);
+}
+/* 外觀 → 跟著場景的光: over a scene the clock takes the room's own light (candle, petal, moon…)
+   instead of the chosen colour; unlayered like :root above, or :root would win */
+html[data-backdrop="scene"][data-scene-accent="true"] {
   --nook-accent: var(--scene-light, #f6b866);
 }
 

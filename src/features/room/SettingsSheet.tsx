@@ -2,45 +2,16 @@
 
 import { useEffect } from "react";
 
-import {
-  AlarmClock,
-  ChartNoAxesColumn,
-  Clock3,
-  Image,
-  Info,
-  Palette,
-  Timer,
-  UserRound,
-} from "lucide-react";
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  ChoiceCard,
-  PaletteSwatches,
-  NumberInput,
-  SegmentedSelect,
-  Switch,
-  YUNUI_THEME_PRESETS,
-  cn,
-} from "@yuhuanowo/yunui";
-import {
-  SettingRow,
-  SettingsGroup,
-  SettingsShell,
-} from "@yuhuanowo/yunui/patterns";
+import { AlarmClock, ChartNoAxesColumn, Clock3, Image, Info, Palette, Timer, UserRound } from "lucide-react";
+import { Button, Dialog, DialogContent, DialogTitle, ChoiceCard, PaletteSwatches, NumberInput, SegmentedSelect, Switch, YUNUI_THEME_PRESETS, cn } from "@yuhuanowo/yunui";
+import { SettingRow, SettingsGroup, SettingsShell } from "@yuhuanowo/yunui/patterns";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { WeatherSettings } from "@/features/scene/WeatherSettings";
 import { NotifyRow } from "./NotifyRow";
 import dynamic from "next/dynamic";
 import { useTimer } from "@/features/timer/store";
 import { ACCENTS, useRoomPrefs, useRoomUi, type Accent } from "./store";
-import {
-  CLOCK_STYLES,
-  CLOCK_FONTS as FONTS,
-  loadWenkai,
-} from "./clock/BigClock";
+import { CLOCK_STYLES, CLOCK_FONTS as FONTS, loadWenkai } from "./clock/BigClock";
 
 const ACCENT_NAMES: Record<Accent, string> = {
   gray: "灰",
@@ -145,14 +116,8 @@ const GROUPS = [
 
 /** Settings: a centred floating dialog with YunUI's SettingsShell (nav + one content lane). */
 // the charts only load when someone opens 統計
-const AlarmsPane = dynamic(
-  () => import("@/features/alarms/AlarmsPane").then((m) => m.AlarmsPane),
-  { ssr: false },
-);
-const StatsPanel = dynamic(
-  () => import("@/features/stats/StatsPanel").then((m) => m.StatsPanel),
-  { ssr: false },
-);
+const AlarmsPane = dynamic(() => import("@/features/alarms/AlarmsPane").then((m) => m.AlarmsPane), { ssr: false });
+const StatsPanel = dynamic(() => import("@/features/stats/StatsPanel").then((m) => m.StatsPanel), { ssr: false });
 
 export function SettingsSheet() {
   const open = useRoomUi((s) => s.settings);
@@ -160,10 +125,7 @@ export function SettingsSheet() {
   const setTab = (t: Section) => useRoomUi.setState({ settingsTab: t });
   const cur = SECTIONS.find((x) => x.id === tab)!;
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => useRoomUi.getState().setSettings(o)}
-    >
+    <Dialog open={open} onOpenChange={(o) => useRoomUi.getState().setSettings(o)}>
       <DialogContent
         closeLabel="關閉設定"
         aria-describedby={undefined}
@@ -174,22 +136,10 @@ export function SettingsSheet() {
         }}
         className="h-[min(640px,88dvh)] w-[calc(100%-2rem)] max-w-[880px] overflow-hidden p-0 outline-none focus-visible:outline-none focus-visible:ring-0"
       >
-        <SettingsShell
-          header={
-            <DialogTitle className="text-sm font-semibold">設定</DialogTitle>
-          }
-          groups={GROUPS}
-          value={tab}
-          onValueChange={(k) => setTab(k as Section)}
-          navigationLabel="設定分類"
-        >
+        <SettingsShell header={<DialogTitle className="text-sm font-semibold">設定</DialogTitle>} groups={GROUPS} value={tab} onValueChange={(k) => setTab(k as Section)} navigationLabel="設定分類">
           <div className="h-full overflow-y-auto px-8 pt-7 pb-10 max-sm:px-5 max-sm:pt-4">
-            <h3 className="text-xl font-semibold tracking-tight">
-              {cur.label}
-            </h3>
-            <p className="mt-1 mb-6 text-sm text-muted-foreground">
-              {cur.desc}
-            </p>
+            <h3 className="text-xl font-semibold tracking-tight">{cur.label}</h3>
+            <p className="mt-1 mb-6 text-sm text-muted-foreground">{cur.desc}</p>
             {/* every page is a stack of grouped cards (SettingsGroup), like system settings */}
             <div className="flex flex-col gap-7">
               {tab === "scene" && <ScenePane />}
@@ -208,47 +158,19 @@ export function SettingsSheet() {
   );
 }
 
-function Row({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <SettingRow
-      title={title}
-      description={hint}
-      control={children}
-      className="max-sm:flex-wrap"
-    />
-  );
+function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return <SettingRow title={title} description={hint} control={children} className="max-sm:flex-wrap" />;
 }
 
 /** A grid of choices inside a group card. */
-const Choices = ({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) => <div className={cn("grid gap-2 py-4", className)}>{children}</div>;
+const Choices = ({ children, className }: { children: React.ReactNode; className?: string }) => <div className={cn("grid gap-2 py-4", className)}>{children}</div>;
 
 function ScenePane() {
   return (
     <>
       <SettingsGroup title="場景">
-        <Row
-          title="換場景"
-          hint="在工具列的「場景」面板挑；窗外的時間跟著你的地點。"
-        >
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => useRoomUi.getState().openPanel("scenes")}
-          >
+        <Row title="換場景" hint="在工具列的「場景」面板挑；窗外的時間跟著你的地點。">
+          <Button size="sm" variant="secondary" onClick={() => useRoomUi.getState().openPanel("scenes")}>
             打開場景
           </Button>
         </Row>
@@ -266,12 +188,7 @@ function ClockPane() {
       <SettingsGroup title="樣式" footer="在時鐘畫面按 ← → 也能切換。">
         <Choices className="grid-cols-3 sm:grid-cols-6">
           {CLOCK_STYLES.map((c) => (
-            <ChoiceCard
-              key={c.id}
-              selected={p.clockStyle === c.id}
-              onClick={() => p.set({ clockStyle: c.id })}
-              title={c.label}
-            />
+            <ChoiceCard key={c.id} selected={p.clockStyle === c.id} onClick={() => p.set({ clockStyle: c.id })} title={c.label} />
           ))}
         </Choices>
       </SettingsGroup>
@@ -283,12 +200,7 @@ function ClockPane() {
               selected={p.clockFont === f.id}
               onClick={() => p.set({ clockFont: f.id })}
               media={
-                <span
-                  className={cn(
-                    "nook-face grid aspect-video place-items-center text-[26px]",
-                    f.cls,
-                  )}
-                >
+                <span className={cn("nook-face grid aspect-video place-items-center text-[26px]", f.cls)}>
                   <span>
                     <span className="nook-hours">21</span>:30
                   </span>
@@ -312,41 +224,21 @@ function ClockPane() {
           />
         </Row>
         <Row title="冒號閃爍" hint="跟著秒數一明一暗">
-          <Switch
-            label="冒號閃爍"
-            checked={p.blink}
-            onCheckedChange={(v) => p.set({ blink: v })}
-          />
+          <Switch label="冒號閃爍" checked={p.blink} onCheckedChange={(v) => p.set({ blink: v })} />
         </Row>
         <Row title="問候語" hint="時鐘上方那一句">
-          <Switch
-            label="問候語"
-            checked={p.showGreeting}
-            onCheckedChange={(v) => p.set({ showGreeting: v })}
-          />
+          <Switch label="問候語" checked={p.showGreeting} onCheckedChange={(v) => p.set({ showGreeting: v })} />
         </Row>
         <Row title="每日一句" hint="右上角">
-          <Switch
-            label="每日一句"
-            checked={p.showQuote}
-            onCheckedChange={(v) => p.set({ showQuote: v })}
-          />
+          <Switch label="每日一句" checked={p.showQuote} onCheckedChange={(v) => p.set({ showQuote: v })} />
         </Row>
         <Row title="高對比" hint="閒置時時鐘不變暗，遠遠也看得清楚">
-          <Switch
-            label="高對比"
-            checked={p.highContrast}
-            onCheckedChange={(v) => p.set({ highContrast: v })}
-          />
+          <Switch label="高對比" checked={p.highContrast} onCheckedChange={(v) => p.set({ highContrast: v })} />
         </Row>
       </SettingsGroup>
       <SettingsGroup title="時間">
         <Row title="網路校時" hint="電腦時間不準時，改用伺服器的時間">
-          <Switch
-            label="網路校時"
-            checked={p.netTime}
-            onCheckedChange={(v) => p.set({ netTime: v })}
-          />
+          <Switch label="網路校時" checked={p.netTime} onCheckedChange={(v) => p.set({ netTime: v })} />
         </Row>
       </SettingsGroup>
     </>
@@ -357,27 +249,17 @@ function LookPane() {
   const p = useRoomPrefs();
   return (
     <>
-      <SettingsGroup
-        title="配色組合"
-        footer="一次換好主色和底色；之後還能各自微調。"
-      >
+      <SettingsGroup title="配色組合" footer="一次換好主色和底色；之後還能各自微調。">
         <Choices className="grid-cols-3 sm:grid-cols-6">
           {Object.entries(YUNUI_THEME_PRESETS).map(([key, t]) => (
             <ChoiceCard
               key={key}
-              selected={p.accent === t.brand && p.neutral === t.neutral}
-              onClick={() => p.set({ accent: t.brand, neutral: t.neutral })}
+              selected={!p.sceneAccent && p.accent === t.brand && p.neutral === t.neutral}
+              onClick={() => p.set({ accent: t.brand, neutral: t.neutral, sceneAccent: false })}
               media={
-                <span
-                  className="flex aspect-[2/1] items-center justify-center gap-1"
-                  aria-hidden
-                >
+                <span className="flex aspect-[2/1] items-center justify-center gap-1" aria-hidden>
                   {[t.brand, t.accent, t.neutral].map((c, i) => (
-                    <span
-                      key={i}
-                      className="size-4 rounded-full"
-                      style={{ background: `var(--scheme-${c}-600)` }}
-                    />
+                    <span key={i} className="size-4 rounded-full" style={{ background: `var(--scheme-${c}-600)` }} />
                   ))}
                 </span>
               }
@@ -386,41 +268,29 @@ function LookPane() {
           ))}
         </Choices>
       </SettingsGroup>
-      <SettingsGroup title="主色" footer="時鐘的小時、按鈕和重點顏色。">
+      <SettingsGroup title="主色" footer="時鐘的小時、小工具和按鈕的重點顏色。選一個顏色就會用它。">
         <div className="py-4">
-          <PaletteSwatches
-            label="主色"
-            palettes={ACCENTS}
-            names={ACCENT_NAMES}
-            value={p.accent}
-            onChange={(a) => p.set({ accent: a as Accent })}
-          />
+          <PaletteSwatches label="主色" palettes={ACCENTS} names={ACCENT_NAMES} value={p.sceneAccent ? null : p.accent} onChange={(a) => p.set({ accent: a as Accent, sceneAccent: false })} />
         </div>
+        <SettingRow
+          title="跟著場景的光"
+          description="在場景上，時鐘改用場景自己的光色（蠟燭的橘、櫻花的粉…）。"
+          control={<Switch checked={p.sceneAccent} onCheckedChange={(v) => p.set({ sceneAccent: v })} aria-label="跟著場景的光" />}
+        />
       </SettingsGroup>
       <SettingsGroup
         title="介面底色"
         footer="面板和卡片帶一點點的色調。"
         action={
           p.neutral ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-6 px-2 text-xs"
-              onClick={() => p.set({ neutral: null })}
-            >
+            <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => p.set({ neutral: null })}>
               回到預設
             </Button>
           ) : undefined
         }
       >
         <div className="py-4">
-          <PaletteSwatches
-            label="介面底色"
-            palettes={NEUTRALS}
-            names={ACCENT_NAMES}
-            value={p.neutral}
-            onChange={(a) => p.set({ neutral: a as Accent })}
-          />
+          <PaletteSwatches label="介面底色" palettes={NEUTRALS} names={ACCENT_NAMES} value={p.neutral} onChange={(a) => p.set({ neutral: a as Accent })} />
         </div>
       </SettingsGroup>
     </>
@@ -430,75 +300,32 @@ function LookPane() {
 function TimerPane() {
   const t = useTimer();
   const confetti = useRoomPrefs((s) => s.confetti);
-  const setMin = (k: "focus" | "short" | "long", v: number) =>
-    t.configure({ minutes: { ...t.minutes, [k]: v } });
+  const setMin = (k: "focus" | "short" | "long", v: number) => t.configure({ minutes: { ...t.minutes, [k]: v } });
   return (
     <>
       <SettingsGroup title="時間長度（分鐘）">
         <Row title="專注">
-          <NumberInput
-            value={t.minutes.focus}
-            min={1}
-            max={180}
-            onChange={(v) => setMin("focus", v)}
-            aria-label="專注分鐘"
-            className="w-28"
-          />
+          <NumberInput value={t.minutes.focus} min={1} max={180} onChange={(v) => setMin("focus", v)} aria-label="專注分鐘" className="w-28" />
         </Row>
         <Row title="短休息">
-          <NumberInput
-            value={t.minutes.short}
-            min={1}
-            max={60}
-            onChange={(v) => setMin("short", v)}
-            aria-label="短休息分鐘"
-            className="w-28"
-          />
+          <NumberInput value={t.minutes.short} min={1} max={60} onChange={(v) => setMin("short", v)} aria-label="短休息分鐘" className="w-28" />
         </Row>
         <Row title="長休息">
-          <NumberInput
-            value={t.minutes.long}
-            min={1}
-            max={90}
-            onChange={(v) => setMin("long", v)}
-            aria-label="長休息分鐘"
-            className="w-28"
-          />
+          <NumberInput value={t.minutes.long} min={1} max={90} onChange={(v) => setMin("long", v)} aria-label="長休息分鐘" className="w-28" />
         </Row>
         <Row title="幾輪後長休息">
-          <NumberInput
-            value={t.roundsBeforeLong}
-            min={2}
-            max={8}
-            onChange={(v) => t.configure({ roundsBeforeLong: v })}
-            aria-label="幾輪後長休息"
-            className="w-28"
-          />
+          <NumberInput value={t.roundsBeforeLong} min={2} max={8} onChange={(v) => t.configure({ roundsBeforeLong: v })} aria-label="幾輪後長休息" className="w-28" />
         </Row>
       </SettingsGroup>
       <SettingsGroup title="自動">
         <Row title="專注完自動開始休息">
-          <Switch
-            label="自動開始休息"
-            checked={t.autoStartBreaks}
-            onCheckedChange={(v) => t.configure({ autoStartBreaks: v })}
-          />
+          <Switch label="自動開始休息" checked={t.autoStartBreaks} onCheckedChange={(v) => t.configure({ autoStartBreaks: v })} />
         </Row>
         <Row title="休息完自動開始專注">
-          <Switch
-            label="自動開始專注"
-            checked={t.autoStartFocus}
-            onCheckedChange={(v) => t.configure({ autoStartFocus: v })}
-          />
+          <Switch label="自動開始專注" checked={t.autoStartFocus} onCheckedChange={(v) => t.configure({ autoStartFocus: v })} />
         </Row>
         <Row title="完成時放彩帶" hint="系統開啟「減少動態效果」時不會放">
-          <Switch
-            label="完成時放彩帶"
-            checked={confetti}
-            onCheckedChange={(v) =>
-              useRoomPrefs.getState().set({ confetti: v })
-            }
-          />
+          <Switch label="完成時放彩帶" checked={confetti} onCheckedChange={(v) => useRoomPrefs.getState().set({ confetti: v })} />
         </Row>
       </SettingsGroup>
       <SettingsGroup title="提醒">
@@ -509,51 +336,29 @@ function TimerPane() {
 }
 
 // the Better Auth client only loads here, where people actually sign in or out
-const AccountPane = dynamic(
-  () => import("./AccountPane").then((m) => m.AccountPane),
-  { ssr: false },
-);
+const AccountPane = dynamic(() => import("./AccountPane").then((m) => m.AccountPane), { ssr: false });
 
 function AboutPane() {
   return (
     <>
       <SettingsGroup title="窩 Nook">
-        <Row
-          title="免費的線上自習空間"
-          hint="沒有廣告、不賣資料。不登入也能用，資料存在這台裝置。"
-        >
-          <span className="text-xs text-muted-foreground">
-            v{process.env.NEXT_PUBLIC_APP_VERSION ?? "0.1"}
-          </span>
+        <Row title="免費的線上自習空間" hint="沒有廣告、不賣資料。不登入也能用，資料存在這台裝置。">
+          <span className="text-xs text-muted-foreground">v{process.env.NEXT_PUBLIC_APP_VERSION ?? "0.1"}</span>
         </Row>
         <Row title="快捷鍵" hint="按 ? 也能打開">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              useRoomUi.setState({ settings: false, shortcuts: true })
-            }
-          >
+          <Button variant="secondary" size="sm" onClick={() => useRoomUi.setState({ settings: false, shortcuts: true })}>
             看所有快捷鍵
           </Button>
         </Row>
       </SettingsGroup>
-      <SettingsGroup
-        title="素材來源"
-        footer="1041uuu 的作品經作者同意使用（非商業、需標示作者）。"
-      >
+      <SettingsGroup title="素材來源" footer="1041uuu 的作品經作者同意使用（非商業、需標示作者）。">
         {SPRITE_SCENES.map((s) => (
           <SettingRow
             key={s.id}
             title={s.name}
             description={
               <>
-                <a
-                  className="underline decoration-border underline-offset-2 hover:text-foreground"
-                  href={s.credit.url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <a className="underline decoration-border underline-offset-2 hover:text-foreground" href={s.credit.url} target="_blank" rel="noreferrer">
                   {s.credit.title}
                 </a>
                 ，{s.credit.author}
@@ -561,9 +366,7 @@ function AboutPane() {
             }
             control={
               <span className="text-xs text-muted-foreground">
-                {s.credit.license
-                  .replace("，經作者同意使用（非商業、需標示作者）", "")
-                  .replace("經作者同意使用（非商業、需標示作者）", "授權使用")}
+                {s.credit.license.replace("，經作者同意使用（非商業、需標示作者）", "").replace("經作者同意使用（非商業、需標示作者）", "授權使用")}
               </span>
             }
           />

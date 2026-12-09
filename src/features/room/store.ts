@@ -24,6 +24,8 @@ interface PrefsState {
   accent: Accent;
   /** YunUI neutral palette for surfaces (null = YunUI's default gray) */
   neutral: Accent | null;
+  /** over a scene the clock takes the scene's own light (candle, petal…) instead of the accent; picking a colour turns this off */
+  sceneAccent: boolean;
   /** the colon blinks with the seconds */
   blink: boolean;
   hour12: boolean;
@@ -49,6 +51,7 @@ export const useRoomPrefs = create<PrefsState>()(
       clockStyle: "classic",
       accent: STARTERS[Math.floor(Math.random() * STARTERS.length)],
       neutral: null,
+      sceneAccent: false,
       blink: true,
       hour12: false,
       showGreeting: false,

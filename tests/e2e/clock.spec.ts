@@ -105,3 +105,29 @@ test.describe("clock", () => {
     }
   });
 });
+
+test("the accent you pick colours the clock over a scene; 跟著場景的光 uses the scene's light instead", async ({ page }) => {
+  await openRoom(page);
+  type W = { __nook: { prefs: { getState: () => { set: (p: object) => void } } } };
+  const hours = () =>
+    page
+      .locator(".nook-hours")
+      .first()
+      .evaluate((e) => getComputedStyle(e).getPropertyValue("color"));
+  const set = (p: object) => page.evaluate((p) => (window as unknown as W).__nook.prefs.getState().set(p), p);
+  await set({ accent: "blue", sceneAccent: false });
+  await page.waitForTimeout(2000);
+  const blue = await hours();
+  await set({ accent: "green", sceneAccent: false });
+  await page.waitForTimeout(2000);
+  const green = await hours();
+  expect(green).not.toBe(blue);
+  await set({ sceneAccent: true });
+  await page.waitForTimeout(2000);
+  const scene = await hours();
+  expect(scene).not.toBe(green);
+  // the same light whatever the accent
+  await set({ accent: "blue" });
+  await page.waitForTimeout(2000);
+  expect(await hours()).toBe(scene);
+});
