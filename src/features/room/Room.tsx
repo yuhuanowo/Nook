@@ -218,9 +218,10 @@ function usePanelFlag() {
 
 function useClockTheme() {
   const accent = useRoomPrefs((s) => s.accent);
+  const neutral = useRoomPrefs((s) => s.neutral);
   const blink = useRoomPrefs((s) => s.blink);
   const contrast = useRoomPrefs((s) => s.highContrast);
-  useEffect(() => applyTheme({ brand: accent }), [accent]);
+  useEffect(() => applyTheme({ brand: accent, neutral }), [accent, neutral]);
   useEffect(() => {
     document.documentElement.dataset.blink = String(blink);
     document.documentElement.dataset.contrast = String(contrast);

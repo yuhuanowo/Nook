@@ -2,15 +2,18 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { YUNUI_PALETTES, type YunUIPalette } from "@yuhuanowo/yunui";
 
 export type Mode = "home" | "focus" | "ambient";
 export type Panel = "scenes" | "together" | "companion" | "tasks" | "sounds" | "music";
 export type SettingsTab = "scene" | "clock" | "widgets" | "alarms" | "timer" | "stats" | "account" | "about";
 export type ClockFont = "pixel" | "sono" | "geist" | "courier" | "wenkai";
 export type ClockStyle = "classic" | "focused" | "stacked" | "analog" | "orbit" | "dial";
-/** YunUI brand palettes offered for the clock accent. */
-export const ACCENTS = ["violet", "orange", "rose", "amber", "teal", "blue", "lime", "pink"] as const;
-export type Accent = (typeof ACCENTS)[number];
+/** Every YunUI palette can be the accent (the clock's hours and the brand colour). */
+export const ACCENTS: readonly YunUIPalette[] = YUNUI_PALETTES;
+export type Accent = YunUIPalette;
+/** the first-visit accent is one of the livelier ones */
+const STARTERS: Accent[] = ["violet", "orange", "rose", "amber", "teal", "blue", "lime", "pink"];
 
 /** Persisted room preferences. */
 interface PrefsState {
@@ -18,6 +21,8 @@ interface PrefsState {
   clockFont: ClockFont;
   clockStyle: ClockStyle;
   accent: Accent;
+  /** YunUI neutral palette for surfaces (null = YunUI's default gray) */
+  neutral: Accent | null;
   /** the colon blinks with the seconds */
   blink: boolean;
   hour12: boolean;
@@ -41,7 +46,8 @@ export const useRoomPrefs = create<PrefsState>()(
       mode: "home",
       clockFont: "geist",
       clockStyle: "classic",
-      accent: ACCENTS[Math.floor(Math.random() * ACCENTS.length)],
+      accent: STARTERS[Math.floor(Math.random() * STARTERS.length)],
+      neutral: null,
       blink: true,
       hour12: false,
       showGreeting: false,

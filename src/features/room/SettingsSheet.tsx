@@ -14,6 +14,7 @@ import {
   NumberInput,
   SegmentedSelect,
   Switch,
+  YUNUI_THEME_PRESETS,
   cn,
 } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsShell } from "@yuhuanowo/yunui/patterns";
@@ -27,11 +28,19 @@ import { ACCENTS, useRoomPrefs, useRoomUi, type Accent } from "./store";
 import { CLOCK_STYLES, CLOCK_FONTS as FONTS, loadWenkai } from "./clock/BigClock";
 
 
-const ACCENT_NAMES: Record<Accent, string> = { violet: "紫", orange: "橘", rose: "玫瑰", amber: "琥珀", teal: "青綠", blue: "藍", lime: "萊姆", pink: "粉紅" };
+const ACCENT_NAMES: Record<Accent, string> = {
+  gray: "灰", sand: "沙", slate: "石板", mint: "薄荷", rose: "玫瑰", dusk: "暮色", red: "紅", orange: "橘", amber: "琥珀", yellow: "黃", lime: "萊姆", moss: "苔",
+  green: "綠", emerald: "翡翠", teal: "青綠", aqua: "水藍", cyan: "青", blue: "藍", indigo: "靛", violet: "紫", plum: "梅", magenta: "洋紅", fuchsia: "紫紅", pink: "粉紅",
+};
+/** the low-saturation palettes make good surfaces */
+const NEUTRALS: Accent[] = ["gray", "sand", "slate", "mint", "rose", "dusk"];
+const PRESET_NAMES: Record<string, string> = {
+  aurora: "極光", sunset: "夕陽", forest: "森林", ocean: "海洋", grape: "葡萄", ember: "餘燼", lagoon: "潟湖", blossom: "花季", royal: "皇家", citrus: "柑橘", orchid: "蘭花", mono: "單色",
+};
 
 const SECTIONS = [
   { id: "scene", label: "場景與天氣", icon: Image, desc: "窗外的天氣、時間和地點。" },
-  { id: "clock", label: "時鐘", icon: Clock3, desc: "選項就是預覽，點了立刻套用。" },
+  { id: "clock", label: "時鐘與配色", icon: Clock3, desc: "選項就是預覽，點了立刻套用。" },
   { id: "widgets", label: "小工具", icon: LayoutDashboard, desc: "浮在場景上的小卡片：哪些要顯示、什麼時候顯示。拖到哪就待在哪。" },
   { id: "alarms", label: "鬧鐘與倒數", icon: AlarmClock, desc: "倒數、鬧鐘、提醒，還有釘在畫面上的話。" },
   { id: "timer", label: "計時器", icon: Timer, desc: "完成後自動接下一段，不會跳視窗打斷你。" },
@@ -139,8 +148,35 @@ function ClockPane() {
           />
         ))}
       </div>
-      <H>小時的顏色</H>
-      <PaletteSwatches label="小時的顏色" palettes={ACCENTS} names={ACCENT_NAMES} value={p.accent} onChange={(a) => p.set({ accent: a as Accent })} />
+      <H>配色組合</H>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {Object.entries(YUNUI_THEME_PRESETS).map(([key, t]) => (
+          <ChoiceCard
+            key={key}
+            selected={p.accent === t.brand && p.neutral === t.neutral}
+            onClick={() => p.set({ accent: t.brand, neutral: t.neutral })}
+            media={
+              <span className="flex aspect-[2/1] items-center justify-center gap-1" aria-hidden>
+                {[t.brand, t.accent, t.neutral].map((c, i) => (
+                  <span key={i} className="size-4 rounded-full" style={{ background: `var(--scheme-${c}-600)` }} />
+                ))}
+              </span>
+            }
+            title={PRESET_NAMES[key] ?? t.label}
+          />
+        ))}
+      </div>
+      <H>主色</H>
+      <p className="-mt-1 mb-2 text-xs text-muted-foreground">時鐘的小時、按鈕和重點顏色。</p>
+      <PaletteSwatches label="主色" palettes={ACCENTS} names={ACCENT_NAMES} value={p.accent} onChange={(a) => p.set({ accent: a as Accent })} />
+      <H>介面底色</H>
+      <p className="-mt-1 mb-2 text-xs text-muted-foreground">面板和卡片帶一點點的色調。</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <PaletteSwatches label="介面底色" palettes={NEUTRALS} names={ACCENT_NAMES} value={p.neutral} onChange={(a) => p.set({ neutral: a as Accent })} />
+        <Button size="sm" variant={p.neutral ? "ghost" : "secondary"} onClick={() => p.set({ neutral: null })}>
+          預設
+        </Button>
+      </div>
       <H>顯示</H>
       <Row title="時間格式">
         <SegmentedSelect
