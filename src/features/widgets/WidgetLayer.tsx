@@ -35,7 +35,7 @@ import {
 import { useRoomPrefs } from "@/features/room/store";
 import { useWidgets, widgetVisible, type SizeKey, type WidgetId, type WidgetOpts, type WidgetShow } from "./store";
 import { SIZES, WIDGETS, optOf, sizeOf, type WidgetDef } from "./widgets";
-import { STEP, boxOf, gridFor, layout, snap, type Cell, type Grid } from "./grid";
+import { GAP, STEP, boxOf, gridFor, layout, snap, type Cell, type Grid } from "./grid";
 import { WidgetGallery } from "./WidgetGallery";
 
 const nameOf = (id: string | number) => WIDGETS.find((w) => w.id === id)?.name ?? "小工具";
@@ -114,10 +114,26 @@ export function WidgetLayer() {
     () => WIDGETS.filter((w) => widgetVisible(show[w.id], mode)).map((w) => ({ def: w, size: sizeOf(w, sizes[w.id]) })),
     [show, mode, sizes],
   );
-  const cells = useMemo(
-    () => (grid ? layout(visible.map((v) => ({ id: v.def.id, size: SIZES[v.size], want: pos[v.def.id] ?? null })), grid) : null),
-    [visible, pos, grid],
-  );
+  // the widget you last resized keeps its spot; the rest make room around it
+  const [prio, setPrio] = useState<WidgetId | null>(null);
+  const cells = useMemo(() => {
+    if (!grid) return null;
+    const ordered = prio ? [...visible.filter((v) => v.def.id === prio), ...visible.filter((v) => v.def.id !== prio)] : visible;
+    return layout(ordered.map((v) => ({ id: v.def.id, size: SIZES[v.size], want: pos[v.def.id] ?? null })), grid);
+  }, [visible, pos, grid, prio]);
+
+  /** Drag the corner: switch to another size, keeping the top-left corner where it is. */
+  const resize = (id: WidgetId, to: SizeKey) => {
+    const cur = cells?.get(id);
+    const from = sizeKeyOf(id);
+    if (!cur || to === from) return;
+    const c = Math.max(0, cur.c - (SIZES[to].w - SIZES[from].w));
+    setPrio(id);
+    useWidgets.getState().place(id, { c, r: cur.r });
+    useWidgets.getState().setSize(id, to);
+  };
+  // when the resize ends, everyone's new spot is kept
+  const resizeEnd = () => cells && useWidgets.getState().placeAll(Object.fromEntries(cells));
   const sizeKeyOf = (id: WidgetId) => visible.find((v) => v.def.id === id)!.size;
 
   /** The layout if `id` landed on `to`: it takes that cell, the rest make room. */
@@ -194,6 +210,8 @@ export function WidgetLayer() {
             box={boxOf((drag?.id === v.def.id ? cells : live).get(v.def.id)!, SIZES[v.size], grid)}
             settle={settle?.id === v.def.id ? settle : null}
             onMenu={(x, y) => setMenu({ id: v.def.id, x, y })}
+            onResize={(to) => resize(v.def.id, to)}
+            onResizeEnd={resizeEnd}
           />
         ))}
         {editing && (
@@ -279,6 +297,56 @@ function WidgetMenu({ menu, onClose }: { menu: { id: WidgetId; x: number; y: num
   );
 }
 
+/**
+ * The bottom-right corner, like a window's: drag it and the widget snaps to the
+ * nearest size it comes in (small 1×1, medium 2×1, large 2×2). Shown on hover
+ * and in edit mode; the right-click menu does the same from the keyboard.
+ */
+function ResizeCorner({ def, size, node, onResize, onEnd }: { def: WidgetDef; size: SizeKey; node: React.RefObject<HTMLDivElement | null>; onResize: (to: SizeKey) => void; onEnd: () => void }) {
+  const start = useRef<{ left: number; top: number; id: number } | null>(null);
+  const pick = (x: number, y: number) => {
+    const s = start.current!;
+    const w = Math.max(1, Math.round((x - s.left + GAP) / STEP));
+    const h = Math.max(1, Math.round((y - s.top + GAP) / STEP));
+    return def.sizes.slice().sort((a, b) => Math.abs(SIZES[a].w - w) + Math.abs(SIZES[a].h - h) - (Math.abs(SIZES[b].w - w) + Math.abs(SIZES[b].h - h)))[0];
+  };
+  return (
+    <span
+      aria-hidden
+      title="拖曳改大小"
+      className="nook-widget-resize absolute right-1 bottom-1 z-20 size-6 cursor-nwse-resize touch-none"
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const r = node.current!.getBoundingClientRect();
+        start.current = { left: r.left, top: r.top, id: e.pointerId };
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        document.documentElement.dataset.widgetResizing = "true";
+      }}
+      onPointerMove={(e) => {
+        if (start.current?.id !== e.pointerId) return;
+        const to = pick(e.clientX, e.clientY);
+        if (to !== size) onResize(to);
+      }}
+      onPointerUp={(e) => {
+        if (start.current?.id !== e.pointerId) return;
+        start.current = null;
+        delete document.documentElement.dataset.widgetResizing;
+        onEnd();
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+        delete document.documentElement.dataset.widgetResizing;
+      }}
+    >
+      {/* an arc that follows the card's rounded corner */}
+      <svg viewBox="0 0 24 24" className="size-full text-foreground/60" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round">
+        <path d="M20 9 A 11 11 0 0 1 9 20" />
+      </svg>
+    </span>
+  );
+}
+
 /** The grid while dragging or editing: faint cells, and where a dragged widget will land. */
 function GridGuide({ grid, landing }: { grid: Grid; landing: Box | null }) {
   const cells: Box[] = [];
@@ -304,6 +372,8 @@ function Widget({
   box,
   settle,
   onMenu,
+  onResize,
+  onResizeEnd,
 }: {
   def: WidgetDef;
   size: SizeKey;
@@ -313,6 +383,8 @@ function Widget({
   box: Box;
   settle: { dx: number; dy: number; n: number } | null;
   onMenu: (x: number, y: number) => void;
+  onResize: (to: SizeKey) => void;
+  onResizeEnd: () => void;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({ id: def.id });
   const node = useRef<HTMLDivElement | null>(null);
@@ -401,6 +473,7 @@ function Widget({
           className="nook-widget-remove absolute -top-[3px] -left-[3px] z-20 grid size-[22px] place-items-center rounded-full bg-[#48484a] p-0 text-white shadow-[0_1px_4px_rgb(0_0_0/0.5)] hover:bg-[#5a5a5e] hover:text-white [&_svg]:size-3 [&_svg]:stroke-[3]"
         />
       )}
+      {def.sizes.length > 1 && <ResizeCorner def={def} size={size} node={node} onResize={onResize} onEnd={onResizeEnd} />}
       {/* a new size cross-fades in (the box itself glides to its new size) */}
       <div key={size} className={cn("nook-widget-body h-full overflow-hidden rounded-[inherit] p-4", editing && "pointer-events-none")}>
         <def.Body size={size} opts={opts} />

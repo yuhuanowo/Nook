@@ -168,10 +168,10 @@ test.describe("widgets", () => {
     await page.keyboard.press("w");
     const gallery = page.locator(".nook-gallery");
     await gallery.getByRole("button", { name: "房間" }).or(gallery.getByRole("radio", { name: "房間" })).first().click();
-    await gallery.getByRole("button", { name: "加入「天氣」" }).click();
+    await gallery.getByRole("button", { name: "加入「天氣」（小）" }).click();
     await expect(page.locator("[data-widget=weather]")).toBeVisible();
     await gallery.getByRole("button", { name: "時間" }).or(gallery.getByRole("radio", { name: "時間" })).first().click();
-    await gallery.getByRole("button", { name: "加入「月曆」" }).click();
+    await gallery.getByRole("button", { name: "加入「月曆」（小）" }).click();
     await expect(page.locator("[data-widget=calendar]")).toContainText(String(new Date().getDate()));
   });
 
@@ -194,7 +194,7 @@ test.describe("widgets", () => {
     // add 考試倒數 from the gallery
     const gallery = page.locator(".nook-gallery");
     await gallery.getByRole("button", { name: "讀書" }).or(gallery.getByRole("radio", { name: "讀書" })).first().click();
-    await page.getByRole("button", { name: "加入「考試倒數」" }).click();
+    await page.getByRole("button", { name: "加入「考試倒數」（小）" }).click();
     await expect(page.locator("[data-widget=exam]")).toBeVisible();
     // remove 今天 with its badge (it pops out)
     // (the badge wiggles with its widget, so it never "settles" for Playwright)
@@ -246,5 +246,41 @@ test.describe("widgets", () => {
     await panel.getByRole("textbox", { name: "音樂連結" }).fill("https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn");
     await panel.getByRole("textbox", { name: "音樂連結" }).press("Enter");
     await expect(w).toContainText("lofi beats", { timeout: 20_000 });
+  });
+  test("drag the corner to resize: snaps to the sizes the widget has, others make room", async ({ page }) => {
+    await page.addInitScript(seedTimer);
+    await openRoom(page);
+    await page.keyboard.press("3");
+    await page.waitForTimeout(550);
+    const clock = page.locator("[data-widget=clock]");
+    await expect(clock).toHaveAttribute("data-size", "m");
+    const b = (await clock.boundingBox())!;
+    await clock.hover();
+    const corner = clock.locator(".nook-widget-resize");
+    const c = (await corner.boundingBox())!;
+    await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(c.x + 10, c.y + 168, { steps: 8 });
+    await page.mouse.up();
+    await expect(clock).toHaveAttribute("data-size", "l");
+    await page.waitForTimeout(700);
+    const l = (await clock.boundingBox())!;
+    expect(Math.round(l.x)).toBe(Math.round(b.x)); // the top-left corner stays
+    expect(Math.round(l.height)).toBe(320);
+    // and back down to small
+    const c2 = (await corner.boundingBox())!;
+    await page.mouse.move(c2.x + c2.width / 2, c2.y + c2.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(c2.x - 168, c2.y - 168, { steps: 8 });
+    await page.mouse.up();
+    await expect(clock).toHaveAttribute("data-size", "s");
+    await page.waitForTimeout(700);
+    const ids = ["clock", "today", "task"];
+    const boxes = await Promise.all(ids.map(async (id) => (await page.locator(`[data-widget=${id}]`).boundingBox())!));
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const A = boxes[i], B = boxes[j];
+        expect(A.x < B.x + B.width && B.x < A.x + A.width && A.y < B.y + B.height && B.y < A.y + A.height).toBe(false);
+      }
   });
 });
