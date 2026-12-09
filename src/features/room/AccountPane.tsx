@@ -22,6 +22,7 @@ import {
   IconButton,
   Input,
   toast,
+  Skeleton,
 } from "@yuhuanowo/yunui";
 import {
   deleteUser,
@@ -63,9 +64,18 @@ function ProviderIcon({ kind }: { kind: ProviderInfo["kind"] }) {
 
 /** Sign in / out. Lives in its own chunk so the Better Auth client never loads for people who don't open it. */
 export function AccountPane() {
-  const { data, refetch } = useSession();
+  const { data, refetch, isPending } = useSession();
   const user = data?.user;
   const status = useAuthStatus();
+  // until we know both who you are and what this site offers, show the shape of the page,
+  // never "not signed in" / "not open yet" first and the real thing a moment later
+  if (!status || isPending)
+    return (
+      <div className="flex flex-col gap-3" aria-busy aria-label="載入帳號">
+        <Skeleton className="h-20 rounded-2xl" />
+        <Skeleton className="h-14 rounded-2xl" />
+      </div>
+    );
   const after = async () => {
     await refetch?.();
     await useSessionUser.getState().refresh();

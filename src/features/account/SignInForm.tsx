@@ -15,13 +15,20 @@ export interface AuthStatus {
   callbackBase?: string | null;
 }
 
+// asked once per visit: every place that needs it after that has the answer at once (no flash)
+let known: AuthStatus | null = null;
+let asking: Promise<AuthStatus> | null = null;
+const askStatus = () =>
+  (asking ??= fetch("/api/auth-status")
+    .then((r) => r.json() as Promise<AuthStatus>)
+    .catch(() => ({ enabled: false, providers: [], email: false }))
+    .then((s) => (known = s)));
+
+/** What sign-in this site offers; null only while it's first being asked (show a placeholder, not "closed"). */
 export function useAuthStatus() {
-  const [s, set] = useState<AuthStatus | null>(null);
+  const [s, set] = useState<AuthStatus | null>(known);
   useEffect(() => {
-    fetch("/api/auth-status")
-      .then((r) => r.json())
-      .then(set)
-      .catch(() => set({ enabled: false, providers: [], email: false }));
+    if (!known) void askStatus().then(set);
   }, []);
   return s;
 }
@@ -51,7 +58,9 @@ export function SignInForm({ status, onDone, callbackURL }: { status: AuthStatus
   const providers = [
     ...status.providers.map((p) => ({ id: p.id, name: p.name, icon: p.kind === "oidc" ? <KeyRound className="size-5" /> : OAUTH_ICONS[p.kind] })),
     // development only: the ones not set up yet, greyed out (Settings → 帳號 says how to set them up)
-    ...(status.callbackBase ? (status.missing ?? []).map((p) => ({ id: p.id, name: `${p.name}（還沒設定）`, icon: p.kind === "oidc" ? <KeyRound className="size-5" /> : OAUTH_ICONS[p.kind], disabled: true })) : []),
+    ...(status.callbackBase
+      ? (status.missing ?? []).map((p) => ({ id: p.id, name: `${p.name}（還沒設定）`, icon: p.kind === "oidc" ? <KeyRound className="size-5" /> : OAUTH_ICONS[p.kind], disabled: true }))
+      : []),
   ];
 
   return (
@@ -65,10 +74,7 @@ export function SignInForm({ status, onDone, callbackURL }: { status: AuthStatus
             e.preventDefault();
             setBusy(true);
             setError(null);
-            const r =
-              mode === "up"
-                ? await signUp.email({ email, password, name: name.trim() || email.split("@")[0] })
-                : await signIn.email({ email, password });
+            const r = mode === "up" ? await signUp.email({ email, password, name: name.trim() || email.split("@")[0] }) : await signIn.email({ email, password });
             setBusy(false);
             if (r.error) return setError(ERR[r.error.code ?? ""] ?? r.error.message ?? "沒有成功，再試一次。");
             await onDone();

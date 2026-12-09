@@ -3,19 +3,23 @@
 import { openLogin } from "@/features/account/LoginDialog";
 import { useEffect, useState } from "react";
 import { Check, ImagePlus, KeyRound, LogIn, Sparkles, X } from "lucide-react";
-import { Badge, Button, EmptyState, IconButton, cn, toast } from "@yuhuanowo/yunui";
+import { Badge, Button, EmptyState, IconButton, Skeleton, cn, toast } from "@yuhuanowo/yunui";
 import { PanelHeader } from "@/features/room/panels/PanelHeader";
 import { ChatAttachment, ChatComposer, ChatMessage, ChatMessageList } from "@yuhuanowo/yunui/chat";
 import { STARTERS, abortCompanion, askCompanion, readPicture, useChat, type CompanionStatus, type Pic } from "./chat";
 
+// the last answer, so reopening the panel shows the right thing at once
+let lastStatus: CompanionStatus | null = null;
+
 function useCompanionStatus() {
-  const [s, set] = useState<CompanionStatus | null>(null);
+  const [s, set] = useState<CompanionStatus | null>(lastStatus);
   useEffect(() => {
+    const got = (v: CompanionStatus) => set((lastStatus = v));
     const load = () =>
       fetch("/api/agent/status")
         .then((r) => r.json())
-        .then(set)
-        .catch(() => set({ enabled: false, needsLogin: false, limit: null, used: null }));
+        .then(got)
+        .catch(() => got({ enabled: false, needsLogin: false, limit: null, used: null }));
     load();
     window.addEventListener("nook:companion-turn", load);
     return () => window.removeEventListener("nook:companion-turn", load);
@@ -25,7 +29,15 @@ function useCompanionStatus() {
 
 export function CompanionPanel() {
   const status = useCompanionStatus();
-  if (status && !status.enabled)
+  // first time: wait for the answer instead of showing the chat and then "sign in first"
+  if (!status)
+    return (
+      <div aria-busy aria-label="載入讀書夥伴">
+        <PanelHeader title="讀書夥伴" />
+        <Skeleton className="h-40 rounded-2xl" />
+      </div>
+    );
+  if (!status.enabled)
     return (
       <div>
         <PanelHeader title="讀書夥伴" />
@@ -42,9 +54,9 @@ export function CompanionPanel() {
           description="讀書夥伴需要登入（每人每天有固定次數），登入後它也會記得你的考試和習慣。"
           action={
             <Button variant="primary" onClick={openLogin}>
-                <LogIn className="size-4" />
-                登入或註冊
-              </Button>
+              <LogIn className="size-4" />
+              登入或註冊
+            </Button>
           }
         />
       </div>

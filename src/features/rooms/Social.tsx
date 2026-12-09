@@ -13,7 +13,6 @@ export { useSocial };
 
 type Action = Record<string, unknown> & { action: string };
 
-
 const fmt = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} 小時 ${m % 60 ? `${m % 60} 分` : ""}`.trim() : `${m} 分`);
 
 function Person({ u, size = "size-8" }: { u: PublicUser; size?: string }) {
@@ -32,11 +31,13 @@ function copy(text: string, what: string) {
 /** Gate: social needs an account; loads the state once signed in. */
 function useSignedInSocial() {
   const user = useSessionUser((s) => s.user);
+  // until we know whether you're signed in, show "loading", not "sign in first"
+  const loaded = useSessionUser((s) => s.loaded);
   const { data, load } = useSocial();
   useEffect(() => {
     if (user) void load();
   }, [user, load]);
-  return { user, data };
+  return { user, data, loaded };
 }
 
 function SignInFirst({ what }: { what: string }) {
@@ -57,10 +58,11 @@ function SignInFirst({ what }: { what: string }) {
 /* --------------------------------- friends -------------------------------- */
 
 export function FriendsPane() {
-  const { user, data } = useSignedInSocial();
+  const { user, data, loaded } = useSignedInSocial();
   const act = useSocial((s) => s.act);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  if (!loaded) return <p className="py-6 text-center text-sm text-muted-foreground">載入中…</p>;
   if (!user) return <SignInFirst what="加好友" />;
   if (!data) return <p className="py-6 text-center text-sm text-muted-foreground">載入中…</p>;
   const friends = data.friends.filter((f) => f.status === "friend");
@@ -154,11 +156,7 @@ export function FriendsPane() {
         </section>
       )}
 
-      {outgoing.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          等待回覆：{outgoing.map((f) => f.name).join("、")}
-        </p>
-      )}
+      {outgoing.length > 0 && <p className="text-xs text-muted-foreground">等待回覆：{outgoing.map((f) => f.name).join("、")}</p>}
     </div>
   );
 }
@@ -166,13 +164,14 @@ export function FriendsPane() {
 /* --------------------------------- groups --------------------------------- */
 
 export function GroupsPane() {
-  const { user, data } = useSignedInSocial();
+  const { user, data, loaded } = useSignedInSocial();
   const act = useSocial((s) => s.act);
   const [mode, setMode] = useState<"none" | "create" | "join">("none");
   const [name, setName] = useState("");
   const [goal, setGoal] = useState(10);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  if (!loaded) return <p className="py-6 text-center text-sm text-muted-foreground">載入中…</p>;
   if (!user) return <SignInFirst what="加入讀書群組" />;
   if (!data) return <p className="py-6 text-center text-sm text-muted-foreground">載入中…</p>;
 
@@ -207,9 +206,7 @@ export function GroupsPane() {
                   <span className="font-mono tracking-widest">{g.inviteCode}</span>
                   <Copy className="size-3.5" />
                 </Button>
-                {g.role === "owner" && (
-                  <IconButton label="換一組邀請碼" icon={<RefreshCw />} onClick={() => void act({ action: "update-group", groupId: g.id, newInvite: true })} />
-                )}
+                {g.role === "owner" && <IconButton label="換一組邀請碼" icon={<RefreshCw />} onClick={() => void act({ action: "update-group", groupId: g.id, newInvite: true })} />}
                 <IconButton label="離開群組" icon={<LogOut />} onClick={() => void act({ action: "leave-group", groupId: g.id })} />
               </div>
             </div>
@@ -243,9 +240,7 @@ export function GroupsPane() {
         );
       })}
 
-      {data.groups.length === 0 && mode === "none" && (
-        <p className="text-sm text-muted-foreground">和同學開一個群組，設定每週目標，看大家這週讀了多久。</p>
-      )}
+      {data.groups.length === 0 && mode === "none" && <p className="text-sm text-muted-foreground">和同學開一個群組，設定每週目標，看大家這週讀了多久。</p>}
 
       {mode === "none" && (
         <div className="grid grid-cols-2 gap-2">

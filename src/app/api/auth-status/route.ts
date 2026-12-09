@@ -1,7 +1,11 @@
+import { connection } from "next/server";
 import { emailLoginEnabled, listProviders, missingProviders } from "@/lib/auth/providers";
 
 /** What sign-in this deployment offers (it needs a database; providers need their OAuth apps). */
-export function GET() {
+export async function GET() {
+  // read the environment per request: without this Next prerenders the answer at BUILD time,
+  // when there's no DATABASE_URL, and the live site says sign-in is closed forever
+  await connection();
   const enabled = !!process.env.DATABASE_URL;
   return Response.json({
     enabled,
