@@ -15,8 +15,7 @@ export function CardCover({ src }: { src: string | null | undefined }) {
   useEffect(() => {
     if (!src) return;
     const img = new Image();
-    img.onload = () =>
-      setLayers((l) => (l[l.length - 1]?.url === src ? l : [...l.slice(-1), { url: src, key: ++seq }]));
+    img.onload = () => setLayers((l) => (l[l.length - 1]?.url === src ? l : [...l.slice(-1), { url: src, key: ++seq }]));
     img.src = src;
   }, [src]);
   return (

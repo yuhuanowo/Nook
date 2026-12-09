@@ -7,7 +7,8 @@
  */
 import { Emitter, type MusicSource, type Track } from "../types";
 
-const RE = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]+)/;
+// "collection/tracks" is your Liked Songs (only playable signed in, through the SDK)
+const RE = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|track|artist|episode|show|collection)\/([A-Za-z0-9]+)/;
 
 export function parseSpotifyUrl(input: string): { kind: string; id: string; embedUrl: string } | null {
   const m = RE.exec(input.trim());

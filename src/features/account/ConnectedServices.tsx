@@ -100,7 +100,7 @@ function SpotifyService() {
         />
         {missing.length > 0 && (
           <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 px-4 py-2.5 text-xs text-muted-foreground">
-            <span>這次連結沒有「已按讚的歌曲」權限，♥ 不能用。</span>
+            <span>Nook 多了新功能（你的歌單、最近播放、♥），需要重新授權一次。</span>
             <Button size="sm" variant="secondary" onClick={login}>
               重新授權
             </Button>

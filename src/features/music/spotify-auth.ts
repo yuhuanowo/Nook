@@ -39,7 +39,19 @@ export function loadSiteClientId() {
 const siteId = () => process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID || useSpotifyAuth.getState().site || null;
 
 // library scopes are for the ♥ button; older sign-ins without them still play (the heart asks to sign in again)
-const SCOPES = ["streaming", "user-read-email", "user-read-private", "user-read-playback-state", "user-modify-playback-state", "user-library-read", "user-library-modify"];
+// playlist / recently-played scopes are for the music panel's Spotify tab (your playlists, what you played)
+const SCOPES = [
+  "streaming",
+  "user-read-email",
+  "user-read-private",
+  "user-read-playback-state",
+  "user-modify-playback-state",
+  "user-library-read",
+  "user-library-modify",
+  "playlist-read-private",
+  "playlist-read-collaborative",
+  "user-read-recently-played",
+];
 const TOKENS = "nook.spotify.tokens";
 const VERIFIER = "nook.spotify.verifier";
 const CLIENT = "nook.spotify.clientId";

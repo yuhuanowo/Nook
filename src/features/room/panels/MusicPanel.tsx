@@ -9,14 +9,16 @@ import { PanelHeader } from "./PanelHeader";
 import { useSpotifyAuth } from "@/features/music/spotify-auth";
 import { useRoomUi } from "../store";
 import { MusicBars } from "@/features/music/MusicBars";
+import { SpotifyLibrary } from "@/features/music/SpotifyLibrary";
 import { YOUTUBE_STATIONS, useMusic, type Mood, type SourceId } from "@/engines/music";
 
-type Tab = "generative" | "library" | "youtube" | "links";
+type Tab = "generative" | "library" | "youtube" | "spotify" | "links";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "generative", label: "即時生成" },
   { value: "library", label: "曲庫" },
   { value: "youtube", label: "電台" },
+  { value: "spotify", label: "Spotify" },
   { value: "links", label: "我的連結" },
 ];
 const MOODS: { value: Mood; label: string }[] = [
@@ -32,8 +34,12 @@ const META: Record<Tab, string> = {
   generative: "即時生成，不會重複",
   library: "自架授權曲庫",
   youtube: "Lofi Girl 直播",
+  spotify: "你的歌單、喜歡的歌",
   links: "YouTube、Spotify、SoundCloud…",
 };
+/** the tab you were last on (opening the panel goes back there, not to 即時生成) */
+const TAB_KEY = "nook.music.tab";
+const TAB_VALUES = TABS.map((t) => t.value);
 const tabOf = (s: SourceId): Tab => (s === "spotify" || s === "link" ? "links" : s);
 
 /** YouTube's 16:9 still (mqdefault has no letterbox bars) */
@@ -41,19 +47,33 @@ const thumb = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/mqdefault.
 
 export function MusicPanel() {
   const source = useMusic((s) => s.source);
-  const [tab, setTab] = useState<Tab>(tabOf(source));
+  const spotify = useSpotifyAuth((x) => x.signedIn);
+  const [tab, setTabState] = useState<Tab>(() => {
+    const last = typeof localStorage !== "undefined" ? (localStorage.getItem(TAB_KEY) as Tab | null) : null;
+    if (last && TAB_VALUES.includes(last)) return last;
+    return source === "spotify" && spotify ? "spotify" : tabOf(source);
+  });
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    localStorage.setItem(TAB_KEY, t);
+  };
   // the self-hosted library only shows up once it actually has tracks
   const [hasLibrary, setHasLibrary] = useState(false);
   useEffect(() => {
-    void loadManifest().then((l) => setHasLibrary(l.length > 0), () => {});
+    void loadManifest().then(
+      (l) => setHasLibrary(l.length > 0),
+      () => {},
+    );
   }, []);
-  const tabs = TABS.filter((x) => x.value !== "library" || hasLibrary || source === "library");
+  // Spotify's own tab once you've connected it (signed out, a Spotify link still plays from 我的連結)
+  const tabs = TABS.filter((x) => (x.value !== "library" || hasLibrary || source === "library") && (x.value !== "spotify" || spotify));
+  const shown = tabs.some((t) => t.value === tab) ? tab : "generative";
 
   return (
     <div>
-      <PanelHeader title="音樂" meta={META[tab]} tabs={{ options: tabs, value: tab, onChange: setTab }} />
-      <div key={tab} className="nook-swap">
-        {tab === "youtube" ? <Stations /> : tab === "links" ? <Links /> : <Generated tab={tab} />}
+      <PanelHeader title="音樂" meta={META[shown]} tabs={{ options: tabs, value: shown, onChange: setTab }} />
+      <div key={shown} className="nook-swap">
+        {shown === "youtube" ? <Stations /> : shown === "links" ? <Links /> : shown === "spotify" ? <SpotifyLibrary /> : <Generated tab={shown} />}
       </div>
       <Volume />
     </div>
@@ -199,11 +219,7 @@ function Links() {
           播放
         </Button>
       </form>
-      {url.trim() && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          {parsed ? PLATFORM_NAME[parsed.platform] : `認不得這個連結（支援 ${PLATFORMS.map((p) => PLATFORM_NAME[p]).join("、")}）`}
-        </p>
-      )}
+      {url.trim() && <p className="mt-2 text-xs text-muted-foreground">{parsed ? PLATFORM_NAME[parsed.platform] : `認不得這個連結（支援 ${PLATFORMS.map((p) => PLATFORM_NAME[p]).join("、")}）`}</p>}
 
       {recent.length > 0 && (
         <ul className="mt-4 space-y-1">
@@ -265,12 +281,7 @@ function RecentLink({ r, on, onPlay }: { r: { url: string; platform: LinkPlatfor
           </span>
         </span>
       </Button>
-      <IconButton
-        label="從清單移除"
-        icon={<X />}
-        className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-        onClick={() => useMusic.getState().forgetLink(r.url)}
-      />
+      <IconButton label="從清單移除" icon={<X />} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100" onClick={() => useMusic.getState().forgetLink(r.url)} />
     </li>
   );
 }

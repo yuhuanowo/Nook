@@ -83,7 +83,28 @@ export const useSpotifySdk = create<{
   liked: boolean | null;
   /** what Spotify is playing anywhere right now (read on load, before Nook plays anything) */
   remote: { title: string; artist: string; cover: string | null; context: string | null; device: string; playing: boolean; position: number; duration: number; at: number } | null;
-}>()(() => ({ remote: null, album: "", trackId: null, shuffle: false, repeat: 0, upNext: [], liked: null, problem: null, candidates: [], startedKey: null, status: "off", deviceId: null, paused: true, position: 0, duration: 0, at: 0, title: "", artist: "", cover: null, trackUri: null }));
+}>()(() => ({
+  remote: null,
+  album: "",
+  trackId: null,
+  shuffle: false,
+  repeat: 0,
+  upNext: [],
+  liked: null,
+  problem: null,
+  candidates: [],
+  startedKey: null,
+  status: "off",
+  deviceId: null,
+  paused: true,
+  position: 0,
+  duration: 0,
+  at: 0,
+  title: "",
+  artist: "",
+  cover: null,
+  trackUri: null,
+}));
 
 // kept on globalThis so a dev hot reload doesn't create a second device and orphan the first
 const g = globalThis as { __nookSpotify?: SdkPlayer | null };
@@ -212,7 +233,9 @@ export async function connectSpotify(volume: number) {
       album: t?.album.name ?? "",
       shuffle: s.shuffle,
       repeat: s.repeat_mode,
-      upNext: (s.track_window.next_tracks ?? []).slice(0, 3).map((n) => ({ name: n.name, artist: n.artists.map((a) => a.name).join(", "), cover: n.album.images[n.album.images.length - 1]?.url ?? null })),
+      upNext: (s.track_window.next_tracks ?? [])
+        .slice(0, 3)
+        .map((n) => ({ name: n.name, artist: n.artists.map((a) => a.name).join(", "), cover: n.album.images[n.album.images.length - 1]?.url ?? null })),
     });
     saveResume(t?.uri ?? null, s.position);
     const id = t?.id ?? null;
@@ -334,12 +357,10 @@ export async function playOnNook(kind: string, id: string) {
   }
   useSpotifySdk.setState({ problem: null });
   const single = kind === "track" || kind === "episode";
-  const uri = `spotify:${kind}:${id}`;
+  const uri = kind === "collection" ? await likedSongsUri() : `spotify:${kind}:${id}`;
   // the same list again (a reload, another device): carry on where it was, not from the top
   const at = await resumePoint(`${kind}:${id}`, uri, single);
-  const body = single
-    ? { uris: [uri], ...(at ? { position_ms: at.pos } : {}) }
-    : { context_uri: uri, ...(at ? { offset: { uri: at.track }, position_ms: at.pos } : {}) };
+  const body = single ? { uris: [uri], ...(at ? { position_ms: at.pos } : {}) } : { context_uri: uri, ...(at ? { offset: { uri: at.track }, position_ms: at.pos } : {}) };
   // a new SDK device can take several seconds to be known to the Web API: keep trying for ~12 s
   for (let attempt = 0; attempt < 7; attempt++) {
     const r = await spotifyApi(`/me/player/play?device_id=${deviceId}`, { method: "PUT", body: JSON.stringify(body) });
@@ -380,6 +401,16 @@ export async function playOnNook(kind: string, id: string) {
   }
   useSpotifySdk.setState({ problem: "Spotify 一直找不到 Nook 這個播放裝置。打開 Spotify App 的「裝置」看看有沒有「窩 Nook」。" });
   throw new Error("spotify-not-ready");
+}
+
+/** Your Liked Songs as something to play (Spotify names it after your user id). */
+let likedUri: string | null = null;
+async function likedSongsUri() {
+  if (likedUri) return likedUri;
+  const r = await spotifyApi("/me");
+  const me = r.ok ? ((await r.json()) as { id?: string }) : null;
+  if (!me?.id) throw new Error("spotify-me");
+  return (likedUri = `spotify:user:${me.id}:collection`);
 }
 
 function spotifyMessage(body: string) {

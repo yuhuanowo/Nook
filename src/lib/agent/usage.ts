@@ -29,4 +29,6 @@ export async function takeTurn(userId: string) {
 }
 
 /** The server can talk to Claude: an API key (or, in development, the developer's Claude Code login). */
-export const agentEnabled = () => !!process.env.ANTHROPIC_API_KEY || process.env.NODE_ENV !== "production";
+/** a key the Agent SDK accepts: ANTHROPIC_API_KEY, or ANTHROPIC_AUTH_TOKEN (gateways / proxies, with ANTHROPIC_BASE_URL) */
+export const agentKey = () => process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || "";
+export const agentEnabled = () => !!agentKey() || process.env.NODE_ENV !== "production";

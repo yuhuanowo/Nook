@@ -66,7 +66,6 @@ export const spotify = {
   },
 };
 
-
 export function SpotifyFloat() {
   const source = useMusic((s) => s.source);
   const url = useMusic((s) => s.spotifyUrl);
@@ -345,9 +344,7 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
   // Spotify serves 30 s previews when the listener isn't signed in (or its cookies are blocked)
   const preview = duration > 0 && duration <= 31_000;
 
-  const playItem = (
-    <ToolbarItem label={paused ? "播放" : "暫停"} icon={paused ? <Play /> : <Pause />} onClick={spotify.toggle} disabled={!ready} />
-  );
+  const playItem = <ToolbarItem label={paused ? "播放" : "暫停"} icon={paused ? <Play /> : <Pause />} onClick={spotify.toggle} disabled={!ready} />;
   return (
     <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2">
       {/* the host div keeps its place in the tree in both states, so the official player never reloads */}
@@ -396,8 +393,7 @@ function SignInHint({ preview }: { preview: boolean }) {
           {preview && <p>這是嵌入播放器的試聽（30 秒）：瀏覽器擋了它讀取你的 Spotify 登入，不是你的問題。</p>}
           {can ? (
             <Button size="sm" variant="secondary" className="w-full" onClick={() => void startSpotifyLogin().catch((e: Error) => toast.error("沒辦法用 Spotify 登入", e.message))}>
-              <LogIn className="size-4" />
-              用 Spotify 登入，聽完整首
+              <LogIn className="size-4" />用 Spotify 登入，聽完整首
             </Button>
           ) : (
             <p>要聽完整首，請到「音樂 → 我的連結」設定 Spotify 登入。</p>
@@ -407,4 +403,3 @@ function SignInHint({ preview }: { preview: boolean }) {
     </div>
   );
 }
-

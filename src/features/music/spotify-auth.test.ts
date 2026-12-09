@@ -15,15 +15,14 @@ function memoryStorage() {
 
 const TOKENS = "nook.spotify.tokens";
 const CLIENT = "nook.spotify.clientId";
-const ALL_SCOPES = "streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-library-read user-library-modify";
+const ALL_SCOPES = "streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative user-read-recently-played";
 const OWN_ID = "0123456789abcdef0123456789abcdef";
 
 // set the stub BEFORE the module is loaded: it reads localStorage at import time
 globalThis.localStorage = memoryStorage() as unknown as Storage;
 const auth = await import("./spotify-auth");
 
-const tokens = (over: Record<string, unknown> = {}) =>
-  JSON.stringify({ access: "a", refresh: "r", expires: Date.now() + 3_600_000, clientId: OWN_ID, ...over });
+const tokens = (over: Record<string, unknown> = {}) => JSON.stringify({ access: "a", refresh: "r", expires: Date.now() + 3_600_000, clientId: OWN_ID, ...over });
 
 beforeAll(() => {
   delete process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID;

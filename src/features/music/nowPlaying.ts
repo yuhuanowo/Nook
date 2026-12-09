@@ -52,7 +52,15 @@ function current(): Info | null {
     // a generated song has a length too: one pass through its form
     const c = useSongClock.getState();
     const pos = ((c.pausedAt ?? Date.now()) - c.startedAt) / 1000;
-    return { title: m.track.title, artist: m.track.artist, album: "Nook 即時生成", artwork: m.track.artwork, playing: m.playing, external: false, ...(c.length > 0 ? { position: pos, duration: c.length } : {}) };
+    return {
+      title: m.track.title,
+      artist: m.track.artist,
+      album: "Nook 即時生成",
+      artwork: m.track.artwork,
+      playing: m.playing,
+      external: false,
+      ...(c.length > 0 ? { position: pos, duration: c.length } : {}),
+    };
   }
   const external = m.source === "youtube" || m.source === "link";
   const y = useYouTubeState.getState();

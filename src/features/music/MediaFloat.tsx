@@ -41,12 +41,7 @@ export function MediaFloat() {
   const controllable = platform === "youtube" || platform === "soundcloud";
   const st = YOUTUBE_STATIONS.find((s) => s.id === station);
   // a station shows its own clean name (YouTube's live titles carry emoji and long tails)
-  const title =
-    source === "youtube"
-      ? (st?.name.replace("Lofi Girl · ", "") ?? "Lofi Girl")
-      : track?.title && track.title !== PLATFORM_NAME[platform]
-        ? track.title
-        : PLATFORM_NAME[platform];
+  const title = source === "youtube" ? (st?.name.replace("Lofi Girl · ", "") ?? "Lofi Girl") : track?.title && track.title !== PLATFORM_NAME[platform] ? track.title : PLATFORM_NAME[platform];
   const frameH = platform === "youtube" ? 200 : parsed!.height;
   const m = useMusic.getState();
 
@@ -77,17 +72,13 @@ export function MediaFloat() {
           style={expanded ? { height: frameH } : undefined}
         >
           <div id="nook-media-slot" className={cn("absolute inset-0 [&_.nook-media-frame]:h-full [&_.nook-media-frame]:w-full", !expanded && "pointer-events-none")} />
-          {!expanded && (
-            <Button variant="ghost" aria-label="展開播放器" onClick={() => setExpanded(true)} className="absolute inset-0 h-full w-full rounded-full p-0 hover:bg-foreground/10" />
-          )}
+          {!expanded && <Button variant="ghost" aria-label="展開播放器" onClick={() => setExpanded(true)} className="absolute inset-0 h-full w-full rounded-full p-0 hover:bg-foreground/10" />}
         </div>
         {expanded && controllable && <CardControls youtube={platform === "youtube"} station={source === "youtube"} playlist={!!parsed?.youtube?.listId || platform === "soundcloud"} />}
         {!expanded && (
           <>
             <span className="mr-1 ml-2.5 max-w-40 truncate text-sm font-medium">{title}</span>
-            {controllable && (
-              <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void m.toggle()} />
-            )}
+            {controllable && <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void m.toggle()} />}
             {controllable && (source === "youtube" || parsed?.youtube?.listId || platform === "soundcloud") && (
               <ToolbarItem label={source === "youtube" ? "下一台" : "下一首"} icon={<SkipForward />} onClick={m.next} className="max-sm:hidden" />
             )}
@@ -130,7 +121,11 @@ function CardControls({ youtube, station, playlist }: { youtube: boolean; statio
         </div>
         {youtube && playlist ? <ToolbarItem label={y.loop ? "關閉循環" : "循環播放清單"} icon={<Repeat />} pressed={y.loop} onClick={youtube$.loop} /> : <span className="size-9" />}
       </div>
-      {youtube && playlist && y.count > 0 && <p className="text-center text-[11px] text-muted-foreground tabular-nums">清單第 {y.index + 1} / {y.count} 首</p>}
+      {youtube && playlist && y.count > 0 && (
+        <p className="text-center text-[11px] text-muted-foreground tabular-nums">
+          清單第 {y.index + 1} / {y.count} 首
+        </p>
+      )}
       <VolumeRow />
     </div>
   );
