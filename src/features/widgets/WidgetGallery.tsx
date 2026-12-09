@@ -1,94 +1,138 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Plus } from "lucide-react";
-import { Card, IconButton, SegmentedSelect, cn } from "@yuhuanowo/yunui";
+import { useState, useSyncExternalStore } from "react";
+import { Check, Plus, Search } from "lucide-react";
+import { Button, Card, IconButton, Input, cn } from "@yuhuanowo/yunui";
 import { useRoomPrefs } from "@/features/room/store";
-import { useWidgets, widgetVisible } from "./store";
-import { CATEGORIES, SIZES, WIDGETS, sizeOf, type WidgetCategory } from "./widgets";
+import { useWidgets, widgetVisible, type SizeKey } from "./store";
+import { CATEGORIES, SIZES, WIDGETS, sizeOf, type WidgetDef } from "./widgets";
 import { px } from "./grid";
 
-const PREVIEW = 0.4;
+/** previews at half size (a large 2×2 is 160px); a little smaller on phones so every size fits the pane */
+const usePreviewScale = () => useSyncExternalStore(
+  (cb) => {
+    const m = matchMedia("(max-width: 639px)");
+    m.addEventListener("change", cb);
+    return () => m.removeEventListener("change", cb);
+  },
+  () => (matchMedia("(max-width: 639px)").matches ? 0.36 : 0.5),
+  () => 0.5,
+);
 
 /**
- * Edit mode's widget gallery (macOS "Edit Widgets" / iPadOS "+"): every widget
- * in every size it comes in, each a live preview with its own +. Adding puts it
- * in the first free cell; on one already on screen, + switches it to that size.
+ * Edit mode's widget gallery, after macOS's "Edit Widgets": a searchable list on
+ * the left (grouped like apps), and on the right the chosen widget in every
+ * size it comes in — live previews side by side, top-aligned, each with its +
+ * on the top-left corner and its size underneath. + adds it (or, if it's on
+ * screen already, switches it to that size); ✓ marks the size that's showing.
  */
 export function WidgetGallery() {
   const mode = useRoomPrefs((s) => s.mode);
   const show = useWidgets((s) => s.show);
   const chosen = useWidgets((s) => s.size);
   const opts = useWidgets((s) => s.opts);
-  const [cat, setCat] = useState<WidgetCategory>("time");
+  const PREVIEW = usePreviewScale();
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(WIDGETS[0].id);
+  const query = q.trim();
+  const match = (w: WidgetDef) => !query || w.name.includes(query) || w.desc.includes(query);
+  const def = WIDGETS.find((w) => w.id === sel)!;
+  const on = widgetVisible(show[def.id], mode);
+  const current = sizeOf(def, chosen[def.id]);
+
+  const add = (k: SizeKey) => {
+    useWidgets.getState().setSize(def.id, k);
+    if (!on) {
+      useWidgets.getState().place(def.id, null);
+      // in 氛圍 it belongs to 氛圍; added in 時鐘 / 專注 it stays on screen everywhere
+      useWidgets.getState().setShow(def.id, mode === "ambient" ? "ambient" : "always");
+    }
+  };
 
   return (
-    <Card className="nook-gallery pointer-events-auto absolute bottom-[calc(var(--edge)-8px)] left-1/2 w-[min(100vw-2rem,1000px)] -translate-x-1/2 rounded-[28px] border-border bg-background/85 p-4 shadow-2xl backdrop-blur-xl max-sm:bottom-3">
-      <div className="mb-2.5 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h2 className="text-sm font-semibold">小工具</h2>
-          <SegmentedSelect options={CATEGORIES} value={cat} onChange={(v) => setCat(v as WidgetCategory)} />
+    <Card className="nook-gallery pointer-events-auto absolute bottom-[calc(var(--edge)-8px)] left-1/2 flex h-[300px] w-[min(100vw-2rem,880px)] -translate-x-1/2 overflow-hidden rounded-[28px] border-border bg-background/85 p-0 shadow-2xl backdrop-blur-xl max-sm:bottom-3 max-sm:h-[340px] max-sm:flex-col">
+      {/* the list, like the apps column */}
+      <nav aria-label="小工具清單" className="flex w-56 shrink-0 flex-col border-r border-border max-sm:w-full max-sm:border-r-0 max-sm:border-b">
+        <div className="relative p-3 pb-2">
+          <Search className="pointer-events-none absolute top-1/2 left-5 z-10 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋小工具" aria-label="搜尋小工具" className="h-8 pl-8 text-sm" />
         </div>
-        <p className="text-xs text-muted-foreground max-sm:hidden">拖曳排列、拖右下角改大小、按 − 移除；點空白處或按 Esc 完成。</p>
-      </div>
-      <ul className="-mx-3 -mt-2 flex gap-7 overflow-x-auto px-3 pt-3 pb-1">
-        {WIDGETS.filter((w) => w.category === cat).map((w) => {
-          const on = widgetVisible(show[w.id], mode);
-          const current = sizeOf(w, chosen[w.id]);
-          const hasLarge = w.sizes.includes("l");
-          return (
-            <li key={w.id} className="flex shrink-0 flex-col gap-2">
-              {/* every size side by side, macOS-style: pick the one you want by adding it */}
-              <div className={cn("flex items-end gap-4", hasLarge ? "h-[136px]" : "h-[72px]")}>
-                {w.sizes.map((k) => {
-                  const s = SIZES[k];
-                  const here = on && current === k;
-                  const add = () => {
-                    useWidgets.getState().setSize(w.id, k);
-                    if (!on) {
-                      useWidgets.getState().place(w.id, null);
-                      // in 氛圍 it belongs to 氛圍; added in 時鐘 / 專注 it stays on screen everywhere
-                      useWidgets.getState().setShow(w.id, mode === "ambient" ? "ambient" : "always");
-                    }
-                  };
-                  return (
-                    <span key={k} className="flex flex-col items-center gap-1">
-                      <span className="relative">
-                        {/* a live preview of the real widget (inert: it's a picture; the badge is the control) */}
-                        <span
-                          inert
-                          aria-hidden
-                          className={cn("pointer-events-none relative block overflow-hidden rounded-[12px] border bg-background/80 shadow-sm", here ? "border-[var(--nook-accent)]" : "border-border")}
-                          style={{ width: px(s.w) * PREVIEW, height: px(s.h) * PREVIEW }}
-                        >
-                          <span className="absolute top-0 left-0 block origin-top-left p-4" style={{ width: px(s.w), height: px(s.h), scale: String(PREVIEW) }}>
-                            <w.Body size={k} opts={opts[w.id] ?? {}} />
-                          </span>
-                        </span>
-                        {/* on the preview's corner curve */}
-                        {here ? (
-                          <span className="absolute -top-[9px] -right-[9px] grid size-[22px] place-items-center rounded-full bg-[var(--nook-accent)] text-white shadow-[0_1px_4px_rgb(0_0_0/0.5)]" aria-label={`「${w.name}」（${s.label}）已在畫面上`}>
-                            <Check className="size-3" strokeWidth={3} />
-                          </span>
-                        ) : (
-                          <IconButton
-                            label={on ? `「${w.name}」換成${s.label}` : `加入「${w.name}」（${s.label}）`}
-                            icon={<Plus />}
-                            onClick={add}
-                            className="absolute -top-[9px] -right-[9px] grid size-[22px] place-items-center rounded-full bg-white p-0 text-black shadow-[0_1px_4px_rgb(0_0_0/0.5)] hover:bg-white/90 hover:text-black [&_svg]:size-3 [&_svg]:stroke-[3]"
-                          />
-                        )}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground">{s.label}</span>
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 max-sm:flex max-sm:gap-1 max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:pb-2">
+          {CATEGORIES.map((c) => {
+            const items = WIDGETS.filter((w) => w.category === c.value && match(w));
+            if (!items.length) return null;
+            return (
+              <div key={c.value} className="max-sm:contents">
+                <p className="px-2 pt-2 pb-1 text-[11px] font-medium text-muted-foreground max-sm:hidden">{c.label}</p>
+                {items.map((w) => (
+                  <Button
+                    key={w.id}
+                    variant={w.id === sel ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={() => setSel(w.id)}
+                    aria-current={w.id === sel ? "true" : undefined}
+                    className="h-8 w-full justify-start gap-2.5 px-2 font-normal max-sm:w-auto max-sm:shrink-0"
+                  >
+                    <span className="grid size-5 shrink-0 place-items-center rounded-md bg-[var(--nook-accent)]/85 text-white">
+                      <w.icon className="size-3" />
                     </span>
-                  );
-                })}
+                    <span className="truncate">{w.name}</span>
+                    {widgetVisible(show[w.id], mode) && <span className="ml-auto size-1.5 shrink-0 rounded-full bg-[var(--nook-accent)] max-sm:hidden" aria-label="在畫面上" />}
+                  </Button>
+                ))}
               </div>
-              <p className="text-sm font-medium">{w.name}</p>
-            </li>
-          );
-        })}
-      </ul>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* the chosen widget, every size */}
+      <section className="flex min-w-0 flex-1 flex-col p-5 max-sm:p-4" aria-label={def.name}>
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold">{def.name}</h2>
+            <p className="truncate text-xs text-muted-foreground">{def.desc}</p>
+          </div>
+          <p className="shrink-0 text-xs text-muted-foreground max-sm:hidden">拖曳排列、拖右下角改大小；Esc 完成</p>
+        </div>
+        <ul className="mt-5 flex min-h-0 flex-1 items-start gap-6 overflow-x-auto pt-2 pl-2 max-sm:mt-3 max-sm:gap-4">
+          {def.sizes.map((k) => {
+            const s = SIZES[k];
+            const here = on && current === k;
+            return (
+              <li key={k} className="flex shrink-0 flex-col items-center gap-2">
+                <span className="relative">
+                  {/* the real widget, scaled down (inert: it's a picture; the badge is the control) */}
+                  <span
+                    inert
+                    aria-hidden
+                    className={cn("pointer-events-none relative block overflow-hidden rounded-[14px] border bg-background/80 shadow-sm", here ? "border-[var(--nook-accent)]" : "border-border")}
+                    style={{ width: px(s.w) * PREVIEW, height: px(s.h) * PREVIEW }}
+                  >
+                    <span className="absolute top-0 left-0 block origin-top-left p-4" style={{ width: px(s.w), height: px(s.h), scale: String(PREVIEW) }}>
+                      <def.Body size={k} opts={opts[def.id] ?? {}} />
+                    </span>
+                  </span>
+                  {/* top-left, on the corner's curve, like macOS */}
+                  {here ? (
+                    <span className="absolute -top-2 -left-2 grid size-[22px] place-items-center rounded-full bg-[var(--nook-accent)] text-white shadow-[0_1px_4px_rgb(0_0_0/0.5)]" aria-label={`「${def.name}」（${s.label}）已在畫面上`}>
+                      <Check className="size-3" strokeWidth={3} />
+                    </span>
+                  ) : (
+                    <IconButton
+                      label={on ? `「${def.name}」換成${s.label}` : `加入「${def.name}」（${s.label}）`}
+                      icon={<Plus />}
+                      onClick={() => add(k)}
+                      className="absolute -top-2 -left-2 grid size-[22px] place-items-center rounded-full bg-white p-0 text-black shadow-[0_1px_4px_rgb(0_0_0/0.5)] hover:bg-white/90 hover:text-black [&_svg]:size-3 [&_svg]:stroke-[3]"
+                    />
+                  )}
+                </span>
+                <span className="text-xs text-muted-foreground">{s.label}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </Card>
   );
 }

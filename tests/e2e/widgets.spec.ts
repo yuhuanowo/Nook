@@ -162,15 +162,18 @@ test.describe("widgets", () => {
     await expect(today.getByRole("progressbar", { name: "每日目標" })).toBeVisible();
   });
 
-  test("gallery: categories, and a new widget (weather) goes on the grid", async ({ page }) => {
+  test("gallery: pick from the list (searchable), add a size, it goes on the grid", async ({ page }) => {
     await openRoom(page);
     await page.keyboard.press("3");
     await page.keyboard.press("w");
     const gallery = page.locator(".nook-gallery");
-    await gallery.getByRole("button", { name: "房間" }).or(gallery.getByRole("radio", { name: "房間" })).first().click();
+    await gallery.getByRole("button", { name: "天氣", exact: true }).click();
     await gallery.getByRole("button", { name: "加入「天氣」（小）" }).click();
     await expect(page.locator("[data-widget=weather]")).toBeVisible();
-    await gallery.getByRole("button", { name: "時間" }).or(gallery.getByRole("radio", { name: "時間" })).first().click();
+    // search narrows the list
+    await gallery.getByRole("textbox", { name: "搜尋小工具" }).fill("月");
+    await expect(gallery.getByRole("button", { name: "天氣", exact: true })).toHaveCount(0);
+    await gallery.getByRole("button", { name: "月曆", exact: true }).click();
     await gallery.getByRole("button", { name: "加入「月曆」（小）" }).click();
     await expect(page.locator("[data-widget=calendar]")).toContainText(String(new Date().getDate()));
   });
@@ -193,7 +196,7 @@ test.describe("widgets", () => {
 
     // add 考試倒數 from the gallery
     const gallery = page.locator(".nook-gallery");
-    await gallery.getByRole("button", { name: "讀書" }).or(gallery.getByRole("radio", { name: "讀書" })).first().click();
+    await gallery.getByRole("button", { name: "考試倒數", exact: true }).click();
     await page.getByRole("button", { name: "加入「考試倒數」（小）" }).click();
     await expect(page.locator("[data-widget=exam]")).toBeVisible();
     // remove 今天 with its badge (it pops out)
