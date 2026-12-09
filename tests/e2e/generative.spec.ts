@@ -4,7 +4,7 @@ import { openRoom } from "./helpers";
 const float = (page: import("@playwright/test").Page) => page.getByRole("toolbar", { name: "正在播放" });
 const title = async (page: import("@playwright/test").Page) => (await float(page).locator("span.truncate").first().innerText()).trim();
 const bars = (page: import("@playwright/test").Page) =>
-  float(page).locator(".nook-bar-i").evaluateAll((els) => els.map((e) => getComputedStyle(e).transform).join("|"));
+  float(page).locator(".nook-bar-i").evaluateAll((els) => els.map((e) => (e as HTMLElement).style.height).join("|"));
 
 test.describe("generated music", () => {
 
