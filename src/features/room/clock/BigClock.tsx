@@ -82,7 +82,7 @@ export function BigClock() {
   const index = Math.max(0, CLOCK_STYLES.findIndex((s) => s.id === style));
   const now = useSecond();
   return (
-    <div className="nook-bigclock pointer-events-none absolute inset-0 overflow-hidden" data-clock-style={style}>
+    <div className="nook-bigclock pointer-events-none absolute inset-0 overflow-clip" data-clock-style={style}>
       <div className="nook-clock-strip flex h-full" style={{ width: `${CLOCK_STYLES.length * 100}vw`, transform: `translateX(${-index * 100}vw)` }}>
         {CLOCK_STYLES.map((s, i) => (
           <div key={s.id} className="grid h-full w-screen place-items-center" aria-hidden={i !== index}>

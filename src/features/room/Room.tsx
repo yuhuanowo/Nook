@@ -32,6 +32,7 @@ import { useWakeLock } from "./useWakeLock";
 import { PHASE_LABEL, quoteOfDay } from "./copy";
 import { Dock } from "./Dock";
 import { WidgetLayer } from "@/features/widgets/WidgetLayer";
+import { RoomMenu } from "./RoomMenu";
 import { useWidgets } from "@/features/widgets/store";
 import { Hero } from "./Hero";
 import { Palette } from "./Palette";
@@ -134,10 +135,12 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
         </div>
       </div>
 
-      <WidgetLayer />
+      {/* keyed by page: switching pages mounts fresh widgets (they pop in), nothing glides across */}
+      <WidgetLayer key={mode} />
       <div className="nook-enter absolute inset-0 [&>*]:pointer-events-auto">
         <Dock />
       </div>
+      <RoomMenu />
       <SpotifyFloat />
       <MediaFloat />
       <LocalFloat />

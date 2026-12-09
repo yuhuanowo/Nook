@@ -2,7 +2,28 @@
 
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { AlarmClock, CalendarClock, CalendarDays, ChartNoAxesColumn, Check, Clock3, CloudSun, Flame, ListTodo, Music2, Pause, Pin, Play, Quote, RotateCcw, SkipForward, Target, Timer, Users, Waves } from "lucide-react";
+import {
+  AlarmClock,
+  CalendarClock,
+  CalendarDays,
+  ChartNoAxesColumn,
+  Check,
+  Clock3,
+  CloudSun,
+  Flame,
+  ListTodo,
+  Music2,
+  Pause,
+  Pin,
+  Play,
+  Quote,
+  RotateCcw,
+  SkipForward,
+  Target,
+  Timer,
+  Users,
+  Waves,
+} from "lucide-react";
 import { Button, Checkbox, IconButton, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
@@ -115,14 +136,20 @@ function useToday() {
   return useMemo(() => {
     const s = (rows ?? []).filter((x) => x.deletedAt == null);
     const byDay = minutesByDay(s);
-    return { ...todayStats(s, today), streak: streak(byDay, today), week: lastNDays(byDay, 7, today) };
+    return {
+      ...todayStats(s, today),
+      streak: streak(byDay, today),
+      week: lastNDays(byDay, 7, today),
+    };
   }, [rows, today]);
 }
 
 function TodayBody({ size, opts }: BodyProps) {
   const d = useToday();
   const goal = Number(opts.goal ?? "0");
-  const headline = <p className={cn("mt-1 leading-tight font-semibold whitespace-nowrap tabular-nums", size === "s" ? "text-xl" : "text-2xl")}>{d.minutes > 0 ? fmtMinutes(Math.round(d.minutes)) : "還沒開始"}</p>;
+  const headline = (
+    <p className={cn("mt-1 leading-tight font-semibold whitespace-nowrap tabular-nums", size === "s" ? "text-xl" : "text-2xl")}>{d.minutes > 0 ? fmtMinutes(Math.round(d.minutes)) : "還沒開始"}</p>
+  );
   const facts = (
     <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
       {goal > 0 && (
@@ -251,7 +278,12 @@ function ExamBody({ size }: BodyProps) {
   const now = useNow(60_000);
   const rows = useLiveQuery(() => getDb().exams.toArray(), []);
   const next = (rows ?? []).filter((e) => e.deletedAt == null && e.at > now).sort((a, b) => a.at - b.at);
-  const when = (at: number) => new Date(at).toLocaleDateString("zh-TW", { month: "short", day: "numeric", weekday: "short" });
+  const when = (at: number) =>
+    new Date(at).toLocaleDateString("zh-TW", {
+      month: "short",
+      day: "numeric",
+      weekday: "short",
+    });
   if (!next.length)
     return (
       <div className="flex h-full flex-col">
@@ -297,7 +329,7 @@ function NotesBody({ size }: BodyProps) {
       <Caption icon={Pin}>便利貼</Caption>
       {pins.length ? (
         <ul className="flex flex-col gap-1">
-          {pins.slice(0, size === "l" ? 8 : 3).map((p) => (
+          {pins.slice(0, size === "l" ? 8 : size === "s" ? 4 : 3).map((p) => (
             <li key={p.id} className="flex items-start gap-2 text-sm">
               <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" aria-hidden />
               <span className={size === "l" ? "line-clamp-2" : "truncate"}>{p.text}</span>
@@ -331,8 +363,26 @@ export const WIDGETS: WidgetDef[] = [
     ],
     Body: ClockBody,
   },
-  { id: "countdown", name: "倒數", desc: "煮泡麵、洗衣服：跟番茄鐘分開的倒數", icon: Timer, category: "time", sizes: ["s", "m"], initial: "s", Body: CountdownBody },
-  { id: "alarm", name: "鬧鐘", desc: "下一個鬧鐘或提醒", icon: AlarmClock, category: "time", sizes: ["s"], initial: "s", Body: AlarmBody },
+  {
+    id: "countdown",
+    name: "倒數",
+    desc: "煮泡麵、洗衣服：跟番茄鐘分開的倒數",
+    icon: Timer,
+    category: "time",
+    sizes: ["s", "m"],
+    initial: "s",
+    Body: CountdownBody,
+  },
+  {
+    id: "alarm",
+    name: "鬧鐘",
+    desc: "下一個鬧鐘或提醒",
+    icon: AlarmClock,
+    category: "time",
+    sizes: ["s"],
+    initial: "s",
+    Body: AlarmBody,
+  },
   {
     id: "calendar",
     name: "月曆",
@@ -362,7 +412,14 @@ export const WIDGETS: WidgetDef[] = [
     category: "study",
     sizes: ["s", "m"],
     initial: "s",
-    options: [{ key: "goal", label: "每日目標", choices: GOALS("分", [60, 120, 180, 240]), initial: "0" }],
+    options: [
+      {
+        key: "goal",
+        label: "每日目標",
+        choices: GOALS("分", [60, 120, 180, 240]),
+        initial: "0",
+      },
+    ],
     Body: TodayBody,
   },
   {
@@ -371,14 +428,48 @@ export const WIDGETS: WidgetDef[] = [
     desc: "這 7 天每天讀了多久",
     icon: ChartNoAxesColumn,
     category: "study",
-    sizes: ["m"],
+    sizes: ["s", "m"],
     initial: "m",
-    options: [{ key: "goal", label: "每週目標", choices: GOALS("小時", [5, 10, 15, 20, 30]), initial: "0" }],
+    options: [
+      {
+        key: "goal",
+        label: "每週目標",
+        choices: GOALS("小時", [5, 10, 15, 20, 30]),
+        initial: "0",
+      },
+    ],
     Body: WeekBody,
   },
-  { id: "task", name: "現在讀的", desc: "這段計時選的任務；大的還列出今天的任務", icon: Target, category: "study", sizes: ["m", "l"], initial: "m", Body: TaskBody },
-  { id: "exam", name: "考試倒數", desc: "最近的考試還有多久", icon: CalendarClock, category: "study", sizes: ["s", "m"], initial: "s", Body: ExamBody },
-  { id: "notes", name: "便利貼", desc: "釘在畫面上的話", icon: Pin, category: "study", sizes: ["m", "l"], initial: "m", Body: NotesBody },
+  {
+    id: "task",
+    name: "現在讀的",
+    desc: "這段計時選的任務；大的還列出今天的任務",
+    icon: Target,
+    category: "study",
+    sizes: ["s", "m", "l"],
+    initial: "m",
+    Body: TaskBody,
+  },
+  {
+    id: "exam",
+    name: "考試倒數",
+    desc: "最近的考試還有多久",
+    icon: CalendarClock,
+    category: "study",
+    sizes: ["s", "m"],
+    initial: "s",
+    Body: ExamBody,
+  },
+  {
+    id: "notes",
+    name: "便利貼",
+    desc: "釘在畫面上的話",
+    icon: Pin,
+    category: "study",
+    sizes: ["s", "m", "l"],
+    initial: "m",
+    Body: NotesBody,
+  },
   {
     id: "weather",
     name: "天氣",
@@ -400,8 +491,44 @@ export const WIDGETS: WidgetDef[] = [
     ],
     Body: WeatherBody,
   },
-  { id: "music", name: "正在播放", desc: "現在的歌和播放控制", icon: Music2, category: "room", sizes: ["s", "m"], initial: "m", Body: MusicBody },
-  { id: "sounds", name: "音景", desc: "一鍵開關雨聲、營火、咖啡廳…", icon: Waves, category: "room", sizes: ["m", "l"], initial: "m", Body: SoundsBody },
-  { id: "together", name: "一起讀", desc: "房間裡有誰、幾個人在專注", icon: Users, category: "room", sizes: ["s", "m"], initial: "s", Body: TogetherBody },
-  { id: "quote", name: "每日一句", desc: "每天換一句", icon: Quote, category: "room", sizes: ["m"], initial: "m", Body: QuoteBody },
+  {
+    id: "music",
+    name: "正在播放",
+    desc: "現在的歌和播放控制",
+    icon: Music2,
+    category: "room",
+    sizes: ["s", "m"],
+    initial: "m",
+    Body: MusicBody,
+  },
+  {
+    id: "sounds",
+    name: "音景",
+    desc: "一鍵開關雨聲、營火、咖啡廳…",
+    icon: Waves,
+    category: "room",
+    sizes: ["s", "m", "l"],
+    initial: "m",
+    Body: SoundsBody,
+  },
+  {
+    id: "together",
+    name: "一起讀",
+    desc: "房間裡有誰、幾個人在專注",
+    icon: Users,
+    category: "room",
+    sizes: ["s", "m"],
+    initial: "s",
+    Body: TogetherBody,
+  },
+  {
+    id: "quote",
+    name: "每日一句",
+    desc: "每天換一句",
+    icon: Quote,
+    category: "room",
+    sizes: ["s", "m"],
+    initial: "m",
+    Body: QuoteBody,
+  },
 ];

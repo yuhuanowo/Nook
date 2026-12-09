@@ -2,7 +2,7 @@
 
 import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { AudioLines, Cloud, Flame, House, LayoutDashboard, Image as ImageIcon, ListChecks, CircleUserRound, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
+import { AudioLines, Cloud, Flame, House, LayoutDashboard, LayoutGrid, Image as ImageIcon, ListChecks, CircleUserRound, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
 import { Badge, Separator, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { minutesByDay, streak } from "@/features/stats/aggregate";
 import { getDb } from "@/lib/db/local";
@@ -58,6 +58,7 @@ const MODES: { value: Mode; label: string; icon: typeof House; key: string }[] =
   { value: "home", label: "時鐘", icon: House, key: "1" },
   { value: "focus", label: "專注", icon: Timer, key: "2" },
   { value: "ambient", label: "氛圍", icon: Cloud, key: "3" },
+  { value: "desk", label: "主畫面", icon: LayoutGrid, key: "4" },
 ];
 
 export function Dock() {

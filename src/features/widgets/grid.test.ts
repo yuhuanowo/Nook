@@ -1,18 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { boxOf, gridFor, layout, snap, STEP, type Grid } from "./grid";
 
-const g: Grid = { cols: 6, rows: 3, x0: 100, y0: 88 };
+const g: Grid = { cols: 6, rows: 3, cell: 152, x0: 100, y0: 88 };
 const S = { w: 1, h: 1 };
 const M = { w: 2, h: 1 };
 
 describe("widget grid", () => {
-  it("fits the viewport and hugs the right edge on desktop, centres on phones", () => {
-    const d = gridFor(1440, 900, 40, false);
-    expect(d.cols).toBe(8);
-    expect(d.x0 + d.cols * STEP - 16).toBe(1440 - 40);
+  it("fills the usable area and sits centred, cells sized to the window", () => {
+    for (const [w, h] of [
+      [1440, 900],
+      [1280, 720],
+      [1920, 1080],
+    ]) {
+      const d = gridFor(w, h, 40, false);
+      expect(d.cell).toBeGreaterThanOrEqual(148);
+      expect(d.cell).toBeLessThanOrEqual(208);
+      const gw = d.cols * (d.cell + 16) - 16;
+      // centred: the same margin left and right
+      expect(Math.abs(d.x0 - (w - d.x0 - gw))).toBeLessThanOrEqual(1);
+      // it fills the width or the height (whichever binds), leaving no lopsided strip
+      const gh = d.rows * (d.cell + 16) - 16;
+      expect(Math.max(gw / (w - 80), gh / (h - 88 - 104))).toBeGreaterThan(0.9);
+    }
     const p = gridFor(390, 844, 16, true);
     expect(p.cols).toBe(2);
-    expect(p.x0).toBeCloseTo((390 - (2 * STEP - 16)) / 2);
+    expect(Math.abs(p.x0 - (390 - p.x0 - (2 * (p.cell + 16) - 16)))).toBeLessThanOrEqual(1);
+  });
+
+  it("reserved cells are never used", () => {
+    const l = layout([{ id: "a", size: M, want: { c: 2, r: 1 } }], g, ["2,1", "3,1"]);
+    const a = l.get("a")!;
+    expect([`${a.c},${a.r}`, `${a.c + 1},${a.r}`].some((k) => k === "2,1" || k === "3,1")).toBe(false);
   });
 
   it("fresh widgets fill the right-hand column top to bottom", () => {
@@ -30,7 +48,14 @@ describe("widget grid", () => {
   });
 
   it("on a phone they fill row by row from the left, like iOS", () => {
-    const phone: Grid = { cols: 2, rows: 4, x0: 27, y0: 72, flow: "row" };
+    const phone: Grid = {
+      cols: 2,
+      rows: 4,
+      cell: 152,
+      x0: 27,
+      y0: 72,
+      flow: "row",
+    };
     const l = layout(
       [
         { id: "a", size: M, want: null },
@@ -61,6 +86,19 @@ describe("widget grid", () => {
     const B = boxOf(b, M, g);
     const overlap = A.left < B.left + B.width && B.left < A.left + A.width && A.top < B.top + B.height && B.top < A.top + A.height;
     expect(overlap).toBe(false);
+  });
+
+  it("a widget with no room left isn't placed (never on top of another)", () => {
+    const tiny: Grid = { cols: 2, rows: 1, cell: 152, x0: 0, y0: 0 };
+    const l = layout(
+      [
+        { id: "a", size: M, want: null },
+        { id: "b", size: M, want: null },
+      ],
+      tiny,
+    );
+    expect(l.has("a")).toBe(true);
+    expect(l.has("b")).toBe(false);
   });
 
   it("a wanted cell off a smaller grid is pulled back onto it", () => {

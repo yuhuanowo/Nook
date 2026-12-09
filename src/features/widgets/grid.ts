@@ -1,13 +1,18 @@
 /**
- * The widget grid, iPadOS / macOS style: fixed-size cells, widgets come in a few
- * sizes (in cells), and every widget sits exactly on the grid. Columns are
- * counted from the right edge (0 = rightmost), so a layout made on a wide
- * screen keeps hugging the right side on a narrower one.
+ * The widget grid, iPadOS / macOS style: cells, widgets in a few sizes (in
+ * cells), every widget exactly on the grid. The grid fills the room's usable
+ * area (between the top bar and the toolbars), its cell size follows the window
+ * (≈176px, between 148 and 208), and it sits centred — equal margins all round.
+ * Columns are counted from the right edge (0 = rightmost).
  */
 
-export const CELL = 152;
 export const GAP = 16;
+/** the cell size widgets were designed at (previews in the gallery use it) */
+export const CELL = 152;
 export const STEP = CELL + GAP;
+const TARGET = 176;
+const MIN_CELL = 148;
+const MAX_CELL = 208;
 
 export interface Size {
   w: number;
@@ -21,6 +26,8 @@ export interface Cell {
 export interface Grid {
   cols: number;
   rows: number;
+  /** cell size in px (gap is GAP) */
+  cell: number;
   /** pixel position of the top-left cell */
   x0: number;
   y0: number;
@@ -28,22 +35,48 @@ export interface Grid {
   flow?: "column" | "row";
 }
 
+/** Width of `cells` cells at the design size (gallery previews). */
 export const px = (cells: number) => cells * STEP - GAP;
+/** Width of `cells` cells on this grid. */
+export const span = (cells: number, g: Grid) => cells * (g.cell + GAP) - GAP;
+export const stepOf = (g: Grid) => g.cell + GAP;
 
-/** The grid that fits this viewport (leaves room for the top bar and the toolbars). */
-export function gridFor(vw: number, vh: number, edge: number, phone: boolean, phoneHome = false): Grid {
-  // on a phone's home screen the clock keeps the top half; widgets take the bottom
-  const top = phone ? (phoneHome ? Math.round(vh * 0.46) : 72) : edge + 48;
-  const bottom = vh - (phone ? 96 : edge + 72);
-  const cols = Math.max(1, Math.floor((vw - 2 * edge + GAP) / STEP));
-  const rows = Math.max(1, Math.floor((bottom - top + GAP) / STEP));
-  const w = px(cols);
-  return { cols, rows, x0: phone ? (vw - w) / 2 : vw - edge - w, y0: top, flow: phone ? "row" : "column" };
+/** The grid that fills this viewport's usable area, centred. */
+export function gridFor(vw: number, vh: number, edge: number, phone: boolean): Grid {
+  const top = phone ? 72 : edge + 48;
+  const bottom = vh - (phone ? 96 : edge + 64);
+  const availW = vw - 2 * (phone ? 16 : edge);
+  const availH = Math.max(0, bottom - top);
+  // columns and rows at about TARGET, then the cell that fills one direction exactly
+  // (the other is centred); never smaller than MIN_CELL, never larger than MAX_CELL
+  const wantCols = phone ? 2 : Math.max(1, Math.round((availW + GAP) / (TARGET + GAP)));
+  const wantRows = Math.max(1, Math.round((availH + GAP) / (TARGET + GAP)));
+  const byW = (availW + GAP) / wantCols - GAP;
+  const byH = (availH + GAP) / wantRows - GAP;
+  const cell = Math.floor(Math.min(MAX_CELL, Math.max(MIN_CELL, phone ? byW : Math.min(byW, byH))));
+  const fitCols = Math.max(1, Math.floor((availW + GAP) / (cell + GAP)));
+  const rows = Math.max(1, Math.floor((availH + GAP) / (cell + GAP)));
+  const w = fitCols * (cell + GAP) - GAP;
+  const h = rows * (cell + GAP) - GAP;
+  return {
+    cols: fitCols,
+    rows,
+    cell,
+    x0: Math.round((vw - w) / 2),
+    y0: Math.round(top + (availH - h) / 2),
+    flow: phone ? "row" : "column",
+  };
 }
 
 /** Pixel box of a widget at a cell. */
 export function boxOf(cell: Cell, size: Size, g: Grid) {
-  return { left: g.x0 + (g.cols - cell.c - size.w) * STEP, top: g.y0 + cell.r * STEP, width: px(size.w), height: px(size.h) };
+  const st = stepOf(g);
+  return {
+    left: g.x0 + (g.cols - cell.c - size.w) * st,
+    top: g.y0 + cell.r * st,
+    width: span(size.w, g),
+    height: span(size.h, g),
+  };
 }
 
 const clampCell = (cell: Cell, size: Size, g: Grid): Cell => ({
@@ -53,8 +86,9 @@ const clampCell = (cell: Cell, size: Size, g: Grid): Cell => ({
 
 /** The nearest cell to a pixel position (where a dragged widget would land). */
 export function snap(left: number, top: number, size: Size, g: Grid): Cell {
-  const fromLeft = Math.round((left - g.x0) / STEP);
-  return clampCell({ c: g.cols - size.w - fromLeft, r: Math.round((top - g.y0) / STEP) }, size, g);
+  const st = stepOf(g);
+  const fromLeft = Math.round((left - g.x0) / st);
+  return clampCell({ c: g.cols - size.w - fromLeft, r: Math.round((top - g.y0) / st) }, size, g);
 }
 
 export interface Item<Id extends string> {
@@ -69,8 +103,9 @@ export interface Item<Id extends string> {
  * free, otherwise the nearest free one; items without one fill the right-hand
  * column(s) top to bottom, like a fresh home screen. Order = priority.
  */
-export function layout<Id extends string>(items: Item<Id>[], g: Grid): Map<Id, Cell> {
-  const taken = new Set<string>();
+export function layout<Id extends string>(items: Item<Id>[], g: Grid, blocked: Iterable<string> = []): Map<Id, Cell> {
+  // cells nobody may use (the clock / timer's area), as "c,r"
+  const taken = new Set<string>(blocked);
   const key = (c: number, r: number) => `${c},${r}`;
   const fits = (cell: Cell, s: Size) => {
     for (let dc = 0; dc < s.w; dc++) for (let dr = 0; dr < s.h; dr++) if (taken.has(key(cell.c + dc, cell.r + dr))) return false;
@@ -98,14 +133,23 @@ export function layout<Id extends string>(items: Item<Id>[], g: Grid): Map<Id, C
     let pick: Cell | undefined;
     if (it.want) {
       const want = clampCell(it.want, it.size, g);
-      pick = all
-        .filter((s) => fits(s, it.size))
-        .sort((a, b) => Math.hypot(a.c - want.c, a.r - want.r) - Math.hypot(b.c - want.c, b.r - want.r))[0];
+      pick = all.filter((s) => fits(s, it.size)).sort((a, b) => Math.hypot(a.c - want.c, a.r - want.r) - Math.hypot(b.c - want.c, b.r - want.r))[0];
     } else pick = all.find((s) => fits(s, it.size));
-    // no room at all (tiny window): stack below the grid rather than overlap
-    pick ??= { c: 0, r: g.rows + out.size };
+    // no room left: it isn't placed (the caller hides it) — never on top of something
+    if (!pick) continue;
     take(pick, it.size);
     out.set(it.id, pick);
   }
+  return out;
+}
+
+/** Every cell a pixel rectangle touches (plus a little air), as "c,r" — the reserved area. */
+export function cellsUnder(rect: { left: number; top: number; right: number; bottom: number }, g: Grid, air = 8): string[] {
+  const out: string[] = [];
+  for (let c = 0; c < g.cols; c++)
+    for (let r = 0; r < g.rows; r++) {
+      const b = boxOf({ c, r }, { w: 1, h: 1 }, g);
+      if (b.left < rect.right + air && b.left + b.width > rect.left - air && b.top < rect.bottom + air && b.top + b.height > rect.top - air) out.push(`${c},${r}`);
+    }
   return out;
 }

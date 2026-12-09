@@ -207,21 +207,13 @@ body {
       scale 420ms var(--nook-ease),
       opacity 260ms var(--nook-ease);
   }
-  /* 時鐘 with widgets: the clock sits in the space they leave (StandBy) */
-  html[data-home-widgets="true"] .nook-stage {
-    translate: var(--home-x, 0px) var(--home-y, 0px);
-    scale: var(--home-s, 1);
-  }
   @media (min-width: 640px) {
-    html:not([data-home-widgets="true"])[data-panel="open"] .nook-stage,
-    html:not([data-home-widgets="true"])[data-player="open"] .nook-stage {
+    /* a page with widgets keeps its clock where it is: moving it would land on them */
+    html:not([data-page-widgets="true"])[data-panel="open"] .nook-stage,
+    html:not([data-page-widgets="true"])[data-player="open"] .nook-stage {
       translate: calc((min(420px, 100vw - 32px) + var(--edge)) / 2) 0;
       scale: 0.9;
     }
-  }
-  /* a panel opens over the clock's corner of the home screen: the clock steps back */
-  html[data-home-widgets="true"][data-panel="open"] .nook-stage {
-    opacity: 0;
   }
   @media (max-width: 639px) {
     html[data-panel="open"] .nook-stage {
@@ -518,7 +510,11 @@ body {
     transform-origin: 50% 10%;
   }
   .nook-ui {
-    transition: opacity 600ms var(--nook-ease);
+    /* hidden controls are really gone (visibility flips once the fade is done): their children set
+       pointer-events-auto, so pointer-events: none alone left them hoverable and clickable */
+    transition:
+      opacity 600ms var(--nook-ease),
+      visibility 0s linear 0s;
   }
   /* scene hotspots: a slow breath, not a radar ping */
   .nook-breathe {
@@ -528,9 +524,17 @@ body {
   html[data-panel="open"] .nook-stylepicker {
     opacity: 0;
     pointer-events: none;
+    visibility: hidden;
+    transition:
+      opacity 600ms var(--nook-ease),
+      visibility 0s linear 600ms;
   }
   html[data-idle="true"] .nook-ui {
     opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 600ms var(--nook-ease),
+      visibility 0s linear 600ms;
   }
   /* Widgets (features/widgets), after iPadOS / macOS:
      - moving between cells glides on a long, soft ease-out; resizing glides too
@@ -600,6 +604,10 @@ body {
   html[data-widget-edit="true"] .nook-ui {
     opacity: 0;
     pointer-events: none;
+    visibility: hidden;
+    transition:
+      opacity 300ms var(--nook-ease),
+      visibility 0s linear 300ms;
   }
   .nook-gridguide {
     animation: nook-fade 220ms both;
@@ -850,4 +858,17 @@ html[data-ink="dark"] .on-scene :is(p, span):not(.nook-face, .nook-face *, .nook
     0 0 1px rgb(255 255 255 / 0.9),
     0 0 3px rgb(255 255 255 / 0.8),
     0 0 12px rgb(255 255 255 / 0.55);
+}
+
+/* Nook behaves like an app: a drag never paints a text selection and a long press never opens the
+   iOS callout. Text fields (and whatever opts in with data-selectable) still select. */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+:is(input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-selectable]) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }

@@ -1,23 +1,25 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Check, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { Button, Card, IconButton, Input, cn } from "@yuhuanowo/yunui";
 import { useRoomPrefs } from "@/features/room/store";
-import { useWidgets, widgetVisible, type SizeKey } from "./store";
-import { CATEGORIES, SIZES, WIDGETS, sizeOf, type WidgetDef } from "./widgets";
+import { typeOf, useWidgets, type Page, type SizeKey } from "./store";
+import { CATEGORIES, SIZES, WIDGETS, type WidgetDef } from "./widgets";
 import { px } from "./grid";
+import { fits, useGridInfo } from "./fit";
 
 /** previews at half size (a large 2×2 is 160px); a little smaller on phones so every size fits the pane */
-const usePreviewScale = () => useSyncExternalStore(
-  (cb) => {
-    const m = matchMedia("(max-width: 639px)");
-    m.addEventListener("change", cb);
-    return () => m.removeEventListener("change", cb);
-  },
-  () => (matchMedia("(max-width: 639px)").matches ? 0.36 : 0.5),
-  () => 0.5,
-);
+const usePreviewScale = () =>
+  useSyncExternalStore(
+    (cb) => {
+      const m = matchMedia("(max-width: 639px)");
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => (matchMedia("(max-width: 639px)").matches ? 0.36 : 0.5),
+    () => 0.5,
+  );
 
 /**
  * Edit mode's widget gallery, after macOS's "Edit Widgets": a searchable list on
@@ -27,27 +29,21 @@ const usePreviewScale = () => useSyncExternalStore(
  * screen already, switches it to that size); ✓ marks the size that's showing.
  */
 export function WidgetGallery() {
-  const mode = useRoomPrefs((s) => s.mode);
-  const show = useWidgets((s) => s.show);
-  const chosen = useWidgets((s) => s.size);
-  const opts = useWidgets((s) => s.opts);
+  // the gallery adds to the page you're on (each mode is its own page)
+  const page = useRoomPrefs((s) => s.mode) as Page;
+  const board = useWidgets((s) => s.boards[page]);
+  const countOf = (id: string) => board.ids.filter((k) => typeOf(k) === id).length;
   const PREVIEW = usePreviewScale();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(WIDGETS[0].id);
   const query = q.trim();
   const match = (w: WidgetDef) => !query || w.name.includes(query) || w.desc.includes(query);
   const def = WIDGETS.find((w) => w.id === sel)!;
-  const on = widgetVisible(show[def.id], mode);
-  const current = sizeOf(def, chosen[def.id]);
 
-  const add = (k: SizeKey) => {
-    useWidgets.getState().setSize(def.id, k);
-    if (!on) {
-      useWidgets.getState().place(def.id, null);
-      // added on the home screen it lives there; added in 專注 / 氛圍 you want it there too
-      useWidgets.getState().setShow(def.id, mode === "home" ? "home" : "always");
-    }
-  };
+  // re-check room whenever the grid or what's reserved changes
+  useGridInfo((s) => s.reserved);
+  // like iOS: every + adds another one (two clocks, three notes…)
+  const add = (k: SizeKey) => useWidgets.getState().add(page, def.id, k);
 
   return (
     <Card className="nook-gallery pointer-events-auto absolute bottom-[calc(var(--edge)-8px)] left-1/2 flex h-[300px] w-[min(100vw-2rem,880px)] -translate-x-1/2 overflow-hidden rounded-[28px] border-border bg-background/85 p-0 shadow-2xl backdrop-blur-xl max-sm:bottom-3 max-sm:h-[340px] max-sm:flex-col">
@@ -77,7 +73,11 @@ export function WidgetGallery() {
                       <w.icon className="size-3" />
                     </span>
                     <span className="truncate">{w.name}</span>
-                    {widgetVisible(show[w.id], mode) && <span className="ml-auto size-1.5 shrink-0 rounded-full bg-[var(--nook-accent)] max-sm:hidden" aria-label="在畫面上" />}
+                    {countOf(w.id) > 0 && (
+                      <span className="ml-auto text-xs text-muted-foreground tabular-nums max-sm:hidden" aria-hidden data-count={countOf(w.id)}>
+                        {countOf(w.id)}
+                      </span>
+                    )}
                   </Button>
                 ))}
               </div>
@@ -98,7 +98,8 @@ export function WidgetGallery() {
         <ul className="mt-5 flex min-h-0 flex-1 items-start gap-6 overflow-x-auto pt-2 pl-2 max-sm:mt-3 max-sm:gap-4">
           {def.sizes.map((k) => {
             const s = SIZES[k];
-            const here = on && current === k;
+            // beside the clock / timer there may be no room for the bigger sizes
+            const room = fits(page, def.id, k);
             return (
               <li key={k} className="flex shrink-0 flex-col items-center gap-2">
                 <span className="relative">
@@ -106,28 +107,34 @@ export function WidgetGallery() {
                   <span
                     inert
                     aria-hidden
-                    className={cn("pointer-events-none relative block overflow-hidden rounded-[14px] border bg-background/80 shadow-sm", here ? "border-[var(--nook-accent)]" : "border-border")}
-                    style={{ width: px(s.w) * PREVIEW, height: px(s.h) * PREVIEW }}
+                    className={cn("pointer-events-none relative block overflow-hidden rounded-[14px] border bg-background/80 shadow-sm", "border-border", !room && "opacity-40")}
+                    style={{
+                      width: px(s.w) * PREVIEW,
+                      height: px(s.h) * PREVIEW,
+                    }}
                   >
-                    <span className="absolute top-0 left-0 block origin-top-left p-4" style={{ width: px(s.w), height: px(s.h), scale: String(PREVIEW) }}>
-                      <def.Body size={k} opts={opts[def.id] ?? {}} />
+                    <span
+                      className="absolute top-0 left-0 block origin-top-left p-4"
+                      style={{
+                        width: px(s.w),
+                        height: px(s.h),
+                        scale: String(PREVIEW),
+                      }}
+                    >
+                      <def.Body size={k} opts={{}} />
                     </span>
                   </span>
                   {/* top-left, on the corner's curve, like macOS */}
-                  {here ? (
-                    <span className="absolute -top-2 -left-2 grid size-[22px] place-items-center rounded-full bg-[var(--nook-accent)] text-white shadow-[0_1px_4px_rgb(0_0_0/0.5)]" aria-label={`「${def.name}」（${s.label}）已在畫面上`}>
-                      <Check className="size-3" strokeWidth={3} />
-                    </span>
-                  ) : (
+                  {room && (
                     <IconButton
-                      label={on ? `「${def.name}」換成${s.label}` : `加入「${def.name}」（${s.label}）`}
+                      label={`加入「${def.name}」（${s.label}）`}
                       icon={<Plus />}
                       onClick={() => add(k)}
                       className="absolute -top-2 -left-2 grid size-[22px] place-items-center rounded-full bg-white p-0 text-black shadow-[0_1px_4px_rgb(0_0_0/0.5)] hover:bg-white/90 hover:text-black [&_svg]:size-3 [&_svg]:stroke-[3]"
                     />
                   )}
                 </span>
-                <span className="text-xs text-muted-foreground">{s.label}</span>
+                <span className="text-xs text-muted-foreground">{room ? s.label : `${s.label} · 這頁放不下`}</span>
               </li>
             );
           })}

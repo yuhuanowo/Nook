@@ -12,6 +12,7 @@ export const SHORTCUT_GROUPS: { title: string; keys: [string, string][] }[] = [
       ["1", "時鐘"],
       ["2", "專注"],
       ["3", "氛圍"],
+      ["4", "主畫面"],
       ["← →", "換時鐘樣式"],
     ],
   },

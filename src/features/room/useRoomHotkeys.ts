@@ -9,7 +9,7 @@ import { useRoomPrefs, useRoomUi, type Mode } from "./store";
 import { cycleClockStyle } from "./clock/BigClock";
 import { toggleFullscreen } from "./useFullscreen";
 
-const MODES: Mode[] = ["home", "focus", "ambient"];
+const MODES: Mode[] = ["home", "focus", "ambient", "desk"];
 
 function typing(t: EventTarget | null) {
   const el = t as HTMLElement | null;
@@ -38,6 +38,7 @@ export function useRoomHotkeys() {
         case "1":
         case "2":
         case "3":
+        case "4":
           useRoomPrefs.getState().set({ mode: MODES[Number(e.key) - 1] });
           return;
         case "ArrowLeft":

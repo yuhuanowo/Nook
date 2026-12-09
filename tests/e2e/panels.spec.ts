@@ -4,7 +4,14 @@ import { openRoom } from "./helpers";
 test.describe("tool panels", () => {
   test("each key opens its panel, one at a time, with a title", async ({ page }) => {
     await openRoom(page);
-    const titles: Record<string, string> = { t: "任務", s: "音景", m: "音樂", g: "場景", r: "一起讀", a: "讀書夥伴" };
+    const titles: Record<string, string> = {
+      t: "任務",
+      s: "音景",
+      m: "音樂",
+      g: "場景",
+      r: "一起讀",
+      a: "讀書夥伴",
+    };
     for (const [key, title] of Object.entries(titles)) {
       await page.keyboard.press(key);
       const panel = page.locator(".nook-panel");
@@ -15,7 +22,7 @@ test.describe("tool panels", () => {
     await expect(page.locator(".nook-panel")).toHaveCount(0);
   });
 
-  test("the card's bottom edge stays put when switching, and the clock steps aside", async ({ page }) => {
+  test("the card's bottom edge stays put when switching; the clock stays beside widgets, steps aside without them", async ({ page }) => {
     await openRoom(page);
     await page.keyboard.press("t");
     await page.waitForTimeout(600);
@@ -24,8 +31,13 @@ test.describe("tool panels", () => {
     await page.waitForTimeout(600);
     const b2 = await page.locator(".nook-panel").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
     expect(b2).toBe(b1);
-    const shift = await page.locator(".nook-stage").evaluate((e) => getComputedStyle(e).translate);
-    expect(shift).not.toBe("none");
+    // 時鐘 has widgets: moving the clock would land on them, so it stays
+    const shift = () => page.locator(".nook-stage").evaluate((e) => getComputedStyle(e).translate);
+    expect(await shift()).toBe("none");
+    // 氛圍 has none: its corner time steps aside for the panel
+    await page.keyboard.press("3");
+    await page.waitForTimeout(600);
+    expect(await shift()).not.toBe("none");
   });
 
   test("tasks: add, see the estimate, tick one off", async ({ page }) => {
@@ -54,7 +66,7 @@ test.describe("tool panels", () => {
     await tab(/^之後/).click();
     await input.fill("e2e 複習期中");
     await input.press("Enter");
-    await expect(panel.getByText("明天", { exact: true })).toBeVisible();
+    await expect(panel.locator("li", { hasText: /^明天$/ })).toBeVisible();
     await expect(panel.getByText("e2e 複習期中")).toBeVisible();
     await expect(tab(/之後 · 1/)).toBeVisible();
 

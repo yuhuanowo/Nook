@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlarmClock, LayoutDashboard, CircleUserRound, Clock3, Keyboard, Image as ImageIcon, Sparkles, Users, AudioLines, Cloud, House, ListChecks, Maximize, Music2, Pause, Play, SkipForward, SlidersHorizontal, Timer, Volume2 } from "lucide-react";
+import { AlarmClock, LayoutDashboard, LayoutGrid, CircleUserRound, Clock3, Keyboard, Image as ImageIcon, Sparkles, Users, AudioLines, Cloud, House, ListChecks, Maximize, Music2, Pause, Play, SkipForward, SlidersHorizontal, Timer, Volume2 } from "lucide-react";
 import { CommandPalette, Kbd, type CommandPaletteItem } from "@yuhuanowo/yunui";
 import { applyPreset, toggleSound } from "@/features/mixer/actions";
 import { BUILTIN_PRESETS } from "@/features/mixer/sounds";
@@ -38,13 +38,14 @@ export function Palette() {
 
   const all = useMemo<CommandPaletteItem[]>(() => {
     const ui = useRoomUi.getState();
-    const mode = (m: "home" | "focus" | "ambient") => () => useRoomPrefs.getState().set({ mode: m });
+    const mode = (m: "home" | "focus" | "ambient" | "desk") => () => useRoomPrefs.getState().set({ mode: m });
     const items: CommandPaletteItem[] = [
       { id: "timer", group: "計時", title: running ? "暫停計時" : "開始專注", icon: running ? <Pause /> : <Play />, onSelect: timer.toggle },
       { id: "skip", group: "計時", title: "跳過這段", icon: <SkipForward />, onSelect: timer.skip },
       { id: "m-home", group: "模式", title: "時鐘模式", description: "大時鐘", icon: <House />, onSelect: mode("home") },
       { id: "m-focus", group: "模式", title: "專注模式", description: "番茄鐘", icon: <Timer />, onSelect: mode("focus") },
       { id: "m-amb", group: "模式", title: "氛圍模式", description: "只留場景", icon: <Cloud />, onSelect: mode("ambient") },
+      { id: "m-desk", group: "模式", title: "主畫面", description: "放滿小工具的桌面", icon: <LayoutGrid />, onSelect: mode("desk") },
       { id: "p-scenes", group: "面板", title: "場景", icon: <ImageIcon />, onSelect: () => ui.openPanel("scenes") },
       { id: "p-together", group: "面板", title: "一起讀", description: "開房間、邀朋友", icon: <Users />, onSelect: () => ui.openPanel("together") },
       { id: "p-companion", group: "面板", title: "讀書夥伴", description: "排計畫、打氣、幫你操作", icon: <Sparkles />, onSelect: () => ui.openPanel("companion") },

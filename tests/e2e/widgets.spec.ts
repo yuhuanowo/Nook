@@ -4,13 +4,50 @@ import { openRoom } from "./helpers";
 const seedTimer = () =>
   localStorage.setItem(
     "nook-timer",
-    JSON.stringify({ state: { phase: "focus", minutes: { focus: 25, short: 5, long: 15 }, roundsBeforeLong: 4, round: 0, status: "idle", endsAt: null, remainingMs: 25 * 60000, startedAt: null, elapsedBeforePauseMs: 0, runningSince: null, autoStartBreaks: true, autoStartFocus: false }, version: 1 }),
+    JSON.stringify({
+      state: {
+        phase: "focus",
+        minutes: { focus: 25, short: 5, long: 15 },
+        roundsBeforeLong: 4,
+        round: 0,
+        status: "idle",
+        endsAt: null,
+        remainingMs: 25 * 60000,
+        startedAt: null,
+        elapsedBeforePauseMs: 0,
+        runningSince: null,
+        autoStartBreaks: true,
+        autoStartFocus: false,
+      },
+      version: 1,
+    }),
   );
-/** the grid tests: clock, today and task set to 每個模式, so they float on 氛圍's grid */
+/** the grid tests run on 主畫面 (the desktop page) with three widgets */
 const seedWidgets = () =>
   !sessionStorage.getItem("seeded-widgets") &&
   sessionStorage.setItem("seeded-widgets", "1") === undefined &&
-  localStorage.setItem("nook-widgets", JSON.stringify({ state: { show: { clock: "always", today: "always", task: "always", weather: "off" }, size: {}, opts: {}, order: [], pos: {} }, version: 3 }));
+  localStorage.setItem(
+    "nook-widgets",
+    JSON.stringify({
+      state: {
+        boards: {
+          home: { ids: [], pos: {}, size: {} },
+          focus: { ids: [], pos: {}, size: {} },
+          ambient: { ids: [], pos: {}, size: {} },
+          desk: { ids: ["clock", "today", "task"], pos: {}, size: {} },
+        },
+        opts: {},
+      },
+      version: 4,
+    }),
+  );
+/** the live grid: cell size and origin, as the layer reports it */
+const gridOf = (page: Page) =>
+  page.locator(".nook-widgets").evaluate((e) => ({
+    cell: Number((e as HTMLElement).dataset.cell),
+    x0: Number((e as HTMLElement).dataset.x0),
+    y0: Number((e as HTMLElement).dataset.y0),
+  }));
 const timer = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("nook-timer") || "{}").state);
 
 async function inView(page: Page, sel: string) {
@@ -20,14 +57,13 @@ async function inView(page: Page, sel: string) {
 }
 
 test.describe("widgets", () => {
-  test("每個模式 widgets float on 氛圍; they stay put beside an open panel and when idle", async ({ page }) => {
+  test("widgets on 主畫面 stay put beside an open panel and when idle", async ({ page }) => {
     await page.addInitScript(seedTimer);
     await page.addInitScript(seedWidgets);
     await openRoom(page);
-    await page.keyboard.press("3");
+    await page.keyboard.press("4");
     await page.waitForTimeout(550);
     for (const id of ["clock", "today", "task"]) await expect(page.locator(`[data-widget=${id}]`)).toBeVisible();
-    await expect(page.locator("[data-widget=exam]")).toHaveCount(0);
     await page.getByRole("button", { name: "音樂" }).first().click();
     await page.waitForTimeout(600);
     expect(await inView(page, "[data-widget=clock]")).toBe(true);
@@ -43,16 +79,17 @@ test.describe("widgets", () => {
     await page.addInitScript(seedTimer);
     await page.addInitScript(seedWidgets);
     await openRoom(page);
-    await page.keyboard.press("3");
+    await page.keyboard.press("4");
     await page.waitForTimeout(550);
     const card = page.locator("[data-widget=clock]");
-    // the grid: 152px cells, 16px gaps, right-aligned 40px from the edge, top at 88px
-    const vw = page.viewportSize()!.width;
-    const cols = Math.floor((vw - 80 + 16) / 168);
-    const x0 = vw - 40 - (cols * 168 - 16);
+    // the grid the layer reports (cell size follows the window)
+    const g = await gridOf(page);
+    const st = g.cell + 16;
     const onGrid = async (sel: string) => {
       const b = (await page.locator(sel).boundingBox())!;
-      return Math.abs(((b.x - x0) / 168) % 1) < 0.02 && Math.abs(((b.y - 88) / 168) % 1) < 0.02;
+      const fx = (b.x - g.x0) / st;
+      const fy = (b.y - g.y0) / st;
+      return Math.abs(fx - Math.round(fx)) < 0.02 && Math.abs(fy - Math.round(fy)) < 0.02;
     };
     const b = (await card.boundingBox())!;
     await page.mouse.move(b.x + 30, b.y + 14);
@@ -65,7 +102,7 @@ test.describe("widgets", () => {
     await page.waitForTimeout(700);
     expect(await onGrid("[data-widget=clock]")).toBe(true);
     const moved = (await card.boundingBox())!;
-    expect(Math.abs(moved.x - 390)).toBeLessThan(90);
+    expect(Math.abs(moved.x - 390)).toBeLessThan(st);
     await page.reload();
     await expect(card).toBeVisible();
     await page.waitForTimeout(600);
@@ -82,7 +119,8 @@ test.describe("widgets", () => {
     const boxes = await Promise.all(["clock", "today", "task"].map(async (id) => (await page.locator(`[data-widget=${id}]`).boundingBox())!));
     for (let i = 0; i < 3; i++)
       for (let j = i + 1; j < 3; j++) {
-        const A = boxes[i], B = boxes[j];
+        const A = boxes[i],
+          B = boxes[j];
         expect(A.x < B.x + B.width && B.x < A.x + A.width && A.y < B.y + B.height && B.y < A.y + A.height).toBe(false);
       }
     for (const id of ["clock", "today", "task"]) expect(await onGrid(`[data-widget=${id}]`)).toBe(true);
@@ -106,7 +144,7 @@ test.describe("widgets", () => {
     await page.addInitScript(seedTimer);
     await page.addInitScript(seedWidgets);
     await openRoom(page);
-    await page.keyboard.press("3");
+    await page.keyboard.press("4");
     await page.waitForTimeout(550);
     const card = page.locator("[data-widget=today]");
     const before = (await card.boundingBox())!;
@@ -121,15 +159,16 @@ test.describe("widgets", () => {
     await key("Space");
     await page.waitForTimeout(700);
     const after = (await card.boundingBox())!;
-    expect(Math.round(before.x - after.x)).toBe(336);
-    expect(Math.round(after.y - before.y)).toBe(168);
+    const g = await gridOf(page);
+    expect(Math.round(before.x - after.x)).toBe(2 * (g.cell + 16));
+    expect(Math.round(after.y - before.y)).toBe(g.cell + 16);
   });
 
   test("the clock widget's button says what it does", async ({ page }) => {
     await page.addInitScript(seedTimer);
     await page.addInitScript(seedWidgets);
     await openRoom(page);
-    await page.keyboard.press("3");
+    await page.keyboard.press("4");
     await page.waitForTimeout(550);
     const card = page.locator("[data-widget=clock]");
     await card.getByRole("button", { name: "開始專注" }).click();
@@ -141,31 +180,22 @@ test.describe("widgets", () => {
     await expect(card.getByRole("button", { name: "繼續短休息" })).toBeVisible();
   });
 
-  test("right-click: show it in every mode, and its own options (clock seconds, today's goal)", async ({ page }) => {
+  test("right-click: its own options (clock seconds, today's goal)", async ({ page }) => {
     await page.addInitScript(seedTimer);
     await page.addInitScript(seedWidgets);
     await openRoom(page);
-    await page.keyboard.press("3");
+    await page.keyboard.press("4");
     await page.waitForTimeout(550);
     const clock = page.locator("[data-widget=clock]");
-    let b = (await clock.boundingBox())!;
+    const b = (await clock.boundingBox())!;
     await page.mouse.click(b.x + 80, b.y + 60, { button: "right" });
     await page.getByRole("menuitem", { name: "秒數" }).hover();
     await page.getByRole("menuitemradio", { name: "開" }).click();
     await expect(clock.getByText(/\d{1,2}:\d{2}:\d{2}/)).toBeVisible();
 
-    b = (await clock.boundingBox())!;
-    await page.mouse.click(b.x + 80, b.y + 60, { button: "right" });
-    await page.getByRole("menuitem", { name: "顯示在" }).hover();
-    await page.getByRole("menuitemradio", { name: "只在時鐘" }).click();
-    await expect(clock).toHaveCount(0); // gone from 氛圍
-    await page.keyboard.press("1");
-    // 時鐘's own clock widget never joins the home stack (the big clock is right there)
-    await expect(page.locator("[data-stack][data-widget=clock]")).toHaveCount(0);
-
-    await page.keyboard.press("3");
+    await page.keyboard.press("4");
     await page.waitForTimeout(550);
-    const today = page.locator("[data-widget=today]:not([data-stack])");
+    const today = page.locator("[data-widget=today]");
     const t = (await today.boundingBox())!;
     await page.mouse.click(t.x + 60, t.y + 60, { button: "right" });
     await page.getByRole("menuitem", { name: "每日目標" }).hover();
@@ -176,7 +206,7 @@ test.describe("widgets", () => {
   test("gallery: pick from the list (searchable), add a size, it goes on the grid", async ({ page }) => {
     await page.addInitScript(seedWidgets);
     await openRoom(page);
-    await page.keyboard.press("3");
+    await page.keyboard.press("4");
     await page.keyboard.press("w");
     const gallery = page.locator(".nook-gallery");
     await gallery.getByRole("button", { name: "天氣", exact: true }).click();
@@ -196,9 +226,9 @@ test.describe("widgets", () => {
     await page.addInitScript(seedTimer);
     await page.addInitScript(seedWidgets);
     await openRoom(page);
-    await page.keyboard.press("3");
+    await page.keyboard.press("4");
     await page.waitForTimeout(550);
-    const today = page.locator("[data-widget=today]:not([data-stack])");
+    const today = page.locator("[data-widget=today]");
     const b = (await today.boundingBox())!;
     await page.mouse.move(b.x + 60, b.y + 60);
     await page.mouse.down();
@@ -228,13 +258,14 @@ test.describe("widgets", () => {
     await expect(page.locator("[data-widget=task]")).toHaveAttribute("data-size", "l");
     await page.waitForTimeout(700);
     const big = (await page.locator("[data-widget=task]").boundingBox())!;
-    expect(Math.round(big.height)).toBe(320);
+    expect(Math.round(big.height)).toBe(2 * (await gridOf(page)).cell + 16);
     // nothing overlaps after the resize
     const ids = ["clock", "task", "exam"];
     const boxes = await Promise.all(ids.map(async (id) => (await page.locator(`[data-widget=${id}]`).boundingBox())!));
     for (let i = 0; i < boxes.length; i++)
       for (let j = i + 1; j < boxes.length; j++) {
-        const A = boxes[i], B = boxes[j];
+        const A = boxes[i],
+          B = boxes[j];
         expect(A.x < B.x + B.width && B.x < A.x + A.width && A.y < B.y + B.height && B.y < A.y + A.height).toBe(false);
       }
     expect(errors.filter((e) => !e.includes("Download the React DevTools"))).toEqual([]);
@@ -243,14 +274,28 @@ test.describe("widgets", () => {
     test.setTimeout(90_000);
     await openRoom(page);
     await page.waitForFunction(() => !!(window as unknown as { __nook?: unknown }).__nook);
-    await page.evaluate(() => (window as unknown as { __nook: { widgets: { getState: () => { setShow: (i: string, v: string) => void } } } }).__nook.widgets.getState().setShow("music", "always"));
+    await page.evaluate(() =>
+      (
+        window as unknown as {
+          __nook: {
+            widgets: {
+              getState: () => { add: (p: string, i: string) => void };
+            };
+          };
+        }
+      ).__nook.widgets
+        .getState()
+        .add("home", "music"),
+    );
     const w = page.locator("[data-widget=music]");
     await expect(w).toContainText("沒在播放");
     const panel = page.locator(".nook-panel");
     // generated
     await page.keyboard.press("m");
     await panel.getByRole("button", { name: "播放" }).first().click();
-    await expect(w.getByRole("button", { name: "暫停" })).toBeVisible({ timeout: 10_000 });
+    await expect(w.getByRole("button", { name: "暫停" })).toBeVisible({
+      timeout: 10_000,
+    });
     const generated = (await w.textContent()) ?? "";
     expect(generated).not.toContain("沒在播放");
     // YouTube station
@@ -267,7 +312,7 @@ test.describe("widgets", () => {
     await page.addInitScript(seedTimer);
     await page.addInitScript(seedWidgets);
     await openRoom(page);
-    await page.keyboard.press("3");
+    await page.keyboard.press("4");
     await page.waitForTimeout(550);
     const clock = page.locator("[data-widget=clock]");
     await expect(clock).toHaveAttribute("data-size", "m");
@@ -275,20 +320,22 @@ test.describe("widgets", () => {
     await clock.hover();
     const corner = clock.locator(".nook-widget-resize");
     const c = (await corner.boundingBox())!;
+    const g = await gridOf(page);
+    const st = g.cell + 16;
     await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
     await page.mouse.down();
-    await page.mouse.move(c.x + 10, c.y + 168, { steps: 8 });
+    await page.mouse.move(c.x + 10, c.y + st, { steps: 8 });
     await page.mouse.up();
     await expect(clock).toHaveAttribute("data-size", "l");
     await page.waitForTimeout(700);
     const l = (await clock.boundingBox())!;
     expect(Math.round(l.x)).toBe(Math.round(b.x)); // the top-left corner stays
-    expect(Math.round(l.height)).toBe(320);
+    expect(Math.round(l.height)).toBe(2 * g.cell + 16);
     // and back down to small
     const c2 = (await corner.boundingBox())!;
     await page.mouse.move(c2.x + c2.width / 2, c2.y + c2.height / 2);
     await page.mouse.down();
-    await page.mouse.move(c2.x - 168, c2.y - 168, { steps: 8 });
+    await page.mouse.move(c2.x - st, c2.y - st, { steps: 8 });
     await page.mouse.up();
     await expect(clock).toHaveAttribute("data-size", "s");
     await page.waitForTimeout(700);
@@ -296,30 +343,100 @@ test.describe("widgets", () => {
     const boxes = await Promise.all(ids.map(async (id) => (await page.locator(`[data-widget=${id}]`).boundingBox())!));
     for (let i = 0; i < boxes.length; i++)
       for (let j = i + 1; j < boxes.length; j++) {
-        const A = boxes[i], B = boxes[j];
+        const A = boxes[i],
+          B = boxes[j];
         expect(A.x < B.x + B.width && B.x < A.x + A.width && A.y < B.y + B.height && B.y < A.y + A.height).toBe(false);
       }
   });
-  test("時鐘 is StandBy: home widgets share one stack beside the big clock; scroll flips them", async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("nook-widgets", JSON.stringify({ state: { show: { today: "home", weather: "home", task: "home", quote: "home", clock: "home" }, size: {}, opts: {}, order: ["quote"], pos: {} }, version: 3 })));
+  test("時鐘 keeps its middle: widgets sit around the clock, a drop on it lands beside it; 氛圍 starts empty", async ({ page }) => {
     await openRoom(page);
-    const stack = page.locator(".nook-stack");
-    await expect(stack).toBeVisible();
-    await expect(stack.locator("[data-stack]")).toHaveCount(1); // one at a time
-    await expect(stack.locator("[data-widget=quote]")).toBeVisible(); // the saved order leads
-    await expect(page.locator("[data-stack][data-widget=clock]")).toHaveCount(0);
-    // the big clock sits clear of the stack
+    await page.waitForTimeout(1200);
     const face = (await page.locator(".nook-stage [role=timer]").first().boundingBox())!;
-    const s = (await stack.boundingBox())!;
-    expect(face.x + face.width).toBeLessThan(s.x);
-    expect(face.x).toBeGreaterThan(0);
-    // scroll flips to the next widget
-    const card = (await stack.locator("[data-stack]").boundingBox())!;
-    await page.mouse.move(card.x + 40, card.y + 40);
-    await page.mouse.wheel(0, 120);
-    await expect(stack.locator("[data-widget=quote]")).toHaveCount(0);
-    // 氛圍 stays the pure scene: no widgets at all
+    const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    for (const id of ["today", "weather"]) expect(overlaps((await page.locator(`[data-widget=${id}]`).boundingBox())!, face)).toBe(false);
+    // drop the weather right on the clock: it goes to the nearest free cell instead
+    const w = (await page.locator("[data-widget=weather]").boundingBox())!;
+    await page.mouse.move(w.x + 40, w.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(face.x + face.width / 2, face.y + face.height / 2, {
+      steps: 10,
+    });
+    await page.mouse.up();
+    await page.waitForTimeout(700);
+    expect(overlaps((await page.locator("[data-widget=weather]").boundingBox())!, face)).toBe(false);
+    // 4 = 主畫面 with its own widgets; 3 = 氛圍, none by default
+    await page.keyboard.press("4");
+    await expect(page.locator("[data-widget=calendar]")).toBeVisible();
     await page.keyboard.press("3");
     await expect(page.locator("[data-widget]")).toHaveCount(0);
+  });
+  test("like iOS the same widget can be added many times; each has its own size and options", async ({ page }) => {
+    await page.addInitScript(seedWidgets);
+    await openRoom(page);
+    await page.keyboard.press("4");
+    await page.keyboard.press("w");
+    const gallery = page.locator(".nook-gallery");
+    await gallery.getByRole("button", { name: "時鐘", exact: true }).click();
+    await gallery.getByRole("button", { name: "加入「時鐘」（小）" }).click();
+    await gallery.getByRole("button", { name: "加入「時鐘」（中）" }).click();
+    const clocks = page.locator("[data-widget=clock]");
+    await expect(clocks).toHaveCount(3);
+    await expect(gallery.locator("[data-count]").first()).toHaveText("3");
+    // keys are all different
+    const keys = await clocks.evaluateAll((es) => es.map((e) => (e as HTMLElement).dataset.key));
+    expect(new Set(keys).size).toBe(3);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(600);
+    // the menu on one copy changes only that copy
+    const second = page.locator(`[data-key="${keys[1]}"]`);
+    const b = (await second.boundingBox())!;
+    await page.mouse.click(b.x + 60, b.y + 40, { button: "right" });
+    await page.getByRole("menuitem", { name: "大小" }).hover();
+    await page.getByRole("menuitemradio", { name: "大" }).click();
+    await expect(second).toHaveAttribute("data-size", "l");
+    await expect(page.locator(`[data-key="${keys[0]}"]`)).toHaveAttribute("data-size", "m");
+    // remove one, the others stay
+    const b2 = (await second.boundingBox())!;
+    await page.mouse.click(b2.x + 60, b2.y + 40, { button: "right" });
+    await page.getByRole("menuitem", { name: "移除「時鐘」" }).click();
+    await expect(clocks).toHaveCount(2);
+    // overlaps: none
+    await page.waitForTimeout(700);
+    const boxes = await page.locator("[data-widget]").evaluateAll((es) => es.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const [a, c] = [boxes[i], boxes[j]];
+        expect(a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1).toBe(false);
+      }
+  });
+  test("a widget with no room beside the clock steps down a size, and one that still doesn't fit is listed (move to 主畫面 / remove)", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 760 });
+    await openRoom(page);
+    await page.evaluate(() => {
+      const w = (window as unknown as { __nook: { widgets: { getState: () => { add: (p: string, i: string, s?: string) => string } } } }).__nook.widgets.getState();
+      for (const id of ["week", "calendar", "notes", "music", "quote", "exam"]) w.add("home", id, id === "calendar" ? "l" : "m");
+    });
+    await page.waitForTimeout(1200);
+    // the medium 本週 is there, as a small one
+    await expect(page.locator("[data-widget=week]")).toHaveAttribute("data-size", "s");
+    await page.keyboard.press("w");
+    const bar = page.locator(".nook-widget-hidden");
+    await expect(bar).toContainText("這頁放不下");
+    await bar.getByRole("button", { name: "移到主畫面" }).click();
+    await expect(bar).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    // it now lives on 主畫面
+    const desk = await page.evaluate(() => (window as unknown as { __nook: { widgets: { getState: () => { boards: { desk: { ids: string[] } } } } } }).__nook.widgets.getState().boards.desk.ids);
+    expect(desk.some((k) => k.startsWith("quote"))).toBe(true);
+  });
+  test("switching pages doesn't glide a widget from where it sat on the last page", async ({ page }) => {
+    await openRoom(page);
+    await page.waitForTimeout(1000);
+    const before = await page.locator("[data-key=today]").elementHandle();
+    await page.keyboard.press("2");
+    await page.waitForTimeout(60);
+    // 專注 has its own 今天: a new element popping in, not the old one sliding over
+    expect(await page.evaluate((e) => (e as Element).isConnected, before)).toBe(false);
+    await expect(page.locator("[data-key=today]")).toBeVisible();
   });
 });

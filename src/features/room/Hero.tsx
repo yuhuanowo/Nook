@@ -32,6 +32,8 @@ export function Hero() {
   const mode = useRoomPrefs((s) => s.mode);
   // 氛圍: the scene is the point — just the time, small, in a corner
   if (mode === "ambient") return <AmbientCorner />;
+  // 主畫面: the widgets are the page
+  if (mode === "desk") return null;
   if (mode === "home")
     return (
       <div key="home" className="nook-swap nook-home absolute inset-0">
@@ -181,7 +183,7 @@ function AmbientCorner() {
   const remaining = useRemainingMs();
   const { time, ampm } = formatClock(new Date(now), hour12);
   return (
-    <div key="ambient" className="nook-swap on-scene pointer-events-none absolute top-[calc(var(--edge)-6px)] right-[var(--edge)] text-right max-sm:top-20 max-sm:right-5" suppressHydrationWarning>
+    <div key="ambient" data-reserve className="nook-swap on-scene pointer-events-none absolute top-[calc(var(--edge)-6px)] right-[var(--edge)] text-right max-sm:top-20 max-sm:right-5" suppressHydrationWarning>
       <p className={cn("text-[44px] leading-none font-semibold tabular-nums max-sm:text-4xl", font)}>
         {time}
         {ampm && <span className="ml-1 text-[.4em]">{ampm}</span>}

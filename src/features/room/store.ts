@@ -4,7 +4,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { YUNUI_PALETTES, type YunUIPalette } from "@yuhuanowo/yunui";
 
-export type Mode = "home" | "focus" | "ambient";
+/** 時鐘 · 專注 · 氛圍 · 主畫面 (a desktop of widgets) */
+export type Mode = "home" | "focus" | "ambient" | "desk";
 export type Panel = "scenes" | "together" | "companion" | "tasks" | "sounds" | "music";
 export type SettingsTab = "scene" | "clock" | "look" | "alarms" | "timer" | "stats" | "account" | "about";
 export type ClockFont = "pixel" | "sono" | "geist" | "courier" | "wenkai";

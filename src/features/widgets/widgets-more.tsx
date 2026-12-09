@@ -53,7 +53,14 @@ import { Caption, type BodyProps } from "./parts";
 
 /* ---------------- weather ---------------- */
 
-function sky(w: { precip: { kind: string }; cloud: number; fog: number; isDay: boolean } | null) {
+function sky(
+  w: {
+    precip: { kind: string };
+    cloud: number;
+    fog: number;
+    isDay: boolean;
+  } | null,
+) {
   if (!w) return { label: "取得中", Icon: Cloud };
   if (w.precip.kind === "storm") return { label: "雷雨", Icon: CloudLightning };
   if (w.precip.kind === "snow") return { label: "下雪", Icon: Snowflake };
@@ -174,7 +181,7 @@ const ALL_SOUNDS: SoundId[] = ["rain", "thunder", "fire", "wind", "stream", "wav
 export function SoundsBody({ size }: BodyProps) {
   const mix = useBridge((s) => s.mix);
   const soundOn = useBridge((s) => s.soundOn);
-  const ids = size === "l" ? ALL_SOUNDS : FAVOURITES;
+  const ids = size === "l" ? ALL_SOUNDS : size === "s" ? FAVOURITES.slice(0, 6) : FAVOURITES;
   const toggle = (id: SoundId) => {
     const b = useBridge.getState();
     if ((b.mix[id] ?? 0) > 0.005) {
@@ -189,9 +196,14 @@ export function SoundsBody({ size }: BodyProps) {
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between">
         <Caption icon={Waves}>音景</Caption>
-        <IconButton label={soundOn ? "全部靜音" : "打開聲音"} icon={soundOn ? <Volume2 /> : <VolumeX />} onClick={() => setSound(!soundOn)} className="nook-widget-ctl -my-1.5 -mr-2 size-7 [&_svg]:size-3.5" />
+        <IconButton
+          label={soundOn ? "全部靜音" : "打開聲音"}
+          icon={soundOn ? <Volume2 /> : <VolumeX />}
+          onClick={() => setSound(!soundOn)}
+          className="nook-widget-ctl -my-1.5 -mr-2 size-7 [&_svg]:size-3.5"
+        />
       </div>
-      <div className={cn("nook-widget-ctl mt-auto grid gap-1.5", size === "l" ? "grid-cols-4" : "grid-cols-6")}>
+      <div className={cn("nook-widget-ctl mt-auto grid gap-1.5", size === "l" ? "grid-cols-4" : size === "s" ? "grid-cols-3" : "grid-cols-6")}>
         {ids.map((id) => {
           const meta = SOUND_META[id];
           const on = (mix[id] ?? 0) > 0.005;
@@ -282,7 +294,7 @@ export function AlarmBody() {
 
 /* ---------------- this week ---------------- */
 
-export function WeekBody({ opts }: BodyProps) {
+export function WeekBody({ size, opts }: BodyProps) {
   const now = useNow(60_000);
   const today = dayKey(now);
   const since = now - 8 * 86_400_000;
@@ -291,6 +303,22 @@ export function WeekBody({ opts }: BodyProps) {
   const total = week.reduce((n, d) => n + d.minutes, 0);
   const goal = Number(opts.goal ?? "0") * 60;
   const max = Math.max(30, ...week.map((d) => d.minutes));
+  const bars = (h: number) =>
+    week.map((d, i) => (
+      <span key={d.day} className="flex flex-1 flex-col items-center gap-1">
+        <span className={cn("w-full rounded-full", i === 6 ? "bg-[var(--nook-accent)]" : "bg-muted-foreground/35")} style={{ height: `${Math.max(4, (d.minutes / max) * h)}px` }} />
+        <span className="text-[10px] text-muted-foreground">{"日一二三四五六"[new Date(d.day + "T00:00").getDay()]}</span>
+      </span>
+    ));
+  // small: the total over seven short bars
+  if (size === "s")
+    return (
+      <div className="flex h-full flex-col">
+        <Caption icon={CalendarDays}>這 7 天</Caption>
+        <p className="mt-1 text-lg leading-tight font-semibold whitespace-nowrap tabular-nums">{total > 0 ? fmtMinutes(Math.round(total)) : "還沒開始"}</p>
+        <div className="mt-auto flex items-end gap-1">{bars(36)}</div>
+      </div>
+    );
   return (
     <div className="grid h-full grid-cols-[1fr_1.3fr] gap-4">
       <div className="flex flex-col">
@@ -305,14 +333,7 @@ export function WeekBody({ opts }: BodyProps) {
           </div>
         )}
       </div>
-      <div className="flex items-end gap-1.5">
-        {week.map((d, i) => (
-          <span key={d.day} className="flex flex-1 flex-col items-center gap-1">
-            <span className={cn("w-full rounded-full", i === 6 ? "bg-[var(--nook-accent)]" : "bg-muted-foreground/35")} style={{ height: `${Math.max(4, (d.minutes / max) * 72)}px` }} />
-            <span className="text-[10px] text-muted-foreground">{"日一二三四五六"[new Date(d.day + "T00:00").getDay()]}</span>
-          </span>
-        ))}
-      </div>
+      <div className="flex items-end gap-1.5">{bars(72)}</div>
     </div>
   );
 }
@@ -375,12 +396,12 @@ export function CalendarBody({ size, opts }: BodyProps) {
 
 /* ---------------- quote ---------------- */
 
-export function QuoteBody() {
+export function QuoteBody({ size }: BodyProps) {
   const now = useNow(3_600_000);
   return (
     <div className="flex h-full flex-col">
       <Caption icon={Quote}>每日一句</Caption>
-      <p className="mt-2 line-clamp-3 text-base leading-relaxed">{quoteOfDay(new Date(now))}</p>
+      <p className={cn("mt-2 leading-relaxed", size === "s" ? "line-clamp-4 text-sm" : "line-clamp-3 text-base")}>{quoteOfDay(new Date(now))}</p>
     </div>
   );
 }

@@ -4,7 +4,23 @@ import { openRoom } from "./helpers";
 const seedTimer = (focusMin: number) => () =>
   localStorage.setItem(
     "nook-timer",
-    JSON.stringify({ state: { phase: "focus", minutes: { focus: focusMin, short: 1, long: 2 }, roundsBeforeLong: 4, round: 0, status: "idle", endsAt: null, remainingMs: focusMin * 60000, startedAt: null, elapsedBeforePauseMs: 0, runningSince: null, autoStartBreaks: true, autoStartFocus: false }, version: 1 }),
+    JSON.stringify({
+      state: {
+        phase: "focus",
+        minutes: { focus: focusMin, short: 1, long: 2 },
+        roundsBeforeLong: 4,
+        round: 0,
+        status: "idle",
+        endsAt: null,
+        remainingMs: focusMin * 60000,
+        startedAt: null,
+        elapsedBeforePauseMs: 0,
+        runningSince: null,
+        autoStartBreaks: true,
+        autoStartFocus: false,
+      },
+      version: 1,
+    }),
   );
 const timer = (page: import("@playwright/test").Page) => page.evaluate(() => JSON.parse(localStorage.getItem("nook-timer") || "{}").state);
 
@@ -15,7 +31,23 @@ test.describe("timer", () => {
       sessionStorage.setItem("seeded", "1");
       localStorage.setItem(
         "nook-timer",
-        JSON.stringify({ state: { phase: "focus", minutes: { focus: 0.1, short: 1, long: 2 }, roundsBeforeLong: 4, round: 0, status: "idle", endsAt: null, remainingMs: 6000, startedAt: null, elapsedBeforePauseMs: 0, runningSince: null, autoStartBreaks: true, autoStartFocus: false }, version: 1 }),
+        JSON.stringify({
+          state: {
+            phase: "focus",
+            minutes: { focus: 0.1, short: 1, long: 2 },
+            roundsBeforeLong: 4,
+            round: 0,
+            status: "idle",
+            endsAt: null,
+            remainingMs: 6000,
+            startedAt: null,
+            elapsedBeforePauseMs: 0,
+            runningSince: null,
+            autoStartBreaks: true,
+            autoStartFocus: false,
+          },
+          version: 1,
+        }),
       );
     });
     await openRoom(page);
@@ -61,12 +93,16 @@ test.describe("timer", () => {
     expect((await timer(page)).phase).toBe("short");
   });
 
-  test("ambient mode starts a focus from its card; ⌘K runs commands", async ({ page }) => {
+  test("氛圍 is just the scene and a corner time; ⌘K starts a focus and runs commands", async ({ page }) => {
     await page.addInitScript(seedTimer(25));
     await openRoom(page);
     await page.keyboard.press("3");
-    await page.getByRole("button", { name: "開始專注" }).click();
-    expect((await timer(page)).status).toBe("running");
+    await expect(page.locator(".nook-stage [data-reserve]")).toContainText(/\d{1,2}:\d{2}/);
+    await page.keyboard.press("Control+k");
+    await page.getByRole("combobox", { name: "想做什麼？" }).fill("開始專注");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await timer(page)).status).toBe("running");
+    await expect(page.locator(".nook-stage [data-reserve]")).toContainText("專注還有");
     await page.keyboard.press("Control+k");
     await page.getByRole("combobox", { name: "想做什麼？" }).fill("時鐘：轉盤");
     await page.keyboard.press("Enter");
