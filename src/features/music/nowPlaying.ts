@@ -12,8 +12,8 @@
  * it carries the real title, artist, cover and progress, with play / pause /
  * next / previous wired back to that player.
  */
-import { useEffect } from "react";
-import { useMusic } from "@/engines/music";
+import { useEffect, useState } from "react";
+import { useMusic, YOUTUBE_STATIONS } from "@/engines/music";
 import { useYouTubeState } from "@/engines/music/sources/youtube";
 import { useSongClock } from "@/engines/music/sources/generative/songClock";
 import { useBridge } from "@/engines/bridge/store";
@@ -57,9 +57,11 @@ function current(): Info | null {
   const external = m.source === "youtube" || m.source === "link";
   const y = useYouTubeState.getState();
   const seekable = external && !y.live && y.duration > 0;
+  // a station is shown by its own clean name everywhere (YouTube's live titles carry emoji)
+  const station = m.source === "youtube" ? YOUTUBE_STATIONS.find((x) => x.id === m.youtubeStation) : undefined;
   return {
-    title: m.track.title,
-    artist: m.track.artist,
+    title: station ? station.name.replace("Lofi Girl · ", "") : m.track.title,
+    artist: station ? "Lofi Girl" : m.track.artist,
     artwork: m.track.artwork,
     playing: m.playing,
     external,
@@ -189,6 +191,64 @@ function schedule() {
 
 const musicOn = () => current() !== null;
 
+/* ---------------- one answer for every surface (widget, players, the system) ---------------- */
+
+const isSdk = () => useMusic.getState().source === "spotify" && !!useSpotifySdk.getState().startedKey;
+const isEmbed = () => useMusic.getState().source === "spotify" && !isSdk();
+
+/** Play / pause / next for whatever is playing — Nook's own music, YouTube, Spotify (SDK or embed). */
+export const playback = {
+  toggle() {
+    if (isSdk()) return sdk$.toggle();
+    if (isEmbed()) return spotify.toggle();
+    void useMusic.getState().toggle();
+  },
+  next() {
+    if (isSdk()) return sdk$.next();
+    useMusic.getState().next();
+  },
+  /** the Spotify embed can't skip (Spotify doesn't allow it) */
+  canNext: () => !isEmbed(),
+};
+
+export interface NowPlayingInfo {
+  title: string;
+  artist: string;
+  artwork?: string | null;
+  playing: boolean;
+  /** Nook makes the sound itself (its level bars are real) */
+  local: boolean;
+}
+
+/**
+ * What's playing, from every source, for components. Spotify's embed reports
+ * many times a second: only a change in what's shown re-renders.
+ */
+export function useNowPlayingInfo(): NowPlayingInfo | null {
+  const read = (): NowPlayingInfo | null => {
+    const c = current();
+    if (!c) return null;
+    const src = useMusic.getState().source;
+    return { title: c.title, artist: c.artist, artwork: c.artwork, playing: c.playing, local: src === "generative" || src === "library" };
+  };
+  const [info, setInfo] = useState(read);
+  useEffect(() => {
+    let key = "";
+    const on = () => {
+      const n = read();
+      const k = n ? `${n.title}|${n.artist}|${n.artwork ?? ""}|${n.playing}|${n.local}` : "";
+      if (k !== key) {
+        key = k;
+        setInfo(n);
+      }
+    };
+    on();
+    const offs = [useMusic.subscribe(on), useSpotifySdk.subscribe(on), useSpotify.subscribe(on), useYouTubeState.subscribe(on)];
+    return () => offs.forEach((f) => f());
+  }, []);
+  return info;
+}
+
 function wireActions() {
   const ms = navigator.mediaSession;
   const set = (a: MediaSessionAction, fn: MediaSessionActionHandler | null) => {
@@ -198,8 +258,6 @@ function wireActions() {
       /* unsupported action */
     }
   };
-  const isSdk = () => useMusic.getState().source === "spotify" && !!useSpotifySdk.getState().startedKey;
-  const isEmbed = () => useMusic.getState().source === "spotify" && !isSdk();
   const play = () => {
     if (!musicOn()) return useBridge.getState().setSoundOn(true);
     if (isSdk()) return sdk$.toggle();

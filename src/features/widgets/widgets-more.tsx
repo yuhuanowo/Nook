@@ -34,6 +34,7 @@ import { defaultLocation } from "@/engines/bridge/derive";
 import type { SoundId } from "@/engines/bridge/types";
 import { useMusic } from "@/engines/music";
 import { MusicBars } from "@/features/music/MusicBars";
+import { playback, useNowPlayingInfo } from "@/features/music/nowPlaying";
 import { SOUND_META } from "@/features/mixer/sounds";
 import { setSound } from "@/features/mixer/actions";
 import { useAlarms } from "@/features/alarms/store";
@@ -109,32 +110,30 @@ export function WeatherBody({ size, opts }: BodyProps) {
 /* ---------------- now playing ---------------- */
 
 export function MusicBody({ size }: BodyProps) {
-  const source = useMusic((s) => s.source);
-  const playing = useMusic((s) => s.playing);
-  const track = useMusic((s) => s.track);
-  const m = useMusic.getState();
-  const local = source === "generative" || source === "library";
+  // the same answer the players and the system's Now Playing use: Nook's music, YouTube, Spotify
+  const now = useNowPlayingInfo();
   const cover = (cls: string) => (
     <span className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-[var(--nook-accent)]/60 to-black/40", cls)}>
-      {track?.artwork ? (
+      {now?.artwork ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={track.artwork} alt="" className="absolute inset-0 size-full object-cover" />
+        <img src={now.artwork} alt="" className="absolute inset-0 size-full object-cover" />
       ) : (
         <Music2 className="size-5 text-white/80" aria-hidden />
       )}
-      {playing && (
-        <span className="absolute inset-x-2 bottom-1.5 h-3 text-white/90">
-          <MusicBars count={4} playing={playing} live={local} />
+      {now?.playing && (
+        // a small badge in the corner, not bars across the artwork
+        <span className="absolute right-1.5 bottom-1.5 h-4 w-5 rounded-md bg-black/55 px-1 py-[3px] text-white backdrop-blur-sm">
+          <MusicBars count={3} playing live={now.local} />
         </span>
       )}
     </span>
   );
-  if (!track)
+  if (!now)
     return (
       <div className="flex h-full flex-col">
         <Caption icon={Music2}>正在播放</Caption>
         <p className="mt-1 text-sm text-muted-foreground">沒在播放</p>
-        <Button size="sm" variant="secondary" className="nook-widget-ctl mt-auto self-start" onClick={() => void m.play()}>
+        <Button size="sm" variant="secondary" className="nook-widget-ctl mt-auto self-start" onClick={() => void useMusic.getState().play()}>
           <Play className="size-4" />
           播放
         </Button>
@@ -142,15 +141,15 @@ export function MusicBody({ size }: BodyProps) {
     );
   const controls = (
     <div className="nook-widget-ctl flex items-center gap-1">
-      <IconButton label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void m.toggle()} />
-      <IconButton label="下一首" icon={<SkipForward />} onClick={m.next} />
+      <IconButton label={now.playing ? "暫停" : "播放"} icon={now.playing ? <Pause /> : <Play />} onClick={() => playback.toggle()} />
+      {playback.canNext() && <IconButton label="下一首" icon={<SkipForward />} onClick={() => playback.next()} />}
     </div>
   );
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
         {cover("size-14")}
-        <p className="mt-2 truncate text-sm font-medium">{track.title}</p>
+        <p className="mt-2 truncate text-sm font-medium">{now.title}</p>
         <div className="-mb-1 -ml-2 mt-auto">{controls}</div>
       </div>
     );
@@ -159,8 +158,8 @@ export function MusicBody({ size }: BodyProps) {
       {cover("size-[104px]")}
       <div className="flex min-w-0 flex-1 flex-col self-stretch">
         <Caption icon={Music2}>正在播放</Caption>
-        <p className="mt-1 truncate text-base font-medium">{track.title}</p>
-        <p className="truncate text-xs text-muted-foreground">{track.artist}</p>
+        <p className="mt-1 truncate text-base font-medium">{now.title}</p>
+        <p className="truncate text-xs text-muted-foreground">{now.artist}</p>
         <div className="-ml-2 mt-auto">{controls}</div>
       </div>
     </div>

@@ -223,4 +223,28 @@ test.describe("widgets", () => {
       }
     expect(errors.filter((e) => !e.includes("Download the React DevTools"))).toEqual([]);
   });
+  test("正在播放 follows every player: generated music, a YouTube station, a Spotify link", async ({ page }) => {
+    test.setTimeout(90_000);
+    await openRoom(page);
+    await page.waitForFunction(() => !!(window as unknown as { __nook?: unknown }).__nook);
+    await page.evaluate(() => (window as unknown as { __nook: { widgets: { getState: () => { setShow: (i: string, v: string) => void } } } }).__nook.widgets.getState().setShow("music", "always"));
+    const w = page.locator("[data-widget=music]");
+    await expect(w).toContainText("沒在播放");
+    const panel = page.locator(".nook-panel");
+    // generated
+    await page.keyboard.press("m");
+    await panel.getByRole("button", { name: "播放" }).first().click();
+    await expect(w.getByRole("button", { name: "暫停" })).toBeVisible({ timeout: 10_000 });
+    const generated = (await w.textContent()) ?? "";
+    expect(generated).not.toContain("沒在播放");
+    // YouTube station
+    await panel.getByText("電台", { exact: true }).click();
+    await panel.getByText("jazz lofi radio", { exact: false }).first().click();
+    await expect(w).toContainText("jazz lofi radio", { timeout: 15_000 });
+    // Spotify link (embed)
+    await panel.getByText("我的連結", { exact: true }).click();
+    await panel.getByRole("textbox", { name: "音樂連結" }).fill("https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn");
+    await panel.getByRole("textbox", { name: "音樂連結" }).press("Enter");
+    await expect(w).toContainText("lofi beats", { timeout: 20_000 });
+  });
 });
