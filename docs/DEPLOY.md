@@ -69,7 +69,7 @@ Google, extra steps for Calendar sync:
 2. **OAuth consent screen → Scopes**: add `https://www.googleapis.com/auth/calendar` (Nook asks for it only when you connect Google Calendar in 設定 → 帳號).
 3. While the app is in **Testing**, add your own Google account under **Test users**. Otherwise Google refuses the sign-in.
 
-Spotify: the Client ID is public and baked in at build time. In GitHub, set **Settings → Secrets and variables → Actions → Variables → `NEXT_PUBLIC_SPOTIFY_CLIENT_ID`**. Without it, each listener pastes their own Client ID in the music panel. In Development mode Spotify only lets the users you list under **User Management** sign in, and playback in the browser needs Premium.
+Spotify: the Client ID is public. Put it in the `web` service's **Environment** in Dokploy as `SPOTIFY_CLIENT_ID=...` (`NEXT_PUBLIC_SPOTIFY_CLIENT_ID` also works). The server reads it at run time (`/api/site-config`), so a redeploy is enough and no rebuild is needed. Without it, each listener pastes their own Client ID in 設定 → 帳號. In Development mode Spotify only lets the users you list under **User Management** sign in, and playback in the browser needs Premium.
 
 Apple Calendar (iCloud) needs no server setup: each user connects with their Apple ID and an app-specific password in 設定 → 帳號. The password is stored encrypted with a key derived from `BETTER_AUTH_SECRET`. **Changing `BETTER_AUTH_SECRET` signs everyone out and makes stored calendar passwords unreadable**, so set it once.
 

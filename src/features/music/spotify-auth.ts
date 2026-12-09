@@ -12,9 +12,31 @@ import { create } from "zustand";
 import { pushAccountSetting } from "@/lib/account-settings";
 
 /** Reactive "signed in to Spotify" so the UI updates without a reload. */
-export const useSpotifyAuth = create<{ signedIn: boolean }>()(() => ({
+const SITE = "nook.spotify.site-client";
+export const useSpotifyAuth = create<{ signedIn: boolean; site: string | null }>()(() => ({
   signedIn: typeof localStorage !== "undefined" && !!localStorage.getItem("nook.spotify.tokens"),
+  // this site's own Spotify app, set on the server (SPOTIFY_CLIENT_ID) and read at runtime; the
+  // last answer is kept so a return visit knows at once
+  site: (typeof localStorage !== "undefined" && localStorage.getItem(SITE)) || null,
 }));
+
+/** Ask the server which Spotify app this site uses (once per visit). */
+let askedSite = false;
+export function loadSiteClientId() {
+  if (askedSite || typeof window === "undefined") return;
+  askedSite = true;
+  fetch("/api/site-config")
+    .then((r) => (r.ok ? (r.json() as Promise<{ spotifyClientId: string | null }>) : null))
+    .then((j) => {
+      if (!j) return;
+      const id = j.spotifyClientId && /^[0-9a-f]{32}$/i.test(j.spotifyClientId) ? j.spotifyClientId : null;
+      if (id) localStorage.setItem(SITE, id);
+      else localStorage.removeItem(SITE);
+      useSpotifyAuth.setState({ site: id });
+    })
+    .catch(() => {});
+}
+const siteId = () => process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID || useSpotifyAuth.getState().site || null;
 
 // library scopes are for the ♥ button; older sign-ins without them still play (the heart asks to sign in again)
 const SCOPES = ["streaming", "user-read-email", "user-read-private", "user-read-playback-state", "user-modify-playback-state", "user-library-read", "user-library-modify"];
@@ -32,11 +54,11 @@ interface Tokens {
 }
 
 export function spotifyClientId(): string | null {
-  return process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID || (typeof localStorage !== "undefined" ? localStorage.getItem(CLIENT) : null) || null;
+  return siteId() || (typeof localStorage !== "undefined" ? localStorage.getItem(CLIENT) : null) || null;
 }
 /** Where the Client ID comes from: this site's own app, or one the listener pasted in. */
 export function spotifyClientIdSource(): "site" | "own" | null {
-  if (process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID) return "site";
+  if (siteId()) return "site";
   return typeof localStorage !== "undefined" && localStorage.getItem(CLIENT) ? "own" : null;
 }
 export function clearOwnClientId() {

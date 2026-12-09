@@ -2,7 +2,24 @@
 
 import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { AudioLines, Cloud, Flame, House, LayoutDashboard, LayoutGrid, Image as ImageIcon, ListChecks, CircleUserRound, Maximize, Minimize, Music2, Settings2, Sparkles, Timer, Users } from "lucide-react";
+import {
+  AudioLines,
+  Cloud,
+  Flame,
+  House,
+  LayoutDashboard,
+  LayoutGrid,
+  Image as ImageIcon,
+  ListChecks,
+  CircleUserRound,
+  Maximize,
+  Minimize,
+  Music2,
+  Settings2,
+  Sparkles,
+  Timer,
+  Users,
+} from "lucide-react";
 import { Badge, Separator, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { minutesByDay, streak } from "@/features/stats/aggregate";
 import { getDb } from "@/lib/db/local";
@@ -278,7 +295,14 @@ function AccountItem() {
   return (
     <ToolbarItem
       label={`帳號：${user.name || user.email}`}
-      icon={<span className="grid size-5 place-items-center rounded-full bg-[var(--nook-accent)] text-[11px] font-semibold text-white">{initial}</span>}
+      icon={
+        user.image ? (
+          // your picture from Google etc.; the initial if there's none
+          <img src={user.image} alt="" referrerPolicy="no-referrer" className="size-5 rounded-full object-cover" />
+        ) : (
+          <span className="grid size-5 place-items-center rounded-full bg-[var(--nook-accent)] text-[11px] font-semibold text-white">{initial}</span>
+        )
+      }
       onClick={open}
     />
   );
@@ -297,7 +321,14 @@ function SettingsItem() {
 
 function Streak() {
   const [today] = useState(() => dayKey(Date.now()));
-  const sessions = useLiveQuery(() => getDb().sessions.where("startedAt").above(Date.now() - 400 * 86_400_000).toArray(), []);
+  const sessions = useLiveQuery(
+    () =>
+      getDb()
+        .sessions.where("startedAt")
+        .above(Date.now() - 400 * 86_400_000)
+        .toArray(),
+    [],
+  );
   const n = useMemo(() => streak(minutesByDay((sessions ?? []).filter((s) => !s.deletedAt)), today), [sessions, today]);
   if (n === 0) return null;
   return (

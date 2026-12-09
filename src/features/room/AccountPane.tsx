@@ -2,39 +2,9 @@
 
 import { openLogin } from "@/features/account/LoginDialog";
 import { useEffect, useState } from "react";
-import {
-  KeyRound,
-  LogIn,
-  LogOut,
-  Monitor,
-  RefreshCw,
-  Smartphone,
-  Trash2,
-  UserRound,
-} from "lucide-react";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-  Badge,
-  Button,
-  EmptyState,
-  IconButton,
-  Input,
-  toast,
-  Skeleton,
-} from "@yuhuanowo/yunui";
-import {
-  deleteUser,
-  linkSocial,
-  listAccounts,
-  listSessions,
-  revokeOtherSessions,
-  signOut,
-  unlinkAccount,
-  updateUser,
-  useSession,
-} from "@/lib/auth/client";
+import { KeyRound, LogIn, LogOut, Monitor, RefreshCw, Smartphone, Trash2, UserRound } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage, Badge, Button, EmptyState, IconButton, Input, toast, Skeleton } from "@yuhuanowo/yunui";
+import { deleteUser, linkSocial, listAccounts, listSessions, revokeOtherSessions, signOut, unlinkAccount, updateUser, useSession } from "@/lib/auth/client";
 import { forgetSyncState, syncNow, useSyncStatus } from "@/lib/db/sync-client";
 import { useRoomPrefs } from "./store";
 import type { ProviderInfo } from "@/lib/auth/providers";
@@ -82,36 +52,36 @@ export function AccountPane() {
   };
 
   if (status && !status.enabled && !user)
-    return (
-      <EmptyState
-        icon={<UserRound className="size-5" />}
-        title="帳號功能還沒開放"
-        description="現在不用登入：任務、紀錄和設定都存在這台裝置，換瀏覽器或清除資料前都會留著。"
-      />
-    );
+    return <EmptyState icon={<UserRound className="size-5" />} title="帳號功能還沒開放" description="現在不用登入：任務、紀錄和設定都存在這台裝置，換瀏覽器或清除資料前都會留著。" />;
 
   // one page, one order: who you are → this account across devices → what's linked → what's kept → leaving
   return (
     <>
       {user ? (
         <>
-          <Profile user={user} onSaved={after} />
-          <SyncState userId={user.id} />
-          {status && <LinkedAccounts providers={status.providers} />}
-          <Devices />
+          <Profile
+            user={user}
+            onSaved={after}
+            onSignOut={async () => {
+              await signOut();
+              forgetSyncState();
+              await after();
+            }}
+          />
+          {/* this account across devices: one card, a row each */}
+          <SettingsGroup title="這個帳號">
+            <SyncState userId={user.id} />
+            {status && <LinkedAccounts providers={status.providers} />}
+            <Devices />
+          </SettingsGroup>
         </>
       ) : (
         <>
           <LocalName />
           {status?.enabled && (
             <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted/30 p-4 max-sm:flex-col max-sm:items-stretch">
-              <UserRound
-                className="size-5 shrink-0 text-muted-foreground max-sm:hidden"
-                aria-hidden
-              />
-              <p className="flex-1 text-sm text-muted-foreground">
-                登入後任務和紀錄會跨裝置同步，也能加好友、加入讀書群組。
-              </p>
+              <UserRound className="size-5 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden />
+              <p className="flex-1 text-sm text-muted-foreground">登入後任務和紀錄會跨裝置同步，也能加好友、加入讀書群組。</p>
               <Button variant="primary" onClick={openLogin}>
                 <LogIn className="size-4" />
                 登入或註冊
@@ -123,35 +93,8 @@ export function AccountPane() {
       <ConnectedServices />
       {user && <CalendarServices userId={user.id} />}
       {user && <CompanionMemory />}
-      {user && (
-        <SettingsGroup title="這台裝置">
-          <SettingRow
-            title="登出"
-            description="這台裝置上的資料會留著，下次登入再同步。"
-            control={
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={async () => {
-                  await signOut();
-                  forgetSyncState();
-                  await after();
-                }}
-              >
-                <LogOut className="size-4" />
-                登出
-              </Button>
-            }
-          />
-        </SettingsGroup>
-      )}
       <DangerZone signedIn={!!user} onDone={after} />
-      {!user &&
-        status?.callbackBase &&
-        status.missing &&
-        status.missing.length > 0 && (
-          <OAuthSetup missing={status.missing} base={status.callbackBase} />
-        )}
+      {!user && status?.callbackBase && status.missing && status.missing.length > 0 && <OAuthSetup missing={status.missing} base={status.callbackBase} />}
     </>
   );
 }
@@ -162,33 +105,19 @@ function LocalName() {
   return (
     <SettingsGroup title="你的名字" footer="一起讀的人會看到這個名字。">
       <div className="py-4">
-        <Input
-          value={name}
-          onChange={(e) =>
-            useRoomPrefs.getState().set({ name: e.target.value.slice(0, 24) })
-          }
-          aria-label="你的名字"
-          maxLength={24}
-          className="max-w-xs"
-        />
+        <Input value={name} onChange={(e) => useRoomPrefs.getState().set({ name: e.target.value.slice(0, 24) })} aria-label="你的名字" maxLength={24} className="max-w-xs" />
       </div>
     </SettingsGroup>
   );
 }
 
 /** Everything that can't be undone, in one box at the bottom. */
-function DangerZone({
-  signedIn,
-  onDone,
-}: {
-  signedIn: boolean;
-  onDone: () => Promise<void>;
-}) {
+function DangerZone({ signedIn, onDone }: { signedIn: boolean; onDone: () => Promise<void> }) {
   return (
-    <div className="divide-y divide-[var(--danger-border-weak)] rounded-2xl border border-[var(--danger-border-medium)]">
-      {signedIn && <DeleteAccount onDone={onDone} />}
+    <SettingsGroup title="無法復原">
       <ClearData />
-    </div>
+      {signedIn && <DeleteAccount onDone={onDone} />}
+    </SettingsGroup>
   );
 }
 
@@ -196,60 +125,57 @@ function DangerZone({
 function ClearData() {
   const [sure, setSure] = useState(false);
   return (
-    <div className="p-4">
-      <p className="text-sm font-medium">清除這台裝置的資料</p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        任務、專注紀錄、設定、鬧鐘、音樂連結、Spotify
-        連結都會刪掉，沒辦法復原。登入過的話，雲端那份還在。
-      </p>
-      <Button
-        variant={sure ? "destructive" : "secondary"}
-        size="sm"
-        className="mt-3"
-        onClick={async () => {
-          if (!sure) return setSure(true);
-          localStorage.clear();
-          sessionStorage.clear();
-          await new Promise((r) => {
-            const q = indexedDB.deleteDatabase("nook");
-            q.onsuccess = q.onerror = q.onblocked = r;
-          });
-          location.reload();
-        }}
-      >
-        <Trash2 className="size-4" />
-        {sure ? "確定要全部刪掉" : "清除資料"}
-      </Button>
-    </div>
+    <SettingRow
+      title="清除這台裝置的資料"
+      description="任務、紀錄、設定、鬧鐘、音樂和 Spotify 連結都會刪掉。登入過的話雲端那份還在。"
+      control={
+        <Button
+          aria-label={sure ? "確定清除這台裝置的資料" : "清除這台裝置的資料"}
+          variant={sure ? "destructive" : "secondary"}
+          size="sm"
+          onClick={async () => {
+            if (!sure) return setSure(true);
+            localStorage.clear();
+            sessionStorage.clear();
+            await new Promise((r) => {
+              const q = indexedDB.deleteDatabase("nook");
+              q.onsuccess = q.onerror = q.onblocked = r;
+            });
+            location.reload();
+          }}
+        >
+          {sure ? "確定全部刪掉" : "清除"}
+        </Button>
+      }
+    />
   );
 }
 
 /** Which sign-in methods are attached to this account; attach more so any of them gets you in. */
 function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
-  const [accounts, setAccounts] = useState<
-    { providerId: string; accountId: string }[] | null
-  >(null);
+  const [accounts, setAccounts] = useState<{ providerId: string; accountId: string }[] | null>(null);
   useEffect(() => {
     listAccounts()
-      .then((r) =>
-        setAccounts(
-          (r.data ?? []) as { providerId: string; accountId: string }[],
-        ),
-      )
+      .then((r) => setAccounts((r.data ?? []) as { providerId: string; accountId: string }[]))
       .catch(() => setAccounts([]));
   }, []);
   const linked = accounts?.map((a) => a.providerId) ?? null;
   if (!linked || providers.length === 0) return null;
   return (
-    <SettingsGroup title="登入方式">
-      <ul className="divide-y divide-border">
-        {providers.map((p) => {
-          const on = linked.includes(p.id);
-          return (
-            <li key={p.id} className="flex h-12 items-center gap-2.5 text-sm">
-              <ProviderIcon kind={p.kind} />
-              <span className="flex-1">{p.name}</span>
-              {on ? (
+    <>
+      {providers.map((p) => {
+        const on = linked.includes(p.id);
+        return (
+          <SettingRow
+            key={p.id}
+            title={
+              <span className="flex items-center gap-2">
+                <ProviderIcon kind={p.kind} />用 {p.name} 登入
+              </span>
+            }
+            description={on ? "已連結" : "連結後也能用它登入這個帳號"}
+            control={
+              on ? (
                 linked.length > 1 ? (
                   <Button
                     size="sm"
@@ -259,18 +185,13 @@ function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
                       const r = await unlinkAccount({
                         accountId: acc.accountId,
                       });
-                      if (r.error)
-                        return toast.error("解除失敗", r.error.message ?? "");
-                      setAccounts(
-                        accounts!.filter((a) => a.providerId !== p.id),
-                      );
+                      if (r.error) return toast.error("解除失敗", r.error.message ?? "");
+                      setAccounts(accounts!.filter((a) => a.providerId !== p.id));
                     }}
                   >
                     解除
                   </Button>
-                ) : (
-                  <span className="text-xs text-muted-foreground">已連結</span>
-                )
+                ) : null
               ) : (
                 <Button
                   size="sm"
@@ -281,46 +202,32 @@ function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
                       callbackURL: location.pathname,
                       errorCallbackURL: location.pathname,
                     }).catch((e: Error) => ({ error: e }));
-                    if (r && "error" in r && r.error)
-                      toast.error(
-                        "連結失敗",
-                        r.error.message ?? "請稍後再試。",
-                      );
+                    if (r && "error" in r && r.error) toast.error("連結失敗", r.error.message ?? "請稍後再試。");
                   }}
                 >
                   連結
                 </Button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </SettingsGroup>
+              )
+            }
+          />
+        );
+      })}
+    </>
   );
 }
 
 /** Everything the companion keeps about you, each line erasable. */
 function CompanionMemory() {
-  const [items, setItems] = useState<{ key: string; value: string }[] | null>(
-    null,
-  );
+  const [items, setItems] = useState<{ key: string; value: string }[] | null>(null);
   useEffect(() => {
     fetch("/api/agent/memory")
       .then((r) => (r.ok ? r.json() : { items: [] }))
-      .then((j: { items: { key: string; value: string }[] }) =>
-        setItems(j.items),
-      )
+      .then((j: { items: { key: string; value: string }[] }) => setItems(j.items))
       .catch(() => setItems([]));
   }, []);
   const del = async (key?: string) => {
-    const r = await fetch(
-      `/api/agent/memory${key ? `?key=${encodeURIComponent(key)}` : ""}`,
-      { method: "DELETE" },
-    );
-    if (r.ok)
-      setItems(
-        ((await r.json()) as { items: { key: string; value: string }[] }).items,
-      );
+    const r = await fetch(`/api/agent/memory${key ? `?key=${encodeURIComponent(key)}` : ""}`, { method: "DELETE" });
+    if (r.ok) setItems(((await r.json()) as { items: { key: string; value: string }[] }).items);
   };
   if (!items) return null;
   return (
@@ -328,21 +235,14 @@ function CompanionMemory() {
       title="讀書夥伴記得的事"
       action={
         items.length > 0 ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-6 px-2 text-xs"
-            onClick={() => void del()}
-          >
+          <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => void del()}>
             全部忘掉
           </Button>
         ) : undefined
       }
     >
       {items.length === 0 ? (
-        <p className="py-3 text-sm text-muted-foreground">
-          還沒有。跟夥伴說你的考試日期、科系或讀書習慣，它會記下來，下次直接用上。
-        </p>
+        <p className="py-3 text-sm text-muted-foreground">還沒有。跟夥伴說你的考試日期、科系或讀書習慣，它會記下來，下次直接用上。</p>
       ) : (
         <ul className="divide-y divide-border">
           {items.map((m) => (
@@ -351,11 +251,7 @@ function CompanionMemory() {
                 <p className="text-xs text-muted-foreground">{m.key}</p>
                 <p className="break-words">{m.value}</p>
               </div>
-              <IconButton
-                label={`忘掉「${m.key}」`}
-                icon={<Trash2 />}
-                onClick={() => void del(m.key)}
-              />
+              <IconButton label={`忘掉「${m.key}」`} icon={<Trash2 />} onClick={() => void del(m.key)} />
             </li>
           ))}
         </ul>
@@ -371,60 +267,53 @@ interface SignedIn {
   image?: string | null;
 }
 
-/** Who you are here: picture from the provider, a name others see in rooms (editable). */
-function Profile({
-  user,
-  onSaved,
-}: {
-  user: SignedIn;
-  onSaved: () => Promise<void>;
-}) {
+/** Who you are here: picture from the provider, the name others see in rooms (edit it in place), sign out. */
+function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => Promise<void>; onSignOut: () => Promise<void> }) {
   const [name, setName] = useState(user.name ?? "");
   const [busy, setBusy] = useState(false);
   const dirty = name.trim() !== (user.name ?? "") && name.trim().length > 0;
+  const save = async () => {
+    if (!dirty) return;
+    setBusy(true);
+    const r = await updateUser({ name: name.trim() });
+    setBusy(false);
+    if (r.error) return toast.error("改名失敗", r.error.message ?? "");
+    // the same name in study rooms
+    useRoomPrefs.getState().set({ name: name.trim().slice(0, 24) });
+    toast.success("已更新名字");
+    await onSaved();
+  };
   return (
-    <SettingsGroup title="個人資料">
-      <div className="flex items-center gap-4 py-4">
-        <Avatar className="size-14">
-          {user.image && <AvatarImage src={user.image} alt="" />}
-          <AvatarFallback>
-            {(user.name || user.email || "?").slice(0, 1).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <form
-          className="min-w-0 flex-1"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!dirty) return;
-            setBusy(true);
-            const r = await updateUser({ name: name.trim() });
-            setBusy(false);
-            if (r.error) return toast.error("改名失敗", r.error.message ?? "");
-            // the same name in study rooms
-            useRoomPrefs.getState().set({ name: name.trim().slice(0, 24) });
-            toast.success("已更新名字");
-            await onSaved();
-          }}
-        >
-          <div className="flex gap-2">
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              aria-label="名字"
-              maxLength={40}
-            />
-            {dirty && (
-              <Button type="submit" variant="primary" loading={busy}>
-                儲存
-              </Button>
-            )}
-          </div>
-          <p className="mt-1 truncate text-xs text-muted-foreground">
-            {user.email}，朋友和一起讀的人會看到這個名字
-          </p>
-        </form>
-      </div>
-    </SettingsGroup>
+    <div className="flex items-center gap-4 rounded-2xl border border-border bg-muted/30 p-4">
+      <Avatar className="size-12 shrink-0">
+        {user.image && <AvatarImage src={user.image} alt="" />}
+        <AvatarFallback>{(user.name || user.email || "?").slice(0, 1).toUpperCase()}</AvatarFallback>
+      </Avatar>
+      <form
+        className="min-w-0 flex-1"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        {/* reads as the name; it's a field the moment you click it */}
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => void save()}
+          aria-label="名字（朋友和一起讀的人會看到）"
+          title="點一下改名字"
+          maxLength={40}
+          disabled={busy}
+          className="-mx-1.5 h-8 w-full max-w-xs rounded-md border-transparent bg-transparent px-1.5 text-base font-semibold shadow-none hover:bg-muted focus:bg-muted"
+        />
+        <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+      </form>
+      <Button size="sm" variant="secondary" onClick={() => void onSignOut()}>
+        <LogOut className="size-4" />
+        登出
+      </Button>
+    </div>
   );
 }
 
@@ -445,32 +334,18 @@ function SyncState({ userId }: { userId: string }) {
     return () => window.clearInterval(id);
   }, []);
   return (
-    <SettingsGroup title="同步">
-      <div className="flex h-12 items-center gap-3 text-sm">
-        <span
-          className={
-            error ? "flex-1 text-danger" : "flex-1 text-muted-foreground"
-          }
-        >
-          {busy
-            ? "同步中…"
-            : error
-              ? `沒同步成功（${error}），等一下會再試`
-              : at
-                ? `已同步，${ago(at)}`
-                : "會在你改東西後兩秒內同步"}
-        </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={busy}
-          onClick={() => void syncNow(userId).catch(() => {})}
-        >
+    <SettingRow
+      title="同步"
+      description={
+        <span className={error ? "text-danger" : undefined}>{busy ? "同步中…" : error ? `沒同步成功（${error}），等一下會再試` : at ? `已同步，${ago(at)}` : "改了東西兩秒內自動同步"}</span>
+      }
+      control={
+        <Button size="sm" variant="ghost" disabled={busy} onClick={() => void syncNow(userId).catch(() => {})}>
           <RefreshCw className={busy ? "size-3.5 animate-spin" : "size-3.5"} />
           立即同步
         </Button>
-      </div>
-    </SettingsGroup>
+      }
+    />
   );
 }
 
@@ -497,15 +372,7 @@ function describeAgent(ua: string | null | undefined) {
             : /Linux/.test(ua)
               ? "Linux"
               : "裝置";
-  const browser = /Edg\//.test(ua)
-    ? "Edge"
-    : /Firefox\//.test(ua)
-      ? "Firefox"
-      : /Chrome\//.test(ua)
-        ? "Chrome"
-        : /Safari\//.test(ua)
-          ? "Safari"
-          : "瀏覽器";
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "瀏覽器";
   return { name: `${os} 上的 ${browser}`, phone: /iPhone|Android/.test(ua) };
 }
 
@@ -516,31 +383,37 @@ function Devices() {
   const [list, setList] = useState<DeviceSession[] | null>(null);
   const load = () =>
     listSessions()
-      .then((r) =>
-        setList(
-          ((r.data ?? []) as DeviceSession[])
-            .slice()
-            .sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)),
-        ),
-      )
+      .then((r) => setList(((r.data ?? []) as DeviceSession[]).slice().sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt))))
       .catch(() => setList([]));
   useEffect(() => {
     void load();
   }, []);
   if (!list || list.length === 0) return null;
   return (
-    <SettingsGroup
+    <SettingRow
       title="登入中的裝置"
-      action={
+      description={
+        <span className="flex flex-col gap-0.5">
+          {list.map((d) => {
+            const a = describeAgent(d.userAgent);
+            return (
+              <span key={d.id} className="flex items-center gap-1.5">
+                {a.phone ? <Smartphone className="size-3.5" aria-hidden /> : <Monitor className="size-3.5" aria-hidden />}
+                {a.name}
+                <span className="text-(--text-tertiary)">· {d.token === current ? "這台" : ago(+new Date(d.updatedAt))}</span>
+              </span>
+            );
+          })}
+        </span>
+      }
+      control={
         list.length > 1 ? (
           <Button
             size="sm"
             variant="ghost"
-            className="h-6 px-2 text-xs"
             onClick={async () => {
               const r = await revokeOtherSessions();
-              if (r.error)
-                return toast.error("沒登出成功", r.error.message ?? "");
+              if (r.error) return toast.error("沒登出成功", r.error.message ?? "");
               toast.success("其他裝置都登出了");
               void load();
             }}
@@ -549,33 +422,7 @@ function Devices() {
           </Button>
         ) : undefined
       }
-    >
-      <ul className="divide-y divide-border">
-        {list.map((d) => {
-          const a = describeAgent(d.userAgent);
-          return (
-            <li key={d.id} className="flex items-center gap-3 py-3 text-sm">
-              {a.phone ? (
-                <Smartphone
-                  className="size-4 text-muted-foreground"
-                  aria-hidden
-                />
-              ) : (
-                <Monitor className="size-4 text-muted-foreground" aria-hidden />
-              )}
-              <span className="flex-1">{a.name}</span>
-              {d.token === current ? (
-                <Badge variant="success">這台</Badge>
-              ) : (
-                <span className="text-xs text-muted-foreground">
-                  {ago(+new Date(d.updatedAt))}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </SettingsGroup>
+    />
   );
 }
 
@@ -584,48 +431,41 @@ function DeleteAccount({ onDone }: { onDone: () => Promise<void> }) {
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
-    <div className="p-4">
-      <p className="text-sm font-medium">刪除帳號</p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        雲端的任務、紀錄、好友、群組和讀書夥伴的記憶都會刪除，沒辦法復原。這台裝置上的資料會留著。
-      </p>
-      <Button
-        size="sm"
-        className="mt-3"
-        variant={sure ? "destructive" : "secondary"}
-        loading={busy}
-        onClick={async () => {
-          if (!sure) return setSure(true);
-          setBusy(true);
-          const r = await deleteUser({});
-          setBusy(false);
-          if (r.error)
-            return toast.error(
-              "沒刪成功",
-              r.error.message ?? "可能要重新登入後再試。",
-            );
-          forgetSyncState();
-          toast.success("帳號已刪除");
-          await onDone();
-        }}
-      >
-        <Trash2 className="size-4" />
-        {sure ? "確定刪除帳號" : "刪除帳號"}
-      </Button>
-    </div>
+    <SettingRow
+      title="刪除帳號"
+      description="雲端的任務、紀錄、好友、群組和讀書夥伴的記憶都會刪除。這台裝置上的資料會留著。"
+      control={
+        <Button
+          aria-label={sure ? "確定刪除帳號" : "刪除帳號"}
+          size="sm"
+          variant={sure ? "destructive" : "secondary"}
+          loading={busy}
+          onClick={async () => {
+            if (!sure) return setSure(true);
+            setBusy(true);
+            const r = await deleteUser({});
+            setBusy(false);
+            if (r.error) return toast.error("沒刪成功", r.error.message ?? "可能要重新登入後再試。");
+            forgetSyncState();
+            toast.success("帳號已刪除");
+            await onDone();
+          }}
+        >
+          {sure ? "確定刪除" : "刪除"}
+        </Button>
+      }
+    />
   );
 }
 
 const SETUP: Record<string, { where: string; url: string; env: string }> = {
   github: {
-    where:
-      "GitHub → Settings → Developer settings → OAuth Apps → New OAuth App",
+    where: "GitHub → Settings → Developer settings → OAuth Apps → New OAuth App",
     url: "https://github.com/settings/applications/new",
     env: "GITHUB",
   },
   google: {
-    where:
-      "Google Cloud Console → APIs & Services → Credentials → OAuth client ID（Web application）",
+    where: "Google Cloud Console → APIs & Services → Credentials → OAuth client ID（Web application）",
     url: "https://console.cloud.google.com/apis/credentials",
     env: "GOOGLE",
   },
@@ -637,19 +477,12 @@ const SETUP: Record<string, { where: string; url: string; env: string }> = {
 };
 
 /** Development only: exactly what to create for each missing provider, and where to put it. */
-function OAuthSetup({
-  missing,
-  base,
-}: {
-  missing: ProviderInfo[];
-  base: string;
-}) {
+function OAuthSetup({ missing, base }: { missing: ProviderInfo[]; base: string }) {
   return (
     <div className="space-y-3 rounded-xl border border-dashed border-border p-4 text-xs leading-relaxed text-muted-foreground">
       <p className="text-sm text-foreground">開發用：怎麼打開第三方登入</p>
       <p>
-        每個登入方式都要你在該網站建一個 OAuth App，把 Client ID 和 Secret 放進{" "}
-        <code>.env.local</code>，重開 dev server 就會出現。
+        每個登入方式都要你在該網站建一個 OAuth App，把 Client ID 和 Secret 放進 <code>.env.local</code>，重開 dev server 就會出現。
       </p>
       <ol className="list-decimal space-y-2.5 pl-4">
         {missing.map((p) => {
@@ -657,12 +490,7 @@ function OAuthSetup({
           if (!s) return null;
           return (
             <li key={p.id}>
-              <a
-                href={s.url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-foreground underline underline-offset-2"
-              >
+              <a href={s.url} target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-2">
                 {p.name}
               </a>
               ：{s.where}
@@ -670,16 +498,12 @@ function OAuthSetup({
               回呼網址（Callback / Redirect URL）：
               <code className="break-all text-foreground select-all">{`${base}/${p.id}`}</code>
               <br />
-              <code className="select-all">{`${s.env}_CLIENT_ID=…`}</code>、
-              <code className="select-all">{`${s.env}_CLIENT_SECRET=…`}</code>
+              <code className="select-all">{`${s.env}_CLIENT_ID=…`}</code>、<code className="select-all">{`${s.env}_CLIENT_SECRET=…`}</code>
             </li>
           );
         })}
       </ol>
-      <p>
-        GitHub 最快（不用審核）。正式站上的回呼網址把網域換成
-        study.yuhuanstudio.com。
-      </p>
+      <p>GitHub 最快（不用審核）。正式站上的回呼網址把網域換成 study.yuhuanstudio.com。</p>
     </div>
   );
 }

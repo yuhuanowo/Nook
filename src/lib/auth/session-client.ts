@@ -11,6 +11,8 @@ export interface SessionUser {
   id: string;
   name?: string | null;
   email?: string | null;
+  /** the provider's profile picture (Google…) */
+  image?: string | null;
 }
 
 export const useSessionUser = create<{ user: SessionUser | null; loaded: boolean; refresh: () => Promise<void> }>()((set) => ({

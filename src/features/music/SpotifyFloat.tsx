@@ -7,7 +7,7 @@ import { VolumeRow } from "./VolumeRow";
 import { useFoldOnPanel, usePlayerOpen } from "./usePlayerOpen";
 import { CardCover } from "./CoverBackdrop";
 import { Button, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
-import { spotifyClientId, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "./spotify-auth";
+import { loadSiteClientId, spotifyClientId, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "./spotify-auth";
 import { connectSpotify, disconnectSpotify, playOnNook, readCurrentPlayback, sdk$, useSpotifySdk } from "./spotify-sdk";
 import { useMusic } from "@/engines/music";
 import { parseSpotifyUrl } from "@/engines/music/sources/spotify";
@@ -383,6 +383,9 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
 /** Embed mode: explain the 30 s limit honestly and offer the real fix. */
 function SignInHint({ preview }: { preview: boolean }) {
   const premium = useSpotifySdk((x) => x.status) === "premium-required";
+  // re-renders when the site's Client ID arrives from the server
+  useSpotifyAuth((x) => x.site);
+  useEffect(loadSiteClientId, []);
   const can = !!spotifyClientId();
   return (
     <div className="relative space-y-2 px-3 pb-3 text-xs leading-relaxed text-muted-foreground">

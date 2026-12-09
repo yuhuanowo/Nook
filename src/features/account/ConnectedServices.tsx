@@ -15,6 +15,7 @@ import {
   spotifySignOut,
   startSpotifyLogin,
   useSpotifyAuth,
+  loadSiteClientId,
 } from "@/features/music/spotify-auth";
 import { disconnectSpotify } from "@/features/music/spotify-sdk";
 
@@ -57,6 +58,9 @@ export function ConnectedServices() {
 
 function SpotifyService() {
   const signedIn = useSpotifyAuth((x) => x.signedIn);
+  // the site's own Spotify app comes from the server at run time
+  useSpotifyAuth((x) => x.site);
+  useEffect(loadSiteClientId, []);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [, bump] = useState(0);
   useEffect(() => {
@@ -139,7 +143,10 @@ function ClientIdForm({ onChange }: { onChange: () => void }) {
     return (
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs text-muted-foreground">
         <span>
-          你的 Spotify App（跟著帳號同步）：<code className="text-foreground">{current.slice(0, 6)}…{current.slice(-4)}</code>
+          你的 Spotify App（跟著帳號同步）：
+          <code className="text-foreground">
+            {current.slice(0, 6)}…{current.slice(-4)}
+          </code>
         </span>
         <span className="flex gap-1">
           <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
@@ -171,7 +178,9 @@ function ClientIdForm({ onChange }: { onChange: () => void }) {
     >
       <p className="leading-relaxed">
         這個網站還沒有自己的 Spotify App，先用你的：到 developer.spotify.com/dashboard 建一個（勾 Web API、Web Playback SDK），Redirect URI 填
-        <code className="mx-1 rounded bg-foreground/10 px-1 text-foreground select-all">{typeof window !== "undefined" ? redirectUri().replace("//localhost", "//127.0.0.1") : "/spotify-callback"}</code>
+        <code className="mx-1 rounded bg-foreground/10 px-1 text-foreground select-all">
+          {typeof window !== "undefined" ? redirectUri().replace("//localhost", "//127.0.0.1") : "/spotify-callback"}
+        </code>
         ，再把 Client ID 貼在這裡。
       </p>
       <div className="flex gap-2">

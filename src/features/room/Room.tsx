@@ -99,6 +99,8 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
     q.delete("login");
     history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "") + location.hash);
   }, []);
+  // which Spotify app this site uses is set on the server (asked once, remembered)
+  useEffect(() => void import("@/features/music/spotify-auth").then((m) => m.loadSiteClientId()), []);
   useEffect(() => {
     if (location.search.includes("spotify_login")) void import("@/features/music/spotify-auth").then((m) => m.resumeSpotifyLoginAfterHop());
   }, []);
