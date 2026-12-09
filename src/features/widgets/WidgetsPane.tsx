@@ -2,7 +2,7 @@
 
 import { Button, SegmentedSelect } from "@yuhuanowo/yunui";
 import { SettingRow } from "@yuhuanowo/yunui/patterns";
-import { useRoomPrefs } from "@/features/room/store";
+import { useRoomPrefs, useRoomUi } from "@/features/room/store";
 import { useWidgets, type WidgetShow } from "./store";
 import { WIDGETS } from "./widgets";
 
@@ -28,6 +28,15 @@ export function WidgetsPane() {
         />
       ))}
       <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+        <Button
+          size="sm"
+          onClick={() => {
+            useRoomUi.getState().setSettings(false);
+            useWidgets.getState().setEditing(true);
+          }}
+        >
+          編輯小工具
+        </Button>
         <Button size="sm" variant="secondary" disabled={!moved} onClick={() => useWidgets.getState().resetPositions()}>
           重新排列
         </Button>
@@ -37,7 +46,7 @@ export function WidgetsPane() {
           </Button>
         )}
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">小工具排在格子上：拖曳時會顯示格線，放開就吸到最近的格子；放到別的小工具上，它會讓到旁邊的空格。鍵盤：Tab 到上方把手，空白鍵拿起，方向鍵一次移一格。雙擊放回預設位置。</p>
+      <p className="mt-3 text-xs text-muted-foreground">像 iPad 主畫面：長按小工具或按「編輯小工具」進入編輯，可以拖曳排列（其他的會讓位）、加入、移除；右鍵換小／中／大。鍵盤：Tab 到小工具，空白鍵拿起，方向鍵一次移一格。</p>
     </>
   );
 }

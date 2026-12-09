@@ -31,6 +31,7 @@ import { useWakeLock } from "./useWakeLock";
 import { PHASE_LABEL, quoteOfDay } from "./copy";
 import { Dock } from "./Dock";
 import { WidgetLayer } from "@/features/widgets/WidgetLayer";
+import { useWidgets } from "@/features/widgets/store";
 import { Hero } from "./Hero";
 import { Palette } from "./Palette";
 import { ShortcutsDialog } from "./Shortcuts";
@@ -152,7 +153,7 @@ function useIdle() {
     };
     const busy = () => {
       const u = useRoomUi.getState();
-      return u.panel !== null || u.settings || u.palette;
+      return u.panel !== null || u.settings || u.palette || useWidgets.getState().editing;
     };
     const arm = () => {
       window.clearTimeout(timer);

@@ -19,6 +19,7 @@ test.describe("widgets", () => {
     await page.addInitScript(seedTimer);
     await openRoom(page);
     await page.keyboard.press("3");
+    await page.waitForTimeout(550);
     for (const id of ["clock", "today", "task"]) await expect(page.locator(`[data-widget=${id}]`)).toBeVisible();
     await expect(page.locator("[data-widget=exam]")).toHaveCount(0);
     await page.getByRole("button", { name: "音樂" }).first().click();
@@ -36,6 +37,7 @@ test.describe("widgets", () => {
     await page.addInitScript(seedTimer);
     await openRoom(page);
     await page.keyboard.press("3");
+    await page.waitForTimeout(550);
     const card = page.locator("[data-widget=clock]");
     // the grid: 152px cells, 16px gaps, right-aligned 40px from the edge, top at 88px
     const vw = page.viewportSize()!.width;
@@ -59,6 +61,7 @@ test.describe("widgets", () => {
     expect(Math.abs(moved.x - 390)).toBeLessThan(90);
     await page.reload();
     await expect(card).toBeVisible();
+    await page.waitForTimeout(600);
     expect(Math.abs((await card.boundingBox())!.x - moved.x)).toBeLessThan(2);
 
     // dropped on another widget: no overlap, the other one makes room
@@ -96,6 +99,7 @@ test.describe("widgets", () => {
     await page.addInitScript(seedTimer);
     await openRoom(page);
     await page.keyboard.press("3");
+    await page.waitForTimeout(550);
     const card = page.locator("[data-widget=today]");
     const before = (await card.boundingBox())!;
     await page.getByRole("button", { name: "移動「今天」" }).focus();
@@ -117,6 +121,7 @@ test.describe("widgets", () => {
     await page.addInitScript(seedTimer);
     await openRoom(page);
     await page.keyboard.press("3");
+    await page.waitForTimeout(550);
     const card = page.locator("[data-widget=clock]");
     await card.getByRole("button", { name: "開始專注" }).click();
     expect((await timer(page)).status).toBe("running");
@@ -146,5 +151,50 @@ test.describe("widgets", () => {
     await row.getByRole("button", { name: "關" }).click();
     await page.keyboard.press("Escape");
     await expect(page.locator("[data-widget=exam]")).toHaveCount(0);
+  });
+  test("edit mode: long-press, gallery adds, badge removes, right-click resizes; no console errors", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.addInitScript(seedTimer);
+    await openRoom(page);
+    await page.keyboard.press("3");
+    await page.waitForTimeout(550);
+    const today = page.locator("[data-widget=today]");
+    const b = (await today.boundingBox())!;
+    await page.mouse.move(b.x + 60, b.y + 60);
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    await page.mouse.up();
+    await expect(page.locator(".nook-widgets[data-editing]")).toBeVisible();
+    await expect(page.getByRole("button", { name: "完成" })).toBeVisible();
+
+    // add 考試倒數 from the gallery
+    await page.getByRole("button", { name: "加入「考試倒數」" }).click();
+    await expect(page.locator("[data-widget=exam]")).toBeVisible();
+    // remove 今天 with its badge (it pops out)
+    // (the badge wiggles with its widget, so it never "settles" for Playwright)
+    await page.getByRole("button", { name: "移除「今天」" }).click({ force: true });
+    await expect(today).toHaveCount(0);
+    // 完成
+    await page.getByRole("button", { name: "完成" }).click();
+    await expect(page.locator(".nook-widgets[data-editing]")).toHaveCount(0);
+
+    // right-click → 大
+    const t = (await page.locator("[data-widget=task]").boundingBox())!;
+    await page.mouse.click(t.x + 100, t.y + 60, { button: "right" });
+    await page.getByRole("menuitemradio", { name: "大" }).click();
+    await expect(page.locator("[data-widget=task]")).toHaveAttribute("data-size", "l");
+    await page.waitForTimeout(700);
+    const big = (await page.locator("[data-widget=task]").boundingBox())!;
+    expect(Math.round(big.height)).toBe(320);
+    // nothing overlaps after the resize
+    const ids = ["clock", "task", "exam"];
+    const boxes = await Promise.all(ids.map(async (id) => (await page.locator(`[data-widget=${id}]`).boundingBox())!));
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const A = boxes[i], B = boxes[j];
+        expect(A.x < B.x + B.width && B.x < A.x + A.width && A.y < B.y + B.height && B.y < A.y + A.height).toBe(false);
+      }
+    expect(errors.filter((e) => !e.includes("Download the React DevTools"))).toEqual([]);
   });
 });

@@ -2,11 +2,13 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Cell } from "./grid";
 
 export type WidgetId = "clock" | "today" | "task" | "exam" | "notes";
 /** off · only in 氛圍 mode · always on screen (every mode) */
 export type WidgetShow = "off" | "ambient" | "always";
-import type { Cell } from "./grid";
+/** small 1×1 · medium 2×1 · large 2×2 (iOS / macOS widget families) */
+export type SizeKey = "s" | "m" | "l";
 /** a grid cell (see grid.ts) */
 export type WidgetPos = Cell;
 
@@ -22,23 +24,33 @@ export const DEFAULT_SHOW: Record<WidgetId, WidgetShow> = {
 
 interface WidgetState {
   show: Record<WidgetId, WidgetShow>;
+  /** chosen size per widget (falls back to the widget's default) */
+  size: Partial<Record<WidgetId, SizeKey>>;
   /** null = not placed yet: it takes the first free cell (right-hand column, top down) */
   pos: Partial<Record<WidgetId, WidgetPos | null>>;
+  /** edit mode (iOS jiggle / macOS "Edit Widgets"): not persisted */
+  editing: boolean;
   setShow: (id: WidgetId, v: WidgetShow) => void;
+  setSize: (id: WidgetId, s: SizeKey) => void;
   place: (id: WidgetId, p: WidgetPos | null) => void;
   placeAll: (p: Partial<Record<WidgetId, WidgetPos>>) => void;
   resetPositions: () => void;
+  setEditing: (v: boolean) => void;
 }
 
 export const useWidgets = create<WidgetState>()(
   persist(
     (set) => ({
       show: DEFAULT_SHOW,
+      size: {},
       pos: {},
+      editing: false,
       setShow: (id, v) => set((s) => ({ show: { ...s.show, [id]: v } })),
+      setSize: (id, v) => set((s) => ({ size: { ...s.size, [id]: v } })),
       place: (id, p) => set((s) => ({ pos: { ...s.pos, [id]: p } })),
       placeAll: (p) => set((s) => ({ pos: { ...s.pos, ...p } })),
       resetPositions: () => set({ pos: {} }),
+      setEditing: (editing) => set({ editing }),
     }),
     {
       name: "nook-widgets",
@@ -49,10 +61,11 @@ export const useWidgets = create<WidgetState>()(
         if (v < 2) o.pos = {};
         return o as WidgetState;
       },
+      partialize: (s) => ({ show: s.show, size: s.size, pos: s.pos }),
       // widgets added later start with their default
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<WidgetState>;
-        return { ...current, ...p, show: { ...DEFAULT_SHOW, ...(p.show ?? {}) }, pos: p.pos ?? {} };
+        return { ...current, ...p, editing: false, show: { ...DEFAULT_SHOW, ...(p.show ?? {}) }, size: p.size ?? {}, pos: p.pos ?? {} };
       },
     },
   ),

@@ -13,12 +13,27 @@ import {
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { GripHorizontal } from "lucide-react";
-import { Card, IconButton, cn } from "@yuhuanowo/yunui";
+import { GripHorizontal, Minus } from "lucide-react";
+import {
+  Card,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  IconButton,
+  Toolbar,
+  ToolbarItem,
+  cn,
+} from "@yuhuanowo/yunui";
 import { useRoomPrefs } from "@/features/room/store";
-import { useWidgets, widgetVisible, type WidgetId } from "./store";
-import { WIDGETS, type WidgetDef } from "./widgets";
+import { useWidgets, widgetVisible, type SizeKey, type WidgetId } from "./store";
+import { SIZES, WIDGETS, sizeOf, type WidgetDef } from "./widgets";
 import { STEP, boxOf, gridFor, layout, snap, type Cell, type Grid } from "./grid";
+import { WidgetGallery } from "./WidgetGallery";
 
 const nameOf = (id: string | number) => WIDGETS.find((w) => w.id === id)?.name ?? "小工具";
 
@@ -58,44 +73,76 @@ function useGrid(): Grid | null {
 }
 
 type Box = { left: number; top: number; width: number; height: number };
+const REDUCED = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* iOS-ish curves: a drop springs with a little overshoot; removal shrinks away quickly */
+const SPRING = "cubic-bezier(.34,1.32,.5,1)";
+
+/** Shrink a widget away before it's removed (iOS: it pops out). */
+export function removeWidget(id: WidgetId) {
+  const el = document.querySelector<HTMLElement>(`[data-widget="${id}"]`);
+  const done = () => useWidgets.getState().setShow(id, "off");
+  if (!el || REDUCED()) return done();
+  el.animate([{ scale: "1", opacity: 1 }, { scale: "0.4", opacity: 0 }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).finished.then(done, done);
+}
 
 /**
- * Widgets over the scene, on a home-screen grid: each one has a fixed size in
- * cells and always sits on the grid. While you drag one the grid shows and the
- * spot it will land in lights up; drop it on another and that one moves to the
- * nearest free spot. Which widgets show, and in which modes, is set in 設定 → 小工具.
+ * Widgets over the scene, the way iPadOS / macOS do them:
+ * - a home-screen grid; each widget is small (1×1), medium (2×1) or large (2×2)
+ * - drag one and the others make room while you drag; let go and it springs into its cell
+ * - edit mode (long-press, right-click → 編輯小工具, 設定, ⌘K): they wiggle, show a remove
+ *   badge, and the gallery at the bottom adds widgets in the size you pick
+ * - right-click any widget for its sizes and 移除
  */
 export function WidgetLayer() {
   const mode = useRoomPrefs((s) => s.mode);
   const show = useWidgets((s) => s.show);
+  const sizes = useWidgets((s) => s.size);
   const pos = useWidgets((s) => s.pos);
+  const editing = useWidgets((s) => s.editing);
   const grid = useGrid();
   const [drag, setDrag] = useState<{ id: WidgetId; to: Cell } | null>(null);
-  // the widget just dropped: where it was let go, relative to its new cell, so it can spring in from there
+  // the widget just dropped: where it was let go, relative to its new cell, so it springs in from there
   const [settle, setSettle] = useState<{ id: WidgetId; dx: number; dy: number; n: number } | null>(null);
+  const [menu, setMenu] = useState<{ id: WidgetId; x: number; y: number } | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: byCell }));
 
-  const visible = useMemo(() => WIDGETS.filter((w) => widgetVisible(show[w.id], mode)), [show, mode]);
-  const cells = useMemo(() => (grid ? layout(visible.map((w) => ({ id: w.id, size: w.size, want: pos[w.id] ?? null })), grid) : null), [visible, pos, grid]);
+  const visible = useMemo(
+    () => WIDGETS.filter((w) => widgetVisible(show[w.id], mode)).map((w) => ({ def: w, size: sizeOf(w, sizes[w.id]) })),
+    [show, mode, sizes],
+  );
+  const cells = useMemo(
+    () => (grid ? layout(visible.map((v) => ({ id: v.def.id, size: SIZES[v.size], want: pos[v.def.id] ?? null })), grid) : null),
+    [visible, pos, grid],
+  );
+  const sizeKeyOf = (id: WidgetId) => visible.find((v) => v.def.id === id)!.size;
 
-  /** The layout if the dragged widget landed on `to`: it takes that cell, the rest make room. */
+  /** The layout if `id` landed on `to`: it takes that cell, the rest make room. */
   const arrange = (id: WidgetId, to: Cell) =>
     layout(
       [
-        { id, size: WIDGETS.find((w) => w.id === id)!.size, want: to },
-        ...visible.filter((w) => w.id !== id).map((w) => ({ id: w.id, size: w.size, want: cells?.get(w.id) ?? null })),
+        { id, size: SIZES[sizeKeyOf(id)], want: to },
+        ...visible.filter((v) => v.def.id !== id).map((v) => ({ id: v.def.id, size: SIZES[v.size], want: cells?.get(v.def.id) ?? null })),
       ],
       grid!,
     );
-  // while dragging, the others already move out of the way (like a home screen)
+  // while dragging, the others already move out of the way
   const live = useMemo(() => (drag && grid && cells ? arrange(drag.id, drag.to) : cells), [drag, grid, cells]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // edit mode ends with Esc (as well as 完成 or a tap on empty space)
+  useEffect(() => {
+    if (!editing) return;
+    const on = (e: KeyboardEvent) => e.key === "Escape" && !drag && useWidgets.getState().setEditing(false);
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [editing, drag]);
+  useEffect(() => {
+    document.documentElement.dataset.widgetEdit = String(editing);
+  }, [editing]);
 
   const target = (e: DragMoveEvent | DragEndEvent) => {
     const r = e.active.rect.current.translated;
-    const def = WIDGETS.find((w) => w.id === e.active.id);
-    return r && def && grid ? snap(r.left, r.top, def.size, grid) : null;
+    return r && grid ? snap(r.left, r.top, SIZES[sizeKeyOf(e.active.id as WidgetId)], grid) : null;
   };
-
   const onDragMove = (e: DragMoveEvent) => {
     const to = target(e);
     if (to && (drag?.to.c !== to.c || drag?.to.r !== to.r)) setDrag({ id: e.active.id as WidgetId, to });
@@ -107,17 +154,16 @@ export function WidgetLayer() {
     if (!to || !grid || !cells || !r) return;
     const id = e.active.id as WidgetId;
     const next = arrange(id, to);
-    const def = WIDGETS.find((w) => w.id === id)!;
-    const box = boxOf(next.get(id)!, def.size, grid);
-    // all in one commit: new cells + where it was let go, so there's never a frame back in the old cell
+    const box = boxOf(next.get(id)!, SIZES[sizeKeyOf(id)], grid);
+    // one commit: new cells + where it was let go, so there's never a frame back in the old cell
     const n = (settle?.n ?? 0) + 1;
     setSettle({ id, dx: r.left - box.left, dy: r.top - box.top, n });
     window.setTimeout(() => setSettle((s) => (s?.n === n ? null : s)), 520);
     useWidgets.getState().placeAll(Object.fromEntries(next));
   };
 
-  if (!visible.length || !grid || !cells || !live) return null;
-  const dragged = drag ? WIDGETS.find((w) => w.id === drag.id) : null;
+  if (!grid || !cells || !live) return null;
+  const dragged = drag ? visible.find((v) => v.def.id === drag.id) : null;
   return (
     <DndContext
       sensors={sensors}
@@ -128,46 +174,108 @@ export function WidgetLayer() {
       accessibility={accessibility}
       autoScroll={false}
     >
-      {drag && dragged && <GridGuide grid={grid} landing={boxOf(drag.to, dragged.size, grid)} />}
-      {visible.map((w) => (
-        <Widget
-          key={w.id}
-          def={w}
-          // the dragged one stays anchored to its old cell (the pointer moves it); the rest show the live arrangement
-          box={boxOf((drag?.id === w.id ? cells : live).get(w.id)!, w.size, grid)}
-          settle={settle?.id === w.id ? settle : null}
-        />
-      ))}
+      <div className="nook-widgets pointer-events-none absolute inset-0" data-editing={editing || undefined}>
+        {/* edit mode: the room dims a little and a tap on empty space finishes */}
+        {editing && <div className="nook-widget-scrim pointer-events-auto absolute inset-0" onPointerDown={() => useWidgets.getState().setEditing(false)} aria-hidden />}
+        {(drag || editing) && <GridGuide grid={grid} landing={drag && dragged ? boxOf(drag.to, SIZES[dragged.size], grid) : null} />}
+        {visible.map((v, i) => (
+          <Widget
+            key={v.def.id}
+            def={v.def}
+            size={v.size}
+            index={i}
+            editing={editing}
+            // the dragged one stays anchored to its old cell (the pointer moves it); the rest show the live arrangement
+            box={boxOf((drag?.id === v.def.id ? cells : live).get(v.def.id)!, SIZES[v.size], grid)}
+            settle={settle?.id === v.def.id ? settle : null}
+            onMenu={(x, y) => setMenu({ id: v.def.id, x, y })}
+          />
+        ))}
+        {editing && (
+          <>
+            <Toolbar label="編輯小工具" className="nook-widget-done pointer-events-auto absolute top-[calc(var(--edge)-8px)] left-1/2 -translate-x-1/2 max-sm:top-3">
+              <ToolbarItem label="完成" showLabel emphasis onClick={() => useWidgets.getState().setEditing(false)} />
+            </Toolbar>
+            <WidgetGallery />
+          </>
+        )}
+        <WidgetMenu menu={menu} onClose={() => setMenu(null)} />
+      </div>
     </DndContext>
   );
 }
 
-/** The grid while dragging: faint cells, and where the widget will land. */
-function GridGuide({ grid, landing }: { grid: Grid; landing: Box }) {
+/** Right-click on a widget: its sizes, edit mode, remove. */
+function WidgetMenu({ menu, onClose }: { menu: { id: WidgetId; x: number; y: number } | null; onClose: () => void }) {
+  const sizes = useWidgets((s) => s.size);
+  const def = menu ? WIDGETS.find((w) => w.id === menu.id)! : null;
+  return (
+    <DropdownMenu open={!!menu} onOpenChange={(o) => !o && onClose()}>
+      <DropdownMenuTrigger asChild>
+        <span className="pointer-events-none fixed size-px" style={menu ? { left: menu.x, top: menu.y } : { left: -10, top: -10 }} aria-hidden />
+      </DropdownMenuTrigger>
+      {def && (
+        <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuLabel>{def.name}</DropdownMenuLabel>
+          {def.sizes.length > 1 && (
+            <DropdownMenuRadioGroup value={sizeOf(def, sizes[def.id])} onValueChange={(v) => useWidgets.getState().setSize(def.id, v as SizeKey)}>
+              {def.sizes.map((s) => (
+                <DropdownMenuRadioItem key={s} value={s}>
+                  {SIZES[s].label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => useWidgets.getState().setEditing(true)}>編輯小工具…</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => removeWidget(def.id)}>移除「{def.name}」</DropdownMenuItem>
+        </DropdownMenuContent>
+      )}
+    </DropdownMenu>
+  );
+}
+
+/** The grid while dragging or editing: faint cells, and where a dragged widget will land. */
+function GridGuide({ grid, landing }: { grid: Grid; landing: Box | null }) {
   const cells: Box[] = [];
   for (let c = 0; c < grid.cols; c++) for (let r = 0; r < grid.rows; r++) cells.push(boxOf({ c, r }, { w: 1, h: 1 }, grid));
   return (
     <div className="nook-gridguide pointer-events-none absolute inset-0" aria-hidden>
       {cells.map((b, i) => (
-        <span key={i} className="absolute rounded-3xl border border-white/[.07] bg-white/[.03]" style={b} />
+        <span key={i} className="absolute rounded-[28px] border border-white/[.07] bg-white/[.03]" style={b} />
       ))}
-      <span className="nook-landing absolute rounded-3xl bg-white/12 ring-1 ring-white/30" style={landing} />
+      {landing && <span className="nook-landing absolute rounded-[28px] bg-white/12 ring-1 ring-white/30" style={landing} />}
     </div>
   );
 }
 
-/* iOS-ish curves: moves ease out long and soft; a drop springs with a little overshoot */
-const SPRING = "cubic-bezier(.34,1.32,.5,1)";
+const LONG_PRESS = 550;
 
-function Widget({ def, box, settle }: { def: WidgetDef; box: Box; settle: { dx: number; dy: number; n: number } | null }) {
+function Widget({
+  def,
+  size,
+  index,
+  editing,
+  box,
+  settle,
+  onMenu,
+}: {
+  def: WidgetDef;
+  size: SizeKey;
+  index: number;
+  editing: boolean;
+  box: Box;
+  settle: { dx: number; dy: number; n: number } | null;
+  onMenu: (x: number, y: number) => void;
+}) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({ id: def.id });
   const node = useRef<HTMLDivElement | null>(null);
+  const press = useRef<{ t: number; x: number; y: number } | null>(null);
 
-  // dropped: start where the finger let go (still lifted) and spring into the cell
+  // dropped: start where it was let go (still lifted) and spring into the cell
   useLayoutEffect(() => {
     const el = node.current;
-    if (!el || !settle) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || !settle || REDUCED()) return;
     el.animate(
       [
         { translate: `${settle.dx}px ${settle.dy}px`, scale: "1.05" },
@@ -177,6 +285,16 @@ function Widget({ def, box, settle }: { def: WidgetDef; box: Box; settle: { dx: 
     );
   }, [settle?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a long press (mouse or finger) enters edit mode, like a home screen
+  const cancelPress = () => {
+    if (press.current) window.clearTimeout(press.current.t);
+    press.current = null;
+  };
+  useEffect(() => cancelPress, []);
+  useEffect(() => {
+    if (isDragging) cancelPress();
+  }, [isDragging]);
+
   return (
     <Card
       ref={(el: HTMLDivElement | null) => {
@@ -184,22 +302,40 @@ function Widget({ def, box, settle }: { def: WidgetDef; box: Box; settle: { dx: 
         setNodeRef(el);
       }}
       data-widget={def.id}
+      data-size={size}
       data-dragging={isDragging || undefined}
       data-settling={settle ? true : undefined}
-      // the whole card drags (not just the grip), except from its own buttons
       onPointerDown={(e: React.PointerEvent) => {
-        if (!(e.target as HTMLElement).closest("button:not([data-grip])")) listeners?.onPointerDown?.(e);
+        const onButton = !!(e.target as HTMLElement).closest("button:not([data-grip]), [role=checkbox]");
+        // in edit mode the whole card is a handle; otherwise its own buttons still work
+        if (editing || !onButton) listeners?.onPointerDown?.(e);
+        if (!editing && !onButton && e.button === 0) {
+          const t = window.setTimeout(() => {
+            press.current = null;
+            useWidgets.getState().setEditing(true);
+            navigator.vibrate?.(10);
+          }, LONG_PRESS);
+          press.current = { t, x: e.clientX, y: e.clientY };
+        }
       }}
-      onDoubleClick={(e: React.MouseEvent) => {
-        if (!(e.target as HTMLElement).closest("button")) useWidgets.getState().place(def.id, null);
+      onPointerMove={(e: React.PointerEvent) => {
+        const p = press.current;
+        if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) cancelPress();
       }}
-      title="拖曳到別的格子；雙擊放回預設位置"
-      style={{ ...box, transform: CSS.Translate.toString(transform) }}
+      onPointerUp={cancelPress}
+      onPointerCancel={cancelPress}
+      onContextMenu={(e: React.MouseEvent) => {
+        e.preventDefault();
+        cancelPress();
+        onMenu(e.clientX, e.clientY);
+      }}
+      style={{ ...box, transform: CSS.Translate.toString(transform), "--jiggle-delay": `${(index % 3) * -90}ms` } as React.CSSProperties}
       className={cn(
-        "nook-widget group pointer-events-auto absolute touch-none overflow-hidden rounded-3xl border-border bg-background/80 px-4 pt-6 pb-3 shadow-md backdrop-blur-xl select-none",
-        isDragging ? "z-20 cursor-grabbing" : "cursor-grab",
+        "nook-widget group pointer-events-auto absolute touch-none rounded-[28px] border-border bg-background/80 p-0 shadow-md backdrop-blur-xl select-none",
+        isDragging ? "z-20 cursor-grabbing" : editing ? "cursor-grab" : "cursor-default",
       )}
     >
+      {/* keyboard handle: invisible until focused (iOS has no visible grip) */}
       <IconButton
         ref={setActivatorNodeRef}
         data-grip
@@ -207,9 +343,21 @@ function Widget({ def, box, settle }: { def: WidgetDef; box: Box; settle: { dx: 
         {...listeners}
         label={`移動「${def.name}」`}
         icon={<GripHorizontal />}
-        className="nook-widget-ctl absolute top-0.5 left-1/2 z-10 h-5 w-10 -translate-x-1/2 cursor-grab rounded-full opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [&_svg]:size-4"
+        className="absolute top-1 left-1/2 z-10 h-5 w-10 -translate-x-1/2 rounded-full opacity-0 focus-visible:opacity-100 [&_svg]:size-4"
       />
-      <def.Body />
+      {editing && (
+        <IconButton
+          label={`移除「${def.name}」`}
+          icon={<Minus />}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => removeWidget(def.id)}
+          className="nook-widget-remove absolute -top-2 -left-2 z-20 size-6 rounded-full border border-border bg-muted p-0 text-foreground shadow-md hover:bg-muted [&_svg]:size-3.5"
+        />
+      )}
+      {/* a new size cross-fades in (the box itself glides to its new size) */}
+      <div key={size} className={cn("nook-widget-body h-full overflow-hidden rounded-[inherit] p-4", editing && "pointer-events-none")}>
+        <def.Body size={size} />
+      </div>
     </Card>
   );
 }
