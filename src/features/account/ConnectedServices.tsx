@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, Input, Label, toast } from "@yuhuanowo/yunui";
-import { ConnectedAccountRow } from "@yuhuanowo/yunui/patterns";
+import { ConnectedAccountRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import {
   clearOwnClientId,
   redirectUri,
@@ -41,16 +41,17 @@ interface Profile {
  * tokens stay on this device (Spotify's PKCE flow, no secret on our server),
  * so this works signed in or not.
  */
+/** a ConnectedAccountRow sitting inside a SettingsGroup: a row, not a card of its own */
+const ROW = "rounded-none border-0 bg-transparent px-0";
+
 export function ConnectedServices() {
   return (
-    <div>
-      <Label className="mt-7 mb-1 block">連結的服務</Label>
-      <p className="mb-2 text-xs text-muted-foreground">只存在這台裝置，不會上傳到 Nook。</p>
-      <div className="space-y-2">
+    <SettingsGroup title="連結的服務" footer="只存在這台裝置，不會上傳到 Nook。">
+      <div className="divide-y divide-border">
         <SpotifyService />
-        <ConnectedAccountRow icon={<AppleMark />} name="Apple Music" detail="貼連結用官方播放器播；在 Nook 裡直接控制要 Apple 開發者帳號" />
+        <ConnectedAccountRow className={ROW} icon={<AppleMark />} name="Apple Music" detail="貼連結用官方播放器播；在 Nook 裡直接控制要 Apple 開發者帳號" />
       </div>
-    </div>
+    </SettingsGroup>
   );
 }
 
@@ -76,8 +77,9 @@ function SpotifyService() {
     const missing = spotifyMissingScopes();
     const premium = profile?.product === "premium";
     return (
-      <div className="space-y-2">
+      <div className="space-y-2 py-1">
         <ConnectedAccountRow
+          className={ROW}
           icon={<SpotifyMark />}
           badge={<SpotifyMark className="size-3" />}
           avatarUrl={profile?.images?.[0]?.url}
@@ -107,7 +109,7 @@ function SpotifyService() {
   const source = typeof window !== "undefined" ? spotifyClientIdSource() : null;
   const place = typeof window !== "undefined" ? spotifyLoginPlace() : { ok: true as const };
   return (
-    <div className="rounded-xl border border-border p-3">
+    <div className="py-3">
       <div className="flex items-center gap-3">
         <span className="grid size-9 place-items-center rounded-full bg-muted ring-2 ring-border">
           <SpotifyMark />

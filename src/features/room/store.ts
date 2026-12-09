@@ -6,7 +6,7 @@ import { YUNUI_PALETTES, type YunUIPalette } from "@yuhuanowo/yunui";
 
 export type Mode = "home" | "focus" | "ambient";
 export type Panel = "scenes" | "together" | "companion" | "tasks" | "sounds" | "music";
-export type SettingsTab = "scene" | "clock" | "widgets" | "alarms" | "timer" | "stats" | "account" | "about";
+export type SettingsTab = "scene" | "clock" | "look" | "alarms" | "timer" | "stats" | "account" | "about";
 export type ClockFont = "pixel" | "sono" | "geist" | "courier" | "wenkai";
 export type ClockStyle = "classic" | "focused" | "stacked" | "analog" | "orbit" | "dial";
 /** Every YunUI palette can be the accent (the clock's hours and the brand colour). */

@@ -16,7 +16,7 @@ import {
   Switch,
   toast,
 } from "@yuhuanowo/yunui";
-import { ConnectedAccountRow } from "@yuhuanowo/yunui/patterns";
+import { ConnectedAccountRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { linkSocial } from "@/lib/auth/client";
 import { runCalendarSync } from "@/lib/calendar/client";
 
@@ -139,108 +139,114 @@ export function CalendarServices({ userId }: { userId: string }) {
 
   if (!st) return null;
   return (
-    <section className="mt-7">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <Label className="block">行事曆</Label>
-        {st.links.length > 0 && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={syncAll}
-            disabled={busy === "sync"}
-          >
-            <RefreshCw
-              className={busy === "sync" ? "size-4 animate-spin" : "size-4"}
-            />
-            同步行事曆
-          </Button>
-        )}
-      </div>
-      <p className="mb-3 text-sm text-muted-foreground">
-        考試和排了日期的任務會出現在你的行事曆；在行事曆裡改時間、打勾（標題前加
-        ✓）、刪除，也會改回窩 Nook。
-      </p>
-
-      <div className="flex flex-col gap-2">
-        {st.links.map((l) => (
-          <div key={l.id} className="rounded-xl border border-border">
-            <ConnectedAccountRow
-              icon={
-                l.provider === "google" ? (
-                  <GoogleMark />
-                ) : (
-                  <CalendarDays className="size-5" />
-                )
-              }
-              name={l.label}
-              detail={
-                l.lastError ? (
-                  <span className="text-destructive">{l.lastError}</span>
-                ) : l.lastSyncAt ? (
-                  `上次同步 ${ago(l.lastSyncAt)}`
-                ) : (
-                  "還沒同步"
-                )
-              }
-              onUnlink={async () => {
-                await api({ action: "delete", id: l.id });
-                toast.info("已中斷連結", "行事曆裡已經有的事件會留著。");
-                void load();
-              }}
-              unlinkLabel="中斷連結"
-            />
-            <div className="flex flex-wrap gap-5 border-t border-border px-4 py-2.5 text-sm">
-              {(
-                [
-                  ["syncExams", "考試"],
-                  ["syncTasks", "排了日期的任務"],
-                ] as const
-              ).map(([k, name]) => (
-                <label key={k} className="flex items-center gap-2">
-                  <Switch
-                    label={`同步${name}`}
-                    checked={l[k]}
-                    onCheckedChange={async (v) => {
-                      await api({ action: "update", id: l.id, [k]: v });
-                      await load();
-                    }}
-                  />
-                  {name}
-                </label>
-              ))}
+    <>
+      <SettingsGroup
+        title="行事曆"
+        action={
+          st.links.length > 0 ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 px-2 text-xs"
+              onClick={syncAll}
+              disabled={busy === "sync"}
+            >
+              <RefreshCw
+                className={
+                  busy === "sync" ? "size-3.5 animate-spin" : "size-3.5"
+                }
+              />
+              同步行事曆
+            </Button>
+          ) : undefined
+        }
+        footer={
+          <>
+            考試和排了日期的任務會出現在你的行事曆；在行事曆裡改時間、打勾（標題前加
+            ✓）、刪除，也會改回窩 Nook。
+            {!st.google.configured &&
+              " Google 行事曆要等網站管理者設定 Google 登入（GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET）才能用。"}
+          </>
+        }
+      >
+        <div className="flex flex-col">
+          {st.links.map((l) => (
+            <div key={l.id} className="border-b border-border">
+              <ConnectedAccountRow
+                className="rounded-none border-0 bg-transparent px-0"
+                icon={
+                  l.provider === "google" ? (
+                    <GoogleMark />
+                  ) : (
+                    <CalendarDays className="size-5" />
+                  )
+                }
+                name={l.label}
+                detail={
+                  l.lastError ? (
+                    <span className="text-destructive">{l.lastError}</span>
+                  ) : l.lastSyncAt ? (
+                    `上次同步 ${ago(l.lastSyncAt)}`
+                  ) : (
+                    "還沒同步"
+                  )
+                }
+                onUnlink={async () => {
+                  await api({ action: "delete", id: l.id });
+                  toast.info("已中斷連結", "行事曆裡已經有的事件會留著。");
+                  void load();
+                }}
+                unlinkLabel="中斷連結"
+              />
+              <div className="flex flex-wrap gap-5 pb-3 pl-12 text-sm">
+                {(
+                  [
+                    ["syncExams", "考試"],
+                    ["syncTasks", "排了日期的任務"],
+                  ] as const
+                ).map(([k, name]) => (
+                  <label key={k} className="flex items-center gap-2">
+                    <Switch
+                      label={`同步${name}`}
+                      checked={l[k]}
+                      onCheckedChange={async (v) => {
+                        await api({ action: "update", id: l.id, [k]: v });
+                        await load();
+                      }}
+                    />
+                    {name}
+                  </label>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        {!st.links.some((l) => l.provider === "google") && (
-          <Button
-            variant="secondary"
-            onClick={connectGoogle}
-            disabled={!st.google.configured || busy === "google"}
-            title={
-              st.google.configured ? undefined : "這個網站還沒設定 Google 登入"
-            }
-          >
-            <GoogleMark />
-            連結 Google 行事曆
+        <div className="flex flex-wrap gap-2 py-3">
+          {!st.links.some((l) => l.provider === "google") && (
+            <Button
+              variant="secondary"
+              onClick={connectGoogle}
+              disabled={!st.google.configured || busy === "google"}
+              title={
+                st.google.configured
+                  ? undefined
+                  : "這個網站還沒設定 Google 登入"
+              }
+            >
+              <GoogleMark />
+              連結 Google 行事曆
+            </Button>
+          )}
+          <Button variant="secondary" onClick={() => setCaldav("icloud")}>
+            <CalendarDays className="size-4" />
+            連結 iCloud 行事曆
           </Button>
-        )}
-        <Button variant="secondary" onClick={() => setCaldav("icloud")}>
-          <CalendarDays className="size-4" />
-          連結 iCloud 行事曆
-        </Button>
-        <Button variant="ghost" onClick={() => setCaldav("other")}>
-          其他 CalDAV
-        </Button>
-      </div>
-      {!st.google.configured && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Google 行事曆要等網站管理者設定 Google 登入（GOOGLE_CLIENT_ID /
-          GOOGLE_CLIENT_SECRET）才能用。
-        </p>
-      )}
+          <Button variant="ghost" onClick={() => setCaldav("other")}>
+            其他 CalDAV
+          </Button>
+        </div>
+      </SettingsGroup>
 
       <CalDavDialog
         kind={caldav}
@@ -255,7 +261,7 @@ export function CalendarServices({ userId }: { userId: string }) {
           void load();
         }}
       />
-    </section>
+    </>
   );
 }
 
