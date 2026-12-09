@@ -67,19 +67,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Build and push migration image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          target: migrate
-          push: true
-          build-args: |
-            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'https://study.yuhuanstudio.com' }}
-            NEXT_PUBLIC_SPOTIFY_CLIENT_ID=${{ vars.NEXT_PUBLIC_SPOTIFY_CLIENT_ID }}
-          tags: ${{ env.IMAGE }}:migrate
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
       - name: Trigger Dokploy redeploy
         if: env.DOKPLOY_WEBHOOK_URL != ''
         run: curl -fsS -X POST "$DOKPLOY_WEBHOOK_URL"

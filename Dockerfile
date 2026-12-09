@@ -26,11 +26,6 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm build
 
-# ---------- migrate: one-off DB migration runner (drizzle-kit is a devDependency, so not in the runner) ----------
-# Build with `--target migrate`; run once per release with DATABASE_URL set. See docs/DEPLOY.md.
-FROM builder AS migrate
-CMD ["pnpm", "exec", "drizzle-kit", "migrate"]
-
 # ---------- runner: minimal runtime, non-root. MUST stay the last stage (default build target). ----------
 FROM node:24-alpine AS runner
 ENV NODE_ENV=production \
@@ -44,6 +39,8 @@ RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# the server applies these on start (src/instrumentation.ts), so a deploy needs no migration step
+COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
 
 USER nextjs
 EXPOSE 3000

@@ -5,7 +5,6 @@ Target: `https://study.yuhuanstudio.com` on a self-hosted Dokploy instance. Two 
 Images are built by `.github/workflows/deploy.yml` on every push to `main` and pushed to GHCR:
 
 - `ghcr.io/<owner>/<repo>:latest` and `:<sha>`: the runtime image (`web`).
-- `ghcr.io/<owner>/<repo>:migrate`: a one-off image that runs `drizzle-kit migrate`.
 
 Note: the GHCR path is lowercased by CI. Use the lowercase form (for example `ghcr.io/yuhuan/nook`) everywhere below.
 
@@ -76,20 +75,14 @@ Apple Calendar (iCloud) needs no server setup: each user connects with their App
 
 **Never set `NOOK_CALDAV_ALLOW_PRIVATE` in production.** It lets CalDAV URLs point at private addresses and is only for testing against a local server.
 
-## 5. Run database migrations (once per release that changes the schema)
+## 5. Database tables (automatic)
 
-The first deploy needs all of `drizzle/0000`–`0003` (accounts, profiles, AI usage, calendar sync). The migrate image applies whatever is missing.
+The `web` server brings the database up to date every time it starts (`src/instrumentation.ts` → `src/lib/db/migrate.ts`, applying `drizzle/*.sql`). There is no separate migration service. In the `web` logs look for:
 
-The runtime image does not contain `drizzle-kit`, so migrations use the `:migrate` image. Run it as a one-off container on the same Dokploy network as Postgres:
+- `[db] ✓ <host>:5432/nook 資料表已是最新（共 N 次變更）`: done.
+- `[db] ✗ … （ENOTFOUND）…`, `（28P01）…` and so on: the line says why (wrong host, wrong password, database not running…). The site still starts; accounts and sync stay off until it's fixed. Fix the env var and redeploy.
 
-```sh
-docker run --rm \
-  --network <dokploy-network-that-contains-postgres> \
-  -e DATABASE_URL='postgres://nook:<password>@<postgres-internal-host>:5432/nook' \
-  ghcr.io/<owner>/nook:migrate
-```
-
-Find the network name with `docker inspect <postgres-container> --format '{{json .NetworkSettings.Networks}}'` on the Dokploy host. Run this before the new `web` version goes live when a release adds migrations. Migrations are idempotent, so re-running is safe.
+A lock makes concurrent starts safe. `NOOK_AUTO_MIGRATE=0` turns it off.
 
 ## 6. Wire up automatic redeploys
 
@@ -99,7 +92,7 @@ Find the network name with `docker inspect <postgres-container> --format '{{json
 
 After this, each push to `main` runs typecheck and tests, pushes the image, then calls the webhook. Dokploy pulls `:latest` and redeploys. If the secret is empty, the redeploy step is skipped and you redeploy from the Dokploy UI.
 
-Order for a release that includes migrations: CI pushes the image, you run step 5 with the `:migrate` tag, then the webhook (or Dokploy redeploy) rolls `web` forward.
+A release with schema changes needs nothing extra: the new `web` applies them when it starts.
 
 ## Local parity
 
