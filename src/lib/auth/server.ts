@@ -28,7 +28,13 @@ function create() {
     ),
     // one person, several ways in: signing in with another provider that reports
     // the same verified email joins the existing account instead of making a second one
-    account: { accountLinking: { enabled: true, trustedProviders: ["google", "github", "discord"] } },
+    account: {
+      accountLinking: { enabled: true, trustedProviders: ["google", "github", "discord"] },
+      // the OAuth state rides in an encrypted, signed cookie instead of a one-use database row:
+      // a callback that reaches the server twice (proxy retry, a double request) no longer fails
+      // with "State mismatch: verification not found"
+      storeStateStrategy: "cookie",
+    },
     // people can leave: the account and everything synced under it go (rows cascade on user id)
     user: { deleteUser: { enabled: true } },
     plugins: [
