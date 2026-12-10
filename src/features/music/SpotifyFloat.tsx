@@ -8,7 +8,7 @@ import { useFoldOnPanel, usePlayerOpen } from "./usePlayerOpen";
 import { CardCover } from "./CoverBackdrop";
 import { Button, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
 import { loadSiteClientId, spotifyClientId, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "./spotify-auth";
-import { connectSpotify, disconnectSpotify, playOnNook, readCurrentPlayback, sdk$, useSpotifySdk } from "./spotify-sdk";
+import { connectSpotify, disconnectSpotify, playOnNook, readCurrentPlayback, remote$, sdk$, useSpotifySdk } from "./spotify-sdk";
 import { useMusic } from "@/engines/music";
 import { parseSpotifyUrl } from "@/engines/music/sources/spotify";
 
@@ -130,8 +130,12 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
     void playOnNook(kind, id).catch(() => {});
   }, [s.status, s.remote, started, key, kind, id]);
 
+  // Spotify is busy elsewhere (your phone, the desktop app): this card shows and drives that,
+  // instead of the list the room last opened
+  const away = started !== key && s.remote?.title && s.remote.device !== "窩 Nook" ? s.remote : null;
   const press = async () => {
     if (started === key) return sdk$.toggle();
+    if (away) return remote$.toggle();
     try {
       await playOnNook(kind, id);
     } catch (e) {
@@ -139,12 +143,12 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
       toast.error("Spotify 沒有開始播放", useSpotifySdk.getState().problem ?? (e as Error).message);
     }
   };
-  const playing = !s.paused && started === key;
+  const playing = away ? away.playing : !s.paused && started === key;
   const pos = Math.min(s.duration, s.position + (playing && now > s.at ? now - s.at : 0));
   const ready = s.status === "ready";
   const mine = started === key && !!s.title;
   // before Nook plays: Spotify's own current song, if it's this list (on any device)
-  const remote = !mine && s.remote && s.remote.context === `spotify:${kind}:${id}` ? s.remote : null;
+  const remote = !mine && s.remote && (away || s.remote.context === `spotify:${kind}:${id}`) ? s.remote : null;
   const title = mine ? s.title : remote ? remote.title : (meta?.title ?? "Spotify");
   const sub = mine
     ? s.artist
@@ -156,7 +160,8 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
           ? "按播放開始"
           : "連線到 Spotify…";
   const cover = mine ? s.cover : remote ? remote.cover : (meta?.thumbnail ?? null);
-  const playItem = <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void press()} disabled={!ready} />;
+  const playItem = <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void press()} disabled={!ready && !away} />;
+  const next = away ? remote$.next : sdk$.next;
 
   return (
     <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2">
@@ -202,7 +207,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
                 <Button variant="primary" size="icon" aria-label={playing ? "暫停" : "播放"} onClick={() => void press()} disabled={!ready}>
                   {playing ? <Pause className="size-5" /> : <Play className="ml-0.5 size-5" />}
                 </Button>
-                <ToolbarItem label="下一首" icon={<SkipForward />} onClick={sdk$.next} disabled={started !== key} />
+                <ToolbarItem label="下一首" icon={<SkipForward />} onClick={next} disabled={started !== key && !away} />
               </div>
               <ToolbarItem
                 label={["重複播放清單", "只重複這首", "關閉重複"][s.repeat]}
@@ -264,7 +269,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
           )}
           <span className="mr-1 ml-2.5 max-w-40 truncate text-sm font-medium">{title}</span>
           {playItem}
-          <ToolbarItem label="下一首" icon={<SkipForward />} onClick={sdk$.next} disabled={started !== key} className="max-sm:hidden" />
+          <ToolbarItem label="下一首" icon={<SkipForward />} onClick={next} disabled={started !== key && !away} className="max-sm:hidden" />
           <ToolbarItem label="展開" icon={<Maximize2 />} onClick={() => setExpanded(true)} className="max-sm:hidden" />
           <ToolbarItem
             label="關閉 Spotify"

@@ -63,4 +63,37 @@ test.describe("Spotify in the music panel", () => {
     await page.keyboard.press("m");
     await expect(panel.getByRole("button", { name: "電台", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
+  test("Spotify playing on another device: the card shows that song and drives that device (not the album the room last opened)", async ({ page }) => {
+    let paused = false;
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("music-seeded")) return;
+      sessionStorage.setItem("music-seeded", "1");
+      localStorage.setItem("nook-music", JSON.stringify({ state: { source: "spotify", spotifyUrl: "https://open.spotify.com/album/alb1", volume: 0.6 }, version: 0 }));
+    });
+    await fakeSpotify(page);
+    await page.route("https://api.spotify.com/v1/me/player?**", (r) =>
+      r.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          is_playing: !paused,
+          progress_ms: 30_000,
+          device: { name: "iPhone" },
+          context: { uri: "spotify:playlist:other" },
+          item: { name: "Snowfall", duration_ms: 200_000, artists: [{ name: "øneheart" }], album: { images: [] } },
+        }),
+      }),
+    );
+    let pauseCalled = false;
+    await page.route("https://api.spotify.com/v1/me/player/pause", (r) => {
+      pauseCalled = paused = true;
+      return r.fulfill({ status: 204, body: "" });
+    });
+    await openRoom(page);
+    const card = page.getByRole("toolbar", { name: "Spotify" });
+    await expect(card.getByText("Snowfall")).toBeVisible({ timeout: 15_000 });
+    await card.getByRole("button", { name: "暫停" }).click();
+    await expect.poll(() => pauseCalled).toBe(true);
+    await expect(card.getByRole("button", { name: "播放" })).toBeVisible();
+  });
 });

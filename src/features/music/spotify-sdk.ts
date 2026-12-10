@@ -435,6 +435,21 @@ async function onDevice(path: string) {
   if (r && !r.ok && r.status !== 204) console.warn("[nook spotify]", path, r.status, await r.text().catch(() => ""));
 }
 
+/** Control Spotify where it's playing now (another device), through the Web API. */
+export const remote$ = {
+  toggle: () => void remoteCall(useSpotifySdk.getState().remote?.playing ? "/me/player/pause" : "/me/player/play", "PUT"),
+  next: () => void remoteCall("/me/player/next", "POST"),
+};
+async function remoteCall(path: string, method: "PUT" | "POST") {
+  // show the press at once; Spotify's answer follows
+  const r = useSpotifySdk.getState().remote;
+  if (r && path.endsWith("pause")) useSpotifySdk.setState({ remote: { ...r, playing: false, position: r.position + (Date.now() - r.at), at: Date.now() } });
+  if (r && path.endsWith("play")) useSpotifySdk.setState({ remote: { ...r, playing: true, at: Date.now() } });
+  const res = await spotifyApi(path, { method }).catch(() => null);
+  if (res && !res.ok && res.status !== 204) console.warn("[nook spotify] remote", path, res.status, await res.text().catch(() => ""));
+  window.setTimeout(() => void readCurrentPlayback(), 700);
+}
+
 export const sdk$ = {
   toggle: () => void player?.activateElement().then(() => player?.togglePlay()),
   pause: () => void player?.pause(),

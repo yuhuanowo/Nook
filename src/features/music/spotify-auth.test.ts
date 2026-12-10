@@ -15,7 +15,8 @@ function memoryStorage() {
 
 const TOKENS = "nook.spotify.tokens";
 const CLIENT = "nook.spotify.clientId";
-const ALL_SCOPES = "streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative user-read-recently-played";
+const ALL_SCOPES =
+  "streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative user-read-recently-played";
 const OWN_ID = "0123456789abcdef0123456789abcdef";
 
 // set the stub BEFORE the module is loaded: it reads localStorage at import time

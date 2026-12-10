@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, signUp } from "./helpers";
 
 test.describe("accounts", () => {
   test("sign up in the panel over the room, see the account, rename, delete it", async ({ page }) => {
@@ -45,5 +45,14 @@ test.describe("accounts", () => {
     await d.getByLabel("密碼").fill("wrongpassword");
     await d.getByRole("button", { name: "登入", exact: true }).click();
     await expect(d.getByText("信箱或密碼不對。")).toBeVisible();
+  });
+  test("back from Google with an error: 設定 → 帳號 opens and says what happened (no bare error page)", async ({ page }) => {
+    await openRoom(page);
+    const email = await signUp(page, "行事曆同學");
+    test.skip(!email, "needs DATABASE_URL and email sign-in");
+    await page.goto("/?calendar=error&error=state_mismatch");
+    await expect(page.getByRole("dialog").getByRole("heading", { name: "帳號" })).toBeVisible();
+    await expect(page.getByText("授權過期或重複了，請再按一次「連結」。")).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
   });
 });

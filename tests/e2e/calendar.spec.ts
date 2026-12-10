@@ -56,11 +56,29 @@ test.describe("calendar sync", () => {
     expect(String(mine.data)).toContain("DTSTART:20261228T010000Z");
 
     // edit it in "the calendar app": renamed and moved an hour; and add a new event there
-    await dav.updateCalendarObject({ calendarObject: { ...mine, data: String(mine.data).replace("線性代數期末", "線性代數期末（改教室）").replace("DTSTART:20261228T010000Z", "DTSTART:20261228T020000Z").replace(/LAST-MODIFIED:\d+T\d+Z/, "LAST-MODIFIED:20991231T000000Z") } });
+    await dav.updateCalendarObject({
+      calendarObject: {
+        ...mine,
+        data: String(mine.data)
+          .replace("線性代數期末", "線性代數期末（改教室）")
+          .replace("DTSTART:20261228T010000Z", "DTSTART:20261228T020000Z")
+          .replace(/LAST-MODIFIED:\d+T\d+Z/, "LAST-MODIFIED:20991231T000000Z"),
+      },
+    });
     await dav.createCalendarObject({
       calendar: cal,
       filename: `outside-${now}.ics`,
-      iCalString: ["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", `UID:outside-${now}`, "DTSTART;VALUE=DATE:20261230", "DTEND;VALUE=DATE:20261231", "SUMMARY:✓ 整理筆記", "END:VEVENT", "END:VCALENDAR"].join("\r\n"),
+      iCalString: [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "BEGIN:VEVENT",
+        `UID:outside-${now}`,
+        "DTSTART;VALUE=DATE:20261230",
+        "DTEND;VALUE=DATE:20261231",
+        "SUMMARY:✓ 整理筆記",
+        "END:VEVENT",
+        "END:VCALENDAR",
+      ].join("\r\n"),
     });
 
     await page.getByRole("button", { name: "同步行事曆" }).click();

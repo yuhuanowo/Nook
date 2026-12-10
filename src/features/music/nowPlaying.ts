@@ -21,7 +21,7 @@ import { getSpriteScene, isMinimal } from "@/engines/scene/sprite/scenes";
 import { formatMs, useTimer } from "@/features/timer/store";
 import { PHASE_LABEL } from "@/features/room/copy";
 import { useSpotify, spotify } from "./SpotifyFloat";
-import { sdk$, useSpotifySdk } from "./spotify-sdk";
+import { readCurrentPlayback, remote$, sdk$, useSpotifySdk } from "./spotify-sdk";
 
 interface Info {
   title: string;
@@ -42,6 +42,14 @@ function current(): Info | null {
     if (s.startedKey && s.title) {
       const pos = s.paused ? s.position : s.position + (Date.now() - s.at);
       return { title: s.title, artist: s.artist, album: s.album, artwork: s.cover, playing: !s.paused, external: true, position: pos / 1000, duration: s.duration / 1000 };
+    }
+    // signed in: what Spotify is actually playing, on any device (your phone, the desktop app…),
+    // not the album / playlist link this room last opened
+    const r = s.remote;
+    if (r?.title) {
+      const pos = r.playing ? r.position + (Date.now() - r.at) : r.position;
+      const where = r.device && r.device !== "窩 Nook" ? ` · ${r.device}` : "";
+      return { title: r.title, artist: `${r.artist}${where}`, artwork: r.cover, playing: r.playing, external: true, position: pos / 1000, duration: r.duration / 1000 };
     }
     const e = useSpotify.getState();
     if (e.ready) return { title: e.title || "Spotify", artist: "Spotify", artwork: e.cover, playing: !e.paused, external: true, position: e.position / 1000, duration: e.duration / 1000 };
@@ -202,17 +210,21 @@ const musicOn = () => current() !== null;
 /* ---------------- one answer for every surface (widget, players, the system) ---------------- */
 
 const isSdk = () => useMusic.getState().source === "spotify" && !!useSpotifySdk.getState().startedKey;
-const isEmbed = () => useMusic.getState().source === "spotify" && !isSdk();
+/** signed in and Spotify is playing (or paused) somewhere else: the buttons drive that device */
+const isRemote = () => useMusic.getState().source === "spotify" && !isSdk() && !!useSpotifySdk.getState().remote?.title;
+const isEmbed = () => useMusic.getState().source === "spotify" && !isSdk() && !isRemote();
 
 /** Play / pause / next for whatever is playing — Nook's own music, YouTube, Spotify (SDK or embed). */
 export const playback = {
   toggle() {
     if (isSdk()) return sdk$.toggle();
+    if (isRemote()) return remote$.toggle();
     if (isEmbed()) return spotify.toggle();
     void useMusic.getState().toggle();
   },
   next() {
     if (isSdk()) return sdk$.next();
+    if (isRemote()) return remote$.next();
     useMusic.getState().next();
   },
   /** the Spotify embed can't skip (Spotify doesn't allow it) */
@@ -269,19 +281,21 @@ function wireActions() {
   const play = () => {
     if (!musicOn()) return useBridge.getState().setSoundOn(true);
     if (isSdk()) return sdk$.toggle();
+    if (isRemote()) return remote$.toggle();
     if (isEmbed()) return spotify.toggle();
     void useMusic.getState().play();
   };
   const pause = () => {
     if (!musicOn()) return useBridge.getState().setSoundOn(false);
     if (isSdk()) return sdk$.pause();
+    if (isRemote()) return remote$.toggle();
     if (isEmbed()) return spotify.toggle();
     useMusic.getState().pause();
   };
   set("play", play);
   set("pause", pause);
   set("stop", pause);
-  set("nexttrack", () => (isSdk() ? sdk$.next() : useMusic.getState().next()));
+  set("nexttrack", () => (isSdk() ? sdk$.next() : isRemote() ? remote$.next() : useMusic.getState().next()));
   set("previoustrack", () => (isSdk() ? sdk$.prev() : useMusic.getState().prev()));
   set("seekto", (d) => {
     if (d.seekTime == null) return;
@@ -292,6 +306,21 @@ function wireActions() {
 
 /** Mount once in the room. */
 export function useNowPlaying() {
+  // Spotify linked: keep "what's playing" fresh wherever it plays, until Nook's own player takes over
+  useEffect(() => {
+    const tick = () => {
+      if (useMusic.getState().source !== "spotify" || useSpotifySdk.getState().startedKey) return;
+      if (!localStorage.getItem("nook.spotify.tokens")) return;
+      void readCurrentPlayback();
+    };
+    tick();
+    const id = window.setInterval(tick, 8_000);
+    const offSource = useMusic.subscribe((s, p) => s.source !== p.source && tick());
+    return () => {
+      window.clearInterval(id);
+      offSource();
+    };
+  }, []);
   useEffect(() => {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     wireActions();

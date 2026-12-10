@@ -101,6 +101,10 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   }, []);
   // which Spotify app this site uses is set on the server (asked once, remembered)
   useEffect(() => void import("@/features/music/spotify-auth").then((m) => m.loadSiteClientId()), []);
+  // back from Google's calendar consent: open 設定 → 帳號, where the link is made (and errors shown)
+  useEffect(() => {
+    if (/[?&]calendar=/.test(location.search)) useRoomUi.getState().setSettings(true, "account");
+  }, []);
   useEffect(() => {
     if (location.search.includes("spotify_login")) void import("@/features/music/spotify-auth").then((m) => m.resumeSpotifyLoginAfterHop());
   }, []);
@@ -278,7 +282,8 @@ function useAuthErrorNotice() {
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     const err = q.get("error");
-    if (!err) return;
+    // a calendar link that failed is explained by 設定 → 帳號 (CalendarServices), not as a sign-in
+    if (!err || q.has("calendar")) return;
     toast.error("登入沒有完成", AUTH_ERRORS[err] ?? `${err.replaceAll("_", " ")}，再試一次。`);
     q.delete("error");
     q.delete("error_description");
