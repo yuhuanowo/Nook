@@ -640,6 +640,8 @@ body {
      transition from .nook-float, so it's out of the toolbar's way at once. */
   html[data-idle="true"] .nook-float {
     opacity: 0.8;
+    /* it's a .nook-ui too, which idle hides outright: this one stays */
+    visibility: visible;
     translate: 0 52px;
     transition:
       translate 900ms var(--nook-ease),

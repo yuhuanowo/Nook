@@ -497,4 +497,17 @@ test.describe("widgets", () => {
     const f = (top - g.y0) / (g.cell + 16);
     expect(Math.abs(f - Math.round(f))).toBeLessThan(0.02);
   });
+  test("idle (any page, 主畫面 too): what's playing stays on screen; the dock goes", async ({ page }) => {
+    await openRoom(page);
+    await page.keyboard.press("m");
+    await page.locator(".nook-panel").getByRole("button", { name: "播放" }).first().click();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("4");
+    const player = page.locator(".nook-float").first();
+    await expect(player).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => (document.documentElement.dataset.idle = "true"));
+    await page.waitForTimeout(1000);
+    await expect(player).toBeVisible();
+    await expect(page.locator('button[aria-label="登入，跨裝置同步"]').first()).toBeHidden();
+  });
 });
