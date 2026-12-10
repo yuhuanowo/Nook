@@ -25,6 +25,52 @@ async function call<T>(token: string, path: string, init: RequestInit = {}): Pro
   return r.status === 204 ? (null as T) : ((await r.json()) as T);
 }
 
+export interface GCalendar {
+  id: string;
+  name: string;
+  primary: boolean;
+  /** Nook can write here (owner / writer) */
+  writable: boolean;
+  color?: string;
+}
+
+/** Every calendar in the person's Google list. */
+export async function listGoogleCalendars(token: string): Promise<GCalendar[]> {
+  type List = { items: { id: string; summary: string; summaryOverride?: string; primary?: boolean; accessRole: string; backgroundColor?: string; hidden?: boolean }[]; nextPageToken?: string };
+  const out: GCalendar[] = [];
+  let page: string | undefined;
+  do {
+    const l = await call<List>(token, `/users/me/calendarList?maxResults=250${page ? `&pageToken=${page}` : ""}`);
+    for (const c of l?.items ?? [])
+      if (!c.hidden) out.push({ id: c.id, name: c.summaryOverride ?? c.summary, primary: !!c.primary, writable: c.accessRole === "owner" || c.accessRole === "writer", color: c.backgroundColor });
+    page = l?.nextPageToken;
+  } while (page);
+  return out.sort((a, b) => Number(b.primary) - Number(a.primary));
+}
+
+/** Read-only: the person's own events in a window (Nook's own entries left out), for showing in the room. */
+export async function listGoogleEvents(token: string, calendarId: string, from: number, to: number) {
+  type L = { items: GEvent[]; nextPageToken?: string };
+  const out: { id: string; title: string; allDay: boolean; start: string | number; end: string | number }[] = [];
+  let page: string | undefined;
+  do {
+    const q = `timeMin=${new Date(from).toISOString()}&timeMax=${new Date(to).toISOString()}&singleEvents=true&orderBy=startTime&maxResults=250${page ? `&pageToken=${page}` : ""}`;
+    const l = await call<L>(token, `/calendars/${encodeURIComponent(calendarId)}/events?${q}`);
+    for (const g of l?.items ?? []) {
+      if (g.status === "cancelled" || g.extendedProperties?.private?.nookId) continue;
+      const ev = fromGoogle(g);
+      if (ev) out.push({ id: g.id, title: ev.summary || "（沒有標題）", allDay: ev.allDay, start: ev.start, end: ev.end });
+    }
+    page = l?.nextPageToken;
+  } while (page);
+  return out;
+}
+
+/** Delete a whole calendar (only ever the one Nook itself made). */
+export async function deleteGoogleCalendar(token: string, calendarId: string) {
+  await call(token, `/calendars/${encodeURIComponent(calendarId)}`, { method: "DELETE" });
+}
+
 /** Find the "窩 Nook" calendar, or make it. */
 export async function ensureNookCalendar(token: string): Promise<string> {
   type List = { items: { id: string; summary: string }[]; nextPageToken?: string };
@@ -46,7 +92,8 @@ function toGoogle(ev: CalEvent) {
     description: ev.description,
     start: t(ev.start),
     end: t(ev.end),
-    ...(ev.nookId ? { extendedProperties: { private: { nookId: ev.nookId } } } : {}),
+    // nook=1 marks Nook's own entries, so in someone's own calendar it only ever touches those
+    ...(ev.nookId ? { extendedProperties: { private: { nookId: ev.nookId, nook: "1" } } } : {}),
   };
 }
 
@@ -65,14 +112,19 @@ function fromGoogle(g: GEvent): CalEvent | null {
   };
 }
 
-export function googleAdapter(token: string, calendarId: string): Adapter {
+/**
+ * Sync one Google calendar. In a calendar of the person's own (`onlyNook`), Nook lists only the
+ * entries it made (marked nook=1): their own events never enter the sync.
+ */
+export function googleAdapter(token: string, calendarId: string, onlyNook = false): Adapter {
   const base = `/calendars/${encodeURIComponent(calendarId)}/events`;
+  const mine = onlyNook ? "&privateExtendedProperty=nook%3D1" : "";
   return {
     async list(): Promise<RemoteItem[]> {
       const out: RemoteItem[] = [];
       let page: string | undefined;
       do {
-        const l = await call<{ items: GEvent[]; nextPageToken?: string }>(token, `${base}?maxResults=2500&singleEvents=true${page ? `&pageToken=${page}` : ""}`);
+        const l = await call<{ items: GEvent[]; nextPageToken?: string }>(token, `${base}?maxResults=2500&singleEvents=true${mine}${page ? `&pageToken=${page}` : ""}`);
         for (const g of l?.items ?? []) {
           if (g.status === "cancelled") continue;
           const ev = fromGoogle(g);

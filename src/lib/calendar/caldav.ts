@@ -40,7 +40,7 @@ export async function listCalDavCalendars(cfg: CalDavConfig) {
   const cals = await c.fetchCalendars();
   return cals
     .filter((x) => !x.components || x.components.includes("VEVENT"))
-    .map((x) => ({ url: x.url, name: typeof x.displayName === "string" && x.displayName ? x.displayName : x.url.split("/").filter(Boolean).pop() ?? "行事曆", color: x.calendarColor }));
+    .map((x) => ({ url: x.url, name: typeof x.displayName === "string" && x.displayName ? x.displayName : (x.url.split("/").filter(Boolean).pop() ?? "行事曆"), color: x.calendarColor }));
 }
 
 /** Make a "窩 Nook" calendar if the server allows it (iCloud, Radicale, Nextcloud do). */

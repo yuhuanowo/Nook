@@ -25,7 +25,10 @@ export interface SyncResult {
 /** A Google access token for this user (refreshed by Better Auth when it's about to expire). */
 export async function googleToken(userId: string): Promise<string> {
   const db = getServerDb();
-  const [acc] = await db.select().from(s.account).where(and(eq(s.account.userId, userId), eq(s.account.providerId, "google")));
+  const [acc] = await db
+    .select()
+    .from(s.account)
+    .where(and(eq(s.account.userId, userId), eq(s.account.providerId, "google")));
   if (!acc) throw new CalendarAuthError("還沒連結 Google 帳號。");
   if (!acc.scope?.includes("calendar")) throw new CalendarAuthError("Google 帳號還沒給行事曆權限。");
   // Better Auth wants its own row id here (account.id), not Google's user id (account.accountId)
@@ -34,9 +37,10 @@ export async function googleToken(userId: string): Promise<string> {
   return r.accessToken;
 }
 
-async function adapterFor(link: Link): Promise<Adapter> {
+export async function adapterFor(link: Link): Promise<Adapter> {
   const c = link.config;
-  if (link.provider === "google") return googleAdapter(await googleToken(link.userId), c.calendarId);
+  // owned "0": a calendar of the person's own (not one Nook made) — Nook only touches its own entries
+  if (link.provider === "google") return googleAdapter(await googleToken(link.userId), c.calendarId, c.owned === "0");
   return calDavAdapter({ serverUrl: c.serverUrl, username: c.username, password: open(c.password), calendarUrl: c.calendarUrl });
 }
 
@@ -49,7 +53,10 @@ const bump = { serverSeq: sql`nextval('sync_seq')` };
  */
 export async function syncLink(userId: string, linkId: string, tz: string): Promise<SyncResult> {
   const db = getServerDb();
-  const [link] = await db.select().from(s.calendarLinks).where(and(eq(s.calendarLinks.id, linkId), eq(s.calendarLinks.userId, userId)));
+  const [link] = await db
+    .select()
+    .from(s.calendarLinks)
+    .where(and(eq(s.calendarLinks.id, linkId), eq(s.calendarLinks.userId, userId)));
   if (!link) return { ok: false, pushed: 0, pulled: 0, error: "找不到這個行事曆連結" };
 
   let pushed = 0;
@@ -62,12 +69,11 @@ export async function syncLink(userId: string, linkId: string, tz: string): Prom
       db.select().from(s.calendarItems).where(eq(s.calendarItems.linkId, link.id)),
       adapter.list(),
     ]);
-    const p = plan(
-      { exams: exams as ExamRow[], tasks: tasks as TaskRow[] },
-      maps.map((m) => ({ ...m, durationMs: m.durationMs ?? undefined })) as Mapping[],
-      remote,
-      { exams: link.syncExams, tasks: link.syncTasks },
-    );
+    const p = plan({ exams: exams as ExamRow[], tasks: tasks as TaskRow[] }, maps.map((m) => ({ ...m, durationMs: m.durationMs ?? undefined })) as Mapping[], remote, {
+      exams: link.syncExams,
+      tasks: link.syncTasks,
+      adopt: link.config.owned !== "0",
+    });
     const rowVersion = (kind: string, id: string) => (kind === "exams" ? exams.find((e) => e.id === id) : tasks.find((t) => t.id === id))?.updatedAt ?? 0;
 
     const saveMap = (m: Mapping) =>
@@ -78,13 +84,19 @@ export async function syncLink(userId: string, linkId: string, tz: string): Prom
           target: [s.calendarItems.linkId, s.calendarItems.kind, s.calendarItems.localId],
           set: { remoteId: m.remoteId, etag: m.etag, localVersion: m.localVersion, durationMs: m.durationMs ?? null },
         });
-    const dropMap = (m: Mapping) =>
-      db.delete(s.calendarItems).where(and(eq(s.calendarItems.linkId, link.id), eq(s.calendarItems.kind, m.kind), eq(s.calendarItems.localId, m.localId)));
+    const dropMap = (m: Mapping) => db.delete(s.calendarItems).where(and(eq(s.calendarItems.linkId, link.id), eq(s.calendarItems.kind, m.kind), eq(s.calendarItems.localId, m.localId)));
 
     // Nook → calendar
     for (const c of p.create) {
       const r = await adapter.create(c.event);
-      await saveMap({ kind: c.kind, localId: c.id, remoteId: r.remoteId, etag: r.etag, localVersion: rowVersion(c.kind, c.id), durationMs: c.kind === "exams" ? Number(c.event.end) - Number(c.event.start) : undefined });
+      await saveMap({
+        kind: c.kind,
+        localId: c.id,
+        remoteId: r.remoteId,
+        etag: r.etag,
+        localVersion: rowVersion(c.kind, c.id),
+        durationMs: c.kind === "exams" ? Number(c.event.end) - Number(c.event.start) : undefined,
+      });
       pushed++;
     }
     for (const u of p.update) {
@@ -103,18 +115,27 @@ export async function syncLink(userId: string, linkId: string, tz: string): Prom
     for (const { map, remote: r } of p.pull) {
       if (map.kind === "exams") {
         const patch = examPatch(r.event, tz);
-        await db.update(s.exams).set({ ...patch, deletedAt: null, updatedAt: now, ...bump }).where(and(eq(s.exams.id, map.localId), eq(s.exams.userId, userId)));
+        await db
+          .update(s.exams)
+          .set({ ...patch, deletedAt: null, updatedAt: now, ...bump })
+          .where(and(eq(s.exams.id, map.localId), eq(s.exams.userId, userId)));
         await saveMap({ ...map, etag: r.etag, localVersion: now, durationMs: r.event.allDay ? map.durationMs : Number(r.event.end) - Number(r.event.start) });
       } else {
         const prev = tasks.find((t) => t.id === map.localId) as TaskRow | undefined;
-        await db.update(s.tasks).set({ ...taskPatch(r.event, tz, prev), deletedAt: null, updatedAt: now, ...bump }).where(and(eq(s.tasks.id, map.localId), eq(s.tasks.userId, userId)));
+        await db
+          .update(s.tasks)
+          .set({ ...taskPatch(r.event, tz, prev), deletedAt: null, updatedAt: now, ...bump })
+          .where(and(eq(s.tasks.id, map.localId), eq(s.tasks.userId, userId)));
         await saveMap({ ...map, etag: r.etag, localVersion: now });
       }
       pulled++;
     }
     for (const m of p.drop) {
       const t = m.kind === "exams" ? s.exams : s.tasks;
-      await db.update(t).set({ deletedAt: now, updatedAt: now, ...bump }).where(and(eq(t.id, m.localId), eq(t.userId, userId)));
+      await db
+        .update(t)
+        .set({ deletedAt: now, updatedAt: now, ...bump })
+        .where(and(eq(t.id, m.localId), eq(t.userId, userId)));
       await dropMap(m);
       pulled++;
     }
@@ -132,12 +153,19 @@ export async function syncLink(userId: string, linkId: string, tz: string): Prom
     for (const m of p.keep) if (!m.remoteId) await dropMap(m);
 
     // some servers don't send an etag back on write: read them so the next sync doesn't see a "change"
-    const blank = await db.select().from(s.calendarItems).where(and(eq(s.calendarItems.linkId, link.id), eq(s.calendarItems.etag, "")));
+    const blank = await db
+      .select()
+      .from(s.calendarItems)
+      .where(and(eq(s.calendarItems.linkId, link.id), eq(s.calendarItems.etag, "")));
     if (blank.length) {
       const fresh = new Map((await adapter.list()).map((r) => [r.remoteId, r.etag]));
       for (const b of blank) {
         const e = fresh.get(b.remoteId);
-        if (e) await db.update(s.calendarItems).set({ etag: e }).where(and(eq(s.calendarItems.linkId, link.id), eq(s.calendarItems.kind, b.kind), eq(s.calendarItems.localId, b.localId)));
+        if (e)
+          await db
+            .update(s.calendarItems)
+            .set({ etag: e })
+            .where(and(eq(s.calendarItems.linkId, link.id), eq(s.calendarItems.kind, b.kind), eq(s.calendarItems.localId, b.localId)));
       }
     }
 

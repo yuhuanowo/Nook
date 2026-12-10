@@ -26,7 +26,27 @@ describe("Google Calendar adapter", () => {
   });
 
   it("sends timed and all-day events in Google's shape, with our id; reads them back", async () => {
-    const calls = fakeFetch((c) => (c.init.method === "POST" ? { body: { id: "g1", etag: '"e1"' } } : { body: { items: [{ id: "g1", etag: '"e1"', summary: "期中", updated: "2026-12-01T00:00:00Z", start: { dateTime: "2026-12-20T01:00:00Z" }, end: { dateTime: "2026-12-20T03:00:00Z" }, extendedProperties: { private: { nookId: "exams:a" } } }, { id: "g2", etag: '"e2"', status: "cancelled" }, { id: "g3", etag: '"e3"', summary: "讀書", start: { date: "2026-12-21" }, end: { date: "2026-12-22" } }] } }));
+    const calls = fakeFetch((c) =>
+      c.init.method === "POST"
+        ? { body: { id: "g1", etag: '"e1"' } }
+        : {
+            body: {
+              items: [
+                {
+                  id: "g1",
+                  etag: '"e1"',
+                  summary: "期中",
+                  updated: "2026-12-01T00:00:00Z",
+                  start: { dateTime: "2026-12-20T01:00:00Z" },
+                  end: { dateTime: "2026-12-20T03:00:00Z" },
+                  extendedProperties: { private: { nookId: "exams:a" } },
+                },
+                { id: "g2", etag: '"e2"', status: "cancelled" },
+                { id: "g3", etag: '"e3"', summary: "讀書", start: { date: "2026-12-21" }, end: { date: "2026-12-22" } },
+              ],
+            },
+          },
+    );
     const a = googleAdapter("tok", "cal@x");
     const T = Date.UTC(2026, 11, 20, 1);
     expect(await a.create(examEvent({ id: "a", name: "期中", at: T, updatedAt: 1, deletedAt: null }))).toEqual({ remoteId: "g1", etag: '"e1"' });

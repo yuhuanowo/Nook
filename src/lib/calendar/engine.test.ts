@@ -18,7 +18,17 @@ describe("iCalendar", () => {
   });
 
   it("reads TZID times and folded lines from other calendars", () => {
-    const ics = ["BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:x1", "DTSTART;TZID=Asia/Taipei:20261220T090000", "DTEND;TZID=Asia/Taipei:20261220T110000", "SUMMARY:很長的標題很長的標題很長的標題很長的標題很長的標題很長的標題很長的標題很長的標", " 題續行", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "BEGIN:VEVENT",
+      "UID:x1",
+      "DTSTART;TZID=Asia/Taipei:20261220T090000",
+      "DTEND;TZID=Asia/Taipei:20261220T110000",
+      "SUMMARY:很長的標題很長的標題很長的標題很長的標題很長的標題很長的標題很長的標題很長的標",
+      " 題續行",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
     const [ev] = parseICS(ics);
     expect(ev.start).toBe(T0);
     expect(ev.end).toBe(T0 + 7_200_000);
@@ -38,14 +48,28 @@ describe("two-way plan", () => {
   const map = (kind: "exams" | "tasks", id: string, remoteId: string, etag: string, localVersion = 100): Mapping => ({ kind, localId: id, remoteId, etag, localVersion });
 
   it("first sync: everything local goes up, unplanned tasks don't, the calendar's own events come in", () => {
-    const p = plan(
-      { exams: [exam("a", T0)], tasks: [task("b", "2026-12-21"), task("c", null)] },
-      [],
-      [remote("r1", "e1", { uid: "x", summary: "社團", allDay: false, start: T0, end: T0 + 1 })],
-      ALL,
-    );
+    const p = plan({ exams: [exam("a", T0)], tasks: [task("b", "2026-12-21"), task("c", null)] }, [], [remote("r1", "e1", { uid: "x", summary: "社團", allDay: false, start: T0, end: T0 + 1 })], ALL);
     expect(p.create.map((c) => c.id).sort()).toEqual(["a", "b"]);
     expect(p.adopt.map((r) => r.remoteId)).toEqual(["r1"]);
+  });
+
+  it("in a calendar of your own, your events stay yours: nothing is adopted, Nook's entries still sync both ways", () => {
+    const maps = [map("tasks", "b", "r2", "e2")];
+    const p = plan(
+      { exams: [exam("a", T0)], tasks: [task("b", "2026-12-21")] },
+      maps,
+      [
+        remote("r1", "e1", { uid: "x", summary: "社團", allDay: false, start: T0, end: T0 + 1 }),
+        remote("r9", "e9", { uid: "y", summary: "家庭聚餐", allDay: true, start: "2026-12-24", end: "2026-12-25" }),
+        remote("r2", "e2-new", taskEvent(task("b", "2026-12-22"))!),
+      ],
+      { ...ALL, adopt: false },
+    );
+    expect(p.adopt).toHaveLength(0);
+    expect(p.create.map((c) => c.id)).toEqual(["a"]);
+    expect(p.pull.map((u) => u.map.localId)).toEqual(["b"]);
+    // their events are never removed or changed either
+    expect([...p.remove, ...p.update.map((u) => u.map)].map((m) => m.remoteId)).not.toContain("r1");
   });
 
   it("only one side changed: that side wins", () => {

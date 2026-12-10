@@ -60,7 +60,16 @@ export function examEvent(e: ExamRow, durationMs = EXAM_LENGTH): CalEvent {
 }
 export function taskEvent(t: TaskRow): CalEvent | null {
   if (!t.day) return null;
-  return { uid: `nook-tasks-${t.id}`, nookId: `tasks:${t.id}`, summary: (t.completedAt ? DONE : "") + t.title, description: DESCRIPTION, allDay: true, start: t.day, end: nextDay(t.day), lastModified: t.updatedAt };
+  return {
+    uid: `nook-tasks-${t.id}`,
+    nookId: `tasks:${t.id}`,
+    summary: (t.completedAt ? DONE : "") + t.title,
+    description: DESCRIPTION,
+    allDay: true,
+    start: t.day,
+    end: nextDay(t.day),
+    lastModified: t.updatedAt,
+  };
 }
 
 /** Local day key of an instant, in the user's zone. */
@@ -111,7 +120,11 @@ export interface Local {
   tasks: TaskRow[];
 }
 
-export function plan(local: Local, maps: Mapping[], remote: RemoteItem[], opts: { exams: boolean; tasks: boolean }): Plan {
+/**
+ * `adopt`: bring the calendar's other events into Nook as exams / tasks. Only for a calendar Nook
+ * owns; in the person's own calendar their events are theirs and never become Nook rows.
+ */
+export function plan(local: Local, maps: Mapping[], remote: RemoteItem[], opts: { exams: boolean; tasks: boolean; adopt?: boolean }): Plan {
   const p: Plan = { create: [], update: [], remove: [], pull: [], drop: [], adopt: [], keep: [] };
   const rows = new Map<string, ExamRow | TaskRow>();
   for (const e of local.exams) rows.set(`exams:${e.id}`, e);
@@ -174,7 +187,7 @@ export function plan(local: Local, maps: Mapping[], remote: RemoteItem[], opts: 
   for (const r of remote) {
     if (mappedRemote.has(r.remoteId)) continue;
     // an event Nook made for a row that no longer exists here: leave it alone (don't resurrect)
-    if (r.event.nookId) continue;
+    if (r.event.nookId || opts.adopt === false) continue;
     const kind: Kind = r.event.allDay ? "tasks" : "exams";
     if (opts[kind]) p.adopt.push(r);
   }

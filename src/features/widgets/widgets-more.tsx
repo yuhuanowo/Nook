@@ -1,5 +1,6 @@
 "use client";
 
+import { eventDay, useCalendarEvents } from "./useCalendarEvents";
 import { useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import * as SunCalc from "suncalc";
@@ -346,19 +347,38 @@ export function CalendarBody({ size, opts }: BodyProps) {
   const monday = opts.first !== "sun";
   const exams = useLiveQuery(() => getDb().exams.toArray(), []);
   const tasks = useLiveQuery(() => getDb().tasks.toArray(), []);
+  const events = useCalendarEvents();
+  // up to two dots a day: an exam (accent), your own calendar's events (its colour), a task (grey)
   const marks = useMemo(() => {
-    const m = new Map<string, "exam" | "task">();
-    for (const t of tasks ?? []) if (!t.deletedAt && t.day && !t.completedAt) m.set(t.day, "task");
-    for (const e of exams ?? []) if (!e.deletedAt) m.set(dayKey(e.at), "exam");
+    const m = new Map<string, string[]>();
+    const add = (day: string, c: string) => {
+      const l = m.get(day) ?? [];
+      if (!l.includes(c)) l.push(c);
+      m.set(day, l);
+    };
+    for (const e of exams ?? []) if (!e.deletedAt) add(dayKey(e.at), "var(--nook-accent)");
+    for (const ev of events) add(eventDay(ev), ev.color ?? "var(--muted-foreground)");
+    for (const t of tasks ?? []) if (!t.deletedAt && t.day && !t.completedAt) add(t.day, "color-mix(in srgb, var(--muted-foreground) 70%, transparent)");
     return m;
-  }, [exams, tasks]);
+  }, [exams, tasks, events]);
+  // the small one: what's next today from your calendar
+  const today = dayKey(now);
+  const nextToday = events.find((e) => eventDay(e) === today && (e.allDay || Number(e.end) > now));
   const week = "日一二三四五六";
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
         <p className="text-xs font-semibold text-[var(--nook-accent)]">週{week[d.getDay()]}</p>
         <p className="text-[52px] leading-none font-semibold tabular-nums">{d.getDate()}</p>
-        <p className="mt-auto text-sm text-muted-foreground">{d.getMonth() + 1} 月</p>
+        {nextToday ? (
+          <p className="mt-auto flex min-w-0 items-center gap-1.5 text-xs">
+            <span className="size-1.5 shrink-0 rounded-full" style={{ background: nextToday.color ?? "var(--muted-foreground)" }} aria-hidden />
+            <span className="shrink-0 text-muted-foreground tabular-nums">{nextToday.allDay ? "整天" : new Date(Number(nextToday.start)).toTimeString().slice(0, 5)}</span>
+            <span className="truncate">{nextToday.title}</span>
+          </p>
+        ) : (
+          <p className="mt-auto text-sm text-muted-foreground">{d.getMonth() + 1} 月</p>
+        )}
       </div>
     );
   const first = new Date(d.getFullYear(), d.getMonth(), 1);
@@ -380,12 +400,18 @@ export function CalendarBody({ size, opts }: BodyProps) {
         {cells.map((n, i) => {
           if (!n) return <span key={i} />;
           const key = dayKey(new Date(d.getFullYear(), d.getMonth(), n));
-          const mark = marks.get(key);
+          const dots = marks.get(key) ?? [];
           const isToday = n === d.getDate();
           return (
             <span key={i} className="relative flex h-6 items-center justify-center">
               <span className={cn("grid size-6 place-items-center rounded-full", isToday && "bg-[var(--nook-accent)] font-semibold text-white")}>{n}</span>
-              {mark && !isToday && <span className={cn("absolute bottom-0 size-1 rounded-full", mark === "exam" ? "bg-[var(--nook-accent)]" : "bg-muted-foreground")} aria-hidden />}
+              {dots.length > 0 && !isToday && (
+                <span className="absolute bottom-0 flex gap-0.5" aria-hidden>
+                  {dots.slice(0, 2).map((c) => (
+                    <span key={c} className="size-1 rounded-full" style={{ background: c }} />
+                  ))}
+                </span>
+              )}
             </span>
           );
         })}

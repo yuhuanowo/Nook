@@ -2,7 +2,26 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, RefreshCw } from "lucide-react";
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Input, Label, PasswordInput, RadioGroup, RadioGroupItem, Switch, toast } from "@yuhuanowo/yunui";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  Input,
+  Label,
+  PasswordInput,
+  RadioGroup,
+  RadioGroupItem,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Switch,
+  toast,
+} from "@yuhuanowo/yunui";
 import { ConnectedAccountRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { linkSocial } from "@/lib/auth/client";
 import { runCalendarSync } from "@/lib/calendar/client";
@@ -17,6 +36,17 @@ interface LinkInfo {
   syncTasks: boolean;
   lastSyncAt: number | null;
   lastError: string | null;
+  /** Google: where Nook writes, which calendars it shows, and whether it's one of the person's own */
+  calendarId?: string;
+  read?: string[];
+  own?: boolean;
+}
+interface GCal {
+  id: string;
+  name: string;
+  primary: boolean;
+  writable: boolean;
+  color?: string;
 }
 interface State {
   google: { configured: boolean; linked: boolean; calendarScope: boolean };
@@ -186,6 +216,7 @@ export function CalendarServices({ userId }: { userId: string }) {
                   </label>
                 ))}
               </div>
+              {l.provider === "google" && <GoogleCalendars link={l} onChanged={load} userId={userId} />}
             </div>
           ))}
         </div>
@@ -347,5 +378,108 @@ function CalDavForm({ kind, onDone }: { kind: "icloud" | "other"; onDone: () => 
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Google: which of your own calendars Nook writes into (only its own entries, marked), and which ones
+ * it shows in the room (read only). No calendar is made for you; the old "窩 Nook" one can be deleted.
+ */
+function GoogleCalendars({ link, onChanged, userId }: { link: LinkInfo; onChanged: () => void; userId: string }) {
+  const [cals, setCals] = useState<GCal[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    api<{ calendars: GCal[] }>({ action: "google-calendars" })
+      .then((r) => alive && setCals(r.calendars))
+      .catch((e) => alive && setErr((e as Error).message));
+    return () => {
+      alive = false;
+    };
+  }, [link.calendarId]);
+  if (err) return <p className="pb-3 pl-12 text-xs text-destructive">{err}</p>;
+  if (!cals) return <p className="pb-3 pl-12 text-xs text-muted-foreground">讀取你的行事曆…</p>;
+
+  const read = new Set(link.read ?? []);
+  const save = async (calendarId: string, next: string[]) => {
+    setSaving(true);
+    try {
+      await api({ action: "google-set", calendarId, read: next });
+      if (calendarId !== link.calendarId) {
+        await runCalendarSync(userId);
+        toast.success("已換行事曆", "Nook 的考試和任務搬過去了，原本那邊的已經清掉。");
+      }
+    } catch (e) {
+      toast.error("沒有存好", (e as Error).message);
+    }
+    setSaving(false);
+    onChanged();
+  };
+  const nameOf = (c: GCal) => (c.primary ? `${c.name}（主要）` : c.name);
+  const oldNook = cals.find((c) => c.name === "窩 Nook" && !c.primary && c.id !== link.calendarId);
+
+  return (
+    <div className="space-y-3 pb-4 pl-12 text-sm">
+      {!link.own && <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">現在寫在 Nook 之前幫你建的「窩 Nook」行事曆。選一個你自己的行事曆，Nook 會把它的項目搬過去。</p>}
+      <div className="flex items-center gap-3">
+        <span className="w-24 shrink-0 text-muted-foreground">寫入到</span>
+        <Select value={link.calendarId} onValueChange={(v) => void save(v, [...read])} disabled={saving}>
+          <SelectTrigger className="h-8 min-w-0 flex-1" aria-label="Nook 寫入的行事曆">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {cals
+              .filter((c) => c.writable)
+              .map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {nameOf(c)}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <p className="-mt-1 pl-[6.75rem] text-xs text-muted-foreground">只會新增、修改、刪除 Nook 自己的考試和任務，你原本的活動不會動。</p>
+      <div className="flex items-start gap-3">
+        <span className="w-24 shrink-0 pt-0.5 text-muted-foreground">在 Nook 顯示</span>
+        <ul className="min-w-0 flex-1 space-y-1.5">
+          {/* the old Nook-made calendar only holds Nook's own entries: nothing to show from it */}
+          {cals
+            .filter((c) => c.name !== "窩 Nook")
+            .map((c) => (
+              <li key={c.id} className="flex items-center gap-2">
+                <Checkbox
+                  aria-label={`在 Nook 顯示「${c.name}」`}
+                  checked={read.has(c.id)}
+                  disabled={saving}
+                  onCheckedChange={(v) => void save(link.calendarId!, v ? [...read, c.id] : [...read].filter((x) => x !== c.id))}
+                />
+                <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color ?? "var(--muted-foreground)" }} aria-hidden />
+                <span className="truncate">{nameOf(c)}</span>
+              </li>
+            ))}
+        </ul>
+      </div>
+      {oldNook && (
+        <div className="flex items-center gap-3 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">
+          <span className="flex-1">Nook 之前建的「窩 Nook」行事曆已經用不到了。</span>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={async () => {
+              try {
+                await api({ action: "google-delete-nook-calendar", calendarId: oldNook.id });
+                toast.success("已刪除「窩 Nook」行事曆");
+                onChanged();
+              } catch (e) {
+                toast.error("沒有刪掉", (e as Error).message);
+              }
+            }}
+          >
+            刪除它
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

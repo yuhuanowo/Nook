@@ -16,5 +16,7 @@ export async function runCalendarSync(userId: string): Promise<CalendarSyncRespo
   });
   const j = (await r.json().catch(() => null)) as CalendarSyncResponse | null;
   if (j?.results?.some((x) => x.pulled > 0)) await syncNow(userId);
+  // widgets that show your calendar's events refresh too
+  window.dispatchEvent(new Event("nook:calendar-synced"));
   return j;
 }
