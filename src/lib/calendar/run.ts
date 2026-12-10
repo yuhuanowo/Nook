@@ -28,7 +28,8 @@ export async function googleToken(userId: string): Promise<string> {
   const [acc] = await db.select().from(s.account).where(and(eq(s.account.userId, userId), eq(s.account.providerId, "google")));
   if (!acc) throw new CalendarAuthError("還沒連結 Google 帳號。");
   if (!acc.scope?.includes("calendar")) throw new CalendarAuthError("Google 帳號還沒給行事曆權限。");
-  const r = await getAuth().api.getAccessToken({ body: { accountId: acc.accountId, userId } });
+  // Better Auth wants its own row id here (account.id), not Google's user id (account.accountId)
+  const r = await getAuth().api.getAccessToken({ body: { accountId: acc.id, userId } });
   if (!r?.accessToken) throw new CalendarAuthError("拿不到 Google 的存取權，請重新連結。");
   return r.accessToken;
 }
