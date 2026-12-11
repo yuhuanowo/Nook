@@ -1,20 +1,8 @@
 "use client";
 
-
-import {
-  Pause,
-  PictureInPicture2,
-  Play,
-  RotateCcw,
-  SkipForward,
-} from "lucide-react";
+import { Pause, PictureInPicture2, Play, RotateCcw, SkipForward } from "lucide-react";
 import { Card, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
-import {
-  formatMs,
-  useRemainingMs,
-  useTimer,
-  type Phase,
-} from "@/features/timer/store";
+import { formatMs, useRemainingMs, useTimer, nextPhase, type Phase } from "@/features/timer/store";
 import { PHASE_LABEL, formatClock, greeting, hhmm } from "./copy";
 import { BigClock, Roll, Secs, dateText, useClockFont } from "./clock/BigClock";
 import { FocusTaskPicker } from "./FocusTaskPicker";
@@ -23,7 +11,6 @@ import { useRoomPrefs } from "./store";
 import { usePip } from "./usePip";
 import { useNow } from "@/lib/useNow";
 import { CountdownLine, PinnedNotes } from "@/features/alarms/HomeTools";
-
 
 const toggleTimer = () => timer.toggle();
 
@@ -42,10 +29,7 @@ export function Hero() {
       </div>
     );
   return (
-    <div
-      key={mode}
-      className="nook-swap on-scene pointer-events-none absolute inset-0 px-4 text-center"
-    >
+    <div key={mode} className="nook-swap on-scene pointer-events-none absolute inset-0 px-4 text-center">
       <FocusTimer />
     </div>
   );
@@ -82,10 +66,7 @@ function RunningHint() {
   const remaining = useRemainingMs();
   return (
     <p className="text-sm text-white/70">
-      {PHASE_LABEL[phase]}還有{" "}
-      <span className="font-medium text-white tabular-nums">
-        {formatMs(remaining)}
-      </span>
+      {PHASE_LABEL[phase]}還有 <span className="font-medium text-white tabular-nums">{formatMs(remaining)}</span>
     </p>
   );
 }
@@ -106,6 +87,11 @@ function FocusTimer() {
   const font = useClockFont();
   const running = status === "running";
   const now = useNow(15_000);
+  const minutes = useTimer((s) => s.minutes);
+  const total = minutes[phase] * 60_000;
+  const done = total > 0 ? Math.max(0, Math.min(1, 1 - remaining / total)) : 0;
+  const next = nextPhase({ phase, round, roundsBeforeLong: rounds });
+  const thenText = next === "focus" ? `然後回來讀第 ${phase === "long" ? 1 : Math.min(round + 1, rounds)} 輪` : `然後${PHASE_LABEL[next]} ${minutes[next]} 分鐘`;
 
   // the digits sit exactly where the home clock does (centre of the screen), so
   // switching between 時鐘 and 專注 doesn't make the time jump; everything else
@@ -115,34 +101,37 @@ function FocusTimer() {
       <div className="nook-ui pointer-events-auto flex items-end justify-center pb-7 max-sm:pb-5">
         <Toolbar label="階段">
           {PHASES.map((p) => (
-            <ToolbarItem
-              key={p.value}
-              label={p.label}
-              showLabel
-              pressed={phase === p.value}
-              onClick={() => timer.setPhase(p.value)}
-            />
+            <ToolbarItem key={p.value} label={p.label} showLabel pressed={phase === p.value} onClick={() => timer.setPhase(p.value)} />
           ))}
         </Toolbar>
       </div>
       <TimerDigits text={formatMs(remaining)} font={font} />
       <div className="flex flex-col items-center pt-4">
+        {/* how far this session is, and where you are in the set of rounds before the long break */}
+        <div className="mb-3 flex w-[min(360px,70vw)] items-center gap-3" aria-hidden>
+          <span className="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
+            <span className="block h-full rounded-full bg-[var(--accent-solid-strong)] transition-[width] duration-1000 ease-linear" style={{ width: `${done * 100}%` }} />
+          </span>
+        </div>
+        <div className="mb-2 flex items-center gap-1.5" role="img" aria-label={phase === "long" ? `${rounds} 輪都完成了` : `長休息前的第 ${Math.min(round + 1, rounds)} 輪，共 ${rounds} 輪`}>
+          {Array.from({ length: rounds }, (_, i) => {
+            // a long break comes after the last round: all of them are done
+            const past = phase === "long" || i < round;
+            const current = phase === "focus" && i === round;
+            return <span key={i} className={cn("size-1.5 rounded-full transition-colors", past ? "bg-[var(--accent-solid-strong)]" : current ? "bg-white" : "bg-white/25")} />;
+          })}
+        </div>
         <p className="text-sm text-white/70">
           {phase === "focus" ? `第 ${Math.min(round + 1, rounds)} 輪，` : ""}
           {running ? "" : "現在開始，"}
-          <span className="font-medium text-white tabular-nums">
-            {hhmm(now + remaining, hour12)}
-          </span>
+          <span className="font-medium text-white tabular-nums">{hhmm(now + remaining, hour12)}</span>
           {phase === "focus" ? " 結束" : " 回到書桌"}
+          <span className="text-white/50 max-sm:hidden">，{thenText}</span>
         </p>
         <div className="nook-ui pointer-events-auto mt-7 flex flex-wrap items-center justify-center gap-3 max-sm:mt-5">
           {phase === "focus" && <FocusTaskPicker />}
           <Toolbar label="計時">
-            <ToolbarItem
-              label="重設"
-              icon={<RotateCcw />}
-              onClick={timer.reset}
-            />
+            <ToolbarItem label="重設" icon={<RotateCcw />} onClick={timer.reset} />
             <ToolbarItem
               label={running ? "暫停" : status === "paused" ? "繼續" : "開始"}
               icon={running ? <Pause /> : <Play />}
@@ -152,20 +141,8 @@ function FocusTimer() {
               className="min-w-24"
               title="空白鍵"
             />
-            <ToolbarItem
-              label="跳過這段"
-              icon={<SkipForward />}
-              onClick={timer.skip}
-            />
-            {pip.supported && (
-              <ToolbarItem
-                label={pip.open ? "關閉子母畫面" : "子母畫面"}
-                icon={<PictureInPicture2 />}
-                pressed={pip.open}
-                onClick={pip.toggle}
-                className="max-sm:hidden"
-              />
-            )}
+            <ToolbarItem label="跳過這段" icon={<SkipForward />} onClick={timer.skip} />
+            {pip.supported && <ToolbarItem label={pip.open ? "關閉子母畫面" : "子母畫面"} icon={<PictureInPicture2 />} pressed={pip.open} onClick={pip.toggle} className="max-sm:hidden" />}
           </Toolbar>
         </div>
       </div>
@@ -183,14 +160,17 @@ function AmbientCorner() {
   const remaining = useRemainingMs();
   const { time, ampm } = formatClock(new Date(now), hour12);
   return (
-    <div key="ambient" data-reserve className="nook-swap on-scene pointer-events-none absolute top-[calc(var(--edge)-6px)] right-[var(--edge)] text-right max-sm:top-20 max-sm:right-5" suppressHydrationWarning>
+    <div
+      key="ambient"
+      data-reserve
+      className="nook-swap on-scene pointer-events-none absolute top-[calc(var(--edge)-6px)] right-[var(--edge)] text-right max-sm:top-20 max-sm:right-5"
+      suppressHydrationWarning
+    >
       <p className={cn("text-[44px] leading-none font-semibold tabular-nums max-sm:text-4xl", font)}>
         {time}
         {ampm && <span className="ml-1 text-[.4em]">{ampm}</span>}
       </p>
-      <p className="mt-1.5 text-sm font-medium text-white/80">
-        {status === "running" ? `${PHASE_LABEL[phase]}還有 ${formatMs(remaining)}` : dateText(new Date(now))}
-      </p>
+      <p className="mt-1.5 text-sm font-medium text-white/80">{status === "running" ? `${PHASE_LABEL[phase]}還有 ${formatMs(remaining)}` : dateText(new Date(now))}</p>
     </div>
   );
 }
@@ -199,14 +179,7 @@ function AmbientCorner() {
 function TimerDigits({ text, font }: { text: string; font: string }) {
   const [mm, ss] = text.split(":");
   return (
-    <p
-      className={cn(
-        "nook-face text-[calc(min(21vw,15rem)*var(--face-scale))] max-sm:text-[24vw]",
-        font,
-      )}
-      role="timer"
-      aria-label={text}
-    >
+    <p className={cn("nook-face text-[calc(min(21vw,15rem)*var(--face-scale))] max-sm:text-[24vw]", font)} role="timer" aria-label={text}>
       <span className="nook-hours">
         <Roll v={mm} trend={-1} />
       </span>

@@ -109,8 +109,8 @@ Last updated: 2026-12-11. Done items are ticked.
 ### M. Sixth round: pages and idle (left to me to decide)
 - [x] M1 Ambient = just the scene: a corner time and date, and the player
 - [x] M2 (agreed) Clock / focus / ambient keep their middle for the clock or timer; widgets only in the other cells. A fourth page 主畫面 (key 4) is a desktop for many widgets; every page has its own widgets. The grid fills the usable area, centred, cell size follows the window.
-- [ ] M3 Focus page redesign in the widget glass style: timer in the middle with controls; cards for current task, today, next phase
-- [ ] M4 Idle = StandBy: controls fade, empty widgets hide, the rest lose their card and keep only text, slightly dim; warm red at night (22–6)
+- [x] M3 Focus page: timer in the middle with controls; a progress line for this session, a dot per round before the long break, and what comes next ("then a 5-minute short break"); cards for current task and today
+- [x] M4 Idle = StandBy: controls fade, widgets with nothing to show step out, the rest lose their card and keep only their words (shadowed), slightly dim; 22:00–6:00 the whole screen turns a dim red (設定 → 時鐘 → 夜間紅光, on by default)
 - [x] M2b Widgets wider than the free cells beside the clock vanished → step down a size; still no room → listed in edit mode (move to 主畫面 / remove)
 - [x] M2c Many copies of the same widget (iOS), each with its own size, place and options
 - [x] M2d A single-size widget with no room got stuck (unseen, unremovable) → every widget has a small size; right-click "move to 主畫面"
@@ -139,4 +139,4 @@ Last updated: 2026-12-11. Done items are ticked.
 - [x] P6 More widgets: to-do list (tick and add right there), subjects (a donut of time per subject, 7 / 30 days), habits (daily ticks, a week of dots, streaks), flash cards (make, flip, mark known), what you finished (each session's note), a day to count to, sun & moon (the sun's arc, daylight, the moon's phase drawn), scene (switch from the widget), friends this week (a ranking). Each checked at every size for overflow and overlap; their setup forms stay visible when the room goes idle.
 - [x] P8 Now playing, again: the blurred cover behind the widget (like the player card), a thin scrubber that doesn't crowd the times (YunUI Slider size sm, also in the expanded players), style / station chips on one scrolling row, Spotify offered when nothing plays at every size.
 - [x] P9 The floating player comes in four shapes (設定 → 外觀 → 音樂播放器): pill, card (cover, scrubber, transport over the blurred cover), bar (one line, a progress hairline), disc (the spinning cover with a progress ring). YouTube and pasted links keep their official player on screen and are only re-laid out.
-- [ ] P7 Details still to look at: light theme pass over every widget; the gallery previews of widgets that keep their own data show their empty forms.
+- [x] P7 Gallery previews of widgets that keep their own data show sample data (habits, cards, a day to count to). Light theme: not applicable, the room is dark only.

@@ -43,6 +43,8 @@ interface PrefsState {
   /** keep the clock at full strength in the screensaver (no dimming) */
   highContrast: boolean;
   playerStyle: PlayerStyle;
+  /** idle at night (22–6): the whole screen turns a dim red, like StandBy */
+  nightRed: boolean;
   set: (p: Partial<Omit<PrefsState, "set">>) => void;
 }
 
@@ -65,6 +67,7 @@ export const useRoomPrefs = create<PrefsState>()(
       netTime: false,
       highContrast: false,
       playerStyle: "pill",
+      nightRed: true,
       set: (p) => set(p),
     }),
     {

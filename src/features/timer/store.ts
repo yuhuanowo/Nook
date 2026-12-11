@@ -192,7 +192,7 @@ function fresh(phase: Phase, minutes: Record<Phase, number>) {
   };
 }
 
-function nextPhase(s: Pick<TimerState, "phase" | "round" | "roundsBeforeLong">): Phase {
+export function nextPhase(s: Pick<TimerState, "phase" | "round" | "roundsBeforeLong">): Phase {
   if (s.phase !== "focus") return "focus";
   return s.round + 1 >= s.roundsBeforeLong ? "long" : "short";
 }

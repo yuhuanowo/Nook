@@ -341,7 +341,7 @@ function StartMusic({ size }: { size: SizeKey }) {
     return (
       <div className="flex h-full flex-col">
         <Caption icon={Music2}>正在播放</Caption>
-        <p className="mt-auto text-sm font-semibold">沒在播放</p>
+        <p className="nook-empty mt-auto text-sm font-semibold">沒在播放</p>
         <div className="nook-widget-ctl mt-2 flex justify-between">
           {choices.map((c) => (
             <IconButton key={c.key} label={c.label} icon={<c.Icon />} onClick={c.go} className="size-9 rounded-full bg-muted [&_svg]:size-4" />
@@ -366,7 +366,7 @@ function StartMusic({ size }: { size: SizeKey }) {
           ))}
         </ul>
       )}
-      <div className="mt-auto">
+      <div className="nook-empty mt-auto">
         <p className="text-sm font-semibold">放點音樂陪你讀</p>
         {size === "l" && <Meta>生成音樂、Lofi Girl 電台，或你的 Spotify 歌單。</Meta>}
         <div className="nook-widget-ctl mt-2 grid grid-cols-3 gap-1.5">

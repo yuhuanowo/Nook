@@ -41,9 +41,11 @@ import { Empty, Hero, Meta, TINT } from "./kit";
 import { useWidgets, type WidgetKey } from "./store";
 
 /** This widget instance's own saved data (habits, cards, a date), with a setter. */
-function useOwn<T>(key: WidgetKey | undefined, initial: T): [T, (v: T) => void] {
+function useOwn<T>(key: WidgetKey | undefined, initial: T, sample: T): [T, (v: T) => void] {
   const v = useWidgets((s) => (key ? (s.data[key] as T | undefined) : undefined));
-  return [v ?? initial, (next: T) => key && useWidgets.getState().setData(key, next)];
+  // no key = the gallery's preview: show what it looks like in use, not an empty form
+  if (!key) return [sample, () => {}];
+  return [v ?? initial, (next: T) => useWidgets.getState().setData(key, next)];
 }
 
 const dur = (m: number) => {
@@ -322,8 +324,10 @@ export function SunMoonBody({ size }: BodyProps) {
 
 /* ================= a day to count to ================= */
 
+const SAMPLE_DAY = { name: "寒假", day: dayKey(Date.now() + 40 * 86_400_000) };
+
 export function DayCountBody({ size, wkey }: BodyProps) {
-  const [v, setV] = useOwn<{ name: string; day: string } | null>(wkey, null);
+  const [v, setV] = useOwn<{ name: string; day: string } | null>(wkey, null, SAMPLE_DAY);
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(v?.name ?? "");
   const [day, setDay] = useState(v?.day ?? "");
@@ -393,8 +397,15 @@ interface Habit {
   done: string[];
 }
 
+const ago = (n: number) => dayKey(Date.now() - n * 86_400_000);
+const SAMPLE_HABITS: Habit[] = [
+  { id: "a", name: "喝 2000cc 水", done: [ago(0), ago(1), ago(2), ago(4)] },
+  { id: "b", name: "背 20 個單字", done: [ago(1), ago(2), ago(3)] },
+  { id: "c", name: "運動 20 分鐘", done: [ago(0), ago(3)] },
+];
+
 export function HabitsBody({ size, wkey }: BodyProps) {
-  const [habits, setHabits] = useOwn<Habit[]>(wkey, []);
+  const [habits, setHabits] = useOwn<Habit[]>(wkey, [], SAMPLE_HABITS);
   const [draft, setDraft] = useState("");
   const now = useNow(60_000);
   const today = dayKey(now);
@@ -473,7 +484,14 @@ interface Card {
 }
 
 export function CardsBody({ size, wkey }: BodyProps) {
-  const [cards, setCards] = useOwn<Card[]>(wkey, []);
+  const [cards, setCards] = useOwn<Card[]>(
+    wkey,
+    [],
+    [
+      { id: "a", front: "ephemeral", back: "短暫的" },
+      { id: "b", front: "derivative", back: "導數" },
+    ],
+  );
   const [i, setI] = useState(0);
   const [flip, setFlip] = useState(false);
   const [adding, setAdding] = useState(false);

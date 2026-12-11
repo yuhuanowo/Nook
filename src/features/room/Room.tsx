@@ -1,9 +1,12 @@
 "use client";
 
+import { createPortal } from "react-dom";
+
 import { useSocialRefresh } from "@/features/rooms/socialStore";
 import { LocalFloat } from "@/features/music/LocalFloat";
 import { LoginDialog, openLogin } from "@/features/account/LoginDialog";
 import { useNowPlaying } from "@/features/music/nowPlaying";
+import { useNow } from "@/lib/useNow";
 import { useAccountSettings } from "@/lib/account-settings";
 import { useCalendarSync } from "@/features/account/useCalendarSync";
 import { AlarmOverlay } from "@/features/alarms/AlarmOverlay";
@@ -79,6 +82,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useSharedMix();
   useRoomHotkeys();
   useIdle();
+  useNight();
   useTitle();
   useSoundOnFirstGesture();
   useRoomConnection(roomCode);
@@ -158,10 +162,41 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
       <SettingsSheet />
       <LoginDialog />
       <Palette />
+      <NightGlass />
       <ShortcutsDialog />
       <Toaster position="top-center" theme="dark" />
     </div>
   );
+}
+
+/** the red glass sits over everything (the scene too), so it lives on <body>, outside the room's stacking context */
+function NightGlass() {
+  const host = useSyncExternalStore(
+    () => () => {},
+    () => document.body,
+    () => null,
+  );
+  return host
+    ? createPortal(
+        <>
+          <div className="nook-night-grey" aria-hidden />
+          <div className="nook-night" aria-hidden />
+        </>,
+        host,
+      )
+    : null;
+}
+
+/** 22:00–6:00 with 夜間紅光 on: idle turns the screen a dim red (StandBy's night mode). */
+function useNight() {
+  const on = useRoomPrefs((s) => s.nightRed);
+  const now = useNow(60_000);
+  const h = new Date(now).getHours();
+  const night = on && (h >= 22 || h < 6);
+  useEffect(() => {
+    document.documentElement.dataset.night = String(night);
+    return () => void delete document.documentElement.dataset.night;
+  }, [night]);
 }
 
 /** Soft-hide the UI after 20 s of stillness (Flocus Clear mode, opacity .1). */

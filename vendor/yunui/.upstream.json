@@ -204,7 +204,7 @@
     "src/primitives/distribution-charts.tsx": "867f66f7c664015a85582331012f5b220fa422cc326ce2a113976ee9cc05c52b",
     "src/primitives/file-dropzone.tsx": "7aeceb08abc0fba654f69e12ffabf48d8f3aca872bada76e3490c7ef466004ae",
     "src/primitives/gauge.tsx": "c4d50d13208ca5af2acdbff051db7ac811b31225cc00c1cfd8a330e0c363c3c0",
-    "src/primitives/index.tsx": "fd9467796bf6a22796f2068c8069e5ddfdf26d309b96c70d654dd1dc2744f898",
+    "src/primitives/index.tsx": "96744d107d0da875bafac007adbefd7dc90b1c5c5bc7597cd0883d510b8308ac",
     "src/primitives/layout.tsx": "5f902f81f5c7c65291e7ed1eef514ab8ea7b12cd475ab6ec34599df690592093",
     "src/primitives/marquee.tsx": "332e50853a2d152797c4bddbc96acf53eaa19a7b112306f2453cc07a2c5e462c",
     "src/primitives/modal/ConfirmCloseDialog.tsx": "d1fd07400a4ce6f770e491b2bc93d557acd80bf5518250697a3e9931e0cb9024",
@@ -825,7 +825,7 @@
     "icons/search/searxng.svg": "6fbbfd91f66bf610e0858bf6050bb209d2e0e7267142f7a55f0df6eff457cc37",
     "icons/search/tavily.png": "ee12a37171e61e550dfb19c29476bc1969fc16d14e90331feb6545bab2b2027c",
     "icons/search/tavily.svg": "db143730094dbfdeb08c203eaf43b9b68b603ac1bd789cf78586e8c5f2858bdf",
-    "agent/catalog.generated.json": "6d4b088b900a63ad0f5515d7935ba70c36ee63d43692ec2a5a5f4e8640475376",
+    "agent/catalog.generated.json": "30d086b75920a197658302c7ad97d37701d7c409dd2bfbf44c0ae4d09218cd17",
     "agent/recipes/analytics.tsx": "d4f262bc3f3ead78db88a4574b825e0a4bbb12fce5e9250c13c260f3a5a6cc43",
     "agent/recipes/chat.tsx": "60a9e9e4fa776a764be9f2fe0e9df0c9d9c753d0634b3aad4fd8f6a5914e2cd7",
     "agent/recipes/conversation-units.tsx": "f8ee007ce095f83192a8d9bbcb31d6cf64ec70a5f24840dcc17bc65bd13da9d7",
@@ -860,8 +860,8 @@
     "CLAUDE.md": "d09adfb514ace62acb1b55e81fd2f11adb4924aa3cf7933f14377c670818de46",
     "ARCHITECTURE.md": "b62eaad94863259139140c1faf72e6e3ec7f29ebf150dccdf0f0f71a8fada8dc",
     "CONTRIBUTING.md": "7e3608e399352e5995773966d17f3eb978791710ac37334a2228f46f8b5a058d",
-    "CHANGELOG.md": "43e0e9046a42c3b08a7f163a5ae8c2b65577cb38e2b1417ae0558ee2d470feb9",
-    "src/__tests__/calendar.test.tsx": "85994ef0968db22d90941401ff4d46daefa911b313c04744bc31f8513b15d4c8",
+    "CHANGELOG.md": "456849644789429fae113730e12823b37b9044affc7be65907a63b9af477355b",
+    "src/__tests__/calendar.test.tsx": "4cced4e4540a5d0d4cf3c3e1698de73f91e32d51c720c1f6ddd1a9b187bbb3b5",
     "src/primitives/calendar.tsx": "ef266def29a8e51294f2e63909864f1f2cecdbeb68ddf3e5ec199ed118415c93"
   }
 }

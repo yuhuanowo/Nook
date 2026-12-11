@@ -505,8 +505,7 @@ body {
   .nook-alarm-sky {
     background:
       radial-gradient(60% 60% at 20% 30%, color-mix(in srgb, var(--nook-accent) 75%, transparent), transparent 70%),
-      radial-gradient(55% 55% at 80% 70%, color-mix(in srgb, var(--scene-light, #f6b866) 70%, transparent), transparent 70%),
-      linear-gradient(120deg, rgb(20 14 40), rgb(48 20 60), rgb(18 30 52));
+      radial-gradient(55% 55% at 80% 70%, color-mix(in srgb, var(--scene-light, #f6b866) 70%, transparent), transparent 70%), linear-gradient(120deg, rgb(20 14 40), rgb(48 20 60), rgb(18 30 52));
     background-size: 200% 200%;
     animation: nook-alarm-sky 14s ease-in-out infinite;
     /* fully opaque: at 0.94 the room's own clock and toolbars ghosted through behind the alarm */
@@ -904,4 +903,57 @@ html {
 }
 .nook-widget[data-look="clear"] .nook-widget-body :is(.text-muted-foreground) {
   color: rgb(255 255 255 / 0.78);
+}
+
+/* ---------------- idle = StandBy ----------------
+   Widgets lose their card and keep only their words (with a shadow so they read
+   on the scene); ones with nothing to show step out; a playing cover stops glowing.
+   Waking brings the cards straight back. */
+html[data-idle="true"] .nook-widget:not([data-dragging]) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  transition:
+    background-color 900ms var(--nook-ease),
+    border-color 900ms var(--nook-ease),
+    box-shadow 900ms var(--nook-ease),
+    opacity 900ms var(--nook-ease);
+}
+html[data-idle="true"] .nook-widget .nook-widget-body {
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.55),
+    0 0 12px rgb(0 0 0 / 0.35);
+}
+html[data-idle="true"] .nook-widget .nook-cardcover {
+  opacity: 0;
+  transition: opacity 900ms var(--nook-ease);
+}
+html[data-idle="true"] .nook-widget:has(.nook-empty) {
+  opacity: 0;
+}
+/* night: everything through a dim red glass — multiply keeps the shapes, drops blue and green */
+.nook-night {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: rgb(255 40 20);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 1600ms var(--nook-ease);
+}
+/* first take the colour out (a grey "saturation" layer keeps each colour's brightness), then tint */
+.nook-night-grey {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: rgb(128 128 128);
+  mix-blend-mode: saturation;
+  opacity: 0;
+  transition: opacity 1600ms var(--nook-ease);
+}
+html[data-idle="true"][data-night="true"] :is(.nook-night, .nook-night-grey) {
+  opacity: 1;
 }

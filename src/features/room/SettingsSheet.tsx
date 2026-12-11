@@ -232,6 +232,9 @@ function ClockPane() {
         <Row title="每日一句" hint="右上角">
           <Switch label="每日一句" checked={p.showQuote} onCheckedChange={(v) => p.set({ showQuote: v })} />
         </Row>
+        <Row title="夜間紅光" hint="22:00–6:00 閒置時，整個畫面變成暗紅色，不刺眼">
+          <Switch label="夜間紅光" checked={p.nightRed} onCheckedChange={(v) => p.set({ nightRed: v })} />
+        </Row>
         <Row title="高對比" hint="閒置時時鐘不變暗，遠遠也看得清楚">
           <Switch label="高對比" checked={p.highContrast} onCheckedChange={(v) => p.set({ highContrast: v })} />
         </Row>
