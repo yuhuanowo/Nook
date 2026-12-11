@@ -906,14 +906,16 @@ html {
 }
 
 /* ---------------- idle = StandBy ----------------
-   Widgets lose their card and keep only their words (with a shadow so they read
+   Widgets lose their card's edge and most of its body and keep their words (with a shadow so they read
    on the scene); ones with nothing to show step out; a playing cover stops glowing.
    Waking brings the cards straight back. */
 html[data-idle="true"] .nook-widget:not([data-dragging]) {
-  background: transparent;
+  /* not fully gone: a faint dark glass keeps the words readable on pale scenes (sakura, snow)
+     and all but disappears on dark ones */
+  background: rgb(0 0 0 / clamp(0.12, calc(var(--scene-bright, 0.3) * 0.8 - 0.08), 0.52));
   border-color: transparent;
   box-shadow: none;
-  backdrop-filter: none;
+  backdrop-filter: blur(18px) saturate(1.1);
   transition:
     background-color 900ms var(--nook-ease),
     border-color 900ms var(--nook-ease),
@@ -924,6 +926,9 @@ html[data-idle="true"] .nook-widget .nook-widget-body {
   text-shadow:
     0 1px 2px rgb(0 0 0 / 0.55),
     0 0 12px rgb(0 0 0 / 0.35);
+}
+html[data-idle="true"] .nook-widget .nook-widget-body :is(.text-muted-foreground) {
+  color: rgb(255 255 255 / 0.78);
 }
 html[data-idle="true"] .nook-widget .nook-cardcover {
   opacity: 0;

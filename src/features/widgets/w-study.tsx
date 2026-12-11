@@ -486,7 +486,7 @@ export function NotesBody({ size }: BodyProps) {
         className={cn("nook-widget-ctl min-h-0 flex-1 resize-none px-1.5 py-1", cls)}
       />
     ) : (
-      <button type="button" title="點一下修改" className={cn("nook-widget-ctl min-w-0 flex-1 cursor-text text-left break-words", cls)} onClick={() => setEditing({ id: p.id, text: p.text })}>
+      <button type="button" title="點一下修改" className={cn("min-w-0 flex-1 cursor-text text-left break-words", cls)} onClick={() => setEditing({ id: p.id, text: p.text })}>
         {p.text}
       </button>
     );

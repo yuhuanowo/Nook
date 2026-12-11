@@ -48,6 +48,7 @@ function LocalStage({ file }: { file: string }) {
             const { light, brightness } = readPicture(e.currentTarget);
             const root = document.documentElement.style;
             root.setProperty("--scene-light", light);
+            root.setProperty("--scene-bright", brightness.toFixed(2));
             // pale pictures get a deeper shade behind the clock (0.12 on dark art, up to ~0.45 on bright skies)
             root.setProperty("--scene-scrim", String(Math.min(0.34, Math.max(0.1, (brightness - 0.3) * 0.7))));
             setReady(true);
@@ -61,6 +62,7 @@ function LocalStage({ file }: { file: string }) {
 
 /** Charcoal with a few hand-wavy contour rings, like a topographic map left on the desk. */
 function MinimalBackdrop() {
+  useEffect(() => document.documentElement.style.setProperty("--scene-bright", "0.1"), []);
   return (
     <div className="nook-minimal fixed inset-0 z-0 overflow-hidden" aria-hidden>
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
@@ -119,6 +121,10 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
   useEffect(() => {
     document.documentElement.style.setProperty("--scene-light", scene.light);
     document.documentElement.style.setProperty("--scene-scrim", String(Math.min(0.5, scene.dim * 1.6)));
+    // how bright the picture is overall (from its thumbnail): StandBy's glass behind widgets deepens on pale scenes
+    const img = new Image();
+    img.onload = () => document.documentElement.style.setProperty("--scene-bright", readPicture(img).brightness.toFixed(2));
+    img.src = scene.thumb;
   }, [scene]);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
