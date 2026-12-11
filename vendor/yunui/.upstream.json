@@ -1,7 +1,7 @@
 {
   "repo": "https://github.com/YuhuanStudio/YunUI.git",
   "localPath": "../../../YuhuanStudio/YunUI",
-  "commit": "d238440d3d82f59fdaa52b0e79d80b76bd75b8e5",
+  "commit": "7036460244e9ec2ea079e15264df88f90da4b77e",
   "syncedAt": "2026-12-11",
   "paths": [
     "src",
@@ -53,7 +53,7 @@
     "src/__tests__/conversation-label-fallbacks.test.tsx": "631ddbbe3cc6bd81db725c9efe37f111f5a743ef5f64b43c42db9824a5107d18",
     "src/__tests__/custom-select.test.tsx": "813ad68452f73154142df80ced573efbf4ff55cc5b35c0f7211e032d2eb966cd",
     "src/__tests__/dismiss-on-outside.test.tsx": "40fa2bfff45fbe7fe3968397e9b2f1ab8679cc95978795b7191257233f40d718",
-    "src/__tests__/distribution-charts.test.tsx": "e742dd5c1f99ca3819349ed96226d4e5b96c54b05e55acbdaf10f77acea60dbd",
+    "src/__tests__/distribution-charts.test.tsx": "e6368b8a704088e4cb74619f4cbfef5fbfcca9c1fef3b6a04a2cea251ed6136d",
     "src/__tests__/focus-trap.test.tsx": "647f148bb4c733ba2631175015879b74da44ec82f82927f7c9ebe1469f7656db",
     "src/__tests__/icon-error-reset.test.tsx": "da3700b0b9bc19202a161e9a8282b21c8e8a41950a5584a87d0089897e919d2a",
     "src/__tests__/icon-guards.test.tsx": "fd4843207f04a13820895dbeddaab916427d5a944648cfcabd9f2c0878cde084",
@@ -203,7 +203,7 @@
     "src/primitives/command-palette.tsx": "5b24172989b0af38278267f353b992ca6eaa097230dcbaf3b84bd4119ce65513",
     "src/primitives/confirm-modal.tsx": "f854e216200551fdfbdd2c60ea4238bcb582f50cbe5c9350bd1a2b5819ce3c26",
     "src/primitives/custom-select.tsx": "e77c1a60a83694cdb638ee60c332536bc5aeb52656e621ad510ce4e823539a5a",
-    "src/primitives/distribution-charts.tsx": "867f66f7c664015a85582331012f5b220fa422cc326ce2a113976ee9cc05c52b",
+    "src/primitives/distribution-charts.tsx": "513bd0e40d825bdce358f77361529c3602a05a6987a3ef590075cc6fea284955",
     "src/primitives/file-dropzone.tsx": "7aeceb08abc0fba654f69e12ffabf48d8f3aca872bada76e3490c7ef466004ae",
     "src/primitives/gauge.tsx": "c4d50d13208ca5af2acdbff051db7ac811b31225cc00c1cfd8a330e0c363c3c0",
     "src/primitives/index.tsx": "96744d107d0da875bafac007adbefd7dc90b1c5c5bc7597cd0883d510b8308ac",
@@ -827,7 +827,7 @@
     "icons/search/searxng.svg": "6fbbfd91f66bf610e0858bf6050bb209d2e0e7267142f7a55f0df6eff457cc37",
     "icons/search/tavily.png": "ee12a37171e61e550dfb19c29476bc1969fc16d14e90331feb6545bab2b2027c",
     "icons/search/tavily.svg": "db143730094dbfdeb08c203eaf43b9b68b603ac1bd789cf78586e8c5f2858bdf",
-    "agent/catalog.generated.json": "715b5b0fcbf4124995415796d92d05b82a532ab0ce76f6471b0e3c5efbaef994",
+    "agent/catalog.generated.json": "b2b4c9f6e6b91135c8e8a10d524cebc23dab77b9b838c97bd1f319332810e208",
     "agent/recipes/analytics.tsx": "d4f262bc3f3ead78db88a4574b825e0a4bbb12fce5e9250c13c260f3a5a6cc43",
     "agent/recipes/chat.tsx": "60a9e9e4fa776a764be9f2fe0e9df0c9d9c753d0634b3aad4fd8f6a5914e2cd7",
     "agent/recipes/conversation-units.tsx": "f8ee007ce095f83192a8d9bbcb31d6cf64ec70a5f24840dcc17bc65bd13da9d7",
@@ -862,6 +862,6 @@
     "CLAUDE.md": "d09adfb514ace62acb1b55e81fd2f11adb4924aa3cf7933f14377c670818de46",
     "ARCHITECTURE.md": "b62eaad94863259139140c1faf72e6e3ec7f29ebf150dccdf0f0f71a8fada8dc",
     "CONTRIBUTING.md": "7e3608e399352e5995773966d17f3eb978791710ac37334a2228f46f8b5a058d",
-    "CHANGELOG.md": "456849644789429fae113730e12823b37b9044affc7be65907a63b9af477355b"
+    "CHANGELOG.md": "0b0359462d9eacc941977b2c2c62f0c33069c7330c1c3baed18c27e791d938fb"
   }
 }
