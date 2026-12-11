@@ -1,7 +1,7 @@
 {
   "repo": "https://github.com/YuhuanStudio/YunUI.git",
   "localPath": "../../../YuhuanStudio/YunUI",
-  "commit": "015e4fa028fa7b5bb608c23db0e83ee2c76f195b+working-tree",
+  "commit": "d238440d3d82f59fdaa52b0e79d80b76bd75b8e5",
   "syncedAt": "2026-12-11",
   "paths": [
     "src",
@@ -37,6 +37,7 @@
     "src/__tests__/animated-number.test.tsx": "d4d1931031d189e52d6c82f898adfed446591e1613efe961db3142be8fd4f01d",
     "src/__tests__/auth-shell.test.tsx": "8fe7f383b583f562c7dd6956caab7dfe0334b88bbd821da59c8674c81269f7b2",
     "src/__tests__/breadcrumb.test.tsx": "fb7e644c495aa1b69ff4ac29249dc6f71161388cac3ebef834d0e38067c8fb11",
+    "src/__tests__/calendar.test.tsx": "4cced4e4540a5d0d4cf3c3e1698de73f91e32d51c720c1f6ddd1a9b187bbb3b5",
     "src/__tests__/chat-composer-host-menus.test.tsx": "b8a49197f59ee4ce6f01835d89303c202b3cf550edb4761a6a6ba8037a6ca886",
     "src/__tests__/chat-composer.test.tsx": "cba5230a078ad7bcc01ce5dbd47b14477b91dd4c3ea22128c49fb88382dcd459",
     "src/__tests__/chat-context-components.test.tsx": "4da8ca4f2ff0e669e21d3e5185540c8476bb5bf903afe4bcf346146a283a768f",
@@ -194,6 +195,7 @@
     "src/primitives/area-chart.tsx": "c65217f09974a63a6f0539f8126d2dfe0abfed3b0c837fcbb5aa827c818ded79",
     "src/primitives/bento-grid.tsx": "c60f212c62c8d9a2f6d48b0d0b6723ca50dceb42d61a5258fd1846617a86efc2",
     "src/primitives/breadcrumb.tsx": "4f54a53bee2e18119af72900123598037c71e2dafa7bee3c2528c77914c92170",
+    "src/primitives/calendar.tsx": "ef266def29a8e51294f2e63909864f1f2cecdbeb68ddf3e5ec199ed118415c93",
     "src/primitives/checkbox.tsx": "0f3474c2454dc0ceb97a37dd5db04cfc9b099f0eee090d016ad54a30a8034dc7",
     "src/primitives/choice-card.tsx": "09fbcb2237d83ec8891525dfd8cbafa5bef6b06ebfc96c040c574811cb01851b",
     "src/primitives/collapsible.tsx": "5d7b931d737a1f2607ed2c5e93aa1368406a639e1dc467a1a157d6bdcab28bf2",
@@ -825,7 +827,7 @@
     "icons/search/searxng.svg": "6fbbfd91f66bf610e0858bf6050bb209d2e0e7267142f7a55f0df6eff457cc37",
     "icons/search/tavily.png": "ee12a37171e61e550dfb19c29476bc1969fc16d14e90331feb6545bab2b2027c",
     "icons/search/tavily.svg": "db143730094dbfdeb08c203eaf43b9b68b603ac1bd789cf78586e8c5f2858bdf",
-    "agent/catalog.generated.json": "30d086b75920a197658302c7ad97d37701d7c409dd2bfbf44c0ae4d09218cd17",
+    "agent/catalog.generated.json": "715b5b0fcbf4124995415796d92d05b82a532ab0ce76f6471b0e3c5efbaef994",
     "agent/recipes/analytics.tsx": "d4f262bc3f3ead78db88a4574b825e0a4bbb12fce5e9250c13c260f3a5a6cc43",
     "agent/recipes/chat.tsx": "60a9e9e4fa776a764be9f2fe0e9df0c9d9c753d0634b3aad4fd8f6a5914e2cd7",
     "agent/recipes/conversation-units.tsx": "f8ee007ce095f83192a8d9bbcb31d6cf64ec70a5f24840dcc17bc65bd13da9d7",
@@ -860,8 +862,6 @@
     "CLAUDE.md": "d09adfb514ace62acb1b55e81fd2f11adb4924aa3cf7933f14377c670818de46",
     "ARCHITECTURE.md": "b62eaad94863259139140c1faf72e6e3ec7f29ebf150dccdf0f0f71a8fada8dc",
     "CONTRIBUTING.md": "7e3608e399352e5995773966d17f3eb978791710ac37334a2228f46f8b5a058d",
-    "CHANGELOG.md": "456849644789429fae113730e12823b37b9044affc7be65907a63b9af477355b",
-    "src/__tests__/calendar.test.tsx": "4cced4e4540a5d0d4cf3c3e1698de73f91e32d51c720c1f6ddd1a9b187bbb3b5",
-    "src/primitives/calendar.tsx": "ef266def29a8e51294f2e63909864f1f2cecdbeb68ddf3e5ec199ed118415c93"
+    "CHANGELOG.md": "456849644789429fae113730e12823b37b9044affc7be65907a63b9af477355b"
   }
 }
