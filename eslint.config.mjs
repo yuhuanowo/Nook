@@ -7,6 +7,8 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    // the embedded YunUI has its own lint and tests (vendor/yunui)
+    "vendor/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

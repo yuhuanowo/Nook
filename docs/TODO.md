@@ -1,135 +1,131 @@
-# Nook TODO（依序做；中途新提的問題只加到最後，不打斷）
+# Nook TODO (done in order; new requests go at the end, they don't interrupt)
 
-最後更新：2026-12-06。完成的項目打勾並寫 commit。
+[繁體中文](TODO_zhtw.md) — the Chinese file has the full original wording of every item.
 
-## A. 現有問題（先修）
-- [x] A1 時鐘數字每秒換時整體會移位置（動畫與排版要穩定）
-- [x] A2 浮動面板的出現／離開／切換動畫割裂（統一）
-- [x] A3 氛圍模式無法互動
-- [x] A4 Spotify 浮動膠囊空白（已修 64d3395，再整體檢查一次所有浮動元件間距）
+Last updated: 2026-12-11. Done items are ticked.
 
-## B. 已取得授權的 1041uuu 圖
-- [x] B1 從「只在本機」改成正式場景：放進 public/scenes、寫 CREDITS（作者、許可）、場景定義
-- [x] B2 完整適配：場景光色、手機／桌面取景、熱點、presence 光點、天氣（雨／雪疊加）、日夜
+## A. Existing problems (first)
+- [x] A1 Clock digits shifted every second (stable animation and layout)
+- [x] A2 Floating panel open / close / switch animations were disjointed (unified)
+- [x] A3 Ambient mode couldn't be interacted with
+- [x] A4 Spotify floating capsule was blank; checked spacing of every floating element
 
-## G. 收尾（優先，做完才往下）
-- [x] G1 右下面板切換：不要「先縮小再變大」、切換要順、不卡；設定等大面板不要從左上角飛進來
-- [x] G2 統計熱度圖（近 12 週）：欄寬不一、格子塞「0 分」字、橫向捲動 → 真正的熱度圖
-- [x] G3 時鐘對齊 RelaxingClock：計時頁排版（數字與首頁同位置）、去掉描邊陰影、畫出來的圓點冒號；補上 RelaxingClock 有的：轉盤樣式、倒數、鬧鐘（全螢幕、貪睡、關掉分頁也會補告訴你）、提醒、釘選的話、網路校時、高對比、清除資料
-- [x] G4 登入收尾：大頭貼與改名（同步到房間名字）、同步狀態與立即同步、登入中的裝置與登出其他裝置、解除連結、刪除帳號、OAuth 錯誤說明、工具列的帳號入口
-- [x] G5 Spotify 完整控制：音量（跟房間音樂音量走）、進度、隨機、重複（清單／單曲）、上一首下一首、封面、專輯、按讚、接下來；YouTube 卡片：進度、上下首、隨機、循環、清單位置、音量（Spotify 嵌入模式的音量 Spotify 不開放）
-- [x] G6 音樂封面淡化：在播放器卡片內部（模糊封面鋪在卡片底，換曲交叉淡入）
-- [x] G7 獨立登入頁 /login（YunUI AuthShell＋新加的 OAuthButtons，照 Yunxin）；Email 登入正式站也開；設定 → 帳號只做帳號管理
+## B. 1041uuu artwork (with the artist's permission)
+- [x] B1 From local-only to real scenes: public/scenes, CREDITS (artist, permission), scene definitions
+- [x] B2 Full fit: scene light colour, phone / desktop framing, hotspots, presence lights, weather overlays, day / night
 
-## H. 統整（docs/AUDIT.md；全部做完才往下）
-- [x] H1 帳號頁「連結的服務」：Spotify 狀態／Premium／Client ID／登入登出／重新授權；音樂面板只留狀態
-- [x] H2 名字只在帳號頁一處（沒登入也能改）
-- [x] H3 選場景只在場景面板；設定 → 場景與天氣：跟著真實／自己選、地點（用我的位置或搜尋城市，原本永遠是中壢卻寫「你那裡」）、下雨自動加雨聲
-- [x] H4 時鐘樣式快速列與設定同一元件
-- [x] H5 清除資料搬到帳號頁危險區；關於只放版本、授權、快捷鍵
-- [x] H6 通知權限集中在設定 → 計時器
-- [x] H7 所有面板同一個標頭
-- [x] H8 面板打開時時鐘讓位（桌面右移、手機淡出）
-- [x] H9 場景聲音熱點（lofi.co 式：名稱、開關、音量；每個場景補齊）
-- [x] H9b Spotify Client ID 跟著 Nook 帳號同步（換裝置只要重新登入 Spotify）
-- [x] H9c Apple 系統「正在播放」（Mac 控制中心、iPhone 鎖定畫面、動態島）：顯示正在播的歌名、封面，而不是「Spotify Embedded Player」
-- [x] H10 即時生成音樂更多風格與變化
-- [x] H11 （YouTube 實測完成；Spotify 要你的帳號實測）Spotify／YouTube 卡片實測（卡片內封面淡化、音量、隨機、重複、讚）
-- [x] H19 待機時秒數變成「- -」或安靜的動畫，減少吸引注意力
-- [x] H20 正在播放常駐（待機不淡出、面板打開也看得到）；播放器展開時時鐘也讓位
-- [x] H21 Spotify 一開始的綠色空白中間畫面：先用清單的封面和名稱
-- [x] H12 讀書夥伴把已有的做完（沒金鑰說明、登入才用、每日用量、base URL、附圖）
-- [x] H13 persist store 補 migrate
-- [x] H14 既有 lint 錯誤
-- [x] H15 工具列帳號圖示
-- [x] H16 ⌘K 補齊
-- [x] H17 手機全部再看一次
-- [x] H18 STATUS.md 照實更新
+## G. Finishing (priority)
+- [x] G1 Bottom-right panel switching: no shrink-then-grow, smooth; big panels don't fly in from the top left
+- [x] G2 Stats heatmap (12 weeks): uneven columns, "0 分" in cells, horizontal scroll → a real heatmap
+- [x] G3 Clock like RelaxingClock: timer layout, no outline shadow, drawn dot colon; plus dial styles, countdown, alarms (full screen, snooze, catch-up), reminders, pinned notes, network time, high contrast, clear data
+- [x] G4 Accounts: avatar and rename (synced to room name), sync state and sync now, devices and sign out others, unlink, delete account, OAuth error text, toolbar account entry
+- [x] G5 Spotify full control (volume, progress, shuffle, repeat, prev / next, cover, album, like, up next); YouTube card controls
+- [x] G6 Faded cover art inside the player card (blurred, cross-fades on track change)
+- [x] G7 Sign-in page /login (YunUI AuthShell + OAuthButtons); email sign-in on in production; Settings → Account only manages the account
 
-## I. 第二輪檢查（真的用過、測過）
-- [x] I1 房間計時：00:00 停住最多 5 秒、房間長度固定 25 分 → 一秒內接下一段、用開房的人的設定
-- [x] I2 選任務後按空白鍵又打開選單（焦點回到按鈕）
-- [x] I3 待機時問候語和日期疊在一起
-- [x] I4 專注完的「完成了什麼」：7 秒就消失、寫了沒地方用 → 停留到你處理、勾掉任務、筆記出現在任務和夥伴
-- [x] I5 登入改成房間上的登入面板（不要獨立頁面）
-- [x] I6 白天黑夜是直接切換 → 漸變（場景調色、深色字／白字、光暈都慢慢過去）
+## H. Consolidation (docs/archive/AUDIT-2026-12-06_zhtw.md)
+- [x] H1 Account page "connected services": Spotify state / Premium / Client ID / sign in / re-auth; music panel shows only the state
+- [x] H2 Name edited in one place (also signed out)
+- [x] H3 Scenes only in the scene panel; Settings → scene and weather: follow reality / choose, location (my location or a city), rain sound with rain
+- [x] H4 Clock style quick bar and settings share one component
+- [x] H5 Clear data in the account danger zone; About only version, licences, shortcuts
+- [x] H6 Notification permission only in Settings → timer
+- [x] H7 One header for every panel
+- [x] H8 The clock steps aside when a panel opens (desktop slides, phone fades)
+- [x] H9 Scene sound hotspots (lofi.co style), every scene
+- [x] H9b Spotify Client ID syncs with the Nook account
+- [x] H9c Apple system Now Playing shows the real song and cover
+- [x] H10 More generated-music styles and variation
+- [x] H11 Spotify / YouTube cards tested (YouTube done; Spotify needs your account)
+- [x] H19 Idle: seconds become a quiet "- -"
+- [x] H20 Now playing stays (idle, panels open); the clock steps aside for the expanded player too
+- [x] H21 Spotify's green empty middle: show the list's cover and name first
+- [x] H12 Study companion: no-key message, sign-in only, daily use, base URL, attachments
+- [x] H13 Migrations for persisted stores
+- [x] H14 Existing lint errors
+- [x] H15 Toolbar account icon
+- [x] H16 ⌘K complete
+- [x] H17 Phone pass over everything
+- [x] H18 STATUS.md honest update
 
-## C. 之前提過、還沒完成
-- [x] C1 OAuth：Google、GitHub、Discord＋通用 OAuth/OIDC（環境變數設定）；帳號頁顯示可用的登入方式
-- [x] C2 帳號同步收尾（已可註冊、2 秒內同步）；好友、群組、週排行、AI 記憶（資料庫）
-- [x] C3 音樂（Apple MusicKit 待你決定 US$99 或申請免費；Spotify 完整播放需要你建 Spotify App 給 Client ID）：YouTube／YouTube Music 貼連結播放（可見的小播放器）、SoundCloud、Spotify／Apple Music／網易雲／Bandcamp 官方嵌入、Spotify SDK（自填 Client ID 模式）、Apple MusicKit（待決定 US$99 或免費申請）
-- [ ] C4 AI 讀書夥伴（附件、base URL、登入、每日限制已在 H12 完成；剩模型選擇、串流思考、分級路由、記憶蒸餾）：Agent SDK 完整支援（附件、圖片、自訂 base URL、模型選擇、串流思考）、更嚴的用量限制（每人每天、登入才能用）、分級路由（本機指令 → 快速模型 → 深度模型）、記憶蒸餾
-- [ ] C5 英文介面（i18n）
-ˇ
-## D. 新功能
-- [ ] D1 生成背景（參考 Flocus）：漸層與動態漸層（Thermal、Cotton、Lava Lamp…）用 WebGL/CSS 即時產生
-- [ ] D2 Flocus 設定頁全部功能比對與補齊（app.flocus.com/focus/settings）
-- [ ] D3 各城市夜景＋即時天氣（程序化城市天際線，參考 marianmeres/cityscape，MIT）
-- [ ] D4 Gemini 點子挑選實作：幽靈燈火（好友過去同時段的專注）、全站天象共鳴、專注動量自適應聲畫、點燈儀式、專注標本卡、共燃營火、主動微介入、時空膠囊連結＋明信片
-- [ ] D5 端到端互動改走點對點（WebRTC data channel），伺服器只做配對；更多計算放在本機
-- [ ] D6 iOS／iPadOS／macOS Safari 能力研究與實作：主畫面 Web App、推播、Badging、Media Session 鎖定畫面與動態島（用播放狀態顯示計時）、螢幕使用時間的可行替代
+## I. Second pass (actually used and tested)
+- [x] I1 Room timer: stuck at 00:00 up to 5 s, fixed 25 min → next phase within a second, host's settings
+- [x] I2 Space after picking a task reopened the menu
+- [x] I3 Idle greeting and date overlapped
+- [x] I4 "What did you finish" vanished after 7 s and went nowhere → stays, ticks the task, the note shows in tasks and the companion
+- [x] I5 Sign-in as a panel over the room
+- [x] I6 Day / night switched abruptly → gradual
 
-## F. 中途新提（依序接在後面）
-- [x] F1 （＝H9）場景裡的環境音來源（lofi.co 式）不見了：點場景裡的雨、火、窗等可直接開關並調音量
-- [x] F2 音樂面板「電台」：沒有封面圖、選法很粗糙（膠囊按鈕一排）→ 有封面的電台卡片、正在播的狀態、上一台/下一台
-- [x] F3 （＝H10）即時生成音樂不夠多不夠豐富：更多風格（lofi、jazz、piano、ambient、bossa、chiptune…）、更多樂器與段落變化
+## C. Earlier requests still open
+- [x] C1 OAuth: Google, GitHub, Discord + any OIDC (env vars); account page lists the available ones
+- [x] C2 Account sync; friends, groups, weekly ranking, AI memory
+- [x] C3 Music sources: YouTube / YouTube Music links, SoundCloud, Spotify / Apple Music / NetEase / Bandcamp embeds, Spotify SDK (Apple MusicKit pending the US$99 decision)
+- [ ] C4 AI companion: model choice, streamed thinking, tiered routing (local command → fast model → deep model), memory distillation (attachments, base URL, sign-in and daily limit done in H12)
+- [ ] C5 English UI (i18n)
 
-## E. 持續
-- 效能：每次改動順手量首載大小與重繪
-- 每項改完：測試、YunUI 稽核、手機＋桌面截圖、commit
+## D. New features
+- [ ] D1 Generated backgrounds (Flocus style): gradients and animated gradients in WebGL / CSS
+- [ ] D2 Compare and fill in everything in Flocus's settings
+- [ ] D3 City night skylines with live weather (procedural, after marianmeres/cityscape, MIT)
+- [ ] D4 Ideas picked from Gemini: ghost lights (friends' past focus at this hour), site-wide sky resonance, focus-momentum adaptive sound and picture, lamp-lighting ritual, focus specimen cards, shared campfire, gentle nudges, time-capsule links and postcards
+- [ ] D5 Peer-to-peer interaction (WebRTC data channel), the server only matches; more work on the device
+- [ ] D6 iOS / iPadOS / macOS Safari: home-screen web app, push, badging, lock screen and Dynamic Island via Media Session, Screen Time alternatives
 
-### J. 第三輪（使用者回報）
-- [x] J1 氛圍卡片：開面板／播放器時被時鐘讓位規則推出右邊 → 卡片不跟著讓位；可拖曳、記住位置、雙擊回右上角、拖出邊界會留在畫面內。
-- [x] J2 氛圍卡片按鈕寫「開始專注」卻開始短休息 → 按鈕照實寫（開始／繼續＋階段），計時中多了重設、跳過。
-- [x] J3 系統「正在播放」：Spotify 嵌入每秒回報多次，每次都重發 Now Playing → 合併到每幀一次、進度只在偏差時更新（Mac 卡頓）；靜音佔位音軌改 30 秒（Safari 不把 1 秒的當主要媒體）、換曲時重新搶回 session。尚待在真的 Safari + Spotify 上確認。
-- [x] J4 小工具系統（@dnd-kit）：時間與計時、今天、現在讀的、考試倒數、便利貼；設定 → 小工具 每個可選 關／氛圍模式／常駐；滑鼠、觸控、鍵盤拖曳；記住位置。順手修：⌘K 的「設定：…」全部沒反應（關掉 ⌘K 時把剛開的設定也關了）。
-- [x] J4b 小工具改成 iPadOS／macOS 那樣：固定網格、拖曳時顯示格線並吸附到格子，不能隨便放（太亂）；格子被佔就換位或推開。 → 152px 格子（小 1×1、中 2×1），拖曳時顯示格線與落點，放開吸附；撞到別的就讓到最近空格；方向鍵一次一格；換位用 FLIP 動畫滑過去。
-- [x] J4c 小工具互動照 iOS：拿起放大＋陰影、拖曳中其他小工具即時讓位（不是放開才跳）、放開用彈簧從手指位置落進格子、全程不跳。
-- [x] J4d 小工具完整照 iOS／iPadOS／macOS：編輯模式（長按／右鍵／設定／⌘K 進入，抖動、移除徽章、底部小工具庫含即時預覽、完成鍵）；小／中／大三種尺寸各自排版；右鍵選單換尺寸、移除；加入、移除、換尺寸都有彈簧動畫；修錯位。
-- [x] J5 主題顏色：YunUI 全部 24 個主色、12 組配色組合（主色＋輔色＋底色）、介面底色；設定 → 時鐘與配色。
-- [x] J6 連結日曆：Google Calendar、Apple（iCloud CalDAV）等，雙向同步（任務／考試 ↔ 行事曆事件，兩邊改都會同步）。需要 Google OAuth App（使用者建）與 iCloud App 專用密碼；先做資料模型與同步引擎，沒有憑證時照實顯示要設定什麼。→ CalDAV（iCloud 等）完成並實測；Google 程式完成但要 OAuth App 才能實測（docs/CALENDAR.md）。
+## F. Requested along the way
+- [x] F1 (= H9) Scene sound sources were gone
+- [x] F2 Music panel stations: cards with covers, now-playing state, previous / next
+- [x] F3 (= H10) Richer generated music: more styles, instruments and sections
 
-### K. 第四輪（實際走一遍每個畫面）
-- [x] K1 設定視窗整圈藍色外框（開啟時焦點落在對話框上顯示了焦點環）。
-- [x] K2 「釘在畫面上」輸入框太窄，提示字被切掉。
-- [x] K3 快捷鍵 W 編輯小工具，並列在快捷鍵視窗。
-- [x] K4 任務只能排今天：加「之後」（依日期分組）、「待辦」（不排日期），每項任務可改日期（今天／明天／下週一／選日期／移到待辦），之前沒做完的會留在今天上方並可一鍵移到今天。
-- [x] K5 視覺全面檢查：錯位、顏色（淺色場景、深淺字）、排版（桌面、手機、各狀態）。
-  - 毛玻璃失效（入場動畫填滿 both、容器上的 filter 讓 backdrop-filter 截斷）→ 修好，所有工具列與面板重新模糊
-  - 場景上的小字加貼字光暈（淺色場景的深色鐵軌上看不見）
-  - 編輯模式：移除／加入徽章放在圓角弧線上、不透明；編輯時不再滿畫面格線（只在拖曳時）；小工具庫拿掉雙層外框；中型時鐘改左右排版（原本按鈕貼底）
-  - 手機：小工具由左往右排、小工具庫名稱不被截、設定文案不提 G 鍵、城市搜尋提示不被截、科目選單變窄
-  - 音樂風格全部做成同樣的按鈕；YunUI OAuthButtons「或使用」底色補丁（在對話框上變成色塊）上游修正
-  - 鬧鐘畫面改成不透明（背後的時鐘與工具列透出來）、「關掉」改實心主按鈕
-  - 手機設定：倒數預設一排＋自訂一列、鬧鐘名稱整行、統計三格並排、登入提示直排、小工具設定列控制項換行
-  - 三種播放卡片按鈕一致（播放・下一首・展開・關閉）；電台卡片用乾淨的台名（不用 YouTube 帶 emoji 的長標題）
+## E. Ongoing
+- Performance: measure first-load size and re-renders with every change
+- Every change: tests, YunUI audit, phone + desktop screenshots, commit
 
-### L. 第五輪（使用者：別停、重構、補完）
-- [x] L1 回頭逐條檢查 TODO 已勾的項目是否真的完整（實際操作＋截圖）。
-- [x] L2 小工具設定頁拿掉：顯示在哪些模式、每個小工具的選項都移到小工具本身（右鍵／編輯模式，照 iOS「編輯小工具」）。
-- [x] L3 更多小工具：天氣、正在播放、音景、倒數、下一個鬧鐘、本週、月曆、每日一句、一起讀；每個有自己的尺寸與選項。
-- [x] L4 小工具庫改版：小工具變多後要能瀏覽（分類／捲動），每個可選尺寸。
-- [x] L5 設定面板重構：分組卡片式（iOS 設定風格）、版面一致、更好看。
-  - L1 回頭檢查結果：小工具設定頁拿掉後少了明顯入口 → 右下工具列加「小工具」按鈕；統計頁也改成分組卡片（實際放 90 天資料看過：長條、科目圓餅、近 12 週熱度圖、最近寫下的、分享圖）；本週／今天小工具長時間不再斷行；考試倒數中型版名稱不再被截。
-  - 仍需要你的帳號或憑證才能實測：Spotify 完整播放（H11）、Safari 的系統正在播放（J3）、Google 行事曆（J6）、Google／GitHub／Discord 登入（C1）。
-- [x] L6 小工具拖右下角改大小（吸附到可用尺寸，拖的時候其他讓位）；小工具庫不要把尺寸摺在選單裡，每個尺寸分開展示各自的預覽與加入。
+### J. Third round (user reports)
+- [x] J1 Ambient card pushed off screen by the clock's step-aside → fixed; draggable, remembered, double-click resets, kept on screen
+- [x] J2 Ambient card's button said "start focus" but started a break → says what it does; reset and skip while running
+- [x] J3 System Now Playing: Spotify embed reports many times a second → coalesced per frame; 30 s silent track for Safari; re-claim the session on track change (to confirm on real Safari + Spotify)
+- [x] J4 Widget system (@dnd-kit) with mouse, touch and keyboard dragging, remembered positions; fixed ⌘K "settings" commands closing settings
+- [x] J4b iPadOS / macOS grid: snapping, grid shown while dragging, cells taken → swap or push
+- [x] J4c iOS motion: lift with shadow, others make room while dragging, spring drop from the finger
+- [x] J4d Full iOS / iPadOS / macOS: edit mode (long press, right-click, settings, ⌘K; jiggle, remove badge, gallery, done), small / medium / large layouts, right-click size and remove, spring animations
+- [x] J5 Colours: all 24 YunUI accents, 12 schemes, surface tint
+- [x] J6 Calendar two-way sync: Google Calendar and Apple (iCloud CalDAV); CalDAV done and tested, Google needs its OAuth app (docs/CALENDAR.md)
 
-### M. 第六輪：模式重新分工＋閒置（使用者交給我決定）
-- [ ] M1 氛圍＝純場景：只有角落的時間日期與播放器；小工具只出現「每個模式」的。
-- [ ] M2 （定案，使用者同意）時鐘／專注／氛圍：中間保留給時鐘或計時器（量實際大小、對齊格子），小工具只能放在其他格子；新增第四個模式「主畫面」（鍵 4）＝ macOS 桌面放一堆小工具，原本放在時鐘的 14 個搬過去；每頁各自的小工具與位置。格子改成填滿可用範圍、置中、格子大小隨視窗（原本固定 152px 偏右上又窄）。（以下為放棄的做法）大時鐘、專注計時器本身也是小工具（特大 4×2／巨大 6×3、無卡片底），跟其他小工具在同一個格子裡，天生不會互相覆蓋；各頁有自己的小工具與位置。（先前的 StandBy 堆疊版本使用者覺得不對）原：時鐘＝StandBy：大時鐘永遠是主角；右邊一個「智慧堆疊」放所有時鐘頁的小工具（一次一個，捲動／滑動／方向鍵換，15 秒自動輪替，懸停暫停，旁邊點點）。第一版把小工具攤滿整頁、把時鐘擠出畫面，是錯的。
-- [ ] M3 專注頁重做，跟小工具同一套玻璃卡片：計時器置中＋控制，下面三張卡：現在讀的（選任務＋番茄點）、今天（分鐘＋第幾輪）、下一段（休息幾分、幾點）。
-- [ ] M4 閒置＝StandBy：控制消失、沒內容的小工具隱藏、其他小工具去掉卡片底只剩字、整體稍暗；晚上 22–6 點轉暖紅低亮度。
-- [x] M2b 時鐘頁的格子不夠時（時鐘佔掉中間兩列），兩格以上的小工具會直接消失 → 小工具庫與右鍵選單把放不下的尺寸標「放不下」、加入時自動用放得下的最大尺寸、都放不下就提示並可一鍵放到主畫面；拖角只給放得下的尺寸；編輯模式顯示有幾個放不下並可搬到主畫面。
-- [x] M2c 同一個小工具可以放很多個（像 iOS）：每個是獨立實例（key = 類型~隨機），各自的大小、位置、選項；小工具庫的 + 一律新增一個，清單顯示這頁有幾個。
-- [x] M2d 只有一種尺寸的小工具放不下時卡住（看不到、刪不掉）→ 每個小工具都有「小」；仍放不下的在編輯模式列出，可移到主畫面或移除；右鍵也有「移到主畫面」。
-- [x] M2e 換頁時同一個小工具不做跨頁移動動畫（每頁重新掛載、淡入）。
-- [x] M2f Pixelify 等字體切換後時鐘被橫向捲走一半（overflow-hidden 可被程式捲動）→ overflow-clip。
-- [x] M2g 主畫面放滿後可捲動（現在放不下的只能在編輯模式看到並移除）。
-- [x] M2h 編輯模式隱藏的 dock 仍可 hover／點（子元素 pointer-events-auto）→ 隱藏時 visibility: hidden（淡出後才切）。
-- [x] M2i 整個網頁接管：拖曳不選字（文字欄位除外）、右鍵任何地方都是 Nook 的選單（小工具上是小工具自己的）；選單關閉時不再閃到左上角。
+### K. Fourth round (walked through every screen)
+- [x] K1 Blue focus ring around the settings dialog on open
+- [x] K2 "Pin to screen" input too narrow
+- [x] K3 Shortcut W for widget editing, listed in the shortcut sheet
+- [x] K4 Tasks beyond today: later (by date), someday (no date), change a task's date, carry over unfinished ones
+- [x] K5 Visual pass: frosted glass restored, text halo on light scenes, edit-mode badges on the corner curve, phone fixes, consistent player buttons, clean station names
 
-## N. 小工具系統大改版（2026-12-11）
-- [x] N1 互動照 iOS：沒在編輯時，長按（約 0.45 秒）才浮起並進入編輯、可直接拖；輕點＝打開它對應的功能（任務面板、音樂、天氣設定…）；手機上不搶捲動。編輯模式中才是一碰就拖。
-- [x] N2 外觀系統：每個小工具可選外觀（毛玻璃／深色／主色／透明在場景上）；統一字級與版面（標題、主數字、次要資訊），空狀態要有圖形與一句引導，不再只有一行字＋按鈕。
-- [x] N3 逐一重做內容與各尺寸版面：今天（進度環、連續天數、時段）、本週（數值長條、平均、最佳日）、現在讀的（進度、快速新增）、考試（天數＋進度、清單）、便利貼（便條紙風格、直接新增）、天氣（高低溫、逐時、多日預報、大尺寸）、正在播放（封面、進度、控制）、音景、倒數（進度環）、鬧鐘（下一個＋清單開關）、月曆（中尺寸週列＋行程）、時鐘（指針樣式）、一起讀（成員頭像與狀態）、每日一句（排版、換一句）。
-- [x] N4 新小工具：專注計時（任何頁面都能開始／暫停，進度環）、世界時鐘、連續紀錄（熱力圖）、呼吸練習。
+### L. Fifth round (don't stop: refactor, complete)
+- [x] L1 Re-check every ticked item by using it
+- [x] L2 Widget settings page removed; options live on the widget (right-click / edit mode, iOS "Edit Widget")
+- [x] L3 More widgets: weather, now playing, soundscape, countdown, next alarm, week, calendar, quote, study together
+- [x] L4 Gallery redesign: browse by category, every size
+- [x] L5 Settings redesign: grouped cards (iOS settings style)
+- [x] L6 Resize by dragging the corner; the gallery shows each size separately
+
+### M. Sixth round: pages and idle (left to me to decide)
+- [x] M1 Ambient = just the scene: a corner time and date, and the player
+- [x] M2 (agreed) Clock / focus / ambient keep their middle for the clock or timer; widgets only in the other cells. A fourth page 主畫面 (key 4) is a desktop for many widgets; every page has its own widgets. The grid fills the usable area, centred, cell size follows the window.
+- [ ] M3 Focus page redesign in the widget glass style: timer in the middle with controls; cards for current task, today, next phase
+- [ ] M4 Idle = StandBy: controls fade, empty widgets hide, the rest lose their card and keep only text, slightly dim; warm red at night (22–6)
+- [x] M2b Widgets wider than the free cells beside the clock vanished → step down a size; still no room → listed in edit mode (move to 主畫面 / remove)
+- [x] M2c Many copies of the same widget (iOS), each with its own size, place and options
+- [x] M2d A single-size widget with no room got stuck (unseen, unremovable) → every widget has a small size; right-click "move to 主畫面"
+- [x] M2e No cross-page gliding of the same widget
+- [x] M2f Pixelify font scrolled the clock sideways → overflow-clip
+- [x] M2g 主畫面 scrolls when full
+- [x] M2h Hidden dock still hoverable in edit mode → visibility: hidden
+- [x] M2i The whole page: no text selection (except fields), Nook's own right-click menu everywhere; menus no longer flash in a corner
+
+## N. Widget system overhaul (2026-12-11)
+- [x] N1 iOS interaction: long press (~0.45 s) lifts and starts edit mode; a tap opens what the widget shows; swipes scroll on phones; in edit mode a drag starts at once
+- [x] N2 Looks: 自動 / 毛玻璃 / 深色 / 主色 / 透明; one type scale; empty states with a glyph and one line of guidance
+- [x] N3 Every widget redone with designed layouts per size (today, week, task, exams, notes, weather, now playing, sounds, countdown, alarms, calendar, clock, together, quote)
+- [x] N4 New widgets: focus timer, world clock, streak heatmap, breathing
+
+## O. Repository (2026-12-11)
+- [x] O1 YunUI embedded as source (`vendor/yunui`, pnpm workspace) with `pnpm yunui:status / pull / push` to sync with the YunUI repo
+- [x] O2 Clean-up: research images (106 MB) moved out of the repo, template SVGs, unused barrels / CSS / dependencies removed, docs in English with `_zhtw` twins

@@ -24,6 +24,9 @@ tests-out
 .DS_Store
 docs
 *.md
+# …except the embedded YunUI's own guides (its build reads them); its dist is rebuilt
+!vendor/yunui/**/*.md
+vendor/yunui/dist
 
 # env and secrets (never bake into the image; inject at runtime)
 .env

@@ -1,51 +1,61 @@
-# 行事曆同步（雙向）
+# Calendar sync (two-way)
 
-設定 → 帳號 → 行事曆。需要登入（資料要在伺服器上才能跟行事曆同步）。
+[繁體中文](CALENDAR_zhtw.md)
 
-## 同步什麼
+Settings → 帳號 → 行事曆. Needs an account (the data has to be on the server to sync with a calendar).
 
-| 窩 Nook | 行事曆 |
+## What syncs
+
+| Nook | Calendar |
 |---|---|
-| 考試 | 有時間的事件（預設 2 小時；在行事曆改長度會保留） |
-| 排了日期的任務 | 全天事件；做完了標題前面加「✓ 」 |
+| Exams | Timed events (2 hours by default; a length changed in the calendar is kept) |
+| Tasks with a date | All-day events; a finished task gets "✓ " in front of its title |
 
-規則（`src/lib/calendar/engine.ts`，有單元測試）：
-- 只有一邊改了 → 那邊的版本同步過去。
-- 兩邊都改了 → 比較新的那次贏。
-- 一邊刪了 → 另一邊也刪；但另一邊在那之後又改過，就保留（改動贏過刪除，不會默默弄丟）。
-- 在行事曆裡新增的事件 → 有時間的變考試、全天的變任務。
-- 中斷連結 → 行事曆裡已經有的事件留著。
+Rules (`src/lib/calendar/engine.ts`, unit tested):
+- Only one side changed → that side's version wins.
+- Both changed → the more recent change wins.
+- Deleted on one side → deleted on the other, unless the other side changed it since (an edit beats a delete, nothing is lost silently).
+- **Nook only touches its own entries.** Events it creates carry a hidden marker (`nook=1` on Google, an `X-NOOK-ID` on CalDAV); your own events are never synced, changed or deleted.
+- New events are brought in as exams / tasks **only from a calendar Nook made** (e.g. the old "窩 Nook" one). In a calendar of your own, other events are never imported.
+- Disconnecting leaves the events already in the calendar where they are.
 
-什麼時候同步：本機改動上傳到伺服器後幾秒、回到分頁時、每 5 分鐘、按「同步行事曆」。
+When it syncs: a few seconds after local changes reach the server, when you come back to the tab, every 5 minutes, and on 同步行事曆.
 
-## Google 行事曆
+## Google Calendar
 
-要先有 Google 登入（`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`，見 docs/DEPLOY.md），再在 Google Cloud：
-1. 「API 和服務 → 程式庫」啟用 **Google Calendar API**。
-2. 「OAuth 同意畫面 → 資料存取」加入範圍 `https://www.googleapis.com/auth/calendar`。
-   測試階段要把使用者加進「測試使用者」；正式公開需要 Google 審查這個範圍。
+Google sign-in has to be set up first (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, see docs/DEPLOY.md). Then in Google Cloud:
+1. APIs & Services → Library: enable **Google Calendar API**.
+2. OAuth consent screen → Data access: add the scope `https://www.googleapis.com/auth/calendar`.
+   While the app is in Testing, add people under Test users; making it public needs Google to review this scope.
 
-使用者按「連結 Google 行事曆」會再同意一次行事曆權限，我們會建立（或找到）一個叫「窩 Nook」的行事曆，只同步那一個。
+Connecting asks for the calendar permission once more. Then, in settings:
+- **寫入到 (write into)**: one of your own calendars (your main one by default).
+- **在 Nook 顯示 (show in Nook)**: the calendars ticked here are shown read-only on the calendar widget (`/api/calendar/events`); they never become tasks.
 
-## iCloud 與其他 CalDAV
+No calendar is created for you; the "窩 Nook" calendar older versions made can be deleted from settings with one click. Moving the write target takes Nook's entries out of the old calendar first.
 
-- iCloud：Apple ID ＋「App 專用密碼」（account.apple.com → 登入與安全性 → App 專用密碼）。
-- Fastmail、Nextcloud、Radicale 等：伺服器網址＋帳號密碼。
-- 可以選現有的行事曆，或新增一個「窩 Nook」行事曆（建議）。
-- 密碼用 `BETTER_AUTH_SECRET` 推出的金鑰以 AES-256-GCM 加密後存在資料庫（`src/lib/calendar/secret.ts`）；中斷連結就刪除。**換掉 `BETTER_AUTH_SECRET` 會讓已存的密碼失效**，使用者要重新連結。
-- 伺服器網址必須是 https，而且不能解析到內部網路位址（防 SSRF，`safe-url.ts`）。開發時要連本機的 Radicale，在 `.env.local` 設 `NOOK_CALDAV_ALLOW_PRIVATE=1`（正式環境不要設）。
+## iCloud and other CalDAV
 
-## 測試
+- iCloud: Apple ID + an app-specific password (account.apple.com → Sign-In and Security → App-Specific Passwords).
+- Fastmail, Nextcloud, Radicale…: server URL + username and password.
+- Pick an existing calendar (Nook only touches its own events there) or let Nook make a "窩 Nook" calendar.
+- The password is stored encrypted with AES-256-GCM under a key derived from `BETTER_AUTH_SECRET` (`src/lib/calendar/secret.ts`) and deleted on disconnect. **Changing `BETTER_AUTH_SECRET` makes stored passwords unreadable**; people have to reconnect.
+- The server URL must be https and must not resolve to a private address (SSRF guard, `safe-url.ts`). To use a local Radicale in development set `NOOK_CALDAV_ALLOW_PRIVATE=1` in `.env.local` (never in production).
+
+## Tests
 
 ```sh
-# 單元：規則、iCalendar、Google 介接（假 fetch）
+# unit: rules, iCalendar, Google client (fake fetch)
 pnpm test src/lib/calendar
 
-# 真的 CalDAV 伺服器
+# Google token lookup against the real database (needs DATABASE_URL)
+pnpm vitest run src/lib/calendar/token.int.test.ts
+
+# a real CalDAV server
 docker run -d --name nook-radicale -p 5232:5232 -v "$PWD/radicale-config:/config:ro" tomsquest/docker-radicale
-#   radicale-config/config：auth type = htpasswd、htpasswd_encryption = plain；users 檔一行 user:password
+#   radicale-config/config: auth type = htpasswd, htpasswd_encryption = plain; users file: one line user:password
 CALDAV_TEST_URL=http://localhost:5232 CALDAV_TEST_USER=… CALDAV_TEST_PASS=… pnpm test caldav
-CALDAV_TEST_URL=http://localhost:5232 CALDAV_TEST_USER=… CALDAV_TEST_PASS=… pnpm test:e2e calendar
+CALDAV_TEST_URL=http://localhost:5232 CALDAV_TEST_USER=… CALDAV_TEST_PASS=… pnpm exec playwright test calendar
 ```
 
-Google 這邊沒有真的帳號可以自動測：介接用假的 fetch 測了請求與回應的格式；真的連線要等 Google OAuth App 設好後手動試一次。
+The settings UI and the calendar widget are covered by `tests/e2e/calendar-google.spec.ts` with a faked server. A real Google account has to be tried by hand.

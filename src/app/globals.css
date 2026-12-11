@@ -522,10 +522,6 @@ body {
       opacity 600ms var(--nook-ease),
       visibility 0s linear 0s;
   }
-  /* scene hotspots: a slow breath, not a radar ping */
-  .nook-breathe {
-    animation: nook-breathe 3.2s ease-in-out infinite;
-  }
   /* a floating panel is open: the clock's own controls step aside so nothing stacks behind it */
   html[data-panel="open"] .nook-stylepicker {
     opacity: 0;
@@ -562,9 +558,6 @@ body {
     animation: nook-fade 280ms var(--nook-ease) both;
   }
   /* the home stack flips like iOS: the next widget slides in from the way you scrolled */
-  .nook-widget.nook-stack-card {
-    animation: nook-stack-in 520ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
-  }
   /* held: it sinks a little over the long press, then lifts when the drag starts (iOS) */
   .nook-widget[data-pressing]:not([data-dragging]) {
     scale: 0.96;
@@ -659,13 +652,6 @@ body {
   }
 }
 
-@keyframes nook-stack-in {
-  from {
-    translate: 0 calc(var(--stack-dir, 1) * 36px);
-    scale: 0.94;
-    opacity: 0;
-  }
-}
 @keyframes nook-widget-in {
   from {
     scale: 0.6;
@@ -733,17 +719,6 @@ body {
     transform: translateY(4px);
   }
 }
-@keyframes nook-breathe {
-  0%,
-  100% {
-    opacity: 0.15;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(1.6);
-  }
-}
 @keyframes nook-pill-in {
   from {
     opacity: 0;
@@ -774,7 +749,6 @@ body {
   .nook-panel,
   .nook-alarm-sky,
   .nook-alarm-bell,
-  .nook-breathe,
   .nook-sparkle,
   .nook-digit-in,
   .nook-colon,

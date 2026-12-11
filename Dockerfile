@@ -10,7 +10,9 @@ WORKDIR /app
 
 # ---------- deps: install all dependencies (dev deps are needed by `next build`) ----------
 FROM base AS deps
+# the embedded YunUI (vendor/yunui) is a workspace package: install builds it (postinstall)
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY scripts ./scripts
 COPY vendor ./vendor
 RUN --mount=type=cache,id=nook-pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
@@ -22,9 +24,10 @@ ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
 # public (not a secret): the site's Spotify app; empty = each listener pastes their own Client ID
 ARG NEXT_PUBLIC_SPOTIFY_CLIENT_ID=
 ENV NEXT_PUBLIC_SPOTIFY_CLIENT_ID=${NEXT_PUBLIC_SPOTIFY_CLIENT_ID}
-COPY --from=deps /app/node_modules ./node_modules
+# everything install produced (root and vendor/yunui node_modules), then the source on top
+COPY --from=deps /app ./
 COPY . .
-RUN pnpm build
+RUN pnpm yunui:build && pnpm build
 
 # ---------- runner: minimal runtime, non-root. MUST stay the last stage (default build target). ----------
 FROM node:24-alpine AS runner

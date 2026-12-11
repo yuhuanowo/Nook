@@ -1,0 +1,163 @@
+/* =====================================================
+ * YunUI — content stack styles (@yuhuanowo/yunui/content)
+ * Import once in the host app alongside `katex/dist/katex.min.css`:
+ *   import "@yuhuanowo/yunui/content.css";
+ *   import "katex/dist/katex.min.css";
+ * Structural styles for Shiki code blocks, line numbers, KaTeX and Mermaid.
+ * Token-independent so it renders the same in any host.
+ * ===================================================== */
+
+/* Highlighted lines in code blocks — tinted with the host's YunUI accent (falls
+ * back to indigo where no token is defined). The full-bleed left bar sits in the
+ * container's left padding; `code` is sized to its widest line (below) so this
+ * background spans the whole line even when the block scrolls horizontally. */
+.highlighted-line {
+  /* Keep syntax tokens above AA on the tinted canvas (12% put red at 4.17:1
+   * in light mode). The solid leading rail still marks the highlighted line. */
+  background-color: color-mix(in oklab, var(--accent, #6366f1) 4%, transparent);
+  border-left: 3px solid var(--accent, #6366f1);
+  margin-left: -16px;
+  padding-left: 13px;
+  display: block;
+}
+
+/* Line numbers */
+.code-with-line-numbers code {
+  counter-reset: line;
+}
+
+.code-with-line-numbers code > span[data-line]::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 2rem;
+  margin-right: 1rem;
+  text-align: right;
+  color: color-mix(in oklab, currentColor 45%, transparent);
+  font-size: 0.75rem;
+}
+
+/* Shiki wrapper — strip Shiki's own <pre> chrome so it inherits our container */
+.shiki-wrapper pre {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+/* Compact, readable code viewports are focusable on the actual scrolling
+ * element. The same contract is used for the lightweight patterns renderer. */
+.yunui-code-scroll {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  tab-size: 2;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre;
+  outline: none;
+}
+
+.yunui-code-scroll:focus-visible {
+  outline: 2px solid var(--ring, var(--accent, #6366f1));
+  outline-offset: -2px;
+}
+
+.shiki-wrapper code {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.55;
+  /* Shiki separates its block-level `.line` spans with literal "\n" text nodes.
+   * Under `white-space: pre` those newlines render as an EXTRA empty line after
+   * every line (double-spacing). Collapse them here; each `.line` re-enables
+   * `pre` below so its own indentation is preserved. */
+  white-space: normal;
+  /* Size to the widest line (not the scroll container) so block-level `.line`
+   * highlights span the ENTIRE line under horizontal scroll instead of getting
+   * clipped at the visible edge; `min-width: 100%` keeps short code full-bleed. */
+  width: max-content;
+  min-width: 100%;
+  /* Neutralize any host/prose `code` chrome (border, radius, chip background)
+   * that would otherwise draw a nested box inside the code block. */
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
+.shiki-wrapper .line {
+  display: block;
+  white-space: pre;
+  min-height: 1.5rem;
+}
+
+/* Diff decorations */
+.shiki-wrapper .line.diff.add {
+  background-color: rgba(46, 160, 67, 0.15);
+}
+
+.shiki-wrapper .line.diff.remove {
+  background-color: rgba(248, 81, 73, 0.15);
+}
+
+.shiki-wrapper .line.diff.add::before {
+  content: "+";
+  color: rgb(46, 160, 67);
+  margin-right: 0.5rem;
+}
+
+.shiki-wrapper .line.diff.remove::before {
+  content: "-";
+  color: rgb(248, 81, 73);
+  margin-right: 0.5rem;
+}
+
+/* KaTeX */
+.katex-display {
+  margin: 1rem 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.katex {
+  font-size: 1.1em;
+}
+
+/* Mermaid */
+.mermaid-container {
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.mermaid-container svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Footnotes (GFM) — not covered by inline element styles */
+.footnotes {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+  font-size: 0.875rem;
+}
+
+.footnote-ref {
+  font-size: 0.75em;
+  vertical-align: super;
+}
+
+/* Inline Markdown code should read like a small highlighted token, not a box
+ * that widens every word and changes paragraph rhythm. */
+.yunui-inline-code {
+  margin: 0;
+  padding: 1px 3px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--accent-subtle, color-mix(in oklab, currentColor 7%, transparent));
+  color: var(--text-primary, currentColor);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}

@@ -1,57 +1,48 @@
-# Nook 進度表
+# Nook status
 
-最後更新：2026-12-07。對照 `../PLAN.md` 的各節。
+[繁體中文](STATUS_zhtw.md)
 
-圖例：✅ 做完　🟡 部分完成　⬜ 還沒做　🔒 卡住（需要資料庫、帳號或你的決定）
+Last updated: 2026-12-11. Mapped to the sections of `../PLAN.md`. Day-to-day work is tracked in [TODO.md](TODO.md).
 
-## 功能
+Legend: ✅ done · 🟡 partly done · ⬜ not started · 🔒 blocked (needs an account, credentials or a decision)
 
-| PLAN | 項目 | 狀態 | 說明 |
+## Features
+
+| PLAN | Item | Status | Notes |
 |---|---|---|---|
-| A | 場景引擎 | 🟡 | 像素 sprite 引擎、天氣雨、跟著當地日出日落的光（藍調時刻、黃金時刻、白天、深夜，依太陽高度漸變；沒設地點時用時區推測城市）、視差、熱點、presence 光點都有。PLAN 的 WebGL 重新打光、遮罩管線、場景編輯器沒做（改走現成像素素材路線）。 |
-| A | 場景數量 | ✅ | 14 個像素場景＋極簡：9 個 1041uuu（經作者同意）、5 個 CC0。淺色圖白天用深色字（不再把圖壓暗變灰），晚上自動換回白字。 |
-| A | 像素濾鏡、展示模式 | 🟡 | 場景本身就是像素；「自己選」模式可拖時間與天氣（＝展示模式）。 |
-| B | 版面與小工具 | ✅ | 浮動 Toolbar、浮動面板、三種模式（時鐘/專注/氛圍）、閒置淡出。小工具照 iPadOS／macOS：格子吸附、拖曳時其他讓位、放開彈簧落位；編輯模式（右下工具列按鈕、W、長按、右鍵、⌘K：抖動、移除徽章、分類小工具庫即時預覽）；小／中／大尺寸；右鍵選單設定大小、顯示在哪些模式、各自的選項（顯示目前值）。14 個：時鐘、倒數、鬧鐘、月曆、今天、本週、現在讀的、考試倒數、便利貼、天氣、正在播放、音景、一起讀、每日一句。 |
-| C | 環境音 | ✅ | 場景裡的聲音來源（lofi.co 式：點了有名稱、開關、音量）。14 種合成音、預設組合、場景熱點連動、Media Session、分享混音連結、睡眠計時器（淡出）。 |
-| D | 音樂 | ✅ | 即時生成 7 種風格（放鬆、爵士、慵懶、鋼琴、環境、巴薩、8-bit），有段落變化。系統「正在播放」（Mac 控制中心、iPhone 鎖定畫面）顯示歌名與封面。Spotify 重新整理會接著播。即時生成、Lofi Girl 電台（封面卡片、看得見的播放器）、貼任何連結（YouTube／YouTube Music、Spotify、SoundCloud、Apple Music、網易雲）、Spotify 登入完整播放（Premium，需 Client ID）。缺：Apple MusicKit（US$99）。 |
-| E | 番茄鐘 | ✅ | endsAt 計時、分頁標題、通知、子母畫面、專注前選任務、完成寫一句、專注時螢幕不休眠。 |
-| F | 待辦、科目、考試 | ✅ | 今天／之後（依日期）／待辦（不排日期），每項可改日期，之前沒做完的留在今天上方；拖曳排序（dnd-kit，鍵盤也行）、預估完成時間、科目（輸入即新增）、考試倒數。 |
-| S | 設定 | ✅ | 分組卡片（YunUI SettingsGroup，上游新增）：場景與天氣、時鐘、外觀（24 色、12 組配色、底色）、計時器、鬧鐘與倒數、統計、帳號、關於。 |
-| F2 | 行事曆雙向同步 | 🟡 | iCloud／任何 CalDAV：做完並用真的 CalDAV 伺服器（Radicale）從頭到尾測過（考試上去、行事曆改名改時間回來、行事曆新增的進來、刪除兩邊同步）。Google 行事曆：程式做完、介接用假的 fetch 測過，**要 Google OAuth App（並開 Calendar API 與範圍）才能真的用**，還沒有真帳號試過。見 docs/CALENDAR.md。 |
-| G | 統計 | ✅ | 今日、連續天數、每日長條、科目、近 12 週、最近寫下的、週報分享圖（next/og）。 |
-| H | 帳號與同步 | 🟡 | 獨立登入頁 /login（YunUI AuthShell）。Email＋密碼登入可用（正式站也開）。Google、GitHub、Discord、OIDC 的程式都在，**但要你在各網站建 OAuth App、填 Client ID／Secret 才會出現**（設定 → 帳號在開發時列出回呼網址）。帳號頁：名字、同步狀態、登入裝置、連結的服務（Spotify）、刪除帳號。Spotify Client ID 跟著帳號同步。 |
-| I | 一起讀 | ✅ | 房間、同步番茄鐘、場景內光點、成員、打氣、房主決定全房場景；好友碼加好友、這週專注排行。 |
-| J | 群組與排行 | ✅ | 建立／邀請碼加入群組、每人每週目標、達標人數、排行；建立者離開自動交給下一位。 |
-| K | AI 讀書夥伴 | ✅ | Agent SDK、操作任務/計時/音景/場景、⌘K 轉給夥伴、可附圖（瀏覽器先縮圖）、登入才能用、每人每天 40 次（資料表 agent_usage）、ANTHROPIC_BASE_URL 可接閘道。沒金鑰時面板直接說明。記憶可在帳號頁看與刪除。分級路由沒做（目前單一模型）。 |
-| L | 收集與解鎖 | ⬜ | 場景太少，先不做解鎖（會讓可用場景更少）。 |
-| M | PWA、快捷鍵、i18n | 🟡 | 可安裝、離線快取、`?` 快捷鍵總覽。缺：英文介面。 |
+| A | Scene engine | 🟡 | Pixel sprite engine, weather rain, light that follows local sunrise / sunset (blue hour, golden hour, day, night, blended by the sun's altitude), parallax, hotspots, presence lights. PLAN's WebGL relighting, mask pipeline and scene editor were not built (we went with ready-made pixel art). |
+| A | Scenes | ✅ | 14 pixel scenes + minimal: 9 by 1041uuu (with the artist's permission), 5 CC0. Light pictures get dark text by day and white at night. |
+| B | Layout and pages | ✅ | Floating toolbars and panels; four pages: 時鐘 (clock), 專注 (focus), 氛圍 (ambient: just the scene and a corner time), 主畫面 (a desktop for widgets, scrolls when full). Widgets beside the clock / timer take only the cells around it. |
+| B | Widgets | ✅ | iPadOS / macOS style: long press lifts (a tap opens it), grid snapping, others make room while you drag, spring drop, edit mode, corner resize, gallery with every size, many copies of one widget, five looks (自動 / 毛玻璃 / 深色 / 主色 / 透明). 18 widgets: clock, focus timer, countdown, alarms, calendar, world clock, today, week, streak, current task, exams, sticky notes, weather (hourly + 5-day), now playing, soundscape, study together, quote, breathing. |
+| C | Ambient sound | ✅ | Sound sources in the scene (name, toggle, volume), 14 synthesized sounds, presets, scene hotspots, Media Session, shareable mixes, sleep timer. |
+| D | Music | ✅ | Generated music in 7 styles; Lofi Girl stations; any link (YouTube / YouTube Music, Spotify, SoundCloud, Apple Music, NetEase); Spotify full playback with your playlists, Liked Songs, recently played and search (Premium); the card follows Spotify on any device. Missing: Apple MusicKit (US$99). |
+| E | Pomodoro | ✅ | endsAt timer, tab title, notifications, picture-in-picture, pick a task, note what you finished, keeps the screen awake. |
+| F | Tasks, subjects, exams | ✅ | Today / later / someday, dates per task, carry-over, drag to reorder, estimates, subjects, exam countdown. |
+| S | Settings | ✅ | Grouped cards (YunUI SettingsGroup): scene and weather, clock, look (24 accents, 12 schemes, surface tint, scene light), timer, alarms, stats, account, about. |
+| F2 | Calendar two-way sync | 🟡 | CalDAV (iCloud etc.) done and tested end to end against Radicale. Google: write into a calendar of your own, show the ones you pick on the calendar widget; works in production up to the link, needs one manual run with a real account (see docs/CALENDAR.md). |
+| G | Stats | ✅ | Today, streak, daily bars, subjects, 12-week heatmap, recent notes, weekly share card. |
+| H | Accounts and sync | ✅ | Email + password and Google live in production; GitHub / Discord / any OIDC need their OAuth apps. Account page: profile, sync, sign-in methods, devices, connected services, delete. |
+| I | Study together | ✅ | Rooms, shared pomodoro, presence lights, members, cheers, host picks the scene; friends, weekly ranking. |
+| J | Groups and rankings | ✅ | Groups with invite codes, weekly goals, rankings. |
+| K | AI study companion | ✅ | Agent SDK, can act on tasks / timer / sounds / scene, attachments, sign-in and a daily limit, works through a gateway (`ANTHROPIC_BASE_URL`). Live in production. Missing: tiered routing, memory distillation. |
+| L | Collect and unlock | ⬜ | Too few scenes to lock any away yet. |
+| M | PWA, shortcuts, i18n | 🟡 | Installable, offline cache, `?` shortcut sheet. Missing: English UI. |
 
-## 部署
+## Deployment
 
-| 項目 | 狀態 | 說明 |
+| Item | Status | Notes |
 |---|---|---|
-| Docker 映像 | ✅ | 2026-12-06 實際 build＋執行：首頁、場景、週報圖正常；Agent SDK 的 musl 執行檔有打包進去；本機圖片沒有被打包。 |
-| 正式環境變數 | 🔒 | `ANTHROPIC_API_KEY`（讀書夥伴）、`DATABASE_URL`（帳號）。 |
+| Production | ✅ | https://study.yuhuanstudio.com on Dokploy; every push to `main` builds, tests and redeploys. The server applies database migrations on start. |
+| OAuth | 🟡 | Google live (still in Testing: add people as test users). Spotify app set. GitHub / Discord not set up. |
 
-## 最近完成（2026-12-06）
+## Next
 
-- 時鐘：預設可讀字體（Geist）、時鐘下方直接選字體、數字換頁時滑入；小時顏色＝場景的光。
-- `?` 快捷鍵總覽、分享混音、睡眠計時、螢幕不休眠、任務拖曳排序、房主決定場景、週報分享圖。
-- 修正：任務按 Enter 加不進去（新增表單少了送出按鈕）。
+1. 專注 page redesign in the widget style (TODO M3).
+2. Idle as StandBy (TODO M4).
+3. English UI.
+4. More scenes (local scenes already support GIF / video).
 
-## 效能（2026-12-06）
+## Tests
 
-首頁一開始要載的檔案：2195 KB → 1838 KB（CSS 768 → 459 KB，JS gzip 466 → 432 KB）。
-做法：霞鶩文楷只在選它時才載、中文字重 3 → 2、帳號／夥伴／一起讀／任務／統計面板打開時才載、Spotify 卡片不再每次播放進度更新就重畫、靜態場景的雨改成 30 fps 而不是 1 fps。
-還能再減的：zod（106 KB，可換 zod/mini）、YunUI 帶進來的 framer-motion（約 110 KB，要在 YunUI 那邊拆）。
-
-## 接下來
-
-1. 英文介面（i18n）
-2. 更多場景：等你的圖（本機場景已支援 GIF／影片）
-3. 需要資料庫才能做的：帳號同步、好友、群組排行、AI 記憶與週回顧
-
-## 測試
-
-- 單元測試：`pnpm test`（vitest，271 個；真的 CalDAV 那個要 `CALDAV_TEST_URL`）。
-- 瀏覽器測試：`pnpm test:e2e`（Playwright，40 個，桌面＋手機）：小工具（格子、拖曳讓位、鍵盤、編輯模式、尺寸）、時鐘對齊、待機、面板、面板內不被裁切、任務、鬧鐘、場景聲音、天氣地點、日夜漸變、帳號、音景、考試、計時與統計、即時生成音樂、兩人一起讀（好友、群組、房間、打氣）、手機排版。讀書夥伴實際操作：`E2E_AI=1 pnpm test:e2e companion`。行事曆：`CALDAV_TEST_URL=… pnpm test:e2e calendar`。
+- Unit: `pnpm test` (vitest, ~280; the real-CalDAV and real-database ones need `CALDAV_TEST_URL` / `DATABASE_URL`). YunUI's own: `pnpm --filter @yuhuanowo/yunui test` (457).
+- Browser: `pnpm exec playwright test` (~66: widgets, pages, panels, tasks, alarms, sound, weather, accounts, calendar UI, Spotify library, music, study together, phone layout). Companion with a real model: `E2E_AI=1 pnpm exec playwright test companion`.
