@@ -538,7 +538,8 @@ const ALL_SOUNDS: SoundId[] = ["rain", "thunder", "fire", "wind", "stream", "wav
 export function SoundsBody({ size }: BodyProps) {
   const mix = useBridge((s) => s.mix);
   const soundOn = useBridge((s) => s.soundOn);
-  const ids = size === "l" ? ALL_SOUNDS.slice(0, 12) : size === "s" ? FAVOURITES.slice(0, 4) : FAVOURITES;
+  const ids = size === "l" ? ALL_SOUNDS.slice(0, 8) : size === "s" ? FAVOURITES.slice(0, 4) : FAVOURITES;
+  const active = (Object.entries(mix) as [SoundId, number][]).filter(([, v]) => v > 0.005);
   const playing = Object.entries(mix).filter(([, v]) => v > 0.005).length;
   const toggle = (id: SoundId) => {
     const b = useBridge.getState();
@@ -561,6 +562,23 @@ export function SoundsBody({ size }: BodyProps) {
           className="nook-widget-ctl -my-1.5 -mr-2 size-7 [&_svg]:size-3.5"
         />
       </div>
+      {/* large: how loud each playing sound is */}
+      {size === "l" && (
+        <ul className="nook-widget-ctl mt-2 flex flex-col gap-1">
+          {active.slice(0, 3).map(([id, v]) => {
+            const meta = SOUND_META[id];
+            return (
+              <li key={id} className="flex items-center gap-2">
+                <meta.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="w-12 shrink-0 truncate text-xs">{meta.name}</span>
+                <Slider size="sm" label={`${meta.name}音量`} value={[Math.round(v * 100)]} max={100} step={1} onValueChange={([x]) => useBridge.getState().setVolume(id, Math.max(0.01, x / 100))} />
+              </li>
+            );
+          })}
+          {active.length === 0 && <li className="text-xs text-muted-foreground">點下面的聲音疊在一起，這裡調各自的大小。</li>}
+          {active.length > 3 && <li className="text-xs text-muted-foreground">還有 {active.length - 3} 種，到音景面板調。</li>}
+        </ul>
+      )}
       <div className={cn("nook-widget-ctl mt-auto grid gap-1.5", size === "l" ? "grid-cols-4" : size === "s" ? "grid-cols-2" : "grid-cols-6")}>
         {ids.map((id) => {
           const meta = SOUND_META[id];

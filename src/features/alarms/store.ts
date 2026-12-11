@@ -47,8 +47,11 @@ interface AlarmState {
   removeAlarm: (id: string) => void;
   addPin: (text: string) => void;
   removePin: (id: string) => void;
+  editPin: (id: string, text: string) => void;
   startCountdown: (minutes: number) => void;
   pauseCountdown: () => void;
+  /** add minutes to the running (or paused) countdown */
+  extendCountdown: (minutes: number) => void;
   resumeCountdown: () => void;
   clearCountdown: () => void;
   ring: (r: Ringing) => void;
@@ -67,9 +70,7 @@ export const useAlarms = create<AlarmState>()(
       addAlarm: (a) => set({ alarms: [...get().alarms, { ...a, id: uuid(), on: true, armedAt: Date.now() }] }),
       updateAlarm: (id, patch) =>
         set({
-          alarms: get().alarms.map((a) =>
-            a.id !== id ? a : { ...a, ...patch, ...(patch.on || patch.time || patch.days ? { armedAt: Date.now() } : {}) },
-          ),
+          alarms: get().alarms.map((a) => (a.id !== id ? a : { ...a, ...patch, ...(patch.on || patch.time || patch.days ? { armedAt: Date.now() } : {}) })),
         }),
       removeAlarm: (id) => set({ alarms: get().alarms.filter((a) => a.id !== id), ringing: get().ringing.filter((r) => r.id !== id) }),
       addPin: (text) => {
@@ -77,6 +78,10 @@ export const useAlarms = create<AlarmState>()(
         if (t) set({ pins: [...get().pins, { id: uuid(), text: t }].slice(-5) });
       },
       removePin: (id) => set({ pins: get().pins.filter((p) => p.id !== id) }),
+      editPin: (id, text) => {
+        const t = text.trim().slice(0, 140);
+        set({ pins: t ? get().pins.map((p) => (p.id === id ? { ...p, text: t } : p)) : get().pins.filter((p) => p.id !== id) });
+      },
       startCountdown: (minutes) => {
         const total = Math.round(minutes * 60_000);
         set({ countdown: { endsAt: Date.now() + total, left: null, total } });
@@ -84,6 +89,12 @@ export const useAlarms = create<AlarmState>()(
       pauseCountdown: () => {
         const c = get().countdown;
         if (c?.endsAt) set({ countdown: { ...c, endsAt: null, left: Math.max(0, c.endsAt - Date.now()) } });
+      },
+      extendCountdown: (minutes) => {
+        const c = get().countdown;
+        if (!c) return;
+        const add = Math.round(minutes * 60_000);
+        set({ countdown: { total: c.total + add, endsAt: c.endsAt ? c.endsAt + add : null, left: c.left !== null ? c.left + add : null } });
       },
       resumeCountdown: () => {
         const c = get().countdown;
@@ -100,10 +111,7 @@ export const useAlarms = create<AlarmState>()(
         const t = new Date(Date.now() + minutes * 60_000);
         const time = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
         set({
-          alarms: [
-            ...get().alarms,
-            { id: `snooze-${uuid()}`, kind: "alarm", label: r.label, time, days: [], on: true, armedAt: Date.now() },
-          ],
+          alarms: [...get().alarms, { id: `snooze-${uuid()}`, kind: "alarm", label: r.label, time, days: [], on: true, armedAt: Date.now() }],
         });
       },
     }),

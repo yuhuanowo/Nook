@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { CalendarClock, ChartNoAxesColumn, Check, Flame, ListTodo, Pin, Plus, Target, X } from "lucide-react";
-import { Button, Checkbox, Heatmap, IconButton, Input, cn } from "@yuhuanowo/yunui";
+import { Button, Checkbox, Heatmap, IconButton, Input, Textarea, cn } from "@yuhuanowo/yunui";
 import { useTimer } from "@/features/timer/store";
 import { useRoomUi } from "@/features/room/store";
 import { useAlarms } from "@/features/alarms/store";
@@ -288,6 +288,11 @@ export function TaskBody({ size }: BodyProps) {
                   今天完成 {done} / {all.length}
                 </Meta>
               )}
+              {size === "m" && (
+                <Button size="sm" variant="ghost" className="ml-auto h-8 px-2 text-xs font-normal" onClick={() => useTimer.getState().linkTask(undefined)}>
+                  換一項
+                </Button>
+              )}
               {!cur.completedAt && (
                 <Button size="sm" variant="secondary" onClick={() => void setTaskCompleted(cur.id, true)}>
                   <Check className="size-4" />
@@ -296,6 +301,26 @@ export function TaskBody({ size }: BodyProps) {
               )}
             </div>
           </>
+        ) : size === "m" && open.length > 0 ? (
+          // pick one right here: the first of today's open tasks
+          <ul className="nook-widget-ctl -mx-1 flex min-h-0 flex-col">
+            <li className="px-1 pb-0.5 text-xs text-muted-foreground">這段讀哪一項？</li>
+            {open.slice(0, 2).map((t) => (
+              <li key={t.id}>
+                <Button size="sm" variant="ghost" className="h-8 w-full justify-start gap-2 px-1 font-normal" onClick={() => useTimer.getState().linkTask(t.id, t.subjectId ?? undefined)}>
+                  <SubjectDot color={t.subjectId ? byId.get(t.subjectId)?.color : undefined} />
+                  <span className="truncate">{t.title}</span>
+                </Button>
+              </li>
+            ))}
+            {open.length > 2 && (
+              <li>
+                <Button size="sm" variant="ghost" className="h-7 px-1 text-xs font-normal text-muted-foreground" onClick={pick}>
+                  還有 {open.length - 2} 項…
+                </Button>
+              </li>
+            )}
+          </ul>
         ) : (
           <Empty
             icon={Target}
@@ -435,7 +460,36 @@ export function NotesBody({ size }: BodyProps) {
   const add = useAlarms((s) => s.addPin);
   const remove = useAlarms((s) => s.removePin);
   const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const muted = "text-muted-foreground";
+  const save = () => {
+    if (editing) useAlarms.getState().editPin(editing.id, editing.text);
+    setEditing(null);
+  };
+  // a note is edited in place: click it, type, Enter (or click away) saves, Esc cancels, empty removes
+  const text = (p: { id: string; text: string }, cls: string) =>
+    editing?.id === p.id ? (
+      <Textarea
+        autoFocus
+        value={editing.text}
+        maxLength={140}
+        aria-label="修改便利貼"
+        onChange={(e) => setEditing({ id: p.id, text: e.target.value })}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            save();
+          }
+          if (e.key === "Escape") setEditing(null);
+        }}
+        className={cn("nook-widget-ctl min-h-0 flex-1 resize-none px-1.5 py-1", cls)}
+      />
+    ) : (
+      <button type="button" title="點一下修改" className={cn("nook-widget-ctl min-w-0 flex-1 cursor-text text-left break-words", cls)} onClick={() => setEditing({ id: p.id, text: p.text })}>
+        {p.text}
+      </button>
+    );
   const shown = pins.slice(0, size === "s" ? 1 : size === "m" ? 3 : 5);
   return (
     <div className="flex h-full flex-col gap-2">
@@ -444,15 +498,25 @@ export function NotesBody({ size }: BodyProps) {
         便利貼
       </p>
       {pins.length === 0 && size === "s" ? (
-        <p className={cn("mt-auto text-sm", muted)}>寫一句提醒自己的話</p>
+        <form
+          className="nook-widget-ctl mt-auto"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!draft.trim()) return;
+            add(draft);
+            setDraft("");
+          }}
+        >
+          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="寫一句提醒自己…" aria-label="新增便利貼" maxLength={80} className="h-8 text-sm" />
+        </form>
       ) : size === "s" ? (
-        <p className="line-clamp-4 text-[17px] leading-snug font-semibold">{shown[0].text}</p>
+        <div className="flex min-h-0 flex-1">{text(shown[0], "line-clamp-4 text-[17px] leading-snug font-semibold")}</div>
       ) : (
         <ul className="flex min-h-0 flex-col gap-1.5 overflow-hidden">
           {shown.map((p) => (
             <li key={p.id} className="group/pin flex items-start gap-2 text-[15px] leading-snug">
               <span className={cn("mt-2 size-1.5 shrink-0 rounded-full", "bg-muted-foreground")} aria-hidden />
-              <span className="min-w-0 flex-1 break-words">{p.text}</span>
+              {text(p, "")}
               <IconButton
                 label={`撕掉「${p.text}」`}
                 icon={<X />}

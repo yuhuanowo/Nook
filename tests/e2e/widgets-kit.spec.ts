@@ -227,4 +227,47 @@ test.describe("every widget", () => {
     await float.getByRole("button", { name: /^暫停：/ }).click();
     await expect(float.getByRole("button", { name: /^播放：/ })).toBeVisible();
   });
+
+  test("basics: custom countdown and +1, edit a note, pick today's task, set a sound's volume", async ({ page }) => {
+    await openRoom(page);
+    await page.evaluate(async () => {
+      const d = await (window as unknown as { __nook: { db: { getDb: () => Promise<{ tasks: { bulkPut: (r: unknown[]) => Promise<void> } }> } } }).__nook.db.getDb();
+      const now = Date.now();
+      const day = new Date().toLocaleDateString("sv-SE");
+      await d.tasks.bulkPut([
+        { id: "tk1", title: "第三章習題", subjectId: null, estimate: 2, done: 0, completedAt: null, day, order: 1, notes: "", userId: null, createdAt: now, updatedAt: now, deletedAt: null },
+      ]);
+    });
+    await page.keyboard.press("4");
+    await put(page, [
+      ["countdown", "m"],
+      ["notes", "m"],
+      ["task", "m"],
+      ["sounds", "l"],
+    ]);
+
+    const cd = page.locator("[data-widget=countdown]");
+    await cd.getByLabel("自訂倒數分鐘").fill("7");
+    await cd.getByRole("button", { name: "開始" }).click();
+    await expect(cd).toContainText("7 分鐘的倒數");
+    await expect(cd).toContainText("響");
+    await cd.getByRole("button", { name: "多 1 分鐘" }).click();
+    await expect(cd).toContainText("8 分鐘的倒數");
+
+    const notes = page.locator("[data-widget=notes]");
+    await notes.getByLabel("新增便利貼").fill("先寫完習題");
+    await notes.getByRole("button", { name: "貼上" }).click();
+    await notes.getByRole("button", { name: "先寫完習題", exact: true }).click();
+    await notes.getByLabel("修改便利貼").fill("先寫完第三章");
+    await notes.getByLabel("修改便利貼").press("Enter");
+    await expect(notes).toContainText("先寫完第三章");
+
+    const task = page.locator("[data-widget=task]");
+    await task.getByRole("button", { name: "第三章習題", exact: true }).click();
+    await expect(task.getByRole("button", { name: "做完了" })).toBeVisible();
+
+    const sounds = page.locator("[data-widget=sounds]");
+    await sounds.getByRole("button", { pressed: false }).first().click();
+    await expect(sounds.getByRole("slider").first()).toBeVisible();
+  });
 });

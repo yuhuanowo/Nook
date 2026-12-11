@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { useRoomPrefs, useRoomUi, type Panel, type SettingsTab } from "@/features/room/store";
 import { ON_OFF, type WidgetDef } from "./parts";
-import { AlarmBody, CITY_SET_CHOICES, CalendarBody, ClockBody, CountdownBody, FocusBody, WorldClockBody } from "./w-time";
+import { AlarmBody, CITY_CHOICES, CITY_DEFAULT_TZ, CalendarBody, ClockBody, CountdownBody, FocusBody, WorldClockBody } from "./w-time";
 import { ExamBody, NotesBody, StreakBody, TaskBody, TodayBody, WeekBody } from "./w-study";
 import { CardsBody, DayCountBody, DoneBody, FriendsBody, HabitsBody, SceneBody, SubjectsBody, SunMoonBody, TodoBody } from "./w-more";
 import { BREATH_CHOICES, BreatheBody, MusicBody, QuoteBody, SoundsBody, TogetherBody, WeatherBody } from "./w-room";
@@ -131,7 +131,7 @@ export const WIDGETS: WidgetDef[] = [
     category: "time",
     sizes: ["s", "m"],
     initial: "m",
-    options: [{ key: "cities", label: "城市", choices: CITY_SET_CHOICES, initial: "asia" }],
+    options: [1, 2, 3, 4].map((i) => ({ key: `c${i}`, label: `城市 ${i}`, choices: CITY_CHOICES, initial: CITY_DEFAULT_TZ[i - 1] })),
     Body: WorldClockBody,
   },
   /* ---------- study ---------- */

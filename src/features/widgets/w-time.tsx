@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AlarmClock, CalendarDays, Clock3, Globe, Pause, Play, Plus, RotateCcw, SkipForward, Timer, X } from "lucide-react";
-import { Badge, Button, Calendar, IconButton, Switch, Toolbar, ToolbarItem, calendarDay, cn } from "@yuhuanowo/yunui";
+import { Badge, Button, Calendar, IconButton, Input, Switch, Toolbar, ToolbarItem, calendarDay, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
 import { PHASE_LABEL, formatClock, hhmm } from "@/features/room/copy";
@@ -250,14 +250,45 @@ export function FocusBody({ size }: BodyProps) {
 export function CountdownBody({ size }: BodyProps) {
   const c = useAlarms((s) => s.countdown);
   const left = useCountdownLeft();
+  const hour12 = useRoomPrefs((x) => x.hour12);
+  const [custom, setCustom] = useState("");
   const s = useAlarms.getState();
   const running = !!c?.endsAt;
   if (!c || (!c.endsAt && !c.left)) {
     const presets = size === "s" ? [5, 15, 25, 45] : [3, 5, 10, 15, 25, 45];
+    const mins = Number(custom);
     return (
       <div className="flex h-full flex-col">
         <Caption icon={Timer}>倒數</Caption>
-        <p className="mt-1 text-sm text-foreground/85">煮泡麵、洗衣服、小睡一下</p>
+        {size === "s" ? (
+          <p className="mt-1 text-sm text-foreground/85">煮泡麵、小睡一下</p>
+        ) : (
+          // any length: type the minutes
+          <form
+            className="nook-widget-ctl mt-1.5 flex items-center gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (mins > 0 && mins <= 600) s.startCountdown(mins);
+            }}
+          >
+            <Input
+              type="number"
+              inputMode="decimal"
+              min={0.5}
+              max={600}
+              step="any"
+              value={custom}
+              onChange={(e) => setCustom(e.target.value)}
+              placeholder="自訂分鐘"
+              aria-label="自訂倒數分鐘"
+              className="h-8 w-28 text-sm"
+            />
+            <Button type="submit" size="sm" variant="secondary" className="h-8" disabled={!(mins > 0 && mins <= 600)}>
+              <Play className="size-3.5" />
+              開始
+            </Button>
+          </form>
+        )}
         <div className={cn("nook-widget-ctl mt-auto grid gap-1.5", size === "s" ? "grid-cols-2" : "grid-cols-6")}>
           {presets.map((m) => (
             <Button key={m} size="sm" variant="secondary" className="h-8 px-0 tabular-nums" onClick={() => s.startCountdown(m)} aria-label={`倒數 ${m} 分鐘`}>
@@ -273,6 +304,11 @@ export function CountdownBody({ size }: BodyProps) {
   const controls = (
     <div className="nook-widget-ctl flex items-center gap-1">
       <IconButton label={running ? "暫停倒數" : "繼續倒數"} icon={running ? <Pause /> : <Play />} onClick={running ? s.pauseCountdown : s.resumeCountdown} className="size-8 [&_svg]:size-4" />
+      {size !== "s" && (
+        <Button size="sm" variant="ghost" className="h-8 px-2 text-xs tabular-nums" onClick={() => s.extendCountdown(1)} aria-label="多 1 分鐘">
+          +1 分
+        </Button>
+      )}
       <IconButton label="取消倒數" icon={<X />} onClick={s.clearCountdown} className="size-8 [&_svg]:size-4" />
     </div>
   );
@@ -293,7 +329,10 @@ export function CountdownBody({ size }: BodyProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <Caption icon={Timer}>{running ? "倒數中" : "倒數暫停"}</Caption>
         <Hero className="text-[44px]">{formatMs(left)}</Hero>
-        <Meta>{Math.round(c.total / 60_000)} 分鐘的倒數</Meta>
+        <Meta>
+          {running && c.endsAt ? `${hhmm(c.endsAt, hour12)} 響 · ` : ""}
+          {Math.round(c.total / 60_000)} 分鐘的倒數
+        </Meta>
         {controls}
       </div>
     </div>
@@ -373,31 +412,34 @@ export function AlarmBody({ size }: BodyProps) {
 
 /* ================= world clock ================= */
 
-const CITY_SETS: Record<string, { name: string; tz: string }[]> = {
-  asia: [
-    { name: "東京", tz: "Asia/Tokyo" },
-    { name: "首爾", tz: "Asia/Seoul" },
-    { name: "新加坡", tz: "Asia/Singapore" },
-    { name: "雪梨", tz: "Australia/Sydney" },
-  ],
-  west: [
-    { name: "倫敦", tz: "Europe/London" },
-    { name: "巴黎", tz: "Europe/Paris" },
-    { name: "紐約", tz: "America/New_York" },
-    { name: "洛杉磯", tz: "America/Los_Angeles" },
-  ],
-  study: [
-    { name: "東京", tz: "Asia/Tokyo" },
-    { name: "倫敦", tz: "Europe/London" },
-    { name: "紐約", tz: "America/New_York" },
-    { name: "墨爾本", tz: "Australia/Melbourne" },
-  ],
-};
-export const CITY_SET_CHOICES = [
-  { value: "asia", label: "亞洲" },
-  { value: "west", label: "歐美" },
-  { value: "study", label: "留學熱門" },
+/** every city you can pick for a slot (widget options c1–c4) */
+export const CITIES: { name: string; tz: string }[] = [
+  { name: "東京", tz: "Asia/Tokyo" },
+  { name: "首爾", tz: "Asia/Seoul" },
+  { name: "上海", tz: "Asia/Shanghai" },
+  { name: "香港", tz: "Asia/Hong_Kong" },
+  { name: "新加坡", tz: "Asia/Singapore" },
+  { name: "曼谷", tz: "Asia/Bangkok" },
+  { name: "新德里", tz: "Asia/Kolkata" },
+  { name: "杜拜", tz: "Asia/Dubai" },
+  { name: "雪梨", tz: "Australia/Sydney" },
+  { name: "墨爾本", tz: "Australia/Melbourne" },
+  { name: "奧克蘭", tz: "Pacific/Auckland" },
+  { name: "倫敦", tz: "Europe/London" },
+  { name: "巴黎", tz: "Europe/Paris" },
+  { name: "柏林", tz: "Europe/Berlin" },
+  { name: "阿姆斯特丹", tz: "Europe/Amsterdam" },
+  { name: "莫斯科", tz: "Europe/Moscow" },
+  { name: "紐約", tz: "America/New_York" },
+  { name: "多倫多", tz: "America/Toronto" },
+  { name: "芝加哥", tz: "America/Chicago" },
+  { name: "洛杉磯", tz: "America/Los_Angeles" },
+  { name: "溫哥華", tz: "America/Vancouver" },
+  { name: "聖保羅", tz: "America/Sao_Paulo" },
+  { name: "檀香山", tz: "Pacific/Honolulu" },
 ];
+export const CITY_CHOICES = CITIES.map((c) => ({ value: c.tz, label: c.name }));
+export const CITY_DEFAULT_TZ = ["Asia/Tokyo", "Europe/London", "America/New_York", "Australia/Sydney"];
 
 function cityTime(now: number, tz: string, hour12: boolean) {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(now));
@@ -416,7 +458,8 @@ function cityTime(now: number, tz: string, hour12: boolean) {
 export function WorldClockBody({ size, opts }: BodyProps) {
   const now = useNow(30_000);
   const hour12 = useRoomPrefs((s) => s.hour12);
-  const cities = CITY_SETS[opts.cities] ?? CITY_SETS.asia;
+  // each slot is its own option (c1–c4, 編輯小工具)
+  const cities = [1, 2, 3, 4].map((i) => CITIES.find((c) => c.tz === (opts[`c${i}`] ?? CITY_DEFAULT_TZ[i - 1])) ?? CITIES[0]);
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
