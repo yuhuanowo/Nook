@@ -14,6 +14,7 @@
  */
 import { useEffect, useState } from "react";
 import { useMusic, YOUTUBE_STATIONS } from "@/engines/music";
+import { PLATFORM_NAME, parseMusicLink } from "@/engines/music/sources/links";
 import { useYouTubeState } from "@/engines/music/sources/youtube";
 import { useSongClock } from "@/engines/music/sources/generative/songClock";
 import { useBridge } from "@/engines/bridge/store";
@@ -227,6 +228,25 @@ export const playback = {
     if (isRemote()) return remote$.next();
     useMusic.getState().next();
   },
+  prev() {
+    if (isSdk()) return sdk$.prev();
+    if (isRemote()) return remote$.prev();
+    useMusic.getState().prev();
+  },
+  /** jump to `sec` seconds into the song (where the player allows it) */
+  seek(sec: number) {
+    if (isSdk()) return sdk$.seek(sec * 1000);
+    if (isRemote()) return remote$.seek(sec);
+    if (isEmbed()) {
+      const p = playbackProgress();
+      return spotify.seekBy(sec - (p?.position ?? 0));
+    }
+    void import("@/engines/music/sources/youtube").then((m) => m.youtube$.seek(sec));
+  },
+  /** Spotify played here: ♥, shuffle, repeat. like() resolves false when the sign-in lacks the permission. */
+  like: () => (isSdk() ? sdk$.like() : Promise.resolve(true)),
+  shuffle: () => isSdk() && sdk$.shuffle(),
+  repeat: () => isSdk() && sdk$.repeat(),
   /** the Spotify embed can't skip (Spotify doesn't allow it) */
   canNext: () => !isEmbed(),
 };
@@ -238,6 +258,44 @@ export interface NowPlayingInfo {
   playing: boolean;
   /** Nook makes the sound itself (its level bars are real) */
   local: boolean;
+  /** where it plays from, in words: "即時生成 · 放鬆", "Lofi Girl 電台", "Spotify · iPhone" */
+  source: string;
+  /** what the controls can do for this player */
+  can: { prev: boolean; next: boolean; seek: boolean; like: boolean; shuffle: boolean };
+  /** Spotify (played here): saved to Liked Songs, shuffle, repeat (0 off · 1 list · 2 song) */
+  liked?: boolean | null;
+  shuffle?: boolean;
+  repeat?: 0 | 1 | 2;
+}
+
+const MOOD_NAME: Record<string, string> = { chill: "放鬆", jazzy: "爵士", sleepy: "慵懶", piano: "鋼琴", ambient: "環境", bossa: "巴薩", chiptune: "8-bit" };
+
+/** Where the music comes from, in words, and which controls work for it. */
+function sourceOf(): Pick<NowPlayingInfo, "source" | "can" | "liked" | "shuffle" | "repeat"> {
+  const m = useMusic.getState();
+  const none = { prev: false, next: false, seek: false, like: false, shuffle: false };
+  if (isSdk()) {
+    const s = useSpotifySdk.getState();
+    return { source: "Spotify", can: { prev: true, next: true, seek: true, like: true, shuffle: true }, liked: s.liked, shuffle: s.shuffle, repeat: s.repeat };
+  }
+  if (isRemote()) {
+    const r = useSpotifySdk.getState().remote!;
+    return { source: `Spotify · ${r.device || "其他裝置"}`, can: { ...none, prev: true, next: true, seek: r.duration > 0 } };
+  }
+  if (isEmbed()) return { source: "Spotify（30 秒試聽）", can: { ...none, seek: true } };
+  if (m.source === "generative") return { source: `即時生成 · ${MOOD_NAME[m.mood] ?? m.mood}`, can: { ...none, prev: true, next: true } };
+  if (m.source === "library") return { source: "曲庫", can: { ...none, prev: true, next: true } };
+  const y = useYouTubeState.getState();
+  if (m.source === "youtube") return { source: "Lofi Girl 電台", can: { ...none, prev: true, next: true } };
+  const p = m.link ? parseMusicLink(m.link) : null;
+  return { source: p ? PLATFORM_NAME[p.platform] : "連結", can: { ...none, prev: p?.platform === "youtube", next: p?.platform === "youtube", seek: !y.live && y.duration > 0 } };
+}
+
+/** Where the song is now (seconds), for a progress bar that moves; null when the player doesn't say. */
+export function playbackProgress(): { position: number; duration: number } | null {
+  const c = current();
+  if (!c || c.duration == null || !(c.duration > 0)) return null;
+  return { position: Math.max(0, Math.min(c.duration, c.position ?? 0)), duration: c.duration };
 }
 
 /**
@@ -249,14 +307,14 @@ export function useNowPlayingInfo(): NowPlayingInfo | null {
     const c = current();
     if (!c) return null;
     const src = useMusic.getState().source;
-    return { title: c.title, artist: c.artist, artwork: c.artwork, playing: c.playing, local: src === "generative" || src === "library" };
+    return { title: c.title, artist: c.artist, artwork: c.artwork, playing: c.playing, local: src === "generative" || src === "library", ...sourceOf() };
   };
   const [info, setInfo] = useState(read);
   useEffect(() => {
     let key = "";
     const on = () => {
       const n = read();
-      const k = n ? `${n.title}|${n.artist}|${n.artwork ?? ""}|${n.playing}|${n.local}` : "";
+      const k = n ? `${n.title}|${n.artist}|${n.artwork ?? ""}|${n.playing}|${n.local}|${n.source}|${JSON.stringify(n.can)}|${n.liked}|${n.shuffle}|${n.repeat}` : "";
       if (k !== key) {
         key = k;
         setInfo(n);

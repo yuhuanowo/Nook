@@ -37,6 +37,8 @@ export interface BarChartProps {
 export interface DonutChartProps extends Omit<BarChartProps, "height"> {
   center?: ReactNode;
   size?: number;
+  /** `compact` tightens the legend for small surfaces (widgets, sidebars): smaller text, whole percents, no minimum width. */
+  density?: "default" | "compact";
 }
 
 export interface HeatmapProps {
@@ -165,8 +167,10 @@ export function DonutChart({
   center,
   size = 208,
   onSelect,
+  density = "default",
   className,
 }: DonutChartProps) {
+  const compact = density === "compact";
   const values = data.map((datum) =>
     typeof datum.value === "number" && Number.isFinite(datum.value) && datum.value >= 0 ? datum.value : null,
   );
@@ -186,29 +190,29 @@ export function DonutChart({
     : "conic-gradient(var(--border) 0% 100%)";
 
   return (
-    <figure role="group" aria-label={ariaLabel} className={cn("flex min-w-0 flex-wrap items-center justify-center gap-6", className)}>
+    <figure role="group" aria-label={ariaLabel} className={cn("flex min-w-0 flex-wrap items-center justify-center", compact ? "gap-3" : "gap-6", className)}>
       <div className="relative shrink-0 rounded-full" style={{ width: `min(${size}px, 100%)`, aspectRatio: "1 / 1", background: ring }} aria-hidden="true">
-        <div className="absolute inset-[18%] flex items-center justify-center overflow-hidden rounded-full border border-border/60 bg-background px-2 text-center text-sm font-medium tabular-nums">
+        <div className={cn("absolute inset-[18%] flex items-center justify-center overflow-hidden rounded-full border border-border/60 bg-background px-2 text-center font-medium tabular-nums", compact ? "text-xs" : "text-sm")}>
           {center ?? (hasValidValues ? valueText(total, formatValue) : emptyLabel)}
         </div>
       </div>
-      <ul className="m-0 grid min-w-44 flex-1 list-none gap-2 p-0">
+      <ul className={cn("m-0 grid flex-1 list-none p-0", compact ? "min-w-0 gap-0.5" : "min-w-44 gap-2")}>
         {data.length === 0 ? <li className="text-sm text-muted-foreground">{emptyLabel}</li> : data.map((datum, index) => {
           const value = values[index];
           const available = value !== null;
           const percent = available && total > 0 ? (value / total) * 100 : null;
           const content = <>
-            <span className="mt-1 size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: available ? datum.color ?? TONE_COLOR[datum.tone ?? "accent"] : "var(--border)" }} aria-hidden="true" />
+            <span className={cn("shrink-0 rounded-sm", compact ? "mt-1 size-2" : "mt-1 size-2.5")} style={{ backgroundColor: available ? datum.color ?? TONE_COLOR[datum.tone ?? "accent"] : "var(--border)" }} aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">{datum.label}</span>
             <span className="shrink-0 text-muted-foreground tabular-nums">{available ? valueText(value, formatValue) : unavailableLabel}</span>
-            <span className="w-12 shrink-0 text-right text-muted-foreground tabular-nums">{percent === null ? "—" : `${percent.toFixed(1)}%`}</span>
+            <span className={cn("shrink-0 text-right text-muted-foreground tabular-nums", compact ? "w-8" : "w-12")}>{percent === null ? "—" : `${percent.toFixed(compact ? 0 : 1)}%`}</span>
           </>;
           return <li key={`${datum.id}:${index}`}>
             {onSelect ? (
-              <button type="button" disabled={!available} className="flex w-full items-start gap-2 rounded-md px-2 py-1 text-left text-sm outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-accent-solid-strong disabled:cursor-not-allowed disabled:opacity-60" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onSelect(datum); }}>
+              <button type="button" disabled={!available} className={cn("flex w-full items-start gap-2 rounded-md text-left", compact ? "px-1 py-0.5 text-xs" : "px-2 py-1 text-sm", "outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-accent-solid-strong disabled:cursor-not-allowed disabled:opacity-60")} onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onSelect(datum); }}>
                 {content}
               </button>
-            ) : <div className="flex items-start gap-2 px-2 py-1 text-sm">{content}</div>}
+            ) : <div className={cn("flex items-start gap-2", compact ? "px-1 py-0.5 text-xs" : "px-2 py-1 text-sm")}>{content}</div>}
           </li>;
         })}
       </ul>

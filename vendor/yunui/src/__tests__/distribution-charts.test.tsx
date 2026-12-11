@@ -155,3 +155,15 @@ describe("BarChart compact density", () => {
   });
 });
 
+
+describe("DonutChart compact density", () => {
+  it("drops the legend's minimum width and shows whole percents", () => {
+    const d = [
+      { id: "a", label: "Calculus", value: 75 },
+      { id: "b", label: "English", value: 25 },
+    ];
+    const { container } = render(<DonutChart data={d} ariaLabel="Subjects" density="compact" />);
+    expect(container.querySelector(".min-w-44")).toBeNull();
+    expect(screen.getByText("75%")).toBeTruthy();
+  });
+});

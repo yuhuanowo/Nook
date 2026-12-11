@@ -3015,7 +3015,7 @@
           "route": "/docs"
         }
       },
-      "signature": "({ data, ariaLabel, formatValue, emptyLabel, unavailableLabel, center, size, onSelect, className, }: DonutChartProps): JSX.Element",
+      "signature": "({ data, ariaLabel, formatValue, emptyLabel, unavailableLabel, center, size, onSelect, density, className, }: DonutChartProps): JSX.Element",
       "props": "DonutChartProps",
       "propsFields": [
         {
@@ -3050,7 +3050,7 @@
           "name": "density",
           "required": false,
           "type": "\"default\" | \"compact\" | undefined",
-          "description": "`default` keeps every bar at least 56 px wide (it scrolls when there are\nmany). `compact` fits a small card: bars share the width, tighter gaps,\nsmaller labels — for a week of values in a dashboard tile or widget.",
+          "description": "`compact` tightens the legend for small surfaces (widgets, sidebars): smaller text, whole percents, no minimum width.",
           "source": "src/primitives/distribution-charts.tsx"
         },
         {
@@ -3138,7 +3138,7 @@
           "name": "density",
           "required": false,
           "type": "\"default\" | \"compact\" | undefined",
-          "description": "`default` keeps every bar at least 56 px wide (it scrolls when there are\nmany). `compact` fits a small card: bars share the width, tighter gaps,\nsmaller labels — for a week of values in a dashboard tile or widget.",
+          "description": "`compact` tightens the legend for small surfaces (widgets, sidebars): smaller text, whole percents, no minimum width.",
           "source": "src/primitives/distribution-charts.tsx"
         },
         {

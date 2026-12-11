@@ -131,7 +131,10 @@ Last updated: 2026-12-11. Done items are ticked.
 - [x] O2 Clean-up: research images (106 MB) moved out of the repo, template SVGs, unused barrels / CSS / dependencies removed, docs in English with `_zhtw` twins
 
 ## P. Widgets back to YunUI, and the basics (2026-12-11)
-- [ ] P1 Design language: widgets are drifting away from YunUI (own rings, bars, heatmap, gradients). Rebuild the widget kit from YunUI's components and tokens; anything missing goes into `vendor/yunui` the YunUI way and is pushed upstream.
-- [ ] P2 Calendar widget basics: upcoming schedule shown properly, move between months, tap a date to see that day (exams, tasks, your calendar's events), back to today.
-- [ ] P3 Weather: say where it is (the real place name) and whether the location was found, denied or is a guess; a way to fix it from the widget.
+- [x] P1 Design language: widgets are drifting away from YunUI (own rings, bars, heatmap, gradients). Rebuild the widget kit from YunUI's components and tokens; anything missing goes into `vendor/yunui` the YunUI way and is pushed upstream.
+- [x] P2 Calendar widget basics: upcoming schedule shown properly, move between months, tap a date to see that day (exams, tasks, your calendar's events), back to today.
+- [x] P3 Weather: say where it is (the real place name) and whether the location was found, denied or is a guess; a way to fix it from the widget.
 - [ ] P4 Go through every widget for missing basics (what a user expects it to do) and fix them.
+- [x] P5 Now playing has the basics: where it plays from (generated · style, Lofi Girl, Spotify · device, a link), previous / next, a progress bar you can drag to seek (where the player allows it), shuffle / repeat / ♥ for Spotify played here, volume, switch the style or the station right on the widget, and start music from the widget when nothing plays (recently played links too).
+- [x] P6 More widgets: to-do list (tick and add right there), subjects (a donut of time per subject, 7 / 30 days), habits (daily ticks, a week of dots, streaks), flash cards (make, flip, mark known), what you finished (each session's note), a day to count to, sun & moon (the sun's arc, daylight, the moon's phase drawn), scene (switch from the widget), friends this week (a ranking). Each checked at every size for overflow and overlap; their setup forms stay visible when the room goes idle.
+- [ ] P7 Details still to look at: light theme pass over every widget; the gallery previews of widgets that keep their own data show their empty forms.

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@yuhuanowo/yunui";
-import type { SizeKey, WidgetId, WidgetOpts } from "./store";
+import type { SizeKey, WidgetId, WidgetKey, WidgetOpts } from "./store";
 import type { Size } from "./grid";
 
 export const SIZES: Record<SizeKey, Size & { label: string }> = {
@@ -33,6 +33,8 @@ export interface BodyProps {
   opts: WidgetOpts;
   /** the chosen look: a widget with its own picture (weather sky, artwork) draws it only in "auto" */
   look?: Look;
+  /** this instance's key (widgets that keep their own data: habits, cards…); absent in the gallery preview */
+  wkey?: WidgetKey;
 }
 
 /** every widget has this option (added to its own) */

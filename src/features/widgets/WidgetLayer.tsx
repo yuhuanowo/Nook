@@ -722,7 +722,7 @@ function Widget({
       {def.sizes.length > 1 && <ResizeCorner def={def} size={size} node={node} onResize={onResize} onEnd={onResizeEnd} />}
       {/* a new size cross-fades in (the box itself glides to its new size) */}
       <div key={size} className={cn("nook-widget-body relative isolate h-full overflow-hidden rounded-[inherit] p-4", editing && "pointer-events-none")}>
-        <def.Body size={size} opts={opts} look={look} />
+        <def.Body size={size} opts={opts} look={look} wkey={wkey} />
       </div>
     </Card>
   );

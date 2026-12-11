@@ -5,7 +5,33 @@ import { persist } from "zustand/middleware";
 import type { Cell } from "./grid";
 
 export type WidgetId =
-  "clock" | "focus" | "worldclock" | "today" | "task" | "exam" | "notes" | "weather" | "music" | "sounds" | "countdown" | "alarm" | "week" | "streak" | "calendar" | "quote" | "together" | "breathe";
+  | "clock"
+  | "focus"
+  | "worldclock"
+  | "today"
+  | "task"
+  | "exam"
+  | "notes"
+  | "weather"
+  | "music"
+  | "sounds"
+  | "countdown"
+  | "alarm"
+  | "week"
+  | "streak"
+  | "calendar"
+  | "quote"
+  | "together"
+  | "breathe"
+  | "todo"
+  | "subjects"
+  | "scene"
+  | "sunmoon"
+  | "daycount"
+  | "habits"
+  | "cards"
+  | "done"
+  | "friends";
 /** small 1×1 · medium 2×1 · large 2×2 */
 export type SizeKey = "s" | "m" | "l";
 /**
@@ -65,6 +91,9 @@ interface WidgetState {
   placeAll: (page: Page, p: Partial<Record<WidgetKey, WidgetPos>>) => void;
   resetPositions: (page: Page) => void;
   setOpt: (key: WidgetKey, opt: string, value: string) => void;
+  /** what a widget keeps of its own (a habit list, flash cards, a date to count to), by instance key */
+  data: Partial<Record<WidgetKey, unknown>>;
+  setData: (key: WidgetKey, value: unknown) => void;
   setEditing: (v: boolean) => void;
 }
 
@@ -77,6 +106,8 @@ export const useWidgets = create<WidgetState>()(
     (set, get) => ({
       boards: DEFAULT_BOARDS,
       opts: {},
+      data: {},
+      setData: (key, value) => set((s) => ({ data: { ...s.data, [key]: value } })),
       editing: false,
       add: (page, type, size) => {
         // a fresh key, never one in use on any page (its options are its own)
@@ -162,11 +193,11 @@ export const useWidgets = create<WidgetState>()(
         }
         return o as WidgetState;
       },
-      partialize: (s) => ({ boards: s.boards, opts: s.opts }),
+      partialize: (s) => ({ boards: s.boards, opts: s.opts, data: s.data }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<WidgetState>;
         const boards = { ...DEFAULT_BOARDS, ...(p.boards ?? {}) };
-        return { ...current, ...p, editing: false, boards, opts: p.opts ?? {} };
+        return { ...current, ...p, editing: false, boards, opts: p.opts ?? {}, data: p.data ?? {} };
       },
     },
   ),

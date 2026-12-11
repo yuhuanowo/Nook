@@ -439,6 +439,13 @@ async function onDevice(path: string) {
 export const remote$ = {
   toggle: () => void remoteCall(useSpotifySdk.getState().remote?.playing ? "/me/player/pause" : "/me/player/play", "PUT"),
   next: () => void remoteCall("/me/player/next", "POST"),
+  prev: () => void remoteCall("/me/player/previous", "POST"),
+  /** jump to `sec` in the song playing on that device */
+  seek: (sec: number) => {
+    const r = useSpotifySdk.getState().remote;
+    if (r) useSpotifySdk.setState({ remote: { ...r, position: sec * 1000, at: Date.now() } });
+    void remoteCall(`/me/player/seek?position_ms=${Math.round(sec * 1000)}`, "PUT");
+  },
 };
 async function remoteCall(path: string, method: "PUT" | "POST") {
   // show the press at once; Spotify's answer follows

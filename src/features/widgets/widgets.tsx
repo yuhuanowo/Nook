@@ -1,10 +1,38 @@
 "use client";
 
-import { AlarmClock, CalendarClock, CalendarDays, ChartNoAxesColumn, Clock3, CloudSun, Flame, Globe, Music2, Pin, Quote, Target, Timer, Users, Waves, Wind, Zap } from "lucide-react";
+import {
+  CalendarHeart,
+  Image as ImageIcon,
+  Layers,
+  ListTodo,
+  NotebookPen,
+  PieChart,
+  Repeat,
+  Sunrise,
+  Trophy,
+  AlarmClock,
+  CalendarClock,
+  CalendarDays,
+  ChartNoAxesColumn,
+  Clock3,
+  CloudSun,
+  Flame,
+  Globe,
+  Music2,
+  Pin,
+  Quote,
+  Target,
+  Timer,
+  Users,
+  Waves,
+  Wind,
+  Zap,
+} from "lucide-react";
 import { useRoomPrefs, useRoomUi, type Panel, type SettingsTab } from "@/features/room/store";
 import { ON_OFF, type WidgetDef } from "./parts";
 import { AlarmBody, CITY_SET_CHOICES, CalendarBody, ClockBody, CountdownBody, FocusBody, WorldClockBody } from "./w-time";
 import { ExamBody, NotesBody, StreakBody, TaskBody, TodayBody, WeekBody } from "./w-study";
+import { CardsBody, DayCountBody, DoneBody, FriendsBody, HabitsBody, SceneBody, SubjectsBody, SunMoonBody, TodoBody } from "./w-more";
 import { BREATH_CHOICES, BreatheBody, MusicBody, QuoteBody, SoundsBody, TogetherBody, WeatherBody } from "./w-room";
 export { SIZES, sizeOf, optOf, CATEGORIES, type WidgetDef, type WidgetOption, type WidgetCategory } from "./parts";
 
@@ -252,4 +280,35 @@ export const WIDGETS: WidgetDef[] = [
     options: [{ key: "pattern", label: "方式", choices: BREATH_CHOICES, initial: "box" }],
     Body: BreatheBody,
   },
+  /* ---------- more ---------- */
+  { id: "todo", open: panel("tasks"), name: "待辦清單", desc: "今天和沒排日期的待辦，直接打勾、直接新增", icon: ListTodo, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: TodoBody },
+  {
+    id: "subjects",
+    open: settingsAt("stats"),
+    name: "科目分布",
+    desc: "這週或這個月，各科讀了多久",
+    icon: PieChart,
+    category: "study",
+    sizes: ["s", "m", "l"],
+    initial: "m",
+    options: [
+      {
+        key: "range",
+        label: "範圍",
+        choices: [
+          { value: "week", label: "7 天" },
+          { value: "month", label: "30 天" },
+        ],
+        initial: "week",
+      },
+    ],
+    Body: SubjectsBody,
+  },
+  { id: "habits", name: "習慣", desc: "每天打勾的小習慣，看得到連續幾天", icon: Repeat, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: HabitsBody },
+  { id: "cards", name: "單字卡", desc: "自己做的閃卡，翻面、記住了就收起來", icon: Layers, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: CardsBody },
+  { id: "done", name: "完成了什麼", desc: "每段專注結束時寫的那一句", icon: NotebookPen, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: DoneBody },
+  { id: "daycount", name: "倒數日", desc: "寒假、生日、比賽：還有幾天", icon: CalendarHeart, category: "time", sizes: ["s", "m"], initial: "s", Body: DayCountBody },
+  { id: "sunmoon", name: "日月", desc: "日出日落、白天多長、今晚的月相", icon: Sunrise, category: "time", sizes: ["s", "m", "l"], initial: "m", Body: SunMoonBody },
+  { id: "scene", open: panel("scenes"), name: "場景", desc: "現在的場景，一鍵換下一個", icon: ImageIcon, category: "room", sizes: ["s", "m", "l"], initial: "s", Body: SceneBody },
+  { id: "friends", open: panel("together"), name: "好友排行", desc: "這週你和好友各讀了多久", icon: Trophy, category: "room", sizes: ["s", "m", "l"], initial: "m", Body: FriendsBody },
 ];

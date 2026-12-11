@@ -248,7 +248,7 @@ test.describe("widgets", () => {
     await page.waitForTimeout(700);
     await page.mouse.up();
     await expect(page.locator(".nook-widgets[data-editing]")).toBeVisible();
-    await expect(page.getByRole("button", { name: "完成" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "完成", exact: true })).toBeVisible();
 
     // add 考試倒數 from the gallery
     const gallery = page.locator(".nook-gallery");
@@ -260,7 +260,7 @@ test.describe("widgets", () => {
     await page.getByRole("button", { name: "移除「今天」" }).click({ force: true });
     await expect(today).toHaveCount(0);
     // 完成
-    await page.getByRole("button", { name: "完成" }).click();
+    await page.getByRole("button", { name: "完成", exact: true }).click();
     await expect(page.locator(".nook-widgets[data-editing]")).toHaveCount(0);
 
     // right-click → 大

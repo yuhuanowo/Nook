@@ -20,6 +20,8 @@ patch = fixes, anything may change between 0.x releases).
   local `YYYY-MM-DD` dates.
 - `BarChart` gains `density="compact"`: bars share the width (no 56 px minimum,
   no horizontal scroll) with smaller labels, for a week of values in a small card.
+- `DonutChart` gains `density="compact"`: a tighter legend (smaller text, whole
+  percents, no minimum width) for small cards.
 - `EmptyState` gains `size="compact"` (a muted icon tile, left aligned, tight
   spacing) for dashboard tiles and widgets, and `className`.
 

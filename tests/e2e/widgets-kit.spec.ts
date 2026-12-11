@@ -14,8 +14,8 @@ const put = (page: Page, items: [string, string][]) =>
     return items.map(([id, size]) => w.add("desk", id, size));
   }, items);
 
-const ALL = ["clock", "focus", "countdown", "alarm", "calendar", "worldclock", "today", "week", "streak", "task", "exam", "notes", "weather", "music", "sounds", "together", "quote", "breathe"];
-const SIZES_OF: Record<string, string[]> = { countdown: ["s", "m"], alarm: ["s", "m"], worldclock: ["s", "m"], week: ["s", "m"], exam: ["s", "m"], together: ["s", "m"], quote: ["s", "m"] };
+const ALL = ["clock", "focus", "countdown", "alarm", "calendar", "worldclock", "today", "week", "streak", "task", "exam", "notes", "weather", "music", "sounds", "together", "quote", "breathe", "todo", "subjects", "habits", "cards", "done", "daycount", "sunmoon", "scene", "friends"];
+const SIZES_OF: Record<string, string[]> = { countdown: ["s", "m"], alarm: ["s", "m"], worldclock: ["s", "m"], week: ["s", "m"], exam: ["s", "m"], together: ["s", "m"], quote: ["s", "m"], daycount: ["s", "m"] };
 
 test.describe("every widget", () => {
   test("renders at every size it comes in, with something in it, and no errors", async ({ page }) => {
@@ -107,5 +107,64 @@ test.describe("every widget", () => {
     const breathe = page.locator("[data-widget=breathe]");
     await breathe.getByRole("button", { name: "開始" }).click();
     await expect(breathe.getByRole("timer")).toHaveAttribute("aria-label", /吸氣|停住|吐氣/);
+  });
+
+  test("now playing: start music from the widget, then skip, seek and change the style", async ({ page }) => {
+    await openRoom(page);
+    await page.keyboard.press("4");
+    await put(page, [["music", "l"]]);
+    const w = page.locator("[data-widget=music]");
+    await w.getByRole("button", { name: "即時生成" }).click();
+    await expect(w.getByRole("button", { name: "暫停" })).toBeVisible();
+    await expect(w).toContainText("即時生成");
+    const title = w.locator("p.font-semibold").first();
+    const first = await title.innerText();
+    await w.getByRole("button", { name: "下一首" }).click();
+    await expect(title).not.toHaveText(first);
+    await w.getByRole("group", { name: "音樂風格" }).getByRole("button", { name: "爵士" }).click();
+    await expect(w).toContainText("即時生成 · 爵士");
+    await expect(w.getByRole("slider", { name: "音樂音量" })).toBeVisible();
+    await w.getByRole("button", { name: "暫停" }).click();
+    await expect(w.getByRole("button", { name: "播放", exact: true })).toBeVisible();
+  });
+
+  test("to-do, habits, flash cards and a day to count to keep what you put in", async ({ page }) => {
+    await openRoom(page);
+    await page.keyboard.press("4");
+    await put(page, [["todo", "m"], ["habits", "m"], ["cards", "m"], ["daycount", "s"]]);
+    const todo = page.locator("[data-widget=todo]");
+    await todo.getByLabel("新增待辦").fill("寫物理結報");
+    await todo.getByRole("button", { name: "加入" }).click();
+    await todo.getByRole("checkbox", { name: "做完了「寫物理結報」" }).click();
+    await expect(todo).toContainText("都做完了");
+
+    const habits = page.locator("[data-widget=habits]");
+    await habits.getByLabel("新增習慣").fill("背單字");
+    await habits.getByRole("button", { name: "加入" }).click();
+    await habits.getByRole("checkbox", { name: "今天「背單字」" }).click();
+    await expect(habits).toContainText("今天 1/1");
+    await expect(habits).toContainText("1天");
+
+    const cards = page.locator("[data-widget=cards]");
+    await cards.getByLabel("卡片正面").fill("ephemeral");
+    await cards.getByLabel("卡片背面").fill("短暫的");
+    await cards.getByRole("button", { name: "加一張" }).click();
+    await cards.getByRole("button", { name: "完成", exact: true }).click();
+    await cards.getByRole("button", { name: /正面：ephemeral/ }).click();
+    await expect(cards).toContainText("短暫的");
+
+    const day = page.locator("[data-widget=daycount]");
+    await day.getByLabel("倒數什麼").fill("寒假");
+    const d = new Date(Date.now() + 10 * 86_400_000).toLocaleDateString("sv-SE");
+    await day.getByLabel("哪一天").fill(d);
+    await day.getByRole("button", { name: "好了" }).click();
+    await expect(day).toContainText("寒假");
+    await expect(day).toContainText("10");
+
+    // all of it survives a reload
+    await page.reload();
+    await page.keyboard.press("4");
+    await expect(page.locator("[data-widget=habits]")).toContainText("背單字");
+    await expect(page.locator("[data-widget=daycount]")).toContainText("寒假");
   });
 });
