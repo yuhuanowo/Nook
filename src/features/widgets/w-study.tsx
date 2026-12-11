@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { CalendarClock, ChartNoAxesColumn, Check, Flame, ListTodo, Pin, Plus, Target, X } from "lucide-react";
-import { Button, Checkbox, IconButton, Input, cn } from "@yuhuanowo/yunui";
+import { Button, Checkbox, Heatmap, IconButton, Input, cn } from "@yuhuanowo/yunui";
 import { useTimer } from "@/features/timer/store";
 import { useRoomUi } from "@/features/room/store";
 import { useAlarms } from "@/features/alarms/store";
@@ -13,7 +13,7 @@ import { createTask, getDb, setTaskCompleted } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
 import { useNow } from "@/lib/useNow";
 import { Caption, type BodyProps } from "./parts";
-import { Backdrop, Bars, Empty, Hero, Meta, Meter, Ring, TINT } from "./kit";
+import { Bars, Empty, Hero, Meta, Meter, Ring, TINT } from "./kit";
 
 const WEEK = "日一二三四五六";
 /** "45 分" · "5 小時" · "5 小時 20 分" */
@@ -169,14 +169,6 @@ export function WeekBody({ size, opts }: BodyProps) {
 
 /* ================= streak / heatmap ================= */
 
-const HEAT = [
-  "color-mix(in srgb, currentColor 9%, transparent)",
-  `color-mix(in srgb, ${TINT} 35%, transparent)`,
-  `color-mix(in srgb, ${TINT} 58%, transparent)`,
-  `color-mix(in srgb, ${TINT} 80%, transparent)`,
-  TINT,
-];
-
 export function StreakBody({ size }: BodyProps) {
   const { rows, today } = useSessions(size === "l" ? 190 : 100);
   const d = useMemo(() => {
@@ -218,20 +210,18 @@ export function StreakBody({ size }: BodyProps) {
           連續 <b className="text-foreground">{d.now}</b> 天 · 最長 {d.best} 天
         </Meta>
       </div>
-      <div
-        className={cn("grid grid-flow-col auto-cols-fr gap-[3px]", size === "l" ? "mt-3" : "mt-2 min-h-0 flex-1")}
-        style={{ gridTemplateRows: "repeat(7, minmax(0, 1fr))" }}
-        aria-label={`最近 ${weeks} 週有 ${d.active} 天專注`}
-      >
-        {grid.flat().map((c) => (
-          <span
-            key={c.day}
-            className={cn("rounded-[3px]", size === "l" && "aspect-square", c.day === today && "ring-1 ring-foreground/70")}
-            style={{ background: c.future ? "transparent" : HEAT[c.level] }}
-            title={`${c.day} ${Math.round(c.minutes)} 分鐘`}
-          />
-        ))}
-      </div>
+      {/* YunUI's compact heatmap: rows are weekdays, columns are weeks */}
+      <Heatmap
+        density="compact"
+        ariaLabel={`最近 ${weeks} 週有 ${d.active} 天專注`}
+        rows={["日", "一", "二", "三", "四", "五", "六"]}
+        columns={grid.map((w) => w[0].day.slice(5).replace("-", "/"))}
+        data={Array.from({ length: 7 }, (_, r) => grid.map((w) => (w[r].future ? null : Math.round(w[r].minutes))))}
+        formatValue={(m) => `${m} 分鐘`}
+        unavailableLabel="還沒到"
+        tone="accent"
+        className={size === "l" ? "mt-3" : "mt-2"}
+      />
       {size === "l" && (
         <dl className="mt-auto grid grid-cols-3 gap-2 text-center">
           {[
@@ -239,20 +229,13 @@ export function StreakBody({ size }: BodyProps) {
             ["合計", dur(total)],
             ["平均每週", dur(total / weeks)],
           ].map(([k, v]) => (
-            <div key={k} className="rounded-xl bg-foreground/6 px-2 py-2">
+            <div key={k} className="rounded-xl bg-muted px-2 py-2">
               <dt className="text-[11px] text-muted-foreground">{k}</dt>
               <dd className="text-sm font-semibold tabular-nums">{v}</dd>
             </div>
           ))}
         </dl>
       )}
-      <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
-        少
-        {HEAT.map((c, i) => (
-          <span key={i} className="size-2 rounded-[2px]" style={{ background: c }} />
-        ))}
-        多
-      </div>
     </div>
   );
 }
@@ -447,23 +430,15 @@ export function ExamBody({ size }: BodyProps) {
 
 /* ================= sticky notes ================= */
 
-/** paper, ruled, slightly warm (only in the "自動" look) */
-const PAPER: React.CSSProperties = {
-  background: "repeating-linear-gradient(transparent 0 23px, rgb(120 90 20 / 0.12) 23px 24px) 0 38px / 100% 100% no-repeat, linear-gradient(160deg, #fde68a, #facc15)",
-};
-
-export function NotesBody({ size, look }: BodyProps) {
+export function NotesBody({ size }: BodyProps) {
   const pins = useAlarms((s) => s.pins);
   const add = useAlarms((s) => s.addPin);
   const remove = useAlarms((s) => s.removePin);
   const [draft, setDraft] = useState("");
-  const paper = look === "auto";
-  const ink = paper ? "text-amber-950" : undefined;
-  const muted = paper ? "text-amber-900/65" : "text-muted-foreground";
+  const muted = "text-muted-foreground";
   const shown = pins.slice(0, size === "s" ? 1 : size === "m" ? 3 : 5);
   return (
-    <div className={cn("flex h-full flex-col gap-2", ink, paper && "[text-shadow:none]")}>
-      {paper && <Backdrop style={PAPER} className="!-z-10" />}
+    <div className="flex h-full flex-col gap-2">
       <p className={cn("flex items-center gap-1.5 text-xs font-medium", muted)}>
         <Pin className="size-3.5" aria-hidden />
         便利貼
@@ -476,13 +451,13 @@ export function NotesBody({ size, look }: BodyProps) {
         <ul className="flex min-h-0 flex-col gap-1.5 overflow-hidden">
           {shown.map((p) => (
             <li key={p.id} className="group/pin flex items-start gap-2 text-[15px] leading-snug">
-              <span className={cn("mt-2 size-1.5 shrink-0 rounded-full", paper ? "bg-amber-900/50" : "bg-muted-foreground")} aria-hidden />
+              <span className={cn("mt-2 size-1.5 shrink-0 rounded-full", "bg-muted-foreground")} aria-hidden />
               <span className="min-w-0 flex-1 break-words">{p.text}</span>
               <IconButton
                 label={`撕掉「${p.text}」`}
                 icon={<X />}
                 onClick={() => remove(p.id)}
-                className={cn("nook-widget-ctl -my-1 size-6 opacity-0 group-hover/pin:opacity-100 focus-visible:opacity-100 [&_svg]:size-3.5", paper && "text-amber-950 hover:bg-amber-900/10")}
+                className={cn("nook-widget-ctl -my-1 size-6 opacity-0 group-hover/pin:opacity-100 focus-visible:opacity-100 [&_svg]:size-3.5")}
               />
             </li>
           ))}
@@ -499,15 +474,8 @@ export function NotesBody({ size, look }: BodyProps) {
             setDraft("");
           }}
         >
-          <Input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="寫一句…"
-            aria-label="新增便利貼"
-            maxLength={80}
-            className={cn("h-8 text-sm", paper && "border-amber-900/20 bg-white/40 text-amber-950 placeholder:text-amber-900/50")}
-          />
-          <IconButton type="submit" label="貼上" icon={<Plus />} disabled={!draft.trim()} className={cn("size-8 shrink-0", paper && "text-amber-950 hover:bg-amber-900/10")} />
+          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="寫一句…" aria-label="新增便利貼" maxLength={80} className={cn("h-8 text-sm")} />
+          <IconButton type="submit" label="貼上" icon={<Plus />} disabled={!draft.trim()} className={cn("size-8 shrink-0")} />
         </form>
       )}
     </div>

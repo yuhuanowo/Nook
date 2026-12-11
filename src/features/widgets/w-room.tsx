@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import * as SunCalc from "suncalc";
 import { create } from "zustand";
-import { Music2, Pause, Play, Quote, RefreshCw, SkipForward, Sunrise, Sunset, Users, Volume2, VolumeX, Waves, Wind } from "lucide-react";
-import { Button, IconButton, cn } from "@yuhuanowo/yunui";
+import { LocateFixed, MapPin, Music2, Pause, Play, Quote, RefreshCw, SkipForward, Sunrise, Sunset, Users, Volume2, VolumeX, Waves, Wind } from "lucide-react";
+import { Badge, Button, IconButton, cn, toast } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import { defaultLocation } from "@/engines/bridge/derive";
 import type { SoundId } from "@/engines/bridge/types";
@@ -15,12 +15,13 @@ import { SOUND_META } from "@/features/mixer/sounds";
 import { setSound } from "@/features/mixer/actions";
 import { QUOTES, hhmm } from "@/features/room/copy";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
-import { useWeatherPlace } from "@/features/scene/WeatherSettings";
+import { useWeatherPlaceInfo } from "@/features/scene/WeatherSettings";
+import { requestBrowserLocation } from "@/lib/weather/useWeatherSync";
 import { useRoomLive } from "@/features/rooms/store";
 import { useNow } from "@/lib/useNow";
 import type { Forecast } from "@/lib/weather/forecast";
 import { Caption, type BodyProps } from "./parts";
-import { Backdrop, Empty, Hero, Meta, TINT, skyGradient, wmo } from "./kit";
+import { Empty, Hero, Meta, TINT, wmo } from "./kit";
 
 /* ================= weather ================= */
 
@@ -42,10 +43,11 @@ function useForecast(lat: number, lon: number): Forecast | null {
   return s.key === key ? s.data : null;
 }
 
-export function WeatherBody({ size, opts, look }: BodyProps) {
+export function WeatherBody({ size, opts }: BodyProps) {
   const w = useBridge((s) => s.weather);
   const location = useBridge((s) => s.location);
-  const place = useWeatherPlace();
+  const where = useWeatherPlaceInfo();
+  const place = where.name;
   const hour12 = useRoomPrefs((s) => s.hour12);
   const now = useNow(60_000);
   const loc = location ?? defaultLocation();
@@ -58,10 +60,37 @@ export function WeatherBody({ size, opts, look }: BodyProps) {
   const today = fc?.daily[0];
   const hour = Math.floor(now / 3_600_000);
   const sun = useMemo(() => SunCalc.getTimes(new Date(hour * 3_600_000), loc.lat, loc.lon), [hour, loc.lat, loc.lon]);
-  const sky = look === "auto" && <Backdrop style={{ background: skyGradient(code, isDay) }} />;
   const head = (
     <div className="flex min-w-0 flex-col">
-      <p className="truncate text-sm font-semibold">{place}</p>
+      {/* where this is, and how Nook knows: located, picked, or only a guess from the time zone */}
+      <p className="flex min-w-0 items-center gap-1 text-sm font-semibold" title={where.how === "gps" ? "定位到的位置" : where.how === "search" ? "你選的城市" : "依時區推測：點一下設定位置"}>
+        {where.how === "gps" ? (
+          <LocateFixed className="size-3.5 shrink-0" aria-label="定位到的位置" />
+        ) : where.how === "search" ? (
+          <MapPin className="size-3.5 shrink-0" aria-label="你選的城市" />
+        ) : null}
+        <span className="truncate">{place}</span>
+        {where.how === "guess" &&
+          (size === "s" ? (
+            <Badge variant="outline" className="h-4 shrink-0 px-1 text-[10px] font-normal">
+              推測
+            </Badge>
+          ) : (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="nook-widget-ctl ml-1 h-6 shrink-0 gap-1 px-2 text-[11px] font-normal"
+              onClick={() =>
+                void requestBrowserLocation().then((ok) => {
+                  if (!ok) toast.info("沒拿到你的位置", "瀏覽器沒有允許。可以在設定 → 場景與天氣搜尋你的城市。");
+                })
+              }
+            >
+              <LocateFixed className="size-3" />
+              用我的位置
+            </Button>
+          ))}
+      </p>
       <Hero className={cn("mt-0.5 font-light", size === "l" ? "text-[46px]" : size === "m" ? "text-[38px]" : "text-[44px]")}>{w ? `${deg(w.tempC)}°` : "—"}</Hero>
     </div>
   );
@@ -75,7 +104,6 @@ export function WeatherBody({ size, opts, look }: BodyProps) {
   if (size === "s")
     return (
       <div className="flex h-full flex-col justify-between">
-        {sky}
         {head}
         {condition}
       </div>
@@ -104,7 +132,6 @@ export function WeatherBody({ size, opts, look }: BodyProps) {
   if (size === "m")
     return (
       <div className="flex h-full flex-col justify-between">
-        {sky}
         <div className="flex items-start justify-between gap-3">
           {head}
           <div className="pt-1 text-right">{condition}</div>
@@ -118,7 +145,6 @@ export function WeatherBody({ size, opts, look }: BodyProps) {
   const hi = Math.max(...days.map((d) => d.max));
   return (
     <div className="flex h-full flex-col gap-2">
-      {sky}
       <div className="flex items-start justify-between gap-3">
         {head}
         <div className="pt-1 text-right">{condition}</div>
@@ -165,24 +191,9 @@ export function WeatherBody({ size, opts, look }: BodyProps) {
 
 /* ================= now playing ================= */
 
-export function MusicBody({ size, look }: BodyProps) {
+export function MusicBody({ size }: BodyProps) {
   // the same answer the players and the system's Now Playing use: Nook's music, YouTube, Spotify
   const now = useNowPlayingInfo();
-  const art = look === "auto" && (
-    <Backdrop
-      style={
-        now?.artwork
-          ? {
-              backgroundImage: `linear-gradient(rgb(0 0 0 / .35), rgb(0 0 0 / .55)), url(${now.artwork})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              filter: "blur(28px) saturate(1.3)",
-              transform: "scale(1.4)",
-            }
-          : { background: `linear-gradient(150deg, color-mix(in srgb, ${TINT} 55%, #111), #111)` }
-      }
-    />
-  );
   const cover = (cls: string) => (
     <span className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-xl bg-white/10 shadow-lg", cls)}>
       {now?.artwork ? (
@@ -196,7 +207,6 @@ export function MusicBody({ size, look }: BodyProps) {
   if (!now)
     return (
       <div className="flex h-full flex-col">
-        {art}
         <Caption icon={Music2}>正在播放</Caption>
         <Empty
           icon={Music2}
@@ -233,7 +243,6 @@ export function MusicBody({ size, look }: BodyProps) {
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
-        {art}
         <div className="flex items-start justify-between">
           {cover("size-14")}
           {bars}
@@ -253,7 +262,6 @@ export function MusicBody({ size, look }: BodyProps) {
   if (size === "m")
     return (
       <div className="flex h-full items-center gap-4">
-        {art}
         {cover("size-[112px]")}
         <div className="flex min-w-0 flex-1 flex-col self-stretch">
           <div className="flex items-center justify-between">
@@ -268,7 +276,6 @@ export function MusicBody({ size, look }: BodyProps) {
     );
   return (
     <div className="flex h-full flex-col items-center gap-3 text-center">
-      {art}
       <div className="flex w-full items-center justify-between">
         <Caption icon={Music2}>正在播放</Caption>
         {bars}
@@ -416,7 +423,7 @@ export function TogetherBody({ size }: BodyProps) {
 
 /* ================= quote ================= */
 
-export function QuoteBody({ size, look }: BodyProps) {
+export function QuoteBody({ size }: BodyProps) {
   const now = useNow(3_600_000);
   const d = new Date(now);
   const base = (d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % QUOTES.length;
@@ -424,7 +431,6 @@ export function QuoteBody({ size, look }: BodyProps) {
   const text = QUOTES[(base + shift) % QUOTES.length];
   return (
     <div className="flex h-full flex-col">
-      {look === "auto" && <Backdrop style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${TINT} 50%, #1a1a1a), #151515)` }} />}
       <div className="flex items-center justify-between">
         <Quote className="size-6 opacity-60" style={{ color: TINT }} aria-hidden />
         {size !== "s" && <IconButton label="換一句" icon={<RefreshCw />} onClick={() => setShift((n) => n + 1)} className="nook-widget-ctl -my-1 -mr-2 size-7 [&_svg]:size-3.5" />}

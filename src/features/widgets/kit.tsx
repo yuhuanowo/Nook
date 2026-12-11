@@ -1,25 +1,28 @@
 "use client";
 
 /**
- * The widget design kit: one type scale, one ring, one bar chart, one empty state, so every
- * widget reads the same way (iOS widgets: a quiet caption, one big thing, a little context).
+ * The widget kit, built from YunUI so widgets speak its design language (tokens,
+ * type, radius, charts) instead of a look of their own:
  *
- *   Caption  12 px, muted, with the widget's glyph           (parts.tsx)
- *   Hero     the one big number / word
- *   Meta     12 px muted context under it
- *   Ring     progress around something (goal, countdown, pomodoro)
- *   Bars     a small chart with labels (and today picked out)
- *   Empty    a glyph in a soft circle, one line of what to do, an optional action
+ *   Caption  12 px muted label with the widget's glyph            (parts.tsx)
+ *   Hero     the one big number / word (semibold, tabular, like StatCard's value)
+ *   Meta     12 px muted context
+ *   Ring     YunUI Gauge
+ *   Meter    YunUI Progress
+ *   Bars     YunUI BarChart (compact density)
+ *   Empty    YunUI EmptyState (compact size)
+ *
+ * Colour: YunUI's accent, which follows the chosen 主色 (the room sets accentSource "brand").
  */
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, type LucideIcon } from "lucide-react";
-import { cn } from "@yuhuanowo/yunui";
+import { BarChart, EmptyState, Gauge, Progress, cn } from "@yuhuanowo/yunui";
 
-/** the widget's colour: the accent unless a widget sets its own (--w-tint on the card) */
-export const TINT = "var(--w-tint, var(--nook-accent))";
+/** the accent as a CSS colour, for the few marks YunUI has no component for (dots, timeline blocks) */
+export const TINT = "var(--accent-solid-strong)";
 
 export function Hero({ children, className, ...rest }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <p className={cn("leading-none font-semibold tracking-tight tabular-nums", className)} suppressHydrationWarning {...rest}>
+    <p className={cn("leading-none font-semibold tabular-nums", className)} suppressHydrationWarning {...rest}>
       {children}
     </p>
   );
@@ -29,58 +32,34 @@ export function Meta({ children, className }: { children: React.ReactNode; class
   return <p className={cn("truncate text-xs text-muted-foreground", className)}>{children}</p>;
 }
 
-/** Progress around a centre (0..1). */
+/** Progress around a centre (value 0..1). */
 export function Ring({ value, size = 64, stroke = 7, children, className, label }: { value: number; size?: number; stroke?: number; children?: React.ReactNode; className?: string; label?: string }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const v = Math.max(0, Math.min(1, value));
   return (
-    <div
-      className={cn("relative grid shrink-0 place-items-center", className)}
-      style={{ width: size, height: size }}
-      role={label ? "progressbar" : undefined}
-      aria-label={label}
-      aria-valuenow={label ? Math.round(v * 100) : undefined}
-      aria-valuemax={label ? 100 : undefined}
-    >
-      <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity={0.14} strokeWidth={stroke} />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={TINT}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - v)}
-          style={{ transition: "stroke-dashoffset 600ms var(--nook-ease)" }}
-        />
-      </svg>
-      <div className="relative grid place-items-center text-center">{children}</div>
-    </div>
+    <Gauge
+      value={Math.max(0, Math.min(1, value)) * 100}
+      size={size}
+      thickness={stroke}
+      tone="accent"
+      ariaLabel={label}
+      label={<span className="flex flex-col items-center leading-none">{children}</span>}
+      className={cn("shrink-0", className)}
+    />
   );
 }
 
-/** A thin linear meter (0..1). */
+/** A thin linear meter (value 0..1). */
 export function Meter({ value, className, label }: { value: number; className?: string; label?: string }) {
-  const v = Math.max(0, Math.min(1, value));
-  return (
-    <div className={cn("h-1.5 overflow-hidden rounded-full bg-foreground/12", className)} role="progressbar" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemax={100}>
-      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${v * 100}%`, background: TINT }} />
-    </div>
-  );
+  return <Progress value={Math.max(0, Math.min(1, value)) * 100} label={label} className={cn("h-1.5", className)} />;
 }
 
-/** A small bar chart: one bar per value, a label under each, the highlighted one in the tint. */
+/** A week (or any few values) as bars; the highlighted one in the accent, the rest neutral. */
 export function Bars({
   values,
   labels,
   highlight,
   height = 56,
-  showValues = false,
   format = (n) => String(Math.round(n)),
+  label = "",
   className,
 }: {
   values: number[];
@@ -89,46 +68,33 @@ export function Bars({
   height?: number;
   showValues?: boolean;
   format?: (n: number) => string;
+  label?: string;
   className?: string;
 }) {
-  const max = Math.max(1, ...values);
   return (
-    <div className={cn("flex items-end gap-1.5", className)} aria-label={labels.map((l, i) => `${l} ${format(values[i])}`).join("，")}>
-      {values.map((v, i) => {
-        const on = i === highlight;
-        return (
-          <div key={i} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-            {showValues && <span className={cn("text-[10px] tabular-nums", on ? "text-foreground" : "text-muted-foreground", v <= 0 && "opacity-0")}>{format(v)}</span>}
-            <div className="flex w-full flex-col justify-end overflow-hidden rounded-md bg-foreground/10" style={{ height }}>
-              <div
-                className={cn("w-full rounded-md transition-[height] duration-500", !on && "bg-foreground/35")}
-                style={{ height: `${v > 0 ? Math.max(8, (v / max) * 100) : 0}%`, ...(on ? { background: TINT } : {}) }}
-              />
-            </div>
-            <span className={cn("text-[10px]", on ? "font-semibold text-foreground" : "text-muted-foreground")}>{labels[i]}</span>
-          </div>
-        );
-      })}
-    </div>
+    <BarChart
+      density="compact"
+      height={height}
+      ariaLabel={label || labels.map((l, i) => `${l} ${format(values[i])}`).join("，")}
+      formatValue={format}
+      data={values.map((v, i) => ({ id: String(i), label: labels[i], value: v, tone: i === highlight ? "accent" : "neutral" }))}
+      className={className}
+    />
   );
 }
 
-/** Nothing to show yet: a glyph, one line of what to do, maybe a button (instead of a bare sentence). */
-export function Empty({ icon: Icon, children, action, className, compact }: { icon: LucideIcon; children: React.ReactNode; action?: React.ReactNode; className?: string; compact?: boolean }) {
+/** Nothing to show yet: YunUI's compact empty state (glyph tile, one line, maybe an action). */
+export function Empty({ icon: Icon, children, detail, action, className }: { icon: LucideIcon; children: string; detail?: string; action?: React.ReactNode; className?: string; compact?: boolean }) {
   return (
-    <div className={cn("flex flex-1 flex-col items-start justify-end gap-2", className)}>
-      <span className="grid size-9 place-items-center rounded-full" style={{ background: `color-mix(in srgb, ${TINT} 22%, transparent)`, color: TINT }} aria-hidden>
-        <Icon className="size-[18px]" />
-      </span>
-      <p className={cn("text-sm leading-snug text-foreground/85", compact && "text-xs")}>{children}</p>
-      {action && <div className="nook-widget-ctl">{action}</div>}
-    </div>
+    <EmptyState
+      size="compact"
+      icon={<Icon />}
+      title={children}
+      description={detail}
+      action={action ? <div className="nook-widget-ctl">{action}</div> : undefined}
+      className={cn("mt-auto", className)}
+    />
   );
-}
-
-/** A widget's own picture behind its content (weather sky, artwork…), only in its "自動" look. */
-export function Backdrop({ style, className }: { style: React.CSSProperties; className?: string }) {
-  return <div className={cn("nook-widget-backdrop pointer-events-none absolute inset-0 -z-10", className)} style={style} aria-hidden />;
 }
 
 /* ---------------- weather glyphs (WMO codes) ---------------- */
@@ -143,15 +109,4 @@ export function wmo(code: number, isDay = true): { label: string; Icon: LucideIc
   if (code === 2) return { label: "多雲", Icon: isDay ? CloudSun : Cloud };
   if (code === 1) return { label: "晴時多雲", Icon: isDay ? CloudSun : Moon };
   return { label: "晴", Icon: isDay ? Sun : Moon };
-}
-
-/** The sky behind the weather widget: by condition and day / night (iOS Weather style). */
-export function skyGradient(code: number, isDay: boolean): string {
-  const wet = code >= 51;
-  const grey = code === 3 || code >= 45;
-  if (!isDay) return wet || grey ? "linear-gradient(170deg,#1b2433,#2b3442)" : "linear-gradient(170deg,#0b1430,#1d2b5a)";
-  if (code >= 95) return "linear-gradient(170deg,#2e3442,#4b5263)";
-  if (wet) return "linear-gradient(170deg,#4a5d78,#6f8299)";
-  if (grey) return "linear-gradient(170deg,#6b7a8f,#8e9bb0)";
-  return "linear-gradient(170deg,#2f7fd6,#5fb0f0)";
 }

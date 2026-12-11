@@ -129,3 +129,9 @@ Last updated: 2026-12-11. Done items are ticked.
 ## O. Repository (2026-12-11)
 - [x] O1 YunUI embedded as source (`vendor/yunui`, pnpm workspace) with `pnpm yunui:status / pull / push` to sync with the YunUI repo
 - [x] O2 Clean-up: research images (106 MB) moved out of the repo, template SVGs, unused barrels / CSS / dependencies removed, docs in English with `_zhtw` twins
+
+## P. Widgets back to YunUI, and the basics (2026-12-11)
+- [ ] P1 Design language: widgets are drifting away from YunUI (own rings, bars, heatmap, gradients). Rebuild the widget kit from YunUI's components and tokens; anything missing goes into `vendor/yunui` the YunUI way and is pushed upstream.
+- [ ] P2 Calendar widget basics: upcoming schedule shown properly, move between months, tap a date to see that day (exams, tasks, your calendar's events), back to today.
+- [ ] P3 Weather: say where it is (the real place name) and whether the location was found, denied or is a guess; a way to fix it from the widget.
+- [ ] P4 Go through every widget for missing basics (what a user expects it to do) and fix them.

@@ -1,22 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import {
-  CloudRain,
-  CloudSun,
-  LocateFixed,
-  MapPin,
-  Search,
-  Sun,
-} from "lucide-react";
-import {
-  Button,
-  Input,
-  SegmentedSelect,
-  Slider,
-  Switch,
-  toast,
-} from "@yuhuanowo/yunui";
+import { CloudRain, CloudSun, LocateFixed, MapPin, Search, Sun } from "lucide-react";
+import { Button, Input, SegmentedSelect, Slider, Switch, toast } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { useBridge } from "@/engines/bridge/store";
 import { defaultLocation } from "@/engines/bridge/derive";
@@ -28,10 +14,7 @@ const WEATHER = [
   { value: "storm", label: "大雨", icon: CloudRain },
 ] as const;
 type Weather = (typeof WEATHER)[number]["value"];
-const PRESET: Record<
-  Weather,
-  { precip: { kind: "none" | "rain"; intensity: number }; cloud: number }
-> = {
+const PRESET: Record<Weather, { precip: { kind: "none" | "rain"; intensity: number }; cloud: number }> = {
   clear: { precip: { kind: "none", intensity: 0 }, cloud: 0.15 },
   cloudy: { precip: { kind: "none", intensity: 0 }, cloud: 0.8 },
   rain: { precip: { kind: "rain", intensity: 0.5 }, cloud: 0.85 },
@@ -40,16 +23,24 @@ const PRESET: Record<
 const hourLabel = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:00`;
 
 /** The place whose sky the scene follows. */
-export function useWeatherPlace() {
+/** How Nook knows where you are: the browser found you, you picked a city, or it guesses from your time zone. */
+export type PlaceHow = "gps" | "search" | "guess";
+
+/** The place weather follows, with how it was found (an unnamed position shows "定位到的位置" until its name arrives). */
+export function useWeatherPlaceInfo(): { name: string; how: PlaceHow } {
   const location = useBridge((s) => s.location);
-  return location?.name ?? (location ? "你的位置" : defaultLocation().name);
+  if (!location) return { name: defaultLocation().name, how: "guess" };
+  const how: PlaceHow = location.source === "search" ? "search" : "gps";
+  const named = location.name && location.name !== "你的位置" ? location.name : null;
+  return { name: named ?? "定位到的位置", how };
+}
+
+export function useWeatherPlace() {
+  return useWeatherPlaceInfo().name;
 }
 
 /** One line for the scenes panel: what the sky is doing and why. */
-export function weatherLine(
-  s: ReturnType<typeof useBridge.getState>,
-  place: string,
-) {
+export function weatherLine(s: ReturnType<typeof useBridge.getState>, place: string) {
   if (s.syncMode === "locked") return "天氣與時間：自己選的";
   const w = s.weather;
   if (!w) return `正在取得${place}的天氣…`;
@@ -62,24 +53,13 @@ export function WeatherSettings() {
   const locked = useBridge((s) => s.locked);
   const follow = useBridge((s) => s.followWeatherSound);
   const b = useBridge.getState();
-  const current: Weather =
-    locked.precip.kind === "rain"
-      ? locked.precip.intensity > 0.75
-        ? "storm"
-        : "rain"
-      : locked.cloud > 0.5
-        ? "cloudy"
-        : "clear";
+  const current: Weather = locked.precip.kind === "rain" ? (locked.precip.intensity > 0.75 ? "storm" : "rain") : locked.cloud > 0.5 ? "cloudy" : "clear";
   return (
     <>
       <SettingsGroup title="天氣與時間">
         <SettingRow
           title="窗外的天氣"
-          description={
-            syncMode === "live"
-              ? "跟著真實：外面下雨，場景也下雨；白天黑夜照當地時間。"
-              : "自己選：固定一種天氣和時間。"
-          }
+          description={syncMode === "live" ? "跟著真實：外面下雨，場景也下雨；白天黑夜照當地時間。" : "自己選：固定一種天氣和時間。"}
           control={
             <SegmentedSelect
               options={[
@@ -104,26 +84,14 @@ export function WeatherSettings() {
             />
             <div className="grid grid-cols-[4rem_1fr_3rem] items-center gap-3 text-sm text-muted-foreground">
               <span>時間</span>
-              <Slider
-                label="場景時間"
-                value={[locked.hour]}
-                min={0}
-                max={23}
-                step={1}
-                onValueChange={([h]) => b.setLocked({ hour: h })}
-              />
-              <span className="text-right tabular-nums">
-                {hourLabel(locked.hour)}
-              </span>
+              <Slider label="場景時間" value={[locked.hour]} min={0} max={23} step={1} onValueChange={([h]) => b.setLocked({ hour: h })} />
+              <span className="text-right tabular-nums">{hourLabel(locked.hour)}</span>
             </div>
           </div>
         )}
       </SettingsGroup>
       {syncMode === "live" && (
-        <SettingsGroup
-          title="地點"
-          footer="位置只用來查天氣和日出日落，存在這台裝置。"
-        >
+        <SettingsGroup title="地點" footer="位置只用來查天氣和日出日落，存在這台裝置。">
           <Place />
         </SettingsGroup>
       )}
@@ -131,13 +99,7 @@ export function WeatherSettings() {
         <SettingRow
           title="下雨時自動加雨聲"
           description="外面真的下雨，音景裡的雨聲會跟著出現。"
-          control={
-            <Switch
-              label="下雨時自動加雨聲"
-              checked={follow}
-              onCheckedChange={(v) => b.setFollowWeatherSound(v)}
-            />
-          }
+          control={<Switch label="下雨時自動加雨聲" checked={follow} onCheckedChange={(v) => b.setFollowWeatherSound(v)} />}
         />
       </SettingsGroup>
     </>
@@ -157,19 +119,10 @@ interface Hit {
  * try the name as typed, then with 市, then with 臺/台 swapped.
  */
 async function searchPlaces(q: string): Promise<Hit[]> {
-  const swap = (x: string) =>
-    x.includes("臺") ? x.replaceAll("臺", "台") : x.replaceAll("台", "臺");
-  const tries = [
-    q,
-    ...(/[\u4e00-\u9fff]$/.test(q) && !q.endsWith("市")
-      ? [`${q}市`, `${swap(q)}市`]
-      : []),
-    swap(q),
-  ];
+  const swap = (x: string) => (x.includes("臺") ? x.replaceAll("臺", "台") : x.replaceAll("台", "臺"));
+  const tries = [q, ...(/[\u4e00-\u9fff]$/.test(q) && !q.endsWith("市") ? [`${q}市`, `${swap(q)}市`] : []), swap(q)];
   for (const t of [...new Set(tries)]) {
-    const r = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(t)}&count=5&language=zh`,
-    ).catch(() => null);
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(t)}&count=5&language=zh`).catch(() => null);
     const j = (r?.ok ? await r.json() : {}) as { results?: Hit[] };
     if (j.results?.length) return j.results;
   }
@@ -179,11 +132,12 @@ async function searchPlaces(q: string): Promise<Hit[]> {
 /** Where "real weather" is: your position (asked once, kept on this device) or a city you search for. */
 function Place() {
   const location = useBridge((s) => s.location);
-  const place = useWeatherPlace();
+  const info = useWeatherPlaceInfo();
+  const place = info.name;
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = (l: { lat: number; lon: number; name?: string } | null) => {
+  const set = (l: { lat: number; lon: number; name?: string; source?: "gps" | "search" } | null) => {
     useBridge.getState().setLocation(l);
     setHits(null);
     setQ("");
@@ -194,17 +148,14 @@ function Place() {
         <MapPin className="size-4 text-muted-foreground" aria-hidden />
         <span className="flex-1">
           <b>{place}</b>
-          {!location && (
-            <span className="text-muted-foreground">（依你的時區推測）</span>
-          )}
+          <span className="text-muted-foreground">{info.how === "gps" ? "（定位到的位置）" : info.how === "search" ? "（你選的城市）" : "（依你的時區推測，不一定準）"}</span>
         </span>
         <Button
           size="sm"
           variant="secondary"
           loading={busy}
           onClick={() => {
-            if (!navigator.geolocation)
-              return toast.error("這個瀏覽器拿不到位置");
+            if (!navigator.geolocation) return toast.error("這個瀏覽器拿不到位置");
             setBusy(true);
             navigator.geolocation.getCurrentPosition(
               (p) => {
@@ -212,7 +163,7 @@ function Place() {
                 set({
                   lat: Math.round(p.coords.latitude * 100) / 100,
                   lon: Math.round(p.coords.longitude * 100) / 100,
-                  name: "你的位置",
+                  source: "gps",
                 });
               },
               () => {
@@ -240,12 +191,7 @@ function Place() {
           setHits(await searchPlaces(q.trim()));
         }}
       >
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="搜尋城市"
-          aria-label="搜尋城市"
-        />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋城市" aria-label="搜尋城市" />
         <Button type="submit" variant="secondary" disabled={!q.trim()}>
           <Search className="size-4" />
           搜尋
@@ -253,24 +199,16 @@ function Place() {
       </form>
       {hits && (
         <ul className="divide-y divide-border rounded-lg border border-border text-sm">
-          {hits.length === 0 && (
-            <li className="px-3 py-2 text-muted-foreground">
-              找不到，換個寫法試試。
-            </li>
-          )}
+          {hits.length === 0 && <li className="px-3 py-2 text-muted-foreground">找不到，換個寫法試試。</li>}
           {hits.map((h) => (
             <li key={`${h.latitude},${h.longitude}`}>
               <Button
                 variant="ghost"
                 className="h-auto w-full justify-start rounded-none px-3 py-2 font-normal"
-                onClick={() =>
-                  set({ lat: h.latitude, lon: h.longitude, name: h.name })
-                }
+                onClick={() => set({ lat: h.latitude, lon: h.longitude, name: h.name, source: "search" })}
               >
                 {h.name}
-                <span className="text-xs text-muted-foreground">
-                  {[h.admin1, h.country].filter(Boolean).join("，")}
-                </span>
+                <span className="text-xs text-muted-foreground">{[h.admin1, h.country].filter(Boolean).join("，")}</span>
               </Button>
             </li>
           ))}

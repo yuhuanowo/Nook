@@ -145,3 +145,13 @@ describe("Heatmap", () => {
     expect(screen.getByRole("img", { name: "Empty grid" }).textContent).toBe("No matrix");
   });
 });
+
+describe("BarChart compact density", () => {
+  it("fits a small card: no minimum bar width, so seven days never scroll", () => {
+    const data = ["M", "T", "W", "T", "F", "S", "S"].map((label, i) => ({ id: String(i), label, value: i * 10 }));
+    const { container } = render(<BarChart data={data} ariaLabel="Week" height={80} density="compact" />);
+    expect(container.querySelector(".min-w-14")).toBeNull();
+    expect(screen.getAllByRole("img")).toHaveLength(7);
+  });
+});
+

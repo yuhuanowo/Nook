@@ -39,23 +39,44 @@ test.describe("every widget", () => {
     expect(errors).toEqual([]);
   });
 
-  test("外觀: a widget's look changes its card; 自動 draws its own picture (weather sky, paper)", async ({ page }) => {
+  test("外觀: a widget's look changes its card (YunUI surfaces, no pictures of its own)", async ({ page }) => {
     await openRoom(page);
     await page.keyboard.press("4");
-    const [weather] = await put(page, [
-      ["weather", "s"],
-      ["notes", "m"],
-    ]);
+    const [weather] = await put(page, [["weather", "s"]]);
     const card = page.locator(`[data-key="${weather}"]`);
     await expect(card).toHaveAttribute("data-look", "auto");
-    await expect(card.locator(".nook-widget-backdrop")).toHaveCount(1);
     const b = (await card.boundingBox())!;
     await page.mouse.click(b.x + 40, b.y + 40, { button: "right" });
     await page.getByRole("menuitem", { name: "外觀" }).hover();
     await page.getByRole("menuitemradio", { name: "透明" }).click();
     await expect(card).toHaveAttribute("data-look", "clear");
-    await expect(card.locator(".nook-widget-backdrop")).toHaveCount(0);
-    await expect(page.locator("[data-widget=notes] .nook-widget-backdrop")).toHaveCount(1);
+  });
+
+  test("calendar: pick a day to see it, move months, today and what's next", async ({ page }) => {
+    await openRoom(page);
+    await page.evaluate(async () => {
+      const d = await (window as unknown as { __nook: { db: { getDb: () => Promise<{ exams: { bulkPut: (r: unknown[]) => Promise<void> } }> } } }).__nook.db.getDb();
+      const t = new Date();
+      t.setDate(t.getDate() + 40);
+      t.setHours(9, 0, 0, 0);
+      await d.exams.bulkPut([{ id: "x1", name: "遠一點的考試", at: t.getTime(), subjectId: null, createdAt: Date.now(), updatedAt: Date.now(), deletedAt: null }]);
+    });
+    await page.keyboard.press("4");
+    await put(page, [["calendar", "l"]]);
+    const cal = page.locator("[data-widget=calendar]");
+    // 40 days out is in another month: today's list says what's next anyway
+    await expect(cal).toContainText("接下來");
+    await expect(cal).toContainText("遠一點的考試");
+    // move to that month and pick the day
+    const target = new Date();
+    target.setDate(target.getDate() + 40);
+    const months = (target.getFullYear() - new Date().getFullYear()) * 12 + target.getMonth() - new Date().getMonth();
+    for (let i = 0; i < months; i++) await cal.getByRole("button", { name: "下個月" }).click();
+    await cal.getByRole("button", { name: new RegExp(`^${target.getMonth() + 1} 月 ${target.getDate()} 日，有 1 件事`) }).click();
+    await expect(cal).toContainText("09:00");
+    await expect(cal.getByRole("button", { name: "今天", exact: true })).toBeVisible();
+    await cal.getByRole("button", { name: "今天", exact: true }).click();
+    await expect(cal).toContainText("今天");
   });
 
   test("write straight into a widget: a sticky note, a task for today", async ({ page }) => {

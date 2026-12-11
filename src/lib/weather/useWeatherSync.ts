@@ -7,8 +7,35 @@ import type { WeatherSnapshot } from "../../engines/bridge/types";
 
 const REFRESH_MS = 10 * 60_000;
 
+/**
+ * A position the browser found has no name: look it up (OpenStreetMap, via /api/geo/reverse) so the
+ * weather says "桃園市平鎮區", not "你的位置". Older saves named "你的位置" are filled in too.
+ */
+function usePlaceName() {
+  const location = useBridge((s) => s.location);
+  const needs = !!location && location.source !== "search" && (!location.name || location.name === "你的位置");
+  const lat = location?.lat;
+  const lon = location?.lon;
+  useEffect(() => {
+    if (!needs || lat == null || lon == null) return;
+    let alive = true;
+    fetch(`/api/geo/reverse?lat=${lat}&lon=${lon}`)
+      .then((r) => (r.ok ? (r.json() as Promise<{ name: string | null }>) : null))
+      .then((j) => {
+        const cur = useBridge.getState().location;
+        if (!alive || !j?.name || !cur || cur.lat !== lat || cur.lon !== lon) return;
+        useBridge.getState().setLocation({ ...cur, name: j.name, source: cur.source ?? "gps" });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [needs, lat, lon]);
+}
+
 /** Mount once in the shell: keeps `useBridge.weather` fresh for the current location. */
 export function useWeatherSync(): void {
+  usePlaceName();
   const location = useBridge((s) => s.location);
   const lat = (location ?? defaultLocation()).lat;
   const lon = (location ?? defaultLocation()).lon;
@@ -68,6 +95,7 @@ export function requestBrowserLocation(): Promise<boolean> {
         useBridge.getState().setLocation({
           lat: Math.round(pos.coords.latitude * 1e4) / 1e4,
           lon: Math.round(pos.coords.longitude * 1e4) / 1e4,
+          source: "gps",
         });
         resolve(true);
       },

@@ -25,6 +25,12 @@ export interface BarChartProps {
   unavailableLabel?: string;
   height?: number;
   onSelect?: (datum: ChartDatum) => void;
+  /**
+   * `default` keeps every bar at least 56 px wide (it scrolls when there are
+   * many). `compact` fits a small card: bars share the width, tighter gaps,
+   * smaller labels — for a week of values in a dashboard tile or widget.
+   */
+  density?: "default" | "compact";
   className?: string;
 }
 
@@ -82,8 +88,10 @@ export function BarChart({
   unavailableLabel = "Unavailable",
   height = 240,
   onSelect,
+  density = "default",
   className,
 }: BarChartProps) {
+  const compact = density === "compact";
   const values = data.map((datum) =>
     typeof datum.value === "number" && Number.isFinite(datum.value) && datum.value >= 0 ? datum.value : null,
   );
@@ -98,7 +106,7 @@ export function BarChart({
       {/* Every bar carries its own value label, so there is no separate y-axis:
           a fixed-width axis gutter collided with long formatted values. */}
       <div className="relative min-w-0 overflow-x-auto" style={{ height }}>
-        <div className="flex h-full min-w-0 items-end gap-3 px-2">
+        <div className={cn("flex h-full min-w-0 items-end", compact ? "gap-1.5" : "gap-3 px-2")}>
         {data.map((datum, index) => {
           const value = values[index];
           const unavailable = value === null;
@@ -107,8 +115,8 @@ export function BarChart({
           const text = unavailable ? unavailableLabel : valueText(value, formatValue);
           const label = `${datum.label}: ${text}`;
           return (
-            <div key={`${datum.id}:${index}`} className="group flex h-full min-w-14 flex-1 flex-col items-center justify-end gap-1.5">
-              <span className="max-w-28 truncate text-center text-xs tabular-nums text-muted-foreground">{text}</span>
+            <div key={`${datum.id}:${index}`} className={cn("group flex h-full flex-1 flex-col items-center justify-end", compact ? "min-w-0 gap-1" : "min-w-14 gap-1.5")}>
+              <span className={cn("truncate text-center tabular-nums text-muted-foreground", compact ? "max-w-full text-[10px]" : "max-w-28 text-xs")}>{text}</span>
               {/* flex-1 (not h-full): the value and axis labels share the column height */}
               <div className="flex min-h-0 w-full flex-1 items-end justify-center border-b border-border/60">
                 <div
@@ -137,7 +145,7 @@ export function BarChart({
                   title={label}
                 />
               </div>
-              <span className="max-w-28 truncate text-center text-xs text-foreground">{datum.label}</span>
+              <span className={cn("truncate text-center text-foreground", compact ? "max-w-full text-[10px]" : "max-w-28 text-xs")}>{datum.label}</span>
             </div>
           );
         })}

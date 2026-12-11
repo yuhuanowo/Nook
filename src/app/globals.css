@@ -880,16 +880,15 @@ html {
   display: none;
 }
 
-/* Widget looks (外觀). Unlayered on purpose: beats the card's utility classes.
-   auto / glass: the frosted card (a widget with its own picture draws it inside, .nook-widget-backdrop) */
+/* Widget looks (外觀), from YunUI's tokens. Unlayered on purpose: beats the card's utility classes.
+   auto / glass: YunUI's frosted card as it is. */
 .nook-widget[data-look="solid"] {
-  background: rgb(20 20 22);
+  background: var(--bg-elevated, rgb(20 20 22));
   backdrop-filter: none;
 }
 .nook-widget[data-look="tint"] {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--w-tint, var(--nook-accent)) 55%, rgb(18 18 20)), color-mix(in srgb, var(--w-tint, var(--nook-accent)) 22%, rgb(18 18 20)));
-  border-color: color-mix(in srgb, var(--w-tint, var(--nook-accent)) 40%, transparent);
-  backdrop-filter: none;
+  background: var(--brand-background-weak);
+  border-color: var(--brand-border-weak);
 }
 /* no card: the content sits right on the scene, with a shadow so it reads */
 .nook-widget[data-look="clear"] {
@@ -905,14 +904,4 @@ html {
 }
 .nook-widget[data-look="clear"] .nook-widget-body :is(.text-muted-foreground) {
   color: rgb(255 255 255 / 0.78);
-}
-/* a widget's own picture (sky, artwork) sits under its content; text on it is light */
-.nook-widget:has(.nook-widget-backdrop) {
-  border-color: rgb(255 255 255 / 0.12);
-}
-.nook-widget-body:has(.nook-widget-backdrop) {
-  color: white;
-}
-.nook-widget-body:has(.nook-widget-backdrop) :is(.text-muted-foreground) {
-  color: rgb(255 255 255 / 0.72);
 }

@@ -247,7 +247,8 @@ function useClockTheme() {
   useEffect(() => {
     document.documentElement.dataset.sceneAccent = String(sceneAccent);
   }, [sceneAccent]);
-  useEffect(() => applyTheme({ brand: accent, neutral }), [accent, neutral]);
+  // accent follows brand: YunUI's charts, gauges and progress take the chosen 主色 too
+  useEffect(() => applyTheme({ brand: accent, accent, accentSource: "brand", neutral }), [accent, neutral]);
   useEffect(() => {
     document.documentElement.dataset.blink = String(blink);
     document.documentElement.dataset.contrast = String(contrast);

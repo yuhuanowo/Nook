@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AlarmClock, CalendarDays, Clock3, Globe, Pause, Play, Plus, RotateCcw, SkipForward, Timer, X } from "lucide-react";
-import { Button, IconButton, Switch, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
+import { Badge, Button, Calendar, IconButton, Switch, Toolbar, ToolbarItem, calendarDay, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
 import { PHASE_LABEL, formatClock, hhmm } from "@/features/room/copy";
@@ -17,7 +17,7 @@ import { dayKey } from "@/lib/db/types";
 import { useNow } from "@/lib/useNow";
 import { Caption, type BodyProps } from "./parts";
 import { Empty, Hero, Meta, Ring, TINT } from "./kit";
-import { eventDay, useCalendarEvents } from "./useCalendarEvents";
+import { useAgenda, type AgendaItem } from "./useCalendarEvents";
 
 const WEEK = "日一二三四五六";
 
@@ -461,154 +461,155 @@ export function WorldClockBody({ size, opts }: BodyProps) {
 
 /* ================= calendar ================= */
 
+const CAL_WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+const calLabels = {
+  previous: "上個月",
+  next: "下個月",
+  today: "今天",
+  grid: "月曆",
+  day: (d: string, n: number) => `${Number(d.slice(5, 7))} 月 ${Number(d.slice(8))} 日${n ? `，有 ${n} 件事` : ""}`,
+};
+
+/** "今天" · "明天" · "12/24 週四" */
+function dayName(day: string, today: string) {
+  if (day === today) return "今天";
+  if (day === calendarDay.addDays(today, 1)) return "明天";
+  const d = calendarDay.parse(day);
+  return `${d.getMonth() + 1}/${d.getDate()} 週${CAL_WEEK[d.getDay()]}`;
+}
+
+/** One line of the agenda: a coloured bar, the time (or 全天), what it is. */
+function AgendaRow({ item, showDay, today }: { item: AgendaItem; showDay?: boolean; today: string }) {
+  return (
+    <li className="flex min-w-0 items-center gap-2 text-xs">
+      <span className="h-3.5 w-1 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden />
+      <span className="w-[3.25rem] shrink-0 text-muted-foreground tabular-nums">{showDay ? dayName(item.day, today) : item.time || "全天"}</span>
+      <span className={cn("min-w-0 flex-1 truncate", item.done && "text-muted-foreground line-through")}>{item.title}</span>
+      {item.kind === "exam" && (
+        <Badge variant="outline" className="h-4 shrink-0 px-1 text-[10px]">
+          考試
+        </Badge>
+      )}
+      {showDay && item.time && <span className="shrink-0 text-muted-foreground tabular-nums">{item.time}</span>}
+    </li>
+  );
+}
+
 export function CalendarBody({ size, opts }: BodyProps) {
   const now = useNow(60_000);
-  const d = new Date(now);
-  const monday = opts.first !== "sun";
-  const exams = useLiveQuery(() => getDb().exams.toArray(), []);
-  const tasks = useLiveQuery(() => getDb().tasks.toArray(), []);
-  const events = useCalendarEvents();
   const today = dayKey(now);
-  // up to two dots a day: an exam (tint), your calendar's events (its colour), a task (grey)
+  const weekStartsOn = opts.first === "sun" ? 0 : 1;
+  // the month (or week) on screen, and the day picked; both start at today
+  const [view, setView] = useState(today);
+  const [picked, setPicked] = useState(today);
+  const months = useMemo(() => {
+    const m = view.slice(0, 7);
+    const next = calendarDay.addMonths(`${m}-01`, 1).slice(0, 7);
+    return m === today.slice(0, 7) ? [m, next] : [m];
+  }, [view, today]);
+  const agenda = useAgenda(months);
   const marks = useMemo(() => {
-    const m = new Map<string, string[]>();
-    const add = (day: string, c: string) => {
-      const l = m.get(day) ?? [];
-      if (!l.includes(c)) l.push(c);
-      m.set(day, l);
-    };
-    for (const e of exams ?? []) if (!e.deletedAt) add(dayKey(e.at), TINT);
-    for (const ev of events) add(eventDay(ev), ev.color ?? "var(--muted-foreground)");
-    for (const t of tasks ?? []) if (!t.deletedAt && t.day && !t.completedAt) add(t.day, "color-mix(in srgb, currentColor 45%, transparent)");
-    return m;
-  }, [exams, tasks, events]);
-  // what's coming: exams, planned tasks and your events, soonest first
-  const upcoming = useMemo(() => {
-    const items: { key: string; day: string; time: string; title: string; color: string }[] = [];
-    for (const e of exams ?? []) if (!e.deletedAt && e.at >= now) items.push({ key: `e${e.id}`, day: dayKey(e.at), time: new Date(e.at).toTimeString().slice(0, 5), title: e.name, color: TINT });
-    for (const t of tasks ?? []) if (!t.deletedAt && !t.completedAt && t.day && t.day >= today) items.push({ key: `t${t.id}`, day: t.day, time: "", title: t.title, color: "var(--muted-foreground)" });
-    for (const ev of events)
-      if (ev.allDay || Number(ev.end) > now)
-        items.push({ key: ev.id, day: eventDay(ev), time: ev.allDay ? "" : new Date(Number(ev.start)).toTimeString().slice(0, 5), title: ev.title, color: ev.color ?? "var(--muted-foreground)" });
-    return items.sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time));
-  }, [exams, tasks, events, now, today]);
-  const nextToday = upcoming.find((x) => x.day === today);
-  const dayLabel = (k: string) => (k === today ? "今天" : `${Number(k.slice(5, 7))}/${Number(k.slice(8))}`);
+    const out: Record<string, string[]> = {};
+    for (const [day, items] of agenda) out[day] = [...new Set(items.filter((x) => !x.done).map((x) => x.color))].slice(0, 3);
+    return out;
+  }, [agenda]);
+  const of = (day: string) => (agenda.get(day) ?? []).filter((x) => !(x.kind === "task" && x.done && day < today));
+  // what's next: from today onwards, across months
+  const upcoming = useMemo(
+    () =>
+      [...agenda.entries()]
+        .filter(([day]) => day >= today)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .flatMap(([, items]) => items.filter((x) => !x.done && (x.day > today || !x.time || x.time >= new Date(now).toTimeString().slice(0, 5)))),
+    [agenda, today, now],
+  );
 
-  if (size === "s")
+  if (size === "s") {
+    const d = new Date(now);
+    const next = upcoming[0];
     return (
       <div className="flex h-full flex-col">
-        <p className="text-xs font-semibold" style={{ color: TINT }}>
-          週{WEEK[d.getDay()]}
-        </p>
-        <Hero className="text-[56px]">{d.getDate()}</Hero>
-        {nextToday ? (
-          <p className="mt-auto flex min-w-0 items-center gap-1.5 text-xs">
-            <span className="h-3 w-0.5 shrink-0 rounded-full" style={{ background: nextToday.color }} aria-hidden />
-            {nextToday.time && <span className="shrink-0 text-muted-foreground tabular-nums">{nextToday.time}</span>}
-            <span className="truncate">{nextToday.title}</span>
-          </p>
+        <p className="text-xs font-semibold text-primary">週{CAL_WEEK[d.getDay()]}</p>
+        <Hero className="text-[52px]">{d.getDate()}</Hero>
+        {next ? (
+          <div className="mt-auto min-w-0">
+            <Meta>{next.day === today ? (next.time ? `${next.time}` : "今天") : dayName(next.day, today)}</Meta>
+            <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
+              <span className="h-3 w-1 shrink-0 rounded-full" style={{ background: next.color }} aria-hidden />
+              <span className="truncate">{next.title}</span>
+            </p>
+          </div>
         ) : (
-          <Meta className="mt-auto text-sm">今天沒有安排</Meta>
+          <Meta className="mt-auto">接下來沒有安排</Meta>
         )}
-      </div>
-    );
-
-  if (size === "m") {
-    // this week as a strip, and what's next
-    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + (monday ? 6 : 0)) % 7));
-    const days = Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
-    return (
-      <div className="flex h-full flex-col">
-        <p className="text-xs font-semibold" style={{ color: TINT }}>
-          {d.getMonth() + 1} 月 · 週{WEEK[d.getDay()]}
-        </p>
-        <div className="mt-1.5 grid grid-cols-7 text-center">
-          {days.map((x) => {
-            const k = dayKey(x);
-            const isToday = k === today;
-            const dots = marks.get(k) ?? [];
-            return (
-              <div key={k} className="flex flex-col items-center gap-0.5">
-                <span className="text-[10px] text-muted-foreground">{WEEK[x.getDay()]}</span>
-                <span className={cn("grid size-7 place-items-center rounded-full text-sm tabular-nums", isToday && "font-semibold text-white")} style={isToday ? { background: TINT } : undefined}>
-                  {x.getDate()}
-                </span>
-                <span className="flex h-1 gap-0.5" aria-hidden>
-                  {dots.slice(0, 3).map((c) => (
-                    <span key={c} className="size-1 rounded-full" style={{ background: c }} />
-                  ))}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-        <ul className="mt-auto flex flex-col gap-1">
-          {upcoming.slice(0, 2).map((x) => (
-            <li key={x.key} className="flex min-w-0 items-center gap-2 text-xs">
-              <span className="h-3.5 w-0.5 shrink-0 rounded-full" style={{ background: x.color }} aria-hidden />
-              <span className="w-12 shrink-0 text-muted-foreground tabular-nums">{x.time || dayLabel(x.day)}</span>
-              <span className="truncate">{x.title}</span>
-              {x.time && x.day !== today && <span className="ml-auto shrink-0 text-muted-foreground">{dayLabel(x.day)}</span>}
-            </li>
-          ))}
-          {upcoming.length === 0 && <li className="text-xs text-muted-foreground">這週沒有安排</li>}
-        </ul>
       </div>
     );
   }
 
-  const first = new Date(d.getFullYear(), d.getMonth(), 1);
-  const lead = (first.getDay() + (monday ? 6 : 0)) % 7;
-  const count = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
-  const heads = monday ? "一二三四五六日" : WEEK;
+  const list = (day: string, max: number) => {
+    const items = of(day);
+    const rest = day === today ? upcoming.filter((x) => x.day > today) : [];
+    return (
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <p className="mb-1 flex items-baseline gap-1.5 text-xs">
+          <span className="font-semibold">{dayName(day, today)}</span>
+          <span className="text-muted-foreground">{items.length ? `${items.length} 件事` : "沒有安排"}</span>
+        </p>
+        <ul className="flex flex-col gap-1">
+          {items.slice(0, max).map((x) => (
+            <AgendaRow key={x.key} item={x} today={today} />
+          ))}
+        </ul>
+        {rest.length > 0 && items.length < max && (
+          <>
+            <p className="mt-2 mb-1 text-xs font-semibold">接下來</p>
+            <ul className="flex flex-col gap-1">
+              {rest.slice(0, max - items.length).map((x) => (
+                <AgendaRow key={x.key} item={x} showDay today={today} />
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const calendar = (v: "month" | "week") => (
+    <Calendar
+      view={v}
+      month={view}
+      onMonthChange={(d) => {
+        // moving month / week keeps the same day picked there (iOS)
+        setView(d);
+        setPicked(d);
+      }}
+      size="sm"
+      selected={picked}
+      onSelect={(d) => {
+        setPicked(d);
+        setView(d);
+      }}
+      today={today}
+      marks={marks}
+      weekStartsOn={weekStartsOn}
+      weekdays={CAL_WEEK}
+      formatMonth={(y, m) => (y === new Date(now).getFullYear() ? `${m} 月` : `${y} 年 ${m} 月`)}
+      labels={v === "week" ? { ...calLabels, previous: "上一週", next: "下一週" } : calLabels}
+      className="nook-widget-ctl"
+    />
+  );
+
+  if (size === "m")
+    return (
+      <div className="flex h-full flex-col gap-1.5">
+        {calendar("week")}
+        {list(picked, 1)}
+      </div>
+    );
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-baseline justify-between">
-        <p className="text-sm font-semibold" style={{ color: TINT }}>
-          {d.getMonth() + 1} 月
-        </p>
-        <Meta>{d.getFullYear()}</Meta>
-      </div>
-      <div className="mt-2 grid grid-cols-7 content-start gap-y-0.5 text-center text-[11px] tabular-nums">
-        {[...heads].map((h) => (
-          <span key={h} className="pb-1 text-muted-foreground">
-            {h}
-          </span>
-        ))}
-        {cells.map((n, i) => {
-          if (!n) return <span key={i} />;
-          const key = dayKey(new Date(d.getFullYear(), d.getMonth(), n));
-          const dots = marks.get(key) ?? [];
-          const isToday = n === d.getDate();
-          const past = key < today;
-          return (
-            <span key={i} className="relative flex h-7 items-center justify-center">
-              <span
-                className={cn("grid size-6 place-items-center rounded-full", isToday && "font-semibold text-white", past && !isToday && "text-muted-foreground")}
-                style={isToday ? { background: TINT } : undefined}
-              >
-                {n}
-              </span>
-              {dots.length > 0 && !isToday && (
-                <span className="absolute bottom-0 flex gap-0.5" aria-hidden>
-                  {dots.slice(0, 2).map((c) => (
-                    <span key={c} className="size-1 rounded-full" style={{ background: c }} />
-                  ))}
-                </span>
-              )}
-            </span>
-          );
-        })}
-      </div>
-      {upcoming[0] && (
-        <p className="mt-auto flex min-w-0 items-center gap-2 border-t border-foreground/10 pt-2 text-xs">
-          <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="shrink-0 text-muted-foreground tabular-nums">{upcoming[0].time || dayLabel(upcoming[0].day)}</span>
-          <span className="truncate">{upcoming[0].title}</span>
-        </p>
-      )}
+    <div className="flex h-full flex-col gap-2">
+      {calendar("month")}
+      <div className="flex min-h-0 flex-1 flex-col border-t border-border/60 pt-2">{list(picked, 3)}</div>
     </div>
   );
 }

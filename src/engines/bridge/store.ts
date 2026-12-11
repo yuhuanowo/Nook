@@ -30,7 +30,8 @@ export interface BridgeState {
   /** follow real rain: auto-blend rain sound when it rains outside */
   followWeatherSound: boolean;
 
-  location: { lat: number; lon: number; name?: string } | null;
+  /** where "real weather" is; source: found by the browser (gps) or a city you picked (search) */
+  location: { lat: number; lon: number; name?: string; source?: "gps" | "search" } | null;
   weather: WeatherSnapshot | null;
 
   mix: Mix;

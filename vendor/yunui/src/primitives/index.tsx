@@ -1518,12 +1518,31 @@ interface EmptyStateProps {
     description?: string;
     /** Action slot (e.g. a primary button) below the text. */
     action?: React.ReactNode;
+    /**
+     * `default` is a page- or panel-sized placeholder. `compact` fits a small
+     * card (a dashboard tile, a widget): the icon sits in a muted tile, left
+     * aligned, with tight spacing.
+     * @defaultValue "default"
+     */
+    size?: "default" | "compact";
+    className?: string;
 }
 
 /** Centered "nothing here" placeholder with an icon, title, description, and action. */
-export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
+export function EmptyState({ icon, title, description, action, size = "default", className }: EmptyStateProps) {
+    if (size === "compact")
+        return (
+            <div className={cn("flex flex-col items-start gap-2", className)}>
+                {icon && <div className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-[18px]">{icon}</div>}
+                <div>
+                    <h3 className="text-sm font-medium leading-snug">{title}</h3>
+                    {description && <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>}
+                </div>
+                {action}
+            </div>
+        );
     return (
-        <div className="flex flex-col items-center justify-center py-12 text-center">
+        <div className={cn("flex flex-col items-center justify-center py-12 text-center", className)}>
             {icon && <div className="text-4xl mb-4">{icon}</div>}
             <h3 className="text-lg font-medium mb-1">{title}</h3>
             {description && <p className="text-sm text-muted-foreground mb-4 max-w-sm">{description}</p>}
@@ -1847,3 +1866,4 @@ export {
     BreadcrumbSeparator, BreadcrumbPage, BreadcrumbEllipsis,
 } from "./breadcrumb";
 export { Pagination, type PaginationProps } from "./pagination";
+export { Calendar, calendarDay, type CalendarProps, type CalendarLabels, type CalendarDay } from "./calendar";

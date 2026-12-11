@@ -40,8 +40,7 @@ export const LOOK_OPTION: WidgetOption = {
   key: "look",
   label: "外觀",
   choices: [
-    { value: "auto", label: "自動" },
-    { value: "glass", label: "毛玻璃" },
+    { value: "auto", label: "預設" },
     { value: "solid", label: "深色" },
     { value: "tint", label: "主色" },
     { value: "clear", label: "透明" },
