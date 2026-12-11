@@ -199,7 +199,7 @@ export function StreakBody({ size }: BodyProps) {
       </div>
     );
   // medium: the grid fills the space (cells a little wider than tall); large: square cells, then the totals
-  const weeks = size === "l" ? 24 : 21;
+  const weeks = size === "l" ? 22 : 18;
   const grid = heatmap(d.byDay, today, weeks);
   const total = [...d.byDay.entries()].filter(([day]) => day >= grid[0][0].day).reduce((n, [, m]) => n + m, 0);
   return (
@@ -215,6 +215,8 @@ export function StreakBody({ size }: BodyProps) {
         density="compact"
         ariaLabel={`最近 ${weeks} 週有 ${d.active} 天專注`}
         rows={["日", "一", "二", "三", "四", "五", "六"]}
+        // medium is short: print every other weekday (一 三 五) so the labels never collide
+        rowLabels={size === "l" ? "all" : "alternate"}
         columns={grid.map((w) => w[0].day.slice(5).replace("-", "/"))}
         data={Array.from({ length: 7 }, (_, r) => grid.map((w) => (w[r].future ? null : Math.round(w[r].minutes))))}
         formatValue={(m) => `${m} 分鐘`}
@@ -499,7 +501,7 @@ export function NotesBody({ size }: BodyProps) {
       </p>
       {pins.length === 0 && size === "s" ? (
         <form
-          className="nook-widget-ctl mt-auto"
+          className="nook-widget-ctl nook-empty mt-auto"
           onSubmit={(e) => {
             e.preventDefault();
             if (!draft.trim()) return;

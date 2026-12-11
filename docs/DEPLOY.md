@@ -1,5 +1,7 @@
 # Deploying Nook to Dokploy
 
+(Chinese: [DEPLOY_zhtw.md](DEPLOY_zhtw.md))
+
 Target: `https://study.yuhuanstudio.com` on a self-hosted Dokploy instance. Two services: `postgres` (Postgres 17) and `web` (this Next.js app). TLS is terminated by Dokploy/Traefik; the app serves plain HTTP on port 3000.
 
 Images are built by `.github/workflows/deploy.yml` on every push to `main` and pushed to GHCR:

@@ -247,9 +247,11 @@ export function WidgetLayer() {
           g,
           [],
         );
-      let g = base;
+      // no clock here: new widgets fill like a home screen, left to right, top down
+      const home: Grid = { ...base, flow: "row" };
+      let g = home;
       let placed = fit(g);
-      for (let rows = base.rows + 1; placed.size < wanted.length && rows <= base.rows + 60; rows++) placed = fit((g = taller(base, rows)));
+      for (let rows = base.rows + 1; placed.size < wanted.length && rows <= base.rows + 60; rows++) placed = fit((g = taller(home, rows)));
       return { visible: wanted, cells: placed, grid: g };
     }
     const grid = base;

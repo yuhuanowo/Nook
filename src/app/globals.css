@@ -962,3 +962,20 @@ html[data-idle="true"] .nook-widget:has(.nook-empty) {
 html[data-idle="true"][data-night="true"] :is(.nook-night, .nook-night-grey) {
   opacity: 1;
 }
+
+/* ---------------- short widgets ----------------
+   A small window makes the grid's cells short. The widget's body is a size container, so a
+   short one drops the empty state's icon tile and anything marked .nook-short-hide instead of
+   pushing its input or last line out of the card. */
+.nook-widget-body {
+  container-type: size;
+}
+@container (max-height: 132px) {
+  .nook-empty-state > :first-child:not(:only-child) {
+    display: none;
+  }
+  .nook-short-hide {
+    display: none;
+  }
+}
+

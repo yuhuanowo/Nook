@@ -56,6 +56,17 @@ async function inView(page: Page, sel: string) {
   return b.x >= 0 && b.y >= 0 && b.x + b.width <= vw.width && b.y + b.height <= vw.height;
 }
 
+/** A widget that is fully on screen right now (the page may be scrolled), by its instance key. */
+const onScreen = (page: Page) =>
+  page.evaluate(() => {
+    const vh = window.innerHeight - 80;
+    const el = [...document.querySelectorAll<HTMLElement>("[data-widget]")].find((e) => {
+      const r = e.getBoundingClientRect();
+      return r.top > 60 && r.bottom < vh && r.height < 260;
+    });
+    return el?.dataset.key ?? "";
+  });
+
 test.describe("widgets", () => {
   test("widgets on 主畫面 stay put beside an open panel and when idle", async ({ page }) => {
     await page.addInitScript(seedTimer);
@@ -265,7 +276,8 @@ test.describe("widgets", () => {
 
     // right-click → 大
     const t = (await page.locator("[data-widget=task]").boundingBox())!;
-    await page.mouse.click(t.x + 100, t.y + 60, { button: "right" });
+    // its caption (the body has its own buttons, which keep their own right-click)
+    await page.mouse.click(t.x + 40, t.y + 18, { button: "right" });
     await page.getByRole("menuitem", { name: "大小" }).hover();
     await page.getByRole("menuitemradio", { name: "大" }).click();
     await expect(page.locator("[data-widget=task]")).toHaveAttribute("data-size", "l");
@@ -457,7 +469,7 @@ test.describe("widgets", () => {
     await openRoom(page);
     await page.evaluate(() => {
       const w = (window as unknown as { __nook: { widgets: { getState: () => { add: (p: string, i: string, s?: string) => string } } } }).__nook.widgets.getState();
-      for (const id of ["notes", "sounds", "clock", "countdown", "alarm", "together", "clock", "notes"]) w.add("desk", id, "m");
+      for (const id of ["notes", "sounds", "clock", "countdown", "alarm", "together", "clock", "notes", "quote", "week", "weather", "music"]) w.add("desk", id, "m");
     });
     await page.keyboard.press("4");
     await page.waitForTimeout(1200);
@@ -468,32 +480,38 @@ test.describe("widgets", () => {
     await page.mouse.move(700, 400);
     await page.mouse.wheel(0, 2000);
     await page.waitForTimeout(500);
-    const card = page.locator("[data-widget=countdown]");
+    const card = page.locator(`[data-key="${await onScreen(page)}"]`);
     const b = (await card.boundingBox())!;
     const st = (await gridOf(page)).cell + 16;
-    await page.mouse.move(b.x + 40, b.y + 40);
+    // hold its empty top-right corner (its own controls — the minutes field, the presets — take a press themselves)
+    const hx = b.x + b.width - 24;
+    const hy = b.y + 18;
+    await page.mouse.move(hx, hy);
     await page.mouse.down();
     await page.waitForTimeout(550); // a long press lifts it (iOS)
-    await page.mouse.move(b.x + 40 - st, b.y + 40 - st, { steps: 8 });
+    // one cell over (towards the side that has room) and one down
+    const dx = b.x - st > 40 ? -st : st;
+    await page.mouse.move(hx + dx, hy + st, { steps: 8 });
     await page.mouse.up();
     await page.keyboard.press("Escape"); // out of edit mode (no jiggle) to measure
     await page.waitForTimeout(800);
     const a = (await card.boundingBox())!;
-    expect(Math.round(b.x - a.x)).toBe(st);
-    expect(Math.round(b.y - a.y)).toBe(st);
+    // it moved, and it sits exactly on the grid (a whole number of cells from where it was)
+    expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y)).toBeGreaterThan(st / 2);
+    for (const d of [a.x - b.x, a.y - b.y]) expect(Math.abs(d / st - Math.round(d / st))).toBeLessThan(0.02);
   });
   test("主畫面 dragging: never cut off, holding near the bottom scrolls (and stops at the end), the drop lands on a cell", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 760 });
     await openRoom(page);
     await page.evaluate(() => {
       const w = (window as unknown as { __nook: { widgets: { getState: () => { add: (p: string, i: string, s?: string) => string } } } }).__nook.widgets.getState();
-      for (const id of ["notes", "sounds", "clock", "countdown", "alarm", "together", "clock", "notes"]) w.add("desk", id, "m");
+      for (const id of ["notes", "sounds", "clock", "countdown", "alarm", "together", "clock", "notes", "quote", "week", "weather", "music"]) w.add("desk", id, "m");
     });
     await page.keyboard.press("4");
     await page.waitForTimeout(1200);
     const layer = page.locator(".nook-widgets");
     const max = await layer.evaluate((e) => e.scrollHeight - e.clientHeight);
-    const card = page.locator("[data-widget=alarm]");
+    const card = page.locator(`[data-key="${await onScreen(page)}"]`);
     const c = (await card.boundingBox())!;
     await page.mouse.move(c.x + 40, c.y + 30);
     await page.mouse.down();

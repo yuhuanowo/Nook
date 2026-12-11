@@ -526,7 +526,9 @@ function AgendaRow({ item, showDay, today }: { item: AgendaItem; showDay?: boole
   return (
     <li className="flex min-w-0 items-center gap-2 text-xs">
       <span className="h-3.5 w-1 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden />
-      <span className="w-[3.25rem] shrink-0 text-muted-foreground tabular-nums">{showDay ? dayName(item.day, today) : item.time || "全天"}</span>
+      <span className={cn("shrink-0 whitespace-nowrap text-muted-foreground tabular-nums", showDay ? "min-w-[4.25rem]" : "w-[3.25rem]")}>
+        {showDay ? dayName(item.day, today) : item.time || "全天"}
+      </span>
       <span className={cn("min-w-0 flex-1 truncate", item.done && "text-muted-foreground line-through")}>{item.title}</span>
       {item.kind === "exam" && (
         <Badge variant="outline" className="h-4 shrink-0 px-1 text-[10px]">
@@ -596,7 +598,7 @@ export function CalendarBody({ size, opts }: BodyProps) {
       <div className="min-h-0 flex-1 overflow-hidden">
         <p className="mb-1 flex items-baseline gap-1.5 text-xs">
           <span className="font-semibold">{dayName(day, today)}</span>
-          <span className="text-muted-foreground">{items.length ? `${items.length} 件事` : "沒有安排"}</span>
+          <span className="text-muted-foreground">{items.length ? `${items.length} 件事` : rest.length ? "沒有安排，接下來：" : "沒有安排"}</span>
         </p>
         <ul className="flex flex-col gap-1">
           {items.slice(0, max).map((x) => (
@@ -605,7 +607,7 @@ export function CalendarBody({ size, opts }: BodyProps) {
         </ul>
         {rest.length > 0 && items.length < max && (
           <>
-            <p className="mt-2 mb-1 text-xs font-semibold">接下來</p>
+            {items.length > 0 && <p className="mt-1.5 mb-1 text-xs font-semibold">接下來</p>}
             <ul className="flex flex-col gap-1">
               {rest.slice(0, max - items.length).map((x) => (
                 <AgendaRow key={x.key} item={x} showDay today={today} />
@@ -638,7 +640,6 @@ export function CalendarBody({ size, opts }: BodyProps) {
       weekdays={CAL_WEEK}
       formatMonth={(y, m) => (y === new Date(now).getFullYear() ? `${m} 月` : `${y} 年 ${m} 月`)}
       labels={v === "week" ? { ...calLabels, previous: "上一週", next: "下一週" } : calLabels}
-      className="nook-widget-ctl"
     />
   );
 

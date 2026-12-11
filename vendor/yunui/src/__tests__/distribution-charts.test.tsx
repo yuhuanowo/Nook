@@ -167,3 +167,13 @@ describe("DonutChart compact density", () => {
     expect(screen.getByText("75%")).toBeTruthy();
   });
 });
+
+describe("Heatmap rowLabels", () => {
+  it("alternate prints every other row label but keeps every cell's full name", () => {
+    const { container } = render(<Heatmap rows={["Sun", "Mon", "Tue"]} columns={["W1"]} data={[[1], [2], [3]]} ariaLabel="Activity" density="compact" rowLabels="alternate" />);
+    const shown = [...container.querySelectorAll("[role=rowheader]")].map((h) => (h.querySelector(".sr-only") ? "" : h.textContent));
+    expect(shown).toEqual(["", "Mon", ""]);
+    expect(container.querySelector("[role=rowheader] .sr-only")?.textContent).toBe("Sun");
+    expect(screen.getAllByRole("gridcell")[0].getAttribute("aria-label")).toContain("Sun");
+  });
+});

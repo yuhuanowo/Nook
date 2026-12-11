@@ -125,8 +125,10 @@ export function WeatherBody({ size, opts }: BodyProps) {
   );
   const condition = (
     <div className="min-w-0">
-      <Icon className="mb-0.5 size-5" aria-hidden />
-      <p className="truncate text-sm font-medium">{label}</p>
+      <p className="flex items-center gap-1.5 text-sm font-medium">
+        <Icon className="size-4 shrink-0" aria-hidden />
+        <span className="truncate">{label}</span>
+      </p>
       {today && <p className="text-xs text-muted-foreground tabular-nums">{`高 ${deg(today.max)}° 低 ${deg(today.min)}°`}</p>}
     </div>
   );

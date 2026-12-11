@@ -122,7 +122,7 @@ Last updated: 2026-12-11. Done items are ticked.
 
 ## N. Widget system overhaul (2026-12-11)
 - [x] N1 iOS interaction: long press (~0.45 s) lifts and starts edit mode; a tap opens what the widget shows; swipes scroll on phones; in edit mode a drag starts at once
-- [x] N2 Looks: 自動 / 毛玻璃 / 深色 / 主色 / 透明; one type scale; empty states with a glyph and one line of guidance
+- [x] N2 Looks: 預設 / 深色 / 主色 / 透明 (毛玻璃 folded into 預設 when the widgets moved back to YunUI surfaces, P1); one type scale; empty states with a glyph and one line of guidance
 - [x] N3 Every widget redone with designed layouts per size (today, week, task, exams, notes, weather, now playing, sounds, countdown, alarms, calendar, clock, together, quote)
 - [x] N4 New widgets: focus timer, world clock, streak heatmap, breathing
 

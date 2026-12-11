@@ -57,6 +57,12 @@ export interface HeatmapProps {
    * read in the line below the grid on hover or focus.
    */
   density?: "table" | "compact";
+  /**
+   * Compact only: `alternate` prints every other row label (2nd, 4th…, like a
+   * contribution graph's Mon / Wed / Fri) when the rows are too short for all of
+   * them. Every cell and the readout keep their full row name.
+   */
+  rowLabels?: "all" | "alternate";
   className?: string;
 }
 
@@ -232,6 +238,7 @@ export function Heatmap({
   tone = "accent",
   onSelect,
   density = "table",
+  rowLabels = "all",
   className,
 }: HeatmapProps) {
   const [active, setActive] = useState({ row: 0, column: 0 });
@@ -293,7 +300,7 @@ export function Heatmap({
           style={{ gridTemplateColumns: compact ? `auto repeat(${columnCount}, minmax(0.625rem, 1fr))` : `minmax(4rem,auto) repeat(${columnCount}, minmax(3.25rem, 1fr))` }}
         >
           <div role="row" className="contents">
-            <span role="columnheader" className={cn("sticky left-0 z-10 bg-background", compact ? "" : "border-b border-border/60 p-2")} />
+            <span role="columnheader" className={cn(compact ? "" : "sticky left-0 z-10 border-b border-border/60 bg-background p-2")} />
             {columns.map((column, index) => (
               <span
                 key={`${column}:${index}`}
@@ -309,7 +316,7 @@ export function Heatmap({
             ))}
           </div>
           {rows.map((row, rowIndex) => <div key={`${row}:${rowIndex}`} role="row" className="contents">
-            <span role="rowheader" className={cn("sticky left-0 z-10 flex items-center bg-background text-xs font-medium", compact ? "pr-1.5 text-[0.6875rem] leading-none text-muted-foreground" : "px-2 py-1", !compact && rowIndex < rowCount - 1 && "border-b border-border/40")}>{row}</span>
+            <span role="rowheader" className={cn("flex items-center text-xs font-medium", !compact && "sticky left-0 z-10 bg-background", compact ? "pr-1.5 text-[0.6875rem] leading-none text-muted-foreground" : "px-2 py-1", !compact && rowIndex < rowCount - 1 && "border-b border-border/40")}>{compact && rowLabels === "alternate" && rowIndex % 2 === 0 ? <span className="sr-only">{row}</span> : row}</span>
             {columns.map((column, columnIndex) => {
               const index = rowIndex * columnCount + columnIndex;
               const value = values[index];

@@ -24,6 +24,11 @@ patch = fixes, anything may change between 0.x releases).
   percents, no minimum width) for small cards.
 - `Slider` gains `size="sm"`: a 4px track and a 12px thumb (with a 28px touch
   target) for media scrubbers and widgets.
+- `Heatmap` gains `rowLabels="alternate"` (compact): every other row label is
+  printed, for short grids; cells, the readout and screen readers keep every name.
+- `Heatmap` compact no longer paints its row labels on an opaque, sticky
+  background (it never scrolls sideways): on a tinted or glass card the label
+  column showed as a solid strip.
 - `EmptyState` gains `size="compact"` (a muted icon tile, left aligned, tight
   spacing) for dashboard tiles and widgets, and `className`.
 
