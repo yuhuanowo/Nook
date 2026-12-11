@@ -186,6 +186,17 @@ test.describe("every widget", () => {
     await habits.getByRole("checkbox", { name: "今天「背單字」" }).click();
     await expect(habits).toContainText("今天 1/1");
     await expect(habits).toContainText("1天");
+    // large: yesterday can be ticked after the fact
+    await page.evaluate(() => {
+      const w = (
+        window as unknown as { __nook: { widgets: { getState: () => { boards: { desk: { ids: string[] } }; setSize: (p: string, k: string, s: string) => void } } } }
+      ).__nook.widgets.getState();
+      const k = w.boards.desk.ids.find((x) => x.startsWith("habits"))!;
+      w.setSize("desk", k, "l");
+    });
+    const y = "日一二三四五六"[new Date(Date.now() - 86_400_000).getDay()];
+    await habits.getByRole("button", { name: `週${y}「背單字」沒做` }).click();
+    await expect(habits).toContainText("2天");
 
     const cards = page.locator("[data-widget=cards]");
     await cards.getByLabel("卡片正面").fill("ephemeral");
@@ -269,5 +280,24 @@ test.describe("every widget", () => {
     const sounds = page.locator("[data-widget=sounds]");
     await sounds.getByRole("button", { pressed: false }).first().click();
     await expect(sounds.getByRole("slider").first()).toBeVisible();
+  });
+
+  test("weather: a denied location says so on the widget and offers the city search; 推測 opens the settings", async ({ page }) => {
+    await page.addInitScript(() => {
+      const q = navigator.permissions.query.bind(navigator.permissions);
+      (navigator.permissions as unknown as { query: (d: { name: string }) => Promise<unknown> }).query = (d) =>
+        d.name === "geolocation" ? Promise.resolve(Object.assign(new EventTarget(), { state: "denied", name: "geolocation", onchange: null })) : q(d as PermissionDescriptor);
+    });
+    await openRoom(page);
+    await page.keyboard.press("4");
+    await put(page, [
+      ["weather", "m"],
+      ["weather", "s"],
+    ]);
+    const m = page.locator("[data-widget=weather][data-size=m]");
+    await expect(m).toContainText("沒允許定位");
+    await expect(m.getByRole("button", { name: "選城市" })).toBeVisible();
+    await page.locator("[data-widget=weather][data-size=s]").getByRole("button", { name: "推測" }).click();
+    await expect(page.getByRole("dialog")).toContainText("位置");
   });
 });

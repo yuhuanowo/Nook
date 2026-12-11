@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { defaultLocation } from "../../engines/bridge/derive";
 import { useBridge } from "../../engines/bridge/store";
 import type { WeatherSnapshot } from "../../engines/bridge/types";
@@ -103,4 +103,27 @@ export function requestBrowserLocation(): Promise<boolean> {
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 10 * 60_000 },
     );
   });
+}
+
+/**
+ * Whether the browser lets Nook locate you: "granted", "prompt" (it will ask), "denied"
+ * (asking again does nothing; only the site settings can change it) or "unknown"
+ * (no Permissions API, e.g. older Safari). Follows changes made in the browser.
+ */
+export function useGeoPermission(): "granted" | "prompt" | "denied" | "unknown" {
+  const [state, setState] = useState<"granted" | "prompt" | "denied" | "unknown">("unknown");
+  useEffect(() => {
+    let status: PermissionStatus | null = null;
+    const on = () => status && setState(status.state);
+    navigator.permissions
+      ?.query({ name: "geolocation" })
+      .then((s) => {
+        status = s;
+        on();
+        s.addEventListener("change", on);
+      })
+      .catch(() => {});
+    return () => status?.removeEventListener("change", on);
+  }, []);
+  return state;
 }

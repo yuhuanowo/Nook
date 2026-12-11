@@ -430,18 +430,26 @@ export function HabitsBody({ size, wkey }: BodyProps) {
       {habits.length === 0 && size === "s" ? (
         <Empty icon={Repeat}>加一個每天的小習慣</Empty>
       ) : (
-        <ul className="flex min-h-0 flex-col gap-1 overflow-hidden">
+        <ul className={cn("flex min-h-0 flex-col overflow-hidden", size === "l" ? "gap-2" : "gap-1")}>
+          {size === "l" && habits.length > 0 && (
+            <li className="grid grid-cols-7 gap-1 pr-0.5 pl-6 text-center text-[10px] text-muted-foreground" aria-hidden>
+              {week.map((d) => (
+                <span key={d}>{d === today ? "今天" : "日一二三四五六"[new Date(d + "T12:00").getDay()]}</span>
+              ))}
+            </li>
+          )}
           {habits.slice(0, size === "l" ? 5 : size === "m" ? 2 : 3).map((h) => (
-            <li key={h.id} className="group/h flex items-center gap-2">
+            <li key={h.id} className={cn("group/h flex items-center gap-2", size === "l" && "flex-wrap gap-y-1")}>
               <Checkbox aria-label={`今天「${h.name}」`} checked={h.done.includes(today)} onCheckedChange={() => toggle(h, today)} />
               <span className="min-w-0 flex-1 truncate text-sm">{h.name}</span>
-              {size !== "s" && (
+              {size === "m" && (
                 <span className="flex gap-0.5" aria-label={`連續 ${streakOf(h)} 天`}>
                   {week.map((d) => (
                     <span key={d} className="size-2 rounded-full" style={{ background: h.done.includes(d) ? TINT : "color-mix(in srgb, currentColor 15%, transparent)" }} title={d} />
                   ))}
                 </span>
               )}
+
               <span className="w-7 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">{streakOf(h) > 0 ? `${streakOf(h)}天` : ""}</span>
               {size === "l" && (
                 <IconButton
@@ -450,6 +458,30 @@ export function HabitsBody({ size, wkey }: BodyProps) {
                   onClick={() => setHabits(habits.filter((x) => x.id !== h.id))}
                   className="size-6 opacity-0 group-hover/h:opacity-100 focus-visible:opacity-100 [&_svg]:size-3.5"
                 />
+              )}
+              {/* large: the week is tappable — forgot to tick yesterday? fix it here */}
+              {size === "l" && (
+                <span className="grid basis-full grid-cols-7 gap-1 pr-0.5 pl-6">
+                  {week.map((d) => {
+                    const on = h.done.includes(d);
+                    const name = d === today ? "今天" : `週${"日一二三四五六"[new Date(d + "T12:00").getDay()]}`;
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        aria-pressed={on}
+                        aria-label={`${name}「${h.name}」${on ? "做了" : "沒做"}`}
+                        onClick={() => toggle(h, d)}
+                        className={cn(
+                          "h-4 rounded-[5px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          !on && "bg-foreground/10 hover:bg-foreground/20",
+                          d === today && "ring-1 ring-foreground/40",
+                        )}
+                        style={on ? { background: TINT } : undefined}
+                      />
+                    );
+                  })}
+                </span>
               )}
             </li>
           ))}

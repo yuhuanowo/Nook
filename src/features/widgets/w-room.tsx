@@ -28,7 +28,7 @@ import {
   Waves,
   Wind,
 } from "lucide-react";
-import { Badge, Button, IconButton, Progress, Slider, cn, toast } from "@yuhuanowo/yunui";
+import { Button, IconButton, Progress, Slider, cn, toast } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import { defaultLocation } from "@/engines/bridge/derive";
 import type { SoundId } from "@/engines/bridge/types";
@@ -43,7 +43,7 @@ import { setSound } from "@/features/mixer/actions";
 import { QUOTES, hhmm } from "@/features/room/copy";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
 import { useWeatherPlaceInfo } from "@/features/scene/WeatherSettings";
-import { requestBrowserLocation } from "@/lib/weather/useWeatherSync";
+import { requestBrowserLocation, useGeoPermission } from "@/lib/weather/useWeatherSync";
 import { useRoomLive } from "@/features/rooms/store";
 import { useNow } from "@/lib/useNow";
 import type { Forecast } from "@/lib/weather/forecast";
@@ -76,6 +76,8 @@ export function WeatherBody({ size, opts }: BodyProps) {
   const w = useBridge((s) => s.weather);
   const location = useBridge((s) => s.location);
   const where = useWeatherPlaceInfo();
+  const geo = useGeoPermission();
+  const openWeather = () => useRoomUi.getState().setSettings(true, "scene");
   const place = where.name;
   const hour12 = useRoomPrefs((s) => s.hour12);
   const now = useNow(60_000);
@@ -101,9 +103,18 @@ export function WeatherBody({ size, opts }: BodyProps) {
         <span className="truncate">{place}</span>
         {where.how === "guess" &&
           (size === "s" ? (
-            <Badge variant="outline" className="h-4 shrink-0 px-1 text-[10px] font-normal">
+            <Button size="sm" variant="outline" className="nook-widget-ctl h-4 shrink-0 rounded-full px-1.5 text-[10px] font-normal" title="依時區推測的位置：點一下設定" onClick={openWeather}>
               推測
-            </Badge>
+            </Button>
+          ) : geo === "denied" ? (
+            // the browser said no: asking again does nothing, so offer the city search instead
+            <span className="ml-1 flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
+              沒允許定位
+              <Button size="sm" variant="secondary" className="nook-widget-ctl h-6 gap-1 px-2 text-[11px] font-normal" onClick={openWeather}>
+                <MapPin className="size-3" />
+                選城市
+              </Button>
+            </span>
           ) : (
             <Button
               size="sm"
@@ -111,7 +122,8 @@ export function WeatherBody({ size, opts }: BodyProps) {
               className="nook-widget-ctl ml-1 h-6 shrink-0 gap-1 px-2 text-[11px] font-normal"
               onClick={() =>
                 void requestBrowserLocation().then((ok) => {
-                  if (!ok) toast.info("沒拿到你的位置", "瀏覽器沒有允許。可以在設定 → 場景與天氣搜尋你的城市。");
+                  // denied now shows on the widget itself (沒允許定位 · 選城市); this covers a timeout
+                  if (!ok) toast.info("沒拿到你的位置", "可以在設定 → 場景與天氣搜尋你的城市。");
                 })
               }
             >
