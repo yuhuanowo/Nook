@@ -1,0 +1,525 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import * as SunCalc from "suncalc";
+import { create } from "zustand";
+import { Music2, Pause, Play, Quote, RefreshCw, SkipForward, Sunrise, Sunset, Users, Volume2, VolumeX, Waves, Wind } from "lucide-react";
+import { Button, IconButton, cn } from "@yuhuanowo/yunui";
+import { useBridge } from "@/engines/bridge/store";
+import { defaultLocation } from "@/engines/bridge/derive";
+import type { SoundId } from "@/engines/bridge/types";
+import { useMusic } from "@/engines/music";
+import { MusicBars } from "@/features/music/MusicBars";
+import { playback, useNowPlayingInfo } from "@/features/music/nowPlaying";
+import { SOUND_META } from "@/features/mixer/sounds";
+import { setSound } from "@/features/mixer/actions";
+import { QUOTES, hhmm } from "@/features/room/copy";
+import { useRoomPrefs, useRoomUi } from "@/features/room/store";
+import { useWeatherPlace } from "@/features/scene/WeatherSettings";
+import { useRoomLive } from "@/features/rooms/store";
+import { useNow } from "@/lib/useNow";
+import type { Forecast } from "@/lib/weather/forecast";
+import { Caption, type BodyProps } from "./parts";
+import { Backdrop, Empty, Hero, Meta, TINT, skyGradient, wmo } from "./kit";
+
+/* ================= weather ================= */
+
+const useForecastStore = create<{ key: string; at: number; data: Forecast | null }>()(() => ({ key: "", at: 0, data: null }));
+
+/** Hourly + daily forecast for where you are (one request per half hour, shared). */
+function useForecast(lat: number, lon: number): Forecast | null {
+  const key = `${lat.toFixed(1)},${lon.toFixed(1)}`;
+  const s = useForecastStore();
+  useEffect(() => {
+    const cur = useForecastStore.getState();
+    if (cur.key === key && Date.now() - cur.at < 30 * 60_000) return;
+    useForecastStore.setState({ key, at: Date.now() });
+    fetch(`/api/weather/forecast?lat=${lat}&lon=${lon}`)
+      .then((r) => (r.ok ? (r.json() as Promise<Forecast | null>) : null))
+      .then((data) => data && useForecastStore.setState({ key, at: Date.now(), data }))
+      .catch(() => {});
+  }, [key, lat, lon]);
+  return s.key === key ? s.data : null;
+}
+
+export function WeatherBody({ size, opts, look }: BodyProps) {
+  const w = useBridge((s) => s.weather);
+  const location = useBridge((s) => s.location);
+  const place = useWeatherPlace();
+  const hour12 = useRoomPrefs((s) => s.hour12);
+  const now = useNow(60_000);
+  const loc = location ?? defaultLocation();
+  const fc = useForecast(loc.lat, loc.lon);
+  const f = opts.unit === "f";
+  const deg = (c: number) => Math.round(f ? (c * 9) / 5 + 32 : c);
+  const code = w?.code ?? fc?.hourly[0]?.code ?? 0;
+  const isDay = w?.isDay ?? true;
+  const { label, Icon } = wmo(code, isDay);
+  const today = fc?.daily[0];
+  const hour = Math.floor(now / 3_600_000);
+  const sun = useMemo(() => SunCalc.getTimes(new Date(hour * 3_600_000), loc.lat, loc.lon), [hour, loc.lat, loc.lon]);
+  const sky = look === "auto" && <Backdrop style={{ background: skyGradient(code, isDay) }} />;
+  const head = (
+    <div className="flex min-w-0 flex-col">
+      <p className="truncate text-sm font-semibold">{place}</p>
+      <Hero className={cn("mt-0.5 font-light", size === "l" ? "text-[46px]" : size === "m" ? "text-[38px]" : "text-[44px]")}>{w ? `${deg(w.tempC)}°` : "—"}</Hero>
+    </div>
+  );
+  const condition = (
+    <div className="min-w-0">
+      <Icon className="mb-0.5 size-5" aria-hidden />
+      <p className="truncate text-sm font-medium">{label}</p>
+      {today && <p className="text-xs text-muted-foreground tabular-nums">{`高 ${deg(today.max)}° 低 ${deg(today.min)}°`}</p>}
+    </div>
+  );
+  if (size === "s")
+    return (
+      <div className="flex h-full flex-col justify-between">
+        {sky}
+        {head}
+        {condition}
+      </div>
+    );
+  const hours = (fc?.hourly ?? []).slice(0, 6);
+  const hourly = (
+    <ul className="grid grid-cols-6 gap-1 text-center">
+      {hours.map((h, i) => {
+        const g = wmo(h.code, h.isDay);
+        return (
+          <li key={h.t} className="flex flex-col items-center gap-[3px]" aria-label={`${g.label}${h.pop >= 30 ? `，降雨機率 ${h.pop}%` : ""}`}>
+            <span className="text-[10px] leading-none text-muted-foreground tabular-nums">
+              {i === 0 ? "現在" : hour12 ? `${new Date(h.t).getHours() % 12 || 12}${new Date(h.t).getHours() < 12 ? "a" : "p"}` : `${new Date(h.t).getHours()} 時`}
+            </span>
+            <span className="relative">
+              <g.Icon className="size-4" aria-hidden />
+              {h.pop >= 50 && <span className="absolute -right-1.5 -bottom-1 text-[8px] font-semibold text-sky-200 tabular-nums">{Math.round(h.pop / 10) * 10}</span>}
+            </span>
+            <span className="text-[13px] leading-none font-medium tabular-nums">{deg(h.temp)}°</span>
+          </li>
+        );
+      })}
+      {hours.length === 0 && <li className="col-span-6 text-xs text-muted-foreground">取得預報中…</li>}
+    </ul>
+  );
+  if (size === "m")
+    return (
+      <div className="flex h-full flex-col justify-between">
+        {sky}
+        <div className="flex items-start justify-between gap-3">
+          {head}
+          <div className="pt-1 text-right">{condition}</div>
+        </div>
+        {hourly}
+      </div>
+    );
+  // large: + six days with the temperature range bar (iOS Weather)
+  const days = (fc?.daily ?? []).slice(0, 5);
+  const lo = Math.min(...days.map((d) => d.min));
+  const hi = Math.max(...days.map((d) => d.max));
+  return (
+    <div className="flex h-full flex-col gap-2">
+      {sky}
+      <div className="flex items-start justify-between gap-3">
+        {head}
+        <div className="pt-1 text-right">{condition}</div>
+      </div>
+      {hourly}
+      <ul className="flex flex-col gap-0.5 border-t border-white/15 pt-1.5">
+        {days.map((d, i) => {
+          const g = wmo(d.code);
+          return (
+            <li key={d.day} className="grid h-5 grid-cols-[2.5rem_1.25rem_2rem_1fr_2rem] items-center gap-2 text-[13px]">
+              <span className="font-medium">{i === 0 ? "今天" : `週${"日一二三四五六"[new Date(d.day + "T00:00").getDay()]}`}</span>
+              <g.Icon className="size-4" aria-label={g.label} />
+              <span className="text-right text-xs text-muted-foreground tabular-nums">{deg(d.min)}°</span>
+              <span className="relative h-1.5 rounded-full bg-black/20">
+                <span
+                  className="absolute inset-y-0 rounded-full bg-gradient-to-r from-sky-300 via-amber-200 to-orange-400"
+                  style={{ left: `${((d.min - lo) / Math.max(1, hi - lo)) * 100}%`, right: `${100 - ((d.max - lo) / Math.max(1, hi - lo)) * 100}%` }}
+                />
+              </span>
+              <span className="text-xs tabular-nums">{deg(d.max)}°</span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-auto flex justify-between text-xs text-muted-foreground">
+        <span className="flex items-center gap-1">
+          <Sunrise className="size-3.5" aria-hidden />
+          {sun.sunrise ? hhmm(sun.sunrise.getTime(), hour12) : "—"}
+        </span>
+        {w && (
+          <span className="flex items-center gap-1">
+            <Wind className="size-3.5" aria-hidden />
+            {Math.round(w.wind * 15)} m/s
+          </span>
+        )}
+        <span className="flex items-center gap-1">
+          <Sunset className="size-3.5" aria-hidden />
+          {sun.sunset ? hhmm(sun.sunset.getTime(), hour12) : "—"}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/* ================= now playing ================= */
+
+export function MusicBody({ size, look }: BodyProps) {
+  // the same answer the players and the system's Now Playing use: Nook's music, YouTube, Spotify
+  const now = useNowPlayingInfo();
+  const art = look === "auto" && (
+    <Backdrop
+      style={
+        now?.artwork
+          ? {
+              backgroundImage: `linear-gradient(rgb(0 0 0 / .35), rgb(0 0 0 / .55)), url(${now.artwork})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              filter: "blur(28px) saturate(1.3)",
+              transform: "scale(1.4)",
+            }
+          : { background: `linear-gradient(150deg, color-mix(in srgb, ${TINT} 55%, #111), #111)` }
+      }
+    />
+  );
+  const cover = (cls: string) => (
+    <span className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-xl bg-white/10 shadow-lg", cls)}>
+      {now?.artwork ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={now.artwork} alt="" className="absolute inset-0 size-full object-cover" />
+      ) : (
+        <Music2 className="size-1/3 text-white/80" aria-hidden />
+      )}
+    </span>
+  );
+  if (!now)
+    return (
+      <div className="flex h-full flex-col">
+        {art}
+        <Caption icon={Music2}>正在播放</Caption>
+        <Empty
+          icon={Music2}
+          compact={size === "s"}
+          action={
+            <Button size="sm" variant="secondary" onClick={() => void useMusic.getState().play()}>
+              <Play className="size-4" />
+              播放
+            </Button>
+          }
+        >
+          {size === "s" ? "沒在播放" : "放點音樂陪你讀：生成音樂、電台、Spotify。"}
+        </Empty>
+      </div>
+    );
+  const controls = (big = false) => (
+    <div className="nook-widget-ctl flex items-center gap-1">
+      <IconButton
+        label={now.playing ? "暫停" : "播放"}
+        icon={now.playing ? <Pause className="fill-current" /> : <Play className="fill-current" />}
+        onClick={() => playback.toggle()}
+        className={big ? "size-11 [&_svg]:size-6" : "size-9 [&_svg]:size-[18px]"}
+      />
+      {playback.canNext() && (
+        <IconButton label="下一首" icon={<SkipForward className="fill-current" />} onClick={() => playback.next()} className={big ? "size-11 [&_svg]:size-6" : "size-9 [&_svg]:size-[18px]"} />
+      )}
+    </div>
+  );
+  const bars = now.playing && (
+    <span className="h-3.5 w-5" style={{ color: TINT }}>
+      <MusicBars count={4} playing live={now.local} />
+    </span>
+  );
+  if (size === "s")
+    return (
+      <div className="flex h-full flex-col">
+        {art}
+        <div className="flex items-start justify-between">
+          {cover("size-14")}
+          {bars}
+        </div>
+        <p className="mt-auto truncate text-sm font-semibold">{now.title}</p>
+        <div className="flex items-center justify-between">
+          <Meta className="min-w-0 flex-1">{now.artist}</Meta>
+          <IconButton
+            label={now.playing ? "暫停" : "播放"}
+            icon={now.playing ? <Pause className="fill-current" /> : <Play className="fill-current" />}
+            onClick={() => playback.toggle()}
+            className="nook-widget-ctl -my-1 -mr-1.5 size-8 [&_svg]:size-4"
+          />
+        </div>
+      </div>
+    );
+  if (size === "m")
+    return (
+      <div className="flex h-full items-center gap-4">
+        {art}
+        {cover("size-[112px]")}
+        <div className="flex min-w-0 flex-1 flex-col self-stretch">
+          <div className="flex items-center justify-between">
+            <Caption icon={Music2}>正在播放</Caption>
+            {bars}
+          </div>
+          <p className="mt-1.5 line-clamp-2 text-base leading-snug font-semibold">{now.title}</p>
+          <Meta>{now.artist}</Meta>
+          <div className="-ml-2 mt-auto">{controls()}</div>
+        </div>
+      </div>
+    );
+  return (
+    <div className="flex h-full flex-col items-center gap-3 text-center">
+      {art}
+      <div className="flex w-full items-center justify-between">
+        <Caption icon={Music2}>正在播放</Caption>
+        {bars}
+      </div>
+      {cover("size-[168px]")}
+      <div className="w-full min-w-0">
+        <p className="truncate text-base font-semibold">{now.title}</p>
+        <Meta>{now.artist}</Meta>
+      </div>
+      <div className="mt-auto">{controls(true)}</div>
+    </div>
+  );
+}
+
+/* ================= soundscape ================= */
+
+const FAVOURITES: SoundId[] = ["rain", "fire", "cafe", "wind", "waves", "brown"];
+const ALL_SOUNDS: SoundId[] = ["rain", "thunder", "fire", "wind", "stream", "waves", "birds", "crickets", "cafe", "keyboard", "pages", "white", "pink", "brown"];
+
+export function SoundsBody({ size }: BodyProps) {
+  const mix = useBridge((s) => s.mix);
+  const soundOn = useBridge((s) => s.soundOn);
+  const ids = size === "l" ? ALL_SOUNDS.slice(0, 12) : size === "s" ? FAVOURITES.slice(0, 4) : FAVOURITES;
+  const playing = Object.entries(mix).filter(([, v]) => v > 0.005).length;
+  const toggle = (id: SoundId) => {
+    const b = useBridge.getState();
+    if ((b.mix[id] ?? 0) > 0.005) {
+      const { [id]: _, ...rest } = b.mix; // eslint-disable-line @typescript-eslint/no-unused-vars
+      b.setMix(rest);
+    } else {
+      b.setVolume(id, 0.4);
+      if (!b.soundOn) setSound(true);
+    }
+  };
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center justify-between">
+        <Caption icon={Waves}>{playing && soundOn ? `音景 · ${playing} 種` : "音景"}</Caption>
+        <IconButton
+          label={soundOn ? "全部靜音" : "打開聲音"}
+          icon={soundOn ? <Volume2 /> : <VolumeX />}
+          onClick={() => setSound(!soundOn)}
+          className="nook-widget-ctl -my-1.5 -mr-2 size-7 [&_svg]:size-3.5"
+        />
+      </div>
+      <div className={cn("nook-widget-ctl mt-auto grid gap-1.5", size === "l" ? "grid-cols-4" : size === "s" ? "grid-cols-2" : "grid-cols-6")}>
+        {ids.map((id) => {
+          const meta = SOUND_META[id];
+          const on = (mix[id] ?? 0) > 0.005;
+          return (
+            <Button
+              key={id}
+              size="sm"
+              variant="ghost"
+              aria-pressed={on}
+              aria-label={meta.name}
+              title={meta.name}
+              onClick={() => toggle(id)}
+              className={cn(
+                "h-auto min-h-0 flex-col gap-1 rounded-2xl px-0 text-[11px] font-normal transition-colors",
+                size === "m" ? "aspect-square" : "py-2.5",
+                on ? "text-white hover:text-white" : "bg-foreground/8 text-foreground/85 hover:bg-foreground/14",
+                on && !soundOn && "opacity-60",
+              )}
+              style={on ? { background: TINT } : undefined}
+            >
+              <meta.icon className="size-[18px]" />
+              {size !== "m" && meta.name}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ================= study together ================= */
+
+const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+
+export function TogetherBody({ size }: BodyProps) {
+  const room = useRoomLive((s) => s.room);
+  if (!room)
+    return (
+      <div className="flex h-full flex-col">
+        <Caption icon={Users}>一起讀</Caption>
+        <Empty
+          icon={Users}
+          compact={size === "s"}
+          action={
+            <Button size="sm" variant="secondary" onClick={() => useRoomUi.getState().openPanel("together")}>
+              <Users className="size-4" />
+              開一間
+            </Button>
+          }
+        >
+          {size === "s" ? "約朋友一起讀" : "開一間房間，朋友加入後看得到彼此在專注。"}
+        </Empty>
+      </div>
+    );
+  const focusing = room.members.filter((m) => m.state === "focus");
+  const avatar = (m: (typeof room.members)[number], px: number) => (
+    <span
+      key={m.id}
+      className="grid shrink-0 place-items-center rounded-full font-semibold text-white ring-2"
+      style={{ width: px, height: px, fontSize: px * 0.42, background: `hsl(${hue(m.name)} 45% 45%)`, ["--tw-ring-color" as string]: m.state === "focus" ? TINT : "transparent" }}
+      title={m.name}
+    >
+      {m.name.slice(0, 1)}
+    </span>
+  );
+  if (size === "s")
+    return (
+      <div className="flex h-full flex-col">
+        <Caption icon={Users}>房間 {room.code}</Caption>
+        <div className="mt-auto flex -space-x-2">{room.members.slice(0, 4).map((m) => avatar(m, 32))}</div>
+        <Hero className="mt-2 text-[22px]">{room.members.length} 人</Hero>
+        <Meta>{focusing.length} 人專注中</Meta>
+      </div>
+    );
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-baseline justify-between">
+        <Caption icon={Users}>房間 {room.code}</Caption>
+        <Meta>
+          {focusing.length} / {room.members.length} 專注中
+        </Meta>
+      </div>
+      <ul className="mt-auto grid grid-cols-2 gap-x-3 gap-y-2">
+        {room.members.slice(0, 4).map((m) => (
+          <li key={m.id} className="flex min-w-0 items-center gap-2">
+            {avatar(m, 30)}
+            <span className="min-w-0">
+              <span className="block truncate text-sm">{m.name}</span>
+              <span className="block text-[11px] text-muted-foreground tabular-nums">
+                {m.state === "focus" ? "專注中" : m.state === "break" ? "休息" : "在線"} · {Math.round(m.focusedMs / 60_000)} 分
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ================= quote ================= */
+
+export function QuoteBody({ size, look }: BodyProps) {
+  const now = useNow(3_600_000);
+  const d = new Date(now);
+  const base = (d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % QUOTES.length;
+  const [shift, setShift] = useState(0);
+  const text = QUOTES[(base + shift) % QUOTES.length];
+  return (
+    <div className="flex h-full flex-col">
+      {look === "auto" && <Backdrop style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${TINT} 50%, #1a1a1a), #151515)` }} />}
+      <div className="flex items-center justify-between">
+        <Quote className="size-6 opacity-60" style={{ color: TINT }} aria-hidden />
+        {size !== "s" && <IconButton label="換一句" icon={<RefreshCw />} onClick={() => setShift((n) => n + 1)} className="nook-widget-ctl -my-1 -mr-2 size-7 [&_svg]:size-3.5" />}
+      </div>
+      <p className={cn("mt-auto font-semibold tracking-tight", size === "s" ? "line-clamp-4 text-[17px] leading-snug" : "line-clamp-3 text-[22px] leading-snug")}>{text}</p>
+      <Meta className="mt-1.5">每日一句</Meta>
+    </div>
+  );
+}
+
+/* ================= breathe ================= */
+
+const PATTERNS: Record<string, { name: string; steps: { label: string; s: number; scale: number }[] }> = {
+  box: {
+    name: "方塊呼吸 4-4-4-4",
+    steps: [
+      { label: "吸氣", s: 4, scale: 1 },
+      { label: "停住", s: 4, scale: 1 },
+      { label: "吐氣", s: 4, scale: 0.55 },
+      { label: "停住", s: 4, scale: 0.55 },
+    ],
+  },
+  relax: {
+    name: "放鬆 4-7-8",
+    steps: [
+      { label: "吸氣", s: 4, scale: 1 },
+      { label: "停住", s: 7, scale: 1 },
+      { label: "吐氣", s: 8, scale: 0.55 },
+    ],
+  },
+};
+export const BREATH_CHOICES = Object.entries(PATTERNS).map(([value, p]) => ({ value, label: p.name }));
+
+export function BreatheBody({ size, opts }: BodyProps) {
+  const p = PATTERNS[opts.pattern] ?? PATTERNS.box;
+  const [since, setSince] = useState<number | null>(null);
+  const now = useNow(since ? 250 : 60_000);
+  const cycle = p.steps.reduce((n, x) => n + x.s, 0);
+  let step = p.steps[0];
+  let left = step.s;
+  if (since) {
+    let t = ((now - since) / 1000) % cycle;
+    for (const x of p.steps) {
+      if (t < x.s) {
+        step = x;
+        left = Math.ceil(x.s - t);
+        break;
+      }
+      t -= x.s;
+    }
+  }
+  const px = size === "s" ? 92 : size === "m" ? 104 : 190;
+  const circle = (
+    <div className="relative grid place-items-center" style={{ width: px, height: px }}>
+      <span
+        className="absolute inset-0 rounded-full"
+        style={{
+          background: `radial-gradient(circle, color-mix(in srgb, ${TINT} 70%, white) 0%, color-mix(in srgb, ${TINT} 45%, transparent) 60%, transparent 72%)`,
+          transform: `scale(${since ? step.scale : 0.7})`,
+          transition: `transform ${since ? step.s : 0.6}s ${step.label === "停住" ? "linear" : "cubic-bezier(.45,0,.55,1)"}`,
+        }}
+        aria-hidden
+      />
+      <span className="relative text-center">
+        <span className="block text-sm font-semibold">{since ? step.label : "準備"}</span>
+        {since && <span className="block text-xs text-muted-foreground tabular-nums">{left}</span>}
+      </span>
+    </div>
+  );
+  const button = (
+    <Button size="sm" variant={since ? "secondary" : "primary"} className="nook-widget-ctl" onClick={() => setSince(since ? null : Date.now())}>
+      {since ? "停止" : "開始"}
+    </Button>
+  );
+  if (size === "s")
+    return (
+      <div className="flex h-full flex-col items-center justify-between" role="timer" aria-live="polite" aria-label={since ? step.label : "呼吸練習"}>
+        {circle}
+        {button}
+      </div>
+    );
+  return (
+    <div
+      className={cn("flex h-full gap-4", size === "l" ? "flex-col items-center justify-center text-center" : "items-center")}
+      role="timer"
+      aria-live="polite"
+      aria-label={since ? step.label : "呼吸練習"}
+    >
+      {circle}
+      <div className={cn("flex min-w-0 flex-col gap-1.5", size === "l" ? "items-center" : "flex-1")}>
+        <Caption icon={Wind}>呼吸練習</Caption>
+        <p className="text-sm font-medium">{p.name}</p>
+        <Meta>{since ? `跟著圓圈，${step.label}` : "讀累了，花一分鐘讓心跳慢下來"}</Meta>
+        <div className="mt-1">{button}</div>
+      </div>
+    </div>
+  );
+}

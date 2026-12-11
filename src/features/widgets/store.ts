@@ -4,7 +4,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Cell } from "./grid";
 
-export type WidgetId = "clock" | "today" | "task" | "exam" | "notes" | "weather" | "music" | "sounds" | "countdown" | "alarm" | "week" | "calendar" | "quote" | "together";
+export type WidgetId =
+  "clock" | "focus" | "worldclock" | "today" | "task" | "exam" | "notes" | "weather" | "music" | "sounds" | "countdown" | "alarm" | "week" | "streak" | "calendar" | "quote" | "together" | "breathe";
 /** small 1×1 · medium 2×1 · large 2×2 */
 export type SizeKey = "s" | "m" | "l";
 /**

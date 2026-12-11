@@ -42,9 +42,7 @@
         "StationId": "466910",
         "ObsTime": { "DateTime": "2026-12-02T20:40:00+08:00" },
         "GeoInfo": {
-          "Coordinates": [
-            { "CoordinateName": "WGS84", "CoordinateFormat": "decimal degrees", "StationLatitude": "25.014", "StationLongitude": "121.3154" }
-          ],
+          "Coordinates": [{ "CoordinateName": "WGS84", "CoordinateFormat": "decimal degrees", "StationLatitude": "25.014", "StationLongitude": "121.3154" }],
           "StationAltitude": "40.0",
           "CountyName": "桃園市",
           "TownName": "桃園區"
@@ -62,9 +60,7 @@
         "StationId": "C0C999",
         "ObsTime": { "DateTime": "2026-12-02T20:40:00+08:00" },
         "GeoInfo": {
-          "Coordinates": [
-            { "CoordinateName": "WGS84", "CoordinateFormat": "decimal degrees", "StationLatitude": "24.9701", "StationLongitude": "121.2581" }
-          ],
+          "Coordinates": [{ "CoordinateName": "WGS84", "CoordinateFormat": "decimal degrees", "StationLatitude": "24.9701", "StationLongitude": "121.2581" }],
           "CountyName": "桃園市",
           "TownName": "中壢區"
         },
@@ -80,9 +76,7 @@
         "StationId": "466940",
         "ObsTime": { "DateTime": "2026-12-02T20:40:00+08:00" },
         "GeoInfo": {
-          "Coordinates": [
-            { "CoordinateName": "WGS84", "StationLatitude": "25.1283", "StationLongitude": "121.9216" }
-          ],
+          "Coordinates": [{ "CoordinateName": "WGS84", "StationLatitude": "25.1283", "StationLongitude": "121.9216" }],
           "CountyName": "新北市",
           "TownName": "瑞芳區"
         },

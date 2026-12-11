@@ -11,17 +11,11 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * Server-side weather lookup: CWA (Taiwan, needs CWA_API_KEY) then Open-Meteo.
  * Cached ~10 min per 0.01° cell. Never throws.
  */
-export async function getWeather(
-  lat: number,
-  lon: number,
-): Promise<WeatherSnapshot | null> {
+export async function getWeather(lat: number, lon: number): Promise<WeatherSnapshot | null> {
   return getWeatherRounded(round2(lat), round2(lon));
 }
 
-async function getWeatherRounded(
-  lat: number,
-  lon: number,
-): Promise<WeatherSnapshot | null> {
+async function getWeatherRounded(lat: number, lon: number): Promise<WeatherSnapshot | null> {
   "use cache";
   cacheLife({ stale: 300, revalidate: 600, expire: 1800 });
   cacheTag(WEATHER_CACHE_TAG, `weather:${lat},${lon}`);

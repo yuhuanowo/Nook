@@ -121,7 +121,7 @@ export function WidgetGallery() {
                         scale: String(PREVIEW),
                       }}
                     >
-                      <def.Body size={k} opts={{}} />
+                      <def.Body size={k} opts={{}} look="auto" />
                     </span>
                   </span>
                   {/* top-left, on the corner's curve, like macOS */}

@@ -25,6 +25,7 @@ import {
 import { useRoomPrefs } from "@/features/room/store";
 import { typeOf, useWidgets, type Page, type SizeKey, type WidgetKey, type WidgetOpts } from "./store";
 import { SIZES, WIDGETS, optOf, sizeOf, type WidgetDef } from "./widgets";
+import { optionsOf, type Look } from "./parts";
 import { useGridInfo } from "./fit";
 import { GAP, STEP, boxOf, cellsUnder, gridFor, layout, snap, span, stepOf, taller, type Cell, type Grid } from "./grid";
 import { WidgetGallery } from "./WidgetGallery";
@@ -479,7 +480,7 @@ function WidgetMenu({ page, menu, onClose }: { page: Page; menu: { id: WidgetKey
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           )}
-          {def.options?.map((o) => (
+          {optionsOf(def).map((o) => (
             <DropdownMenuSub key={o.key}>
               <DropdownMenuSubTrigger>
                 <span className="flex-1">{o.label}</span>
@@ -615,6 +616,7 @@ function Widget({
   onResizeEnd: () => void;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({ id: wkey });
+  const look = (optOf(def, opts, "look") || "auto") as Look;
   const node = useRef<HTMLDivElement | null>(null);
   // a press that may become a tap (open it / its menu) or, held, a lift
   const press = useRef<{ at: number; x: number; y: number } | null>(null);
@@ -650,6 +652,7 @@ function Widget({
       data-dragging={isDragging || undefined}
       data-settling={settle ? true : undefined}
       data-pressing={pressing || undefined}
+      data-look={look}
       onPointerDown={(e: React.PointerEvent) => {
         const own = !!(e.target as HTMLElement).closest(OWN_CONTROL);
         // in edit mode the whole card is a handle; otherwise its own buttons still work
@@ -686,6 +689,7 @@ function Widget({
           "--bt": `${box.top}px`,
           transform: CSS.Translate.toString(transform),
           "--jiggle-delay": `${(index % 3) * -90}ms`,
+          ...(def.tint ? { "--w-tint": def.tint } : {}),
         } as React.CSSProperties
       }
       className={cn(
@@ -717,8 +721,8 @@ function Widget({
       )}
       {def.sizes.length > 1 && <ResizeCorner def={def} size={size} node={node} onResize={onResize} onEnd={onResizeEnd} />}
       {/* a new size cross-fades in (the box itself glides to its new size) */}
-      <div key={size} className={cn("nook-widget-body h-full overflow-hidden rounded-[inherit] p-4", editing && "pointer-events-none")}>
-        <def.Body size={size} opts={opts} />
+      <div key={size} className={cn("nook-widget-body relative isolate h-full overflow-hidden rounded-[inherit] p-4", editing && "pointer-events-none")}>
+        <def.Body size={size} opts={opts} look={look} />
       </div>
     </Card>
   );

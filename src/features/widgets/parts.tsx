@@ -25,10 +25,29 @@ export const CATEGORIES: { value: WidgetCategory; label: string }[] = [
   { value: "room", label: "房間" },
 ];
 
+/** how a widget's card looks: its own design (auto), frosted glass, solid, tinted, or no card at all */
+export type Look = "auto" | "glass" | "solid" | "tint" | "clear";
+
 export interface BodyProps {
   size: SizeKey;
   opts: WidgetOpts;
+  /** the chosen look: a widget with its own picture (weather sky, artwork) draws it only in "auto" */
+  look?: Look;
 }
+
+/** every widget has this option (added to its own) */
+export const LOOK_OPTION: WidgetOption = {
+  key: "look",
+  label: "外觀",
+  choices: [
+    { value: "auto", label: "自動" },
+    { value: "glass", label: "毛玻璃" },
+    { value: "solid", label: "深色" },
+    { value: "tint", label: "主色" },
+    { value: "clear", label: "透明" },
+  ],
+  initial: "auto",
+};
 
 export interface WidgetDef {
   id: WidgetId;
@@ -43,13 +62,16 @@ export interface WidgetDef {
   Body: React.ComponentType<BodyProps>;
   /** a tap on the widget (not in edit mode): open what it shows — its panel, its settings */
   open?: () => void;
+  /** its own colour (rings, highlights, glyph); the accent if not set */
+  tint?: string;
 }
 
 /** The size a widget is shown at (the chosen one if it still offers it). */
 export const sizeOf = (def: WidgetDef, chosen?: SizeKey): SizeKey => (chosen && def.sizes.includes(chosen) ? chosen : def.initial);
 
 /** An option's value, falling back to its default. */
-export const optOf = (def: WidgetDef, opts: WidgetOpts | undefined, key: string) => opts?.[key] ?? def.options?.find((o) => o.key === key)?.initial ?? "";
+export const optionsOf = (def: WidgetDef): WidgetOption[] => [...(def.options ?? []), LOOK_OPTION];
+export const optOf = (def: WidgetDef, opts: WidgetOpts | undefined, key: string) => opts?.[key] ?? optionsOf(def).find((o) => o.key === key)?.initial ?? "";
 
 /** The label at the top of every widget (iOS: small, quiet, with the app's glyph). */
 export function Caption({ icon: Icon, children, className }: { icon?: React.ComponentType<{ className?: string }>; children: React.ReactNode; className?: string }) {

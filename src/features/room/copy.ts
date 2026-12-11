@@ -14,7 +14,7 @@ export function greeting(hour: number, state: "idle" | "focus" | "break") {
   return "這麼晚還在讀，辛苦了";
 }
 
-const QUOTES = [
+export const QUOTES = [
   "慢慢來，比較快。",
   "今天只要比昨天多讀一頁。",
   "先開始，專心會自己跟上。",

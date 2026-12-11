@@ -2,8 +2,17 @@ import { describe, expect, it } from "vitest";
 import { fogFromVisibility, openMeteoUrl, parseOpenMeteo } from "./open-meteo";
 
 const base = {
-  weather_code: 0, cloud_cover: 10, precipitation: 0, rain: 0, showers: 0, snowfall: 0,
-  wind_speed_10m: 3, temperature_2m: 20, is_day: 1, relative_humidity_2m: 80, visibility: 20000,
+  weather_code: 0,
+  cloud_cover: 10,
+  precipitation: 0,
+  rain: 0,
+  showers: 0,
+  snowfall: 0,
+  wind_speed_10m: 3,
+  temperature_2m: 20,
+  is_day: 1,
+  relative_humidity_2m: 80,
+  visibility: 20000,
 };
 const mk = (o: Record<string, unknown>) => ({ current: { ...base, ...o } });
 

@@ -905,3 +905,40 @@ html {
 .nook-widgets-scroll::-webkit-scrollbar {
   display: none;
 }
+
+/* Widget looks (外觀). Unlayered on purpose: beats the card's utility classes.
+   auto / glass: the frosted card (a widget with its own picture draws it inside, .nook-widget-backdrop) */
+.nook-widget[data-look="solid"] {
+  background: rgb(20 20 22);
+  backdrop-filter: none;
+}
+.nook-widget[data-look="tint"] {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--w-tint, var(--nook-accent)) 55%, rgb(18 18 20)), color-mix(in srgb, var(--w-tint, var(--nook-accent)) 22%, rgb(18 18 20)));
+  border-color: color-mix(in srgb, var(--w-tint, var(--nook-accent)) 40%, transparent);
+  backdrop-filter: none;
+}
+/* no card: the content sits right on the scene, with a shadow so it reads */
+.nook-widget[data-look="clear"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.nook-widget[data-look="clear"] .nook-widget-body {
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.55),
+    0 0 12px rgb(0 0 0 / 0.35);
+}
+.nook-widget[data-look="clear"] .nook-widget-body :is(.text-muted-foreground) {
+  color: rgb(255 255 255 / 0.78);
+}
+/* a widget's own picture (sky, artwork) sits under its content; text on it is light */
+.nook-widget:has(.nook-widget-backdrop) {
+  border-color: rgb(255 255 255 / 0.12);
+}
+.nook-widget-body:has(.nook-widget-backdrop) {
+  color: white;
+}
+.nook-widget-body:has(.nook-widget-backdrop) :is(.text-muted-foreground) {
+  color: rgb(255 255 255 / 0.72);
+}

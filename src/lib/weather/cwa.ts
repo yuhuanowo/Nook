@@ -25,9 +25,7 @@ const MAX_STATION_KM = 40;
 const MAX_OBS_AGE_MS = 3 * 3600_000;
 
 export function inTaiwan(lat: number, lon: number): boolean {
-  return (
-    lat >= BBOX.latMin && lat <= BBOX.latMax && lon >= BBOX.lonMin && lon <= BBOX.lonMax
-  );
+  return lat >= BBOX.latMin && lat <= BBOX.latMax && lon >= BBOX.lonMin && lon <= BBOX.lonMax;
 }
 
 const loose = z.union([z.string(), z.number()]).optional().catch(undefined);
@@ -35,7 +33,10 @@ const loose = z.union([z.string(), z.number()]).optional().catch(undefined);
 const stationSchema = z.object({
   StationName: z.string().optional().catch(undefined),
   StationId: z.string().optional().catch(undefined),
-  ObsTime: z.object({ DateTime: z.string().optional().catch(undefined) }).optional().catch(undefined),
+  ObsTime: z
+    .object({ DateTime: z.string().optional().catch(undefined) })
+    .optional()
+    .catch(undefined),
   GeoInfo: z
     .object({
       Coordinates: z
@@ -89,9 +90,7 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
   const r = Math.PI / 180;
   const dLat = (lat2 - lat1) * r;
   const dLon = (lon2 - lon1) * r;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLon / 2) ** 2;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLon / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(a));
 }
 
@@ -154,12 +153,7 @@ function visibilityKm(v: unknown): number | null {
 }
 
 /** Pure mapping of an O-A0003-001 response body to a snapshot (null when unusable). */
-export function parseCwa(
-  body: unknown,
-  lat: number,
-  lon: number,
-  now = Date.now(),
-): WeatherSnapshot | null {
+export function parseCwa(body: unknown, lat: number, lon: number, now = Date.now()): WeatherSnapshot | null {
   const r = responseSchema.safeParse(body);
   if (!r.success) return null;
 

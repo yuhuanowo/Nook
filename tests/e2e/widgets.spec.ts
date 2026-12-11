@@ -212,8 +212,8 @@ test.describe("widgets", () => {
     const t = (await today.boundingBox())!;
     await page.mouse.click(t.x + 60, t.y + 60, { button: "right" });
     await page.getByRole("menuitem", { name: "每日目標" }).hover();
-    await page.getByRole("menuitemradio", { name: "120 分" }).click();
-    await expect(today.getByRole("progressbar", { name: "每日目標" })).toBeVisible();
+    await page.getByRole("menuitemradio", { name: "180 分" }).click();
+    await expect(today.getByRole("progressbar", { name: /今天 \d+ \/ 180 分鐘/ })).toBeVisible();
   });
 
   test("gallery: pick from the list (searchable), add a size, it goes on the grid", async ({ page }) => {
@@ -301,7 +301,7 @@ test.describe("widgets", () => {
         .add("home", "music"),
     );
     const w = page.locator("[data-widget=music]");
-    await expect(w).toContainText("沒在播放");
+    await expect(w).toContainText("放點音樂陪你讀");
     const panel = page.locator(".nook-panel");
     // generated
     await page.keyboard.press("m");
@@ -310,7 +310,7 @@ test.describe("widgets", () => {
       timeout: 10_000,
     });
     const generated = (await w.textContent()) ?? "";
-    expect(generated).not.toContain("沒在播放");
+    expect(generated).not.toContain("放點音樂陪你讀");
     // YouTube station
     await panel.getByText("電台", { exact: true }).click();
     await panel.getByText("jazz lofi radio", { exact: false }).first().click();
