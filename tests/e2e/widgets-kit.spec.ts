@@ -339,4 +339,22 @@ test.describe("every widget", () => {
     await note.getByRole("button", { name: "移到主畫面" }).click();
     await expect(note).toHaveCount(0);
   });
+
+  test("StandBy keeps every widget, empty ones too (現在讀的 with no task, 考試倒數 with no exam)", async ({ page }) => {
+    await openRoom(page);
+    await page.keyboard.press("4");
+    await put(page, [
+      ["task", "m"],
+      ["exam", "s"],
+      ["todo", "m"],
+    ]);
+    await page.evaluate(() => (document.documentElement.dataset.idle = "true"));
+    await page.waitForTimeout(900);
+    for (const id of ["task", "exam", "todo"]) {
+      const card = page.locator(`[data-widget=${id}]`);
+      await expect(card).toBeVisible();
+      expect(Number(await card.evaluate((e) => getComputedStyle(e).opacity))).toBeGreaterThan(0.5);
+    }
+    await page.screenshot({ path: "/private/tmp/claude-501/s/663269954552/scratchpad/w/idle-empty.png" });
+  });
 });

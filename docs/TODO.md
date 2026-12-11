@@ -110,7 +110,7 @@ Last updated: 2026-12-11. Done items are ticked.
 - [x] M1 Ambient = just the scene: a corner time and date, and the player
 - [x] M2 (agreed) Clock / focus / ambient keep their middle for the clock or timer; widgets only in the other cells. A fourth page 主畫面 (key 4) is a desktop for many widgets; every page has its own widgets. The grid fills the usable area, centred, cell size follows the window.
 - [x] M3 Focus page: timer in the middle with controls; a progress line for this session, a dot per round before the long break, and what comes next ("then a 5-minute short break"); cards for current task and today
-- [x] M4 Idle = StandBy: controls fade, widgets with nothing to show step out, the rest lose their card and keep only their words (shadowed), slightly dim; 22:00–6:00 the whole screen turns a dim red (設定 → 時鐘 → 夜間紅光, on by default)
+- [x] M4 Idle = StandBy: controls fade, every widget stays (an empty one too — hiding them read as a bug), they keep a faint card and keep only their words (shadowed), slightly dim; 22:00–6:00 the whole screen turns a dim red (設定 → 時鐘 → 夜間紅光, on by default)
 - [x] M2b Widgets wider than the free cells beside the clock vanished → step down a size; still no room → listed in edit mode (move to 主畫面 / remove)
 - [x] M2c Many copies of the same widget (iOS), each with its own size, place and options
 - [x] M2d A single-size widget with no room got stuck (unseen, unremovable) → every widget has a small size; right-click "move to 主畫面"

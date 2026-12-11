@@ -912,8 +912,8 @@ html {
 }
 
 /* ---------------- idle = StandBy ----------------
-   Widgets lose their card's edge and most of its body and keep their words (with a shadow so they read
-   on the scene); ones with nothing to show step out; a playing cover stops glowing.
+   Widgets keep a faint card and their words (with a shadow so they read on the scene); their
+   buttons fade; a playing cover stops glowing. Every widget stays, empty ones too.
    Waking brings the cards straight back. */
 html[data-idle="true"] .nook-widget:not([data-dragging]) {
   /* not fully gone: a faint dark glass keeps the words readable on pale scenes (sakura, snow)
@@ -940,9 +940,6 @@ html[data-idle="true"] .nook-widget .nook-widget-body :is(.text-muted-foreground
 html[data-idle="true"] .nook-widget .nook-cardcover {
   opacity: 0;
   transition: opacity 900ms var(--nook-ease);
-}
-html[data-idle="true"] .nook-widget:has(.nook-empty) {
-  opacity: 0;
 }
 /* night: everything through a dim red glass — multiply keeps the shapes, drops blue and green */
 .nook-night {
