@@ -29,7 +29,7 @@ import { formatMs, useRemainingMs, useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
 import { PHASE_LABEL, formatClock, hhmm } from "@/features/room/copy";
 import { dateText, useClockFont } from "@/features/room/clock/BigClock";
-import { useRoomPrefs, useRoomUi } from "@/features/room/store";
+import { useRoomPrefs, useRoomUi, type Panel, type SettingsTab } from "@/features/room/store";
 import { useAlarms } from "@/features/alarms/store";
 import { formatCountdown } from "@/features/exams";
 import { SubjectDot, useSubjects } from "@/features/tasks/subjects";
@@ -346,11 +346,16 @@ function NotesBody({ size }: BodyProps) {
   );
 }
 
+/** what a tap on a widget opens */
+const panel = (p: Panel) => () => useRoomUi.getState().openPanel(p);
+const settingsAt = (t: SettingsTab) => () => useRoomUi.getState().setSettings(true, t);
+
 const GOALS = (unit: string, list: number[]) => [{ value: "0", label: "不設" }, ...list.map((n) => ({ value: String(n), label: `${n} ${unit}` }))];
 
 export const WIDGETS: WidgetDef[] = [
   {
     id: "clock",
+    open: () => useRoomPrefs.getState().set({ mode: "home" }),
     name: "時鐘",
     desc: "現在幾點；計時中顯示剩下的時間和控制",
     icon: Clock3,
@@ -375,6 +380,7 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "alarm",
+    open: settingsAt("alarms"),
     name: "鬧鐘",
     desc: "下一個鬧鐘或提醒",
     icon: AlarmClock,
@@ -385,6 +391,7 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "calendar",
+    open: panel("tasks"),
     name: "月曆",
     desc: "今天幾號；大的看整個月，有考試和任務的日子有點",
     icon: CalendarDays,
@@ -406,6 +413,7 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "today",
+    open: settingsAt("stats"),
     name: "今天",
     desc: "今天專注了多久、幾顆番茄、連續幾天",
     icon: Flame,
@@ -424,6 +432,7 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "week",
+    open: settingsAt("stats"),
     name: "本週",
     desc: "這 7 天每天讀了多久",
     icon: ChartNoAxesColumn,
@@ -442,6 +451,7 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "task",
+    open: panel("tasks"),
     name: "現在讀的",
     desc: "這段計時選的任務；大的還列出今天的任務",
     icon: Target,
@@ -452,6 +462,7 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "exam",
+    open: panel("tasks"),
     name: "考試倒數",
     desc: "最近的考試還有多久",
     icon: CalendarClock,
@@ -462,6 +473,7 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "notes",
+    open: settingsAt("alarms"),
     name: "便利貼",
     desc: "釘在畫面上的話",
     icon: Pin,
@@ -472,6 +484,7 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "weather",
+    open: settingsAt("scene"),
     name: "天氣",
     desc: "窗外的天氣；中的加上日出日落",
     icon: CloudSun,
@@ -493,6 +506,7 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "music",
+    open: panel("music"),
     name: "正在播放",
     desc: "現在的歌和播放控制",
     icon: Music2,
@@ -503,6 +517,7 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "sounds",
+    open: panel("sounds"),
     name: "音景",
     desc: "一鍵開關雨聲、營火、咖啡廳…",
     icon: Waves,
@@ -513,6 +528,7 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "together",
+    open: panel("together"),
     name: "一起讀",
     desc: "房間裡有誰、幾個人在專注",
     icon: Users,

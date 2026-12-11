@@ -205,7 +205,15 @@ export function WidgetLayer() {
     x: number;
     y: number;
   } | null>(null);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: byCell }));
+  // iOS: on the home screen a widget only lifts after a long press (a tap opens it, a swipe scrolls);
+  // in edit mode (jiggling) it moves the moment you drag
+  // The sensor objects stay the same (swapping them mid-drag would drop the widget when a long press
+  // turns on edit mode); only what the next press needs changes.
+  const [pointerOpts] = useState<{ activationConstraint: { distance: number } | { delay: number; tolerance: number } }>(() => ({ activationConstraint: { delay: LONG_PRESS, tolerance: 8 } }));
+  useEffect(() => {
+    pointerOpts.activationConstraint = editing ? { distance: 4 } : { delay: LONG_PRESS, tolerance: 8 };
+  }, [editing, pointerOpts]);
+  const sensors = useSensors(useSensor(PointerSensor, pointerOpts), useSensor(KeyboardSensor, { coordinateGetter: byCell }));
 
   const wanted = useMemo(
     () =>
@@ -357,12 +365,17 @@ export function WidgetLayer() {
   return (
     <DndContext
       sensors={sensors}
-      onDragStart={(e) =>
+      onDragStart={(e) => {
+        // a long press picked it up: the page goes into edit mode (and keeps it after you let go)
+        if (!useWidgets.getState().editing) {
+          useWidgets.getState().setEditing(true);
+          navigator.vibrate?.(10);
+        }
         setDrag({
           id: e.active.id as WidgetKey,
           to: cells.get(e.active.id as WidgetKey)!,
-        })
-      }
+        });
+      }}
       onDragMove={onDragMove}
       onDragEnd={onDragEnd}
       onDragCancel={() => setDrag(null)}
@@ -561,7 +574,12 @@ function GridGuide({ grid, reserved, landing }: { grid: Grid; reserved: string[]
   );
 }
 
-const LONG_PRESS = 550;
+/** how long to hold before a widget lifts (iOS ≈ 0.5 s) */
+const LONG_PRESS = 450;
+/** a press shorter than this that didn't move is a tap */
+const TAP_MS = 350;
+/** what a tap shouldn't count for: the widget's own controls */
+const OWN_CONTROL = "button:not([data-grip]), a, input, textarea, select, [role=checkbox], [role=slider], [role=switch]";
 /** How far a scrolling page is scrolled, and how much is left below (CSS fades the edges with these). */
 function setScrollVars(el: HTMLElement) {
   el.style.setProperty("--sy", `${el.scrollTop}px`);
@@ -598,7 +616,9 @@ function Widget({
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({ id: wkey });
   const node = useRef<HTMLDivElement | null>(null);
-  const press = useRef<{ t: number; x: number; y: number } | null>(null);
+  // a press that may become a tap (open it / its menu) or, held, a lift
+  const press = useRef<{ at: number; x: number; y: number } | null>(null);
+  const [pressing, setPressing] = useState(false);
 
   // dropped: start where it was let go (still lifted) and spring into the cell
   useLayoutEffect(() => {
@@ -613,15 +633,10 @@ function Widget({
     );
   }, [settle?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // a long press (mouse or finger) enters edit mode, like a home screen
   const cancelPress = () => {
-    if (press.current) window.clearTimeout(press.current.t);
     press.current = null;
+    setPressing(false);
   };
-  useEffect(() => cancelPress, []);
-  useEffect(() => {
-    if (isDragging) cancelPress();
-  }, [isDragging]);
 
   return (
     <Card
@@ -634,25 +649,31 @@ function Widget({
       data-size={size}
       data-dragging={isDragging || undefined}
       data-settling={settle ? true : undefined}
+      data-pressing={pressing || undefined}
       onPointerDown={(e: React.PointerEvent) => {
-        const onButton = !!(e.target as HTMLElement).closest("button:not([data-grip]), [role=checkbox]");
+        const own = !!(e.target as HTMLElement).closest(OWN_CONTROL);
         // in edit mode the whole card is a handle; otherwise its own buttons still work
-        if (editing || !onButton) listeners?.onPointerDown?.(e);
-        if (!editing && !onButton && e.button === 0) {
-          const t = window.setTimeout(() => {
-            press.current = null;
-            useWidgets.getState().setEditing(true);
-            navigator.vibrate?.(10);
-          }, LONG_PRESS);
-          press.current = { t, x: e.clientX, y: e.clientY };
-        }
+        if (editing || !own) listeners?.onPointerDown?.(e);
+        if (e.button !== 0 || (own && !editing)) return;
+        press.current = { at: Date.now(), x: e.clientX, y: e.clientY };
+        // the card sinks a little while you hold it, then lifts (iOS)
+        if (!editing) setPressing(true);
       }}
       onPointerMove={(e: React.PointerEvent) => {
         const p = press.current;
-        if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) cancelPress();
+        // moved: a drag (edit mode starts one at 4 px) or a scroll, not a tap
+        if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > (editing ? 4 : 8)) cancelPress();
       }}
-      onPointerUp={cancelPress}
+      onPointerUp={(e: React.PointerEvent) => {
+        const p = press.current;
+        cancelPress();
+        if (!p || isDragging || Date.now() - p.at > TAP_MS) return;
+        // a tap: in edit mode its menu (iOS "Edit Widget"), otherwise it opens what it shows
+        if (editing) onMenu(e.clientX, e.clientY);
+        else def.open?.();
+      }}
       onPointerCancel={cancelPress}
+      onPointerLeave={cancelPress}
       onContextMenu={(e: React.MouseEvent) => {
         e.preventDefault();
         cancelPress();
@@ -668,8 +689,10 @@ function Widget({
         } as React.CSSProperties
       }
       className={cn(
-        "nook-widget group pointer-events-auto absolute touch-none rounded-[28px] border-border bg-background/80 p-0 shadow-md backdrop-blur-xl select-none",
-        isDragging ? "z-20 cursor-grabbing" : editing ? "cursor-grab" : "cursor-default",
+        "nook-widget group pointer-events-auto absolute rounded-[28px] border-border bg-background/80 p-0 shadow-md backdrop-blur-xl select-none",
+        // on a phone a swipe over a widget still scrolls the page, until it's being moved
+        editing || isDragging ? "touch-none" : "touch-pan-y",
+        isDragging ? "z-20 cursor-grabbing" : editing ? "cursor-grab" : def.open ? "cursor-pointer" : "cursor-default",
       )}
     >
       {/* keyboard handle: invisible until focused (iOS has no visible grip) */}

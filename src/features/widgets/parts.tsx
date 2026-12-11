@@ -41,6 +41,8 @@ export interface WidgetDef {
   initial: SizeKey;
   options?: WidgetOption[];
   Body: React.ComponentType<BodyProps>;
+  /** a tap on the widget (not in edit mode): open what it shows — its panel, its settings */
+  open?: () => void;
 }
 
 /** The size a widget is shown at (the chosen one if it still offers it). */

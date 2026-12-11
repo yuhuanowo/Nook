@@ -75,7 +75,7 @@ test.describe("widgets", () => {
     expect(op).toBeGreaterThan(0.5);
   });
 
-  test("drag snaps to the grid, pushes others aside, is remembered, double-click puts it back", async ({ page }) => {
+  test("a long press lifts it: snaps to the grid, pushes others aside, is remembered; a tap opens it (its menu in edit mode)", async ({ page }) => {
     await page.addInitScript(seedTimer);
     await page.addInitScript(seedWidgets);
     await openRoom(page);
@@ -94,6 +94,7 @@ test.describe("widgets", () => {
     const b = (await card.boundingBox())!;
     await page.mouse.move(b.x + 30, b.y + 14);
     await page.mouse.down();
+    await page.waitForTimeout(550); // a long press lifts it (iOS)
     await page.mouse.move(420, 330, { steps: 10 });
     // the grid shows while dragging
     await expect(page.locator(".nook-gridguide")).toBeVisible();
@@ -113,6 +114,7 @@ test.describe("widgets", () => {
     const c = (await card.boundingBox())!;
     await page.mouse.move(c.x + 30, c.y + 14);
     await page.mouse.down();
+    await page.waitForTimeout(550); // a long press lifts it (iOS)
     await page.mouse.move(t.x + 30, t.y + 14, { steps: 10 });
     await page.mouse.up();
     await page.waitForTimeout(700);
@@ -129,15 +131,24 @@ test.describe("widgets", () => {
     const d = (await card.boundingBox())!;
     await page.mouse.move(d.x + 30, d.y + 14);
     await page.mouse.down();
+    await page.waitForTimeout(550); // a long press lifts it (iOS)
     await page.mouse.move(5000, 5000, { steps: 5 });
     await page.mouse.up();
     await page.waitForTimeout(700);
     expect(await inView(page, "[data-widget=clock]")).toBe(true);
 
-    await card.locator("p").nth(1).dblclick();
-    await page.waitForTimeout(700);
-    expect(await inView(page, "[data-widget=clock]")).toBe(true);
-    expect(await onGrid("[data-widget=clock]")).toBe(true);
+    // a lift leaves the page in edit mode (iOS): it jiggles, and a tap opens the widget's menu
+    await expect(page.locator(".nook-widgets[data-editing]")).toHaveCount(1);
+    const e = (await card.boundingBox())!;
+    await page.mouse.click(e.x + e.width / 2, e.y + e.height - 20);
+    await expect(page.getByRole("menuitem", { name: /移除「時鐘」/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".nook-widgets[data-editing]")).toHaveCount(0);
+    // out of edit mode a tap opens what the widget shows: the clock → the 時鐘 page
+    const f = (await card.boundingBox())!;
+    await page.mouse.click(f.x + f.width / 2, f.y + f.height - 20);
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("nook-room")!).state.mode)).toBe("home");
   });
 
   test("move with the keyboard, one cell per arrow", async ({ page }) => {
@@ -157,6 +168,8 @@ test.describe("widgets", () => {
     for (let i = 0; i < 2; i++) await key("ArrowLeft");
     await key("ArrowDown");
     await key("Space");
+    // moving put the page in edit mode (it jiggles): leave it to measure
+    await page.keyboard.press("Escape");
     await page.waitForTimeout(700);
     const after = (await card.boundingBox())!;
     const g = await gridOf(page);
@@ -460,8 +473,10 @@ test.describe("widgets", () => {
     const st = (await gridOf(page)).cell + 16;
     await page.mouse.move(b.x + 40, b.y + 40);
     await page.mouse.down();
+    await page.waitForTimeout(550); // a long press lifts it (iOS)
     await page.mouse.move(b.x + 40 - st, b.y + 40 - st, { steps: 8 });
     await page.mouse.up();
+    await page.keyboard.press("Escape"); // out of edit mode (no jiggle) to measure
     await page.waitForTimeout(800);
     const a = (await card.boundingBox())!;
     expect(Math.round(b.x - a.x)).toBe(st);
@@ -482,6 +497,7 @@ test.describe("widgets", () => {
     const c = (await card.boundingBox())!;
     await page.mouse.move(c.x + 40, c.y + 30);
     await page.mouse.down();
+    await page.waitForTimeout(550); // a long press lifts it (iOS)
     await page.mouse.move(c.x + 40, 735, { steps: 12 });
     await page.waitForTimeout(1500);
     // it scrolled, but not past the end of the page
@@ -509,5 +525,22 @@ test.describe("widgets", () => {
     await page.waitForTimeout(1000);
     await expect(player).toBeVisible();
     await expect(page.locator('button[aria-label="登入，跨裝置同步"]').first()).toBeHidden();
+  });
+  test("press and move straight away (a swipe) doesn't move a widget or start edit mode", async ({ page }) => {
+    await page.addInitScript(seedWidgets);
+    await openRoom(page);
+    await page.keyboard.press("4");
+    await page.waitForTimeout(800);
+    const card = page.locator("[data-widget=clock]");
+    const b = (await card.boundingBox())!;
+    await page.mouse.move(b.x + 30, b.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(b.x - 250, b.y + 200, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+    const a = (await card.boundingBox())!;
+    expect(Math.round(a.x)).toBe(Math.round(b.x));
+    expect(Math.round(a.y)).toBe(Math.round(b.y));
+    await expect(page.locator(".nook-widgets[data-editing]")).toHaveCount(0);
   });
 });
