@@ -8,6 +8,8 @@ import { YUNUI_PALETTES, type YunUIPalette } from "@yuhuanowo/yunui";
 export type Mode = "home" | "focus" | "ambient" | "desk";
 export type Panel = "scenes" | "together" | "companion" | "tasks" | "sounds" | "music";
 export type SettingsTab = "scene" | "clock" | "look" | "alarms" | "timer" | "stats" | "account" | "about";
+/** how the floating music player sits in the corner: pill · card · bar · disc */
+export type PlayerStyle = "pill" | "card" | "bar" | "disc";
 export type ClockFont = "pixel" | "sono" | "geist" | "courier" | "wenkai";
 export type ClockStyle = "classic" | "focused" | "stacked" | "analog" | "orbit" | "dial";
 /** Every YunUI palette can be the accent (the clock's hours and the brand colour). */
@@ -40,6 +42,7 @@ interface PrefsState {
   netTime: boolean;
   /** keep the clock at full strength in the screensaver (no dimming) */
   highContrast: boolean;
+  playerStyle: PlayerStyle;
   set: (p: Partial<Omit<PrefsState, "set">>) => void;
 }
 
@@ -61,6 +64,7 @@ export const useRoomPrefs = create<PrefsState>()(
       name: `同學${Math.floor(100 + Math.random() * 900)}`,
       netTime: false,
       highContrast: false,
+      playerStyle: "pill",
       set: (p) => set(p),
     }),
     {

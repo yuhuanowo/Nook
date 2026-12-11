@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Calendar, calendarDay } from "../primitives/calendar";
-import { EmptyState } from "../primitives";
+import { EmptyState, Slider } from "../primitives";
 
 const base = { month: "2026-12-11", today: "2026-12-11", onMonthChange: () => {} };
 
@@ -86,5 +86,13 @@ describe("EmptyState compact", () => {
     render(<EmptyState size="compact" title="Nothing yet" description="Add one" />);
     expect(screen.getByRole("heading", { name: "Nothing yet" })).toBeInTheDocument();
     expect(screen.getByText("Add one")).toBeInTheDocument();
+  });
+});
+
+describe("Slider size", () => {
+  it("sm draws a thin track and a small thumb, still named", () => {
+    const { container } = render(<Slider size="sm" label="Position" defaultValue={[30]} max={100} />);
+    expect(screen.getByRole("slider", { name: "Position" }).className).toContain("size-3");
+    expect(container.querySelector("[data-size=sm]")).toBeTruthy();
   });
 });

@@ -6,6 +6,8 @@ import { ChevronDown, ExternalLink, Heart, LogIn, Maximize2, Pause, Play, Repeat
 import { VolumeRow } from "./VolumeRow";
 import { useFoldOnPanel, usePlayerOpen } from "./usePlayerOpen";
 import { CardCover } from "./CoverBackdrop";
+import { MiniPlayer } from "./MiniPlayer";
+import { useRoomPrefs } from "@/features/room/store";
 import { Button, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
 import { loadSiteClientId, spotifyClientId, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "./spotify-auth";
 import { connectSpotify, disconnectSpotify, playOnNook, readCurrentPlayback, remote$, sdk$, useSpotifySdk } from "./spotify-sdk";
@@ -82,6 +84,7 @@ const mmss = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms
 
 /** Full-track player: Nook is a Spotify Connect device. Spotify's cover, names and a link back stay visible (their terms). */
 function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string }) {
+  const style = useRoomPrefs((x) => x.playerStyle);
   const s = useSpotifySdk();
   const [expanded, setExpanded] = useState(false);
   usePlayerOpen(expanded);
@@ -197,7 +200,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
             {s.problem && <p className="text-xs leading-relaxed text-warning">{s.problem}</p>}
             <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
               <span>{mmss(pos)}</span>
-              <Slider label="播放位置" value={[pos]} max={Math.max(1, s.duration)} step={1000} onValueChange={([v]) => sdk$.seek(v)} disabled={!playing && started !== key} />
+              <Slider size="sm" label="播放位置" value={[pos]} max={Math.max(1, s.duration)} step={1000} onValueChange={([v]) => sdk$.seek(v)} disabled={!playing && started !== key} />
               <span className="text-right">{mmss(s.duration)}</span>
             </div>
             <div className="flex items-center justify-between">
@@ -259,6 +262,15 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
             </div>
           </div>
         </div>
+      ) : style !== "pill" ? (
+        <MiniPlayer
+          style={style}
+          onExpand={() => setExpanded(true)}
+          onClose={() => {
+            sdk$.pause();
+            void useMusic.getState().setSource("generative");
+          }}
+        />
       ) : (
         <Toolbar label="Spotify" className="max-w-[calc(100vw-32px)] pl-1">
           {cover ? (
@@ -286,6 +298,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
 }
 
 function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
+  const style = useRoomPrefs((x) => x.playerStyle);
   const host = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   usePlayerOpen(expanded);
@@ -364,7 +377,8 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
             <ToolbarItem label="縮小" icon={<ChevronDown />} onClick={() => setExpanded(false)} className="absolute top-2 right-2 bg-background/70 backdrop-blur-xl" />
           </div>
         )}
-        {!expanded && (
+        {!expanded && style !== "pill" && <MiniPlayer style={style} onExpand={() => setExpanded(true)} expandLabel="放大封面" onClose={() => void useMusic.getState().setSource("generative")} />}
+        {!expanded && style === "pill" && (
           <Toolbar label="Spotify" className="max-w-[calc(100vw-32px)] pl-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={cover ?? undefined} alt="" className={cn("size-9 shrink-0 rounded-full bg-muted object-cover", !paused && "animate-[spin_12s_linear_infinite]")} />

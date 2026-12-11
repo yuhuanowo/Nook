@@ -5,6 +5,7 @@ import { ChevronDown, ExternalLink, Maximize2, Pause, Play, Repeat, Shuffle, Ski
 import { Button, Slider, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { useYouTubeState, youtube$ } from "@/engines/music/sources/youtube";
 import { VolumeRow } from "./VolumeRow";
+import { useRoomPrefs } from "@/features/room/store";
 import { useFoldOnPanel, usePlayerOpen } from "./usePlayerOpen";
 import { CardCover } from "./CoverBackdrop";
 import { useMusic } from "@/engines/music";
@@ -27,6 +28,7 @@ export function MediaFloat() {
   const key = source === "link" ? link : "station";
   // a pasted Apple Music / NetEase player has to be pressed inside: a new one opens big
   const openBig = !!parsed && parsed.platform !== "youtube" && parsed.platform !== "soundcloud";
+  const style = useRoomPrefs((s) => s.playerStyle);
   const [view, setView] = useState({ key, expanded: openBig });
   if (view.key !== key) setView({ key, expanded: openBig });
   const expanded = view.expanded;
@@ -44,13 +46,23 @@ export function MediaFloat() {
   const title = source === "youtube" ? (st?.name.replace("Lofi Girl · ", "") ?? "Lofi Girl") : track?.title && track.title !== PLATFORM_NAME[platform] ? track.title : PLATFORM_NAME[platform];
   const frameH = platform === "youtube" ? 200 : parsed!.height;
   const m = useMusic.getState();
+  // the other shapes only restyle the same tree: the provider's iframe must stay put and on screen
+  const shape = expanded ? "pill" : style;
 
   return (
     <div className="nook-ui nook-float pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2">
       <div
         className={cn(
           "nook-media border border-border bg-background/80 shadow-md backdrop-blur-xl",
-          expanded ? "relative isolate flex w-[min(356px,calc(100vw-32px))] flex-col overflow-hidden rounded-3xl" : "flex h-11 max-w-[calc(100vw-32px)] items-center rounded-full pr-1 pl-1",
+          expanded
+            ? "relative isolate flex w-[min(356px,calc(100vw-32px))] flex-col overflow-hidden rounded-3xl"
+            : shape === "bar"
+              ? "relative flex h-12 w-[min(440px,calc(100vw-32px))] items-center rounded-2xl pr-1.5 pl-1.5"
+              : shape === "card"
+                ? "flex w-[min(300px,calc(100vw-32px))] flex-wrap items-center gap-y-1.5 rounded-3xl p-2.5"
+                : shape === "disc"
+                  ? "flex h-14 items-center rounded-full pr-1 pl-1"
+                  : "flex h-11 max-w-[calc(100vw-32px)] items-center rounded-full pr-1 pl-1",
         )}
       >
         {expanded && <CardCover src={track?.artwork} />}
@@ -68,7 +80,10 @@ export function MediaFloat() {
         )}
         {/* the one slot every provider player mounts into; only its size changes */}
         <div
-          className={cn("relative shrink-0 overflow-hidden transition-[width,height,border-radius] duration-300", expanded ? "w-full" : "h-9 w-16 rounded-full")}
+          className={cn(
+            "relative shrink-0 overflow-hidden transition-[width,height,border-radius] duration-300",
+            expanded ? "w-full" : shape === "bar" ? "h-9 w-16 rounded-lg" : shape === "card" ? "h-[72px] w-32 rounded-xl" : shape === "disc" ? "size-12 rounded-full" : "h-9 w-16 rounded-full",
+          )}
           style={expanded ? { height: frameH } : undefined}
         >
           <div id="nook-media-slot" className={cn("absolute inset-0 [&_.nook-media-frame]:h-full [&_.nook-media-frame]:w-full", !expanded && "pointer-events-none")} />
@@ -77,7 +92,13 @@ export function MediaFloat() {
         {expanded && controllable && <CardControls youtube={platform === "youtube"} station={source === "youtube"} playlist={!!parsed?.youtube?.listId || platform === "soundcloud"} />}
         {!expanded && (
           <>
-            <span className="mr-1 ml-2.5 max-w-40 truncate text-sm font-medium">{title}</span>
+            {shape !== "disc" && (
+              <span className={cn("mr-1 ml-2.5 text-sm font-medium", shape === "pill" ? "max-w-40 truncate" : shape === "card" ? "line-clamp-3 min-w-0 flex-1" : "min-w-0 flex-1 truncate")}>
+                {title}
+              </span>
+            )}
+            {shape === "card" && <span className="basis-full" />}
+            {shape === "card" && <span className="flex-1" />}
             {controllable && <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void m.toggle()} />}
             {controllable && (source === "youtube" || parsed?.youtube?.listId || platform === "soundcloud") && (
               <ToolbarItem label={source === "youtube" ? "下一台" : "下一首"} icon={<SkipForward />} onClick={m.next} className="max-sm:hidden" />
@@ -106,7 +127,7 @@ function CardControls({ youtube, station, playlist }: { youtube: boolean; statio
       {seekable && (
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
           <span>{mmss(y.position)}</span>
-          <Slider label="播放位置" value={[y.position]} max={y.duration} step={1} onValueChange={([v]) => youtube$.seek(v)} />
+          <Slider size="sm" label="播放位置" value={[y.position]} max={y.duration} step={1} onValueChange={([v]) => youtube$.seek(v)} />
           <span className="text-right">{mmss(y.duration)}</span>
         </div>
       )}

@@ -6510,14 +6510,21 @@
           "route": "/docs"
         }
       },
-      "signature": "(props: Omit<SliderPrimitive.SliderProps & React.RefAttributes<HTMLSpanElement>, \"ref\"> & { label?: string; } & React.RefAttributes<HTMLSpanElement>): React.ReactNode",
-      "props": "Omit<SliderPrimitive.SliderProps & React.RefAttributes<HTMLSpanElement>, \"ref\"> & { label?: string; } & React.RefAttributes<HTMLSpanElement>",
+      "signature": "(props: Omit<SliderPrimitive.SliderProps & React.RefAttributes<HTMLSpanElement>, \"ref\"> & { label?: string; size?: \"default\" | \"sm\"; } & React.RefAttributes<HTMLSpanElement>): React.ReactNode",
+      "props": "Omit<SliderPrimitive.SliderProps & React.RefAttributes<HTMLSpanElement>, \"ref\"> & { label?: string; size?: \"default\" | \"sm\"; } & React.RefAttributes<HTMLSpanElement>",
       "propsFields": [
         {
           "name": "label",
           "required": false,
           "type": "string | undefined",
           "description": "Accessible name for the thumb. Radix gives it `role=\"slider\"`, and a\nslider with no name is announced as an unlabelled one — the value\nwithout any idea what it sets.",
+          "source": "src/primitives/index.tsx"
+        },
+        {
+          "name": "size",
+          "required": false,
+          "type": "\"sm\" | \"default\" | undefined",
+          "description": "`sm` is a thin track with a 12px thumb, for tight surfaces (a media\nscrubber in a card, a widget). The thumb keeps a 28px touch target.",
           "source": "src/primitives/index.tsx"
         }
       ],

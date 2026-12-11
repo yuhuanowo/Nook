@@ -48,6 +48,7 @@ import { useRoomLive } from "@/features/rooms/store";
 import { useNow } from "@/lib/useNow";
 import type { Forecast } from "@/lib/weather/forecast";
 import { Caption, type BodyProps } from "./parts";
+import { CardCover } from "@/features/music/CoverBackdrop";
 import type { SizeKey } from "./store";
 import { Empty, Hero, Meta, TINT, wmo } from "./kit";
 
@@ -241,7 +242,7 @@ function SongProgress({ seekable, compact }: { seekable: boolean; compact?: bool
             playback.seek(v);
             setDrag(null);
           }}
-          className="px-0"
+          size="sm"
         />
       ) : (
         <Progress value={(at / p.duration) * 100} label="播放位置" className="h-1" />
@@ -265,7 +266,7 @@ const MOODS: { value: Mood; label: string }[] = [
   { value: "bossa", label: "巴薩" },
   { value: "chiptune", label: "8-bit" },
 ];
-const chip = (on: boolean) => cn("h-7 rounded-full px-2.5 text-xs font-normal", on && "font-medium");
+const chip = (on: boolean) => cn("h-7 shrink-0 rounded-full px-2.5 text-xs font-normal", on && "font-medium");
 
 /** While generated music or a station plays: switch the style / the station right on the widget. */
 function MusicChoices() {
@@ -274,7 +275,11 @@ function MusicChoices() {
   const station = useMusic((s) => s.youtubeStation);
   if (source === "generative")
     return (
-      <div className="nook-widget-ctl flex flex-wrap gap-1" role="group" aria-label="音樂風格">
+      <div
+        className="nook-widget-ctl -mx-4 flex gap-1 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-24px),transparent)] [scrollbar-width:none]"
+        role="group"
+        aria-label="音樂風格"
+      >
         {MOODS.map((m) => (
           <Button
             key={m.value}
@@ -291,7 +296,11 @@ function MusicChoices() {
     );
   if (source === "youtube")
     return (
-      <div className="nook-widget-ctl flex flex-wrap gap-1" role="group" aria-label="電台">
+      <div
+        className="nook-widget-ctl -mx-4 flex gap-1 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-24px),transparent)] [scrollbar-width:none]"
+        role="group"
+        aria-label="電台"
+      >
         {YOUTUBE_STATIONS.map((st) => (
           <Button
             key={st.id}
@@ -309,48 +318,42 @@ function MusicChoices() {
   return null;
 }
 
-/** Nothing playing: start something right here (generated, a station, your Spotify). */
+const openSpotify = () => {
+  localStorage.setItem("nook.music.tab", "spotify");
+  useRoomUi.getState().openPanel("music");
+};
+const startSource = async (src: "generative" | "youtube") => {
+  await useMusic.getState().setSource(src);
+  const msg = await useMusic.getState().play();
+  if (msg) toast.info(msg);
+};
+
+/** Nothing playing: start something right here (generated, a station, your Spotify), and what you played lately. */
 function StartMusic({ size }: { size: SizeKey }) {
   const spotify = useSpotifyAuth((x) => x.signedIn);
-  const start = async (src: "generative" | "youtube") => {
-    await useMusic.getState().setSource(src);
-    const msg = await useMusic.getState().play();
-    if (msg) toast.info(msg);
-  };
-  const actions = (
-    <div className="flex flex-wrap gap-1.5">
-      <Button size="sm" variant="secondary" onClick={() => void start("generative")}>
-        <Sparkles className="size-4" />
-        即時生成
-      </Button>
-      {size !== "s" && (
-        <Button size="sm" variant="secondary" onClick={() => void start("youtube")}>
-          <Radio className="size-4" />
-          Lofi 電台
-        </Button>
-      )}
-      {size === "l" && spotify && (
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            localStorage.setItem("nook.music.tab", "spotify");
-            useRoomUi.getState().openPanel("music");
-          }}
-        >
-          <ListMusic className="size-4" />
-          你的歌單
-        </Button>
-      )}
-    </div>
-  );
   const recent = useMusic((s) => s.recentLinks);
+  const choices = [
+    { key: "gen", label: "即時生成", Icon: Sparkles, go: () => void startSource("generative") },
+    { key: "yt", label: "Lofi 電台", Icon: Radio, go: () => void startSource("youtube") },
+    { key: "sp", label: spotify ? "你的 Spotify" : "連 Spotify", Icon: ListMusic, go: openSpotify },
+  ];
+  if (size === "s")
+    return (
+      <div className="flex h-full flex-col">
+        <Caption icon={Music2}>正在播放</Caption>
+        <p className="mt-auto text-sm font-semibold">沒在播放</p>
+        <div className="nook-widget-ctl mt-2 flex justify-between">
+          {choices.map((c) => (
+            <IconButton key={c.key} label={c.label} icon={<c.Icon />} onClick={c.go} className="size-9 rounded-full bg-muted [&_svg]:size-4" />
+          ))}
+        </div>
+      </div>
+    );
   return (
     <div className="flex h-full flex-col">
       <Caption icon={Music2}>正在播放</Caption>
-      {/* large: what you played lately, one tap to pick it up again */}
       {size === "l" && recent.length > 0 && (
-        <ul className="nook-widget-ctl mt-2 flex flex-col gap-0.5">
+        <ul className="nook-widget-ctl mt-2 flex min-h-0 flex-col gap-0.5 overflow-hidden">
           <li className="px-1 text-xs text-muted-foreground">最近播過</li>
           {recent.slice(0, 4).map((x) => (
             <li key={x.url}>
@@ -363,14 +366,41 @@ function StartMusic({ size }: { size: SizeKey }) {
           ))}
         </ul>
       )}
-      <Empty icon={Music2} detail={size === "s" ? undefined : "生成音樂、Lofi Girl 電台，或你的 Spotify。"} action={actions}>
-        {size === "s" ? "沒在播放" : "放點音樂陪你讀"}
-      </Empty>
+      <div className="mt-auto">
+        <p className="text-sm font-semibold">放點音樂陪你讀</p>
+        {size === "l" && <Meta>生成音樂、Lofi Girl 電台，或你的 Spotify 歌單。</Meta>}
+        <div className="nook-widget-ctl mt-2 grid grid-cols-3 gap-1.5">
+          {choices.map((c) => (
+            <Button key={c.key} size="sm" variant="secondary" className="h-9 min-w-0 gap-1.5 px-2 text-xs" onClick={c.go}>
+              <c.Icon className="size-4 shrink-0" />
+              <span className="truncate">{c.label}</span>
+            </Button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
-export function MusicBody({ size }: BodyProps) {
+export function MusicBody({ size, look }: BodyProps) {
+  const body = <MusicContent size={size} />;
+  // like the player card: the cover, blurred, behind it (only in the widget's own look)
+  return look === "auto" || look === undefined ? <MusicBackdrop>{body}</MusicBackdrop> : body;
+}
+
+function MusicBackdrop({ children }: { children: React.ReactNode }) {
+  const now = useNowPlayingInfo();
+  return (
+    <>
+      <span className="pointer-events-none absolute -inset-4">
+        <CardCover src={now?.artwork} />
+      </span>
+      <div className="relative h-full">{children}</div>
+    </>
+  );
+}
+
+function MusicContent({ size }: { size: SizeKey }) {
   // the same answer the players and the system's Now Playing use: Nook's music, YouTube, Spotify (here or on another device)
   const now = useNowPlayingInfo();
   const volume = useMusic((s) => s.volume);
@@ -491,7 +521,7 @@ export function MusicBody({ size }: BodyProps) {
           onClick={() => useMusic.getState().setVolume(volume > 0 ? 0 : 0.6)}
           className="size-8 [&_svg]:size-4"
         />
-        <Slider label="音樂音量" value={[Math.round(volume * 100)]} max={100} step={1} onValueChange={([v]) => useMusic.getState().setVolume(v / 100)} className="px-0" />
+        <Slider label="音樂音量" value={[Math.round(volume * 100)]} max={100} step={1} onValueChange={([v]) => useMusic.getState().setVolume(v / 100)} size="sm" />
         <Button size="sm" variant="ghost" className="h-8 shrink-0 px-2 text-xs" onClick={() => useRoomUi.getState().openPanel("music")}>
           換音樂
         </Button>

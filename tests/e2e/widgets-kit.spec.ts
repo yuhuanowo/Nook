@@ -14,8 +14,45 @@ const put = (page: Page, items: [string, string][]) =>
     return items.map(([id, size]) => w.add("desk", id, size));
   }, items);
 
-const ALL = ["clock", "focus", "countdown", "alarm", "calendar", "worldclock", "today", "week", "streak", "task", "exam", "notes", "weather", "music", "sounds", "together", "quote", "breathe", "todo", "subjects", "habits", "cards", "done", "daycount", "sunmoon", "scene", "friends"];
-const SIZES_OF: Record<string, string[]> = { countdown: ["s", "m"], alarm: ["s", "m"], worldclock: ["s", "m"], week: ["s", "m"], exam: ["s", "m"], together: ["s", "m"], quote: ["s", "m"], daycount: ["s", "m"] };
+const ALL = [
+  "clock",
+  "focus",
+  "countdown",
+  "alarm",
+  "calendar",
+  "worldclock",
+  "today",
+  "week",
+  "streak",
+  "task",
+  "exam",
+  "notes",
+  "weather",
+  "music",
+  "sounds",
+  "together",
+  "quote",
+  "breathe",
+  "todo",
+  "subjects",
+  "habits",
+  "cards",
+  "done",
+  "daycount",
+  "sunmoon",
+  "scene",
+  "friends",
+];
+const SIZES_OF: Record<string, string[]> = {
+  countdown: ["s", "m"],
+  alarm: ["s", "m"],
+  worldclock: ["s", "m"],
+  week: ["s", "m"],
+  exam: ["s", "m"],
+  together: ["s", "m"],
+  quote: ["s", "m"],
+  daycount: ["s", "m"],
+};
 
 test.describe("every widget", () => {
   test("renders at every size it comes in, with something in it, and no errors", async ({ page }) => {
@@ -131,7 +168,12 @@ test.describe("every widget", () => {
   test("to-do, habits, flash cards and a day to count to keep what you put in", async ({ page }) => {
     await openRoom(page);
     await page.keyboard.press("4");
-    await put(page, [["todo", "m"], ["habits", "m"], ["cards", "m"], ["daycount", "s"]]);
+    await put(page, [
+      ["todo", "m"],
+      ["habits", "m"],
+      ["cards", "m"],
+      ["daycount", "s"],
+    ]);
     const todo = page.locator("[data-widget=todo]");
     await todo.getByLabel("新增待辦").fill("寫物理結報");
     await todo.getByRole("button", { name: "加入" }).click();
@@ -166,5 +208,23 @@ test.describe("every widget", () => {
     await page.keyboard.press("4");
     await expect(page.locator("[data-widget=habits]")).toContainText("背單字");
     await expect(page.locator("[data-widget=daycount]")).toContainText("寒假");
+  });
+
+  test("the floating player comes in other shapes (設定 → 外觀)", async ({ page }) => {
+    await openRoom(page);
+    await page.keyboard.press("4");
+    await put(page, [["music", "s"]]);
+    await page.locator("[data-widget=music]").getByRole("button", { name: "即時生成" }).click();
+    const float = page.locator(".nook-float");
+    await expect(float.getByRole("button", { name: "暫停" })).toBeVisible();
+    for (const shape of ["卡片", "長條", "唱片"]) {
+      await page.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { setSettings: (o: boolean, t: string) => void } } } }).__nook.ui.getState().setSettings(true, "look"));
+      await page.getByRole("dialog").getByText(shape, { exact: true }).click();
+      await page.keyboard.press("Escape");
+      if (shape === "唱片") await expect(float.getByRole("button", { name: /^暫停：/ })).toBeVisible();
+      else await expect(float.getByRole("button", { name: "暫停", exact: true })).toBeVisible();
+    }
+    await float.getByRole("button", { name: /^暫停：/ }).click();
+    await expect(float.getByRole("button", { name: /^播放：/ })).toBeVisible();
   });
 });

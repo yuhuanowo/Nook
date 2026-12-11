@@ -10,7 +10,7 @@ import { WeatherSettings } from "@/features/scene/WeatherSettings";
 import { NotifyRow } from "./NotifyRow";
 import dynamic from "next/dynamic";
 import { useTimer } from "@/features/timer/store";
-import { ACCENTS, useRoomPrefs, useRoomUi, type Accent } from "./store";
+import { ACCENTS, useRoomPrefs, useRoomUi, type Accent, type PlayerStyle } from "./store";
 import { CLOCK_STYLES, CLOCK_FONTS as FONTS, loadWenkai } from "./clock/BigClock";
 
 const ACCENT_NAMES: Record<Accent, string> = {
@@ -245,6 +245,58 @@ function ClockPane() {
   );
 }
 
+const PLAYER_STYLES: { id: PlayerStyle; name: string; note: string }[] = [
+  { id: "pill", name: "膠囊", note: "最小一顆" },
+  { id: "card", name: "卡片", note: "封面和進度" },
+  { id: "bar", name: "長條", note: "一行加進度線" },
+  { id: "disc", name: "唱片", note: "只留封面" },
+];
+
+/** a tiny drawing of each player shape */
+function PlayerPreview({ style }: { style: PlayerStyle }) {
+  const art = "shrink-0 bg-[linear-gradient(135deg,var(--accent-solid-strong),color-mix(in_srgb,var(--accent-solid-strong)_30%,#222))]";
+  const line = (w: string) => <span className={cn("block h-1.5 rounded-full bg-foreground/25", w)} />;
+  return (
+    <span className="grid aspect-video place-items-center bg-muted/40 px-3" aria-hidden>
+      {style === "pill" && (
+        <span className="flex h-6 w-full items-center gap-1.5 rounded-full border border-border bg-background px-1">
+          <span className={cn(art, "size-4 rounded-full")} />
+          {line("w-10")}
+          <span className="ml-auto size-2 rounded-full bg-foreground/40" />
+        </span>
+      )}
+      {style === "card" && (
+        <span className="flex w-full flex-col gap-1.5 rounded-xl border border-border bg-background p-1.5">
+          <span className="flex items-center gap-1.5">
+            <span className={cn(art, "size-6 rounded-md")} />
+            <span className="space-y-1">
+              {line("w-10")}
+              {line("w-6 opacity-60")}
+            </span>
+          </span>
+          <span className="block h-0.5 rounded-full bg-foreground/20">
+            <span className="block h-full w-1/3 rounded-full bg-[var(--accent-solid-strong)]" />
+          </span>
+        </span>
+      )}
+      {style === "bar" && (
+        <span className="relative flex h-6 w-full items-center gap-1.5 overflow-hidden rounded-md border border-border bg-background px-1">
+          <span className={cn(art, "size-4 rounded-sm")} />
+          {line("w-14")}
+          <span className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground/10">
+            <span className="block h-full w-1/2 bg-[var(--accent-solid-strong)]" />
+          </span>
+        </span>
+      )}
+      {style === "disc" && (
+        <span className="grid size-9 place-items-center rounded-full border-2 border-[var(--accent-solid-strong)]">
+          <span className={cn(art, "size-7 rounded-full")} />
+        </span>
+      )}
+    </span>
+  );
+}
+
 function LookPane() {
   const p = useRoomPrefs();
   return (
@@ -277,6 +329,13 @@ function LookPane() {
           description="在場景上，時鐘改用場景自己的光色（蠟燭的橘、櫻花的粉…）。"
           control={<Switch checked={p.sceneAccent} onCheckedChange={(v) => p.set({ sceneAccent: v })} aria-label="跟著場景的光" />}
         />
+      </SettingsGroup>
+      <SettingsGroup title="音樂播放器" footer="左下角正在播放的樣子。YouTube 和貼上的連結要讓官方播放器留在畫面上，會照樣式重排，但不會換掉播放器。">
+        <Choices className="grid-cols-2 sm:grid-cols-4">
+          {PLAYER_STYLES.map((x) => (
+            <ChoiceCard key={x.id} selected={p.playerStyle === x.id} onClick={() => p.set({ playerStyle: x.id })} media={<PlayerPreview style={x.id} />} title={x.name} description={x.note} />
+          ))}
+        </Choices>
       </SettingsGroup>
       <SettingsGroup
         title="介面底色"
