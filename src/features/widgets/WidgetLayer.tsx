@@ -426,6 +426,14 @@ export function WidgetLayer() {
             />
           ))}
         </div>
+        {/* not editing: say so when some widgets don't fit here, instead of hiding them silently */}
+        {!editing && hidden.length > 0 && (
+          <Toolbar label="放不下的小工具" className="nook-ui nook-widget-hidden pointer-events-auto fixed top-[calc(var(--edge)-6px)] left-1/2 -translate-x-1/2 max-sm:top-16">
+            <span className="pl-3 text-xs whitespace-nowrap text-muted-foreground">{hidden.length === 1 ? `「${hidden[0].def.name}」` : `${hidden.length} 個小工具`}這頁放不下</span>
+            <ToolbarItem label="移到主畫面" showLabel onClick={() => hidden.forEach((v) => useWidgets.getState().move(page, "desk", v.key))} />
+            <ToolbarItem label="調整" showLabel onClick={() => useWidgets.getState().setEditing(true)} />
+          </Toolbar>
+        )}
         {editing && (
           <>
             <Toolbar label="編輯小工具" className="nook-widget-done pointer-events-auto fixed top-[calc(var(--edge)-8px)] left-1/2 -translate-x-1/2 max-sm:top-3">
@@ -651,6 +659,8 @@ function Widget({
       data-widget={def.id}
       data-key={wkey}
       data-size={size}
+      // panels and the expanded player open on the left: widgets on that side step out meanwhile
+      data-side={typeof window !== "undefined" && box.left + box.width / 2 < window.innerWidth / 2 ? "left" : "right"}
       data-dragging={isDragging || undefined}
       data-settling={settle ? true : undefined}
       data-pressing={pressing || undefined}

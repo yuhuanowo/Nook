@@ -220,6 +220,12 @@ body {
       translate: calc((min(420px, 100vw - 32px) + var(--edge)) / 2) 0;
       scale: 0.9;
     }
+    /* with widgets beside it: a smaller step and a smaller clock, so it clears the panel
+       on the left without landing on the right-hand widgets */
+    html[data-page-widgets="true"]:is([data-panel="open"], [data-player="open"]) .nook-stage {
+      translate: calc((min(420px, 100vw - 32px) + var(--edge)) / 4) 0;
+      scale: 0.85;
+    }
   }
   @media (max-width: 639px) {
     html[data-panel="open"] .nook-stage {
@@ -912,8 +918,9 @@ html {
 html[data-idle="true"] .nook-widget:not([data-dragging]) {
   /* not fully gone: a faint dark glass keeps the words readable on pale scenes (sakura, snow)
      and all but disappears on dark ones */
-  background: rgb(0 0 0 / clamp(0.12, calc(var(--scene-bright, 0.3) * 0.8 - 0.08), 0.52));
-  border-color: transparent;
+  /* always a card you can see the edge of (dark scenes too), deeper on pale scenes */
+  background: rgb(0 0 0 / clamp(0.24, calc(var(--scene-bright, 0.3) * 0.8 - 0.02), 0.52));
+  border-color: rgb(255 255 255 / 0.07);
   box-shadow: none;
   backdrop-filter: blur(18px) saturate(1.1);
   transition:
@@ -928,7 +935,7 @@ html[data-idle="true"] .nook-widget .nook-widget-body {
     0 0 12px rgb(0 0 0 / 0.35);
 }
 html[data-idle="true"] .nook-widget .nook-widget-body :is(.text-muted-foreground) {
-  color: rgb(255 255 255 / 0.78);
+  color: rgb(255 255 255 / 0.8);
 }
 html[data-idle="true"] .nook-widget .nook-cardcover {
   opacity: 0;
@@ -979,3 +986,11 @@ html[data-idle="true"][data-night="true"] :is(.nook-night, .nook-night-grey) {
   }
 }
 
+/* a panel (or the expanded player) opens over the left side: widgets there step out instead of
+   being half covered, with the player sitting on top of them */
+@media (min-width: 640px) {
+  html:is([data-panel="open"], [data-player="open"]) .nook-widget[data-side="left"]:not([data-dragging]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}

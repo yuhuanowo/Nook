@@ -15,8 +15,16 @@ import {
 import { useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
 import { useWidgets } from "@/features/widgets/store";
-import { useRoomPrefs, useRoomUi, type Mode } from "./store";
+import { useRoomPrefs, useRoomUi, type Mode, type PlayerStyle } from "./store";
 import { toggleFullscreen } from "./useFullscreen";
+
+/** the floating music player's shapes, switched right on the player (right-click) */
+export const PLAYER_SHAPES: { value: PlayerStyle; label: string }[] = [
+  { value: "pill", label: "膠囊" },
+  { value: "card", label: "卡片" },
+  { value: "bar", label: "長條" },
+  { value: "disc", label: "唱片" },
+];
 
 const MODES: { value: Mode; label: string; key: string }[] = [
   { value: "home", label: "時鐘", key: "1" },
@@ -45,7 +53,10 @@ export function RoomMenu() {
   // where it opens stays put after it closes: the closing fade must not jump to a corner
   const [at, setAt] = useState({ x: 0, y: 0 });
   const [open, setOpen] = useState(false);
+  // right-clicked on the music player: its shape comes first
+  const [onPlayer, setOnPlayer] = useState(false);
   const mode = useRoomPrefs((s) => s.mode);
+  const playerStyle = useRoomPrefs((s) => s.playerStyle);
   const running = useTimer((s) => s.status === "running");
   const fullscreen = useSyncExternalStore(
     subscribeFs,
@@ -58,6 +69,7 @@ export function RoomMenu() {
       // a widget (or anything else) already showed its own menu
       if (e.defaultPrevented || isText(e.target)) return;
       e.preventDefault();
+      setOnPlayer(e.target instanceof Element && !!e.target.closest(".nook-float"));
       setAt({ x: e.clientX, y: e.clientY });
       setOpen(true);
     };
@@ -72,6 +84,19 @@ export function RoomMenu() {
         <span className="pointer-events-none fixed size-px" style={{ left: at.x, top: at.y }} aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="nook-roommenu w-56">
+        {onPlayer && (
+          <>
+            <DropdownMenuLabel className={ROW}>播放器樣式</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={playerStyle} onValueChange={(v) => useRoomPrefs.getState().set({ playerStyle: v as PlayerStyle })}>
+              {PLAYER_SHAPES.map((x) => (
+                <DropdownMenuRadioItem key={x.value} value={x.value}>
+                  {x.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuItem className={ROW} onSelect={() => timer.toggle()}>
           {running ? "暫停計時" : "開始專注"}
           <DropdownMenuShortcut>Space</DropdownMenuShortcut>

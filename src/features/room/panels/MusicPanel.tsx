@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Link2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
-import { Button, ChoiceCard, IconButton, Input, Slider, cn, toast } from "@yuhuanowo/yunui";
+import { Button, ChoiceCard, IconButton, Input, SegmentedSelect, Slider, cn, toast } from "@yuhuanowo/yunui";
 import { loadManifest } from "@/engines/music/sources/library";
 import { PLATFORM_NAME, parseMusicLink, type LinkPlatform } from "@/engines/music/sources/links";
 import { PanelHeader } from "./PanelHeader";
 import { useSpotifyAuth } from "@/features/music/spotify-auth";
-import { useRoomUi } from "../store";
+import { useRoomPrefs, useRoomUi } from "../store";
+import { PLAYER_SHAPES } from "../RoomMenu";
 import { MusicBars } from "@/features/music/MusicBars";
 import { SpotifyLibrary } from "@/features/music/SpotifyLibrary";
 import { YOUTUBE_STATIONS, useMusic, type Mood, type SourceId } from "@/engines/music";
@@ -293,6 +294,7 @@ function Volume() {
   const link = useMusic((s) => s.link);
   const volume = useMusic((s) => s.volume);
   const notice = useMusic((s) => s.notice);
+  const playerStyle = useRoomPrefs((s) => s.playerStyle);
   const p = source === "link" ? parseMusicLink(link)?.platform : null;
   // Spotify, Apple Music and NetEase players set their own volume
   const ours = source !== "spotify" && (source !== "link" || p === "youtube" || p === "soundcloud");
@@ -305,6 +307,13 @@ function Volume() {
           <span className="text-right tabular-nums">{Math.round(volume * 100)}</span>
         </div>
       )}
+      {/* the floating player's shape (also on its right-click, and in 設定 → 外觀) */}
+      <div className={cn("grid grid-cols-[5rem_1fr] items-center gap-3 text-xs text-muted-foreground", ours ? "mt-3" : "mt-4 border-t border-border pt-3")}>
+        <span>播放器</span>
+        <div role="group" aria-label="播放器樣式">
+          <SegmentedSelect options={PLAYER_SHAPES} value={playerStyle} onChange={(v) => useRoomPrefs.getState().set({ playerStyle: v })} />
+        </div>
+      </div>
       {notice && <p className="mt-3 text-xs text-warning">{notice}</p>}
     </>
   );

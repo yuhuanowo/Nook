@@ -300,4 +300,43 @@ test.describe("every widget", () => {
     await page.locator("[data-widget=weather][data-size=s]").getByRole("button", { name: "推測" }).click();
     await expect(page.getByRole("dialog")).toContainText("位置");
   });
+
+  test("the player's shape changes right on it (right-click) and in the music panel", async ({ page }) => {
+    await openRoom(page);
+    await page.keyboard.press("m");
+    await page.locator(".nook-panel").getByRole("group", { name: "播放器樣式" }).getByRole("button", { name: "長條" }).click();
+    await page.locator(".nook-panel").getByRole("button", { name: "播放" }).first().click();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(900);
+    const float = page.locator(".nook-float").first();
+    await expect(float.getByRole("button", { name: "暫停", exact: true })).toBeVisible();
+    const f = (await float.boundingBox())!;
+    await page.mouse.click(f.x + 120, f.y + f.height / 2, { button: "right" });
+    await page.getByRole("menuitemradio", { name: "唱片" }).click();
+    await expect(float.getByRole("button", { name: /^暫停：/ })).toBeVisible();
+  });
+
+  test("widgets that don't fit beside the clock are said, not silently hidden", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 760 });
+    await openRoom(page);
+    await page.evaluate(() => {
+      const w = (window as unknown as { __nook: { widgets: { getState: () => Store } } }).__nook.widgets.getState();
+      for (const k of [...w.boards.home.ids]) w.remove("home", k);
+      for (const [id, size] of [
+        ["calendar", "s"],
+        ["quote", "m"],
+        ["today", "m"],
+        ["music", "m"],
+        ["calendar", "m"],
+        ["weather", "s"],
+        ["week", "m"],
+      ])
+        w.add("home", id, size);
+    });
+    await page.keyboard.press("1");
+    const note = page.getByRole("toolbar", { name: "放不下的小工具" });
+    await expect(note).toContainText("這頁放不下");
+    await note.getByRole("button", { name: "移到主畫面" }).click();
+    await expect(note).toHaveCount(0);
+  });
 });

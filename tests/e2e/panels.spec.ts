@@ -31,13 +31,14 @@ test.describe("tool panels", () => {
     await page.waitForTimeout(600);
     const b2 = await page.locator(".nook-panel").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
     expect(b2).toBe(b1);
-    // 時鐘 has widgets: moving the clock would land on them, so it stays
-    const shift = () => page.locator(".nook-stage").evaluate((e) => getComputedStyle(e).translate);
-    expect(await shift()).toBe("none");
-    // 氛圍 has none: its corner time steps aside for the panel
+    // 時鐘 has widgets: the clock clears the panel with a smaller step (and shrinks), so it doesn't land on them
+    const shift = () => page.locator(".nook-stage").evaluate((e) => parseFloat(getComputedStyle(e).translate) || 0);
+    const withWidgets = await shift();
+    expect(withWidgets).toBeGreaterThan(0);
+    // 氛圍 has none: its corner time takes the full step aside
     await page.keyboard.press("3");
     await page.waitForTimeout(600);
-    expect(await shift()).not.toBe("none");
+    expect(await shift()).toBeGreaterThan(withWidgets);
   });
 
   test("tasks: add, see the estimate, tick one off", async ({ page }) => {

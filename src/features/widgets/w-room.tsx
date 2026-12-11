@@ -244,7 +244,7 @@ function SongProgress({ seekable, compact }: { seekable: boolean; compact?: bool
   if (!p) return null;
   const at = drag ?? p.position;
   return (
-    <div className={cn(!compact && seekable && "nook-widget-ctl", !compact && "space-y-0.5")}>
+    <div className={cn(!compact && "space-y-0.5")}>
       {seekable && !compact ? (
         <Slider
           label="播放位置"
