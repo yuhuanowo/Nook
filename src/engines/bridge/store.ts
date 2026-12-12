@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { BridgeEvent, LockedConditions, Mix, SoundId, SyncMode, WeatherSnapshot } from "./types";
+import type { ChimeVoice } from "../audio/chime";
 
 /**
  * The single source of truth that couples sound and picture.
@@ -13,6 +14,16 @@ import type { BridgeEvent, LockedConditions, Mix, SoundId, SyncMode, WeatherSnap
  */
 export interface BridgeState {
   sceneId: string;
+  /** generated backdrops move (off: one still frame; reduced motion is always still) */
+  sceneMotion: boolean;
+  /** each page (時鐘、專注、氛圍、主畫面) keeps its own scene */
+  scenePerPage: boolean;
+  /** the scene each page last had, when scenePerPage */
+  pageScenes: Record<string, string>;
+  /** a different scene every time the room opens */
+  sceneShuffle: boolean;
+  /** how the end of a session sounds */
+  chimeVoice: ChimeVoice;
   style: "illustrated" | "pixel";
   quality: "auto" | "low" | "medium" | "high";
 
@@ -35,6 +46,7 @@ export interface BridgeState {
   lampOn: boolean;
 
   setScene: (id: string) => void;
+  setScenePrefs: (p: Partial<Pick<BridgeState, "sceneMotion" | "scenePerPage" | "pageScenes" | "sceneShuffle" | "chimeVoice">>) => void;
   setStyle: (s: BridgeState["style"]) => void;
   setQuality: (q: BridgeState["quality"]) => void;
   setSyncMode: (m: SyncMode) => void;
@@ -57,6 +69,11 @@ export const useBridge = create<BridgeState>()(
   persist(
     (set) => ({
       sceneId: "rainy-window",
+      sceneMotion: true,
+      scenePerPage: false,
+      pageScenes: {},
+      sceneShuffle: false,
+      chimeVoice: "bell",
       style: "illustrated",
       quality: "auto",
       syncMode: "live",
@@ -72,6 +89,7 @@ export const useBridge = create<BridgeState>()(
       lampOn: true,
 
       setScene: (sceneId) => set({ sceneId }),
+      setScenePrefs: (p) => set(p),
       setStyle: (style) => set({ style }),
       setQuality: (quality) => set({ quality }),
       setSyncMode: (syncMode) => set({ syncMode }),

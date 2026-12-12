@@ -2,15 +2,20 @@
 
 import { useEffect } from "react";
 
-import { AlarmClock, ChartNoAxesColumn, Clock3, Image, Info, Palette, Timer, UserRound } from "lucide-react";
-import { Button, Dialog, DialogContent, DialogTitle, ChoiceCard, PaletteSwatches, NumberInput, SegmentedSelect, Skeleton, Switch, YUNUI_THEME_PRESETS, cn } from "@yuhuanowo/yunui";
+import { AlarmClock, ChartNoAxesColumn, Clock3, Image, Info, Palette, Shuffle, Timer, UserRound } from "lucide-react";
+import { Button, Dialog, DialogContent, DialogTitle, ChoiceCard, Input, PaletteSwatches, NumberInput, SegmentedSelect, Skeleton, Switch, YUNUI_THEME_PRESETS, cn } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsGroup, SettingsShell } from "@yuhuanowo/yunui/patterns";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
+import { useBridge } from "@/engines/bridge/store";
+import { shuffleScene } from "@/features/scene/scenePrefs";
 import { WeatherSettings } from "@/features/scene/WeatherSettings";
 import { NotifyRow } from "./NotifyRow";
 import dynamic from "next/dynamic";
 import { useTimer } from "@/features/timer/store";
-import { ACCENTS, useRoomPrefs, useRoomUi, type Accent, type PlayerStyle } from "./store";
+import { ACCENTS, useRoomPrefs, useRoomUi, type Accent, type PlayerStyle, type Tally } from "./store";
+import { TALLY_ICONS } from "./tally";
+import { CHIME_VOICES, playChime } from "@/engines/audio/chime";
+import { unlockAudio } from "@/engines/audio/graph";
 import { CLOCK_STYLES, CLOCK_FONTS as FONTS, loadWenkai } from "./clock/BigClock";
 
 const ACCENT_NAMES: Record<Accent, string> = {
@@ -180,13 +185,29 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
 const Choices = ({ children, className }: { children: React.ReactNode; className?: string }) => <div className={cn("grid gap-2 py-4", className)}>{children}</div>;
 
 function ScenePane() {
+  const b = useBridge();
   return (
     <>
       <SettingsGroup title="場景">
         <Row title="換場景" hint="在工具列的「場景」面板挑；窗外的時間跟著你的地點。">
-          <Button size="sm" variant="secondary" onClick={() => useRoomUi.getState().openPanel("scenes")}>
-            打開場景
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="ghost" onClick={shuffleScene}>
+              <Shuffle className="size-3.5" />
+              隨機
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => useRoomUi.getState().openPanel("scenes")}>
+              打開場景
+            </Button>
+          </div>
+        </Row>
+        <Row title="每頁各自的場景" hint="時鐘、專注、氛圍、主畫面各記得自己的場景；在哪一頁挑，就只換那一頁。">
+          <Switch label="每頁各自的場景" checked={b.scenePerPage} onCheckedChange={(v) => b.setScenePrefs({ scenePerPage: v, pageScenes: v ? { ...b.pageScenes, [useRoomPrefs.getState().mode]: b.sceneId } : b.pageScenes })} />
+        </Row>
+        <Row title="每次打開換一個" hint="打開 Nook 時隨機挑一個場景。">
+          <Switch label="每次打開換一個場景" checked={b.sceneShuffle} onCheckedChange={(v) => b.setScenePrefs({ sceneShuffle: v })} />
+        </Row>
+        <Row title="生成的背景會動" hint="漸層、熔岩燈、極光慢慢流動；關掉只留一張靜止的。系統開啟「減少動態效果」時一律靜止。">
+          <Switch label="生成的背景會動" checked={b.sceneMotion} onCheckedChange={(v) => b.setScenePrefs({ sceneMotion: v })} />
         </Row>
       </SettingsGroup>
       <WeatherSettings />
@@ -243,6 +264,11 @@ function ClockPane() {
         <Row title="問候語" hint="時鐘上方那一句">
           <Switch label="問候語" checked={p.showGreeting} onCheckedChange={(v) => p.set({ showGreeting: v })} />
         </Row>
+        {p.showGreeting && (
+          <Row title="自己寫一句" hint="留空就依時段自動問候">
+            <Input value={p.greetingText} onChange={(e) => p.set({ greetingText: e.target.value.slice(0, 40) })} placeholder="例如：今天也一起加油" aria-label="自己的問候語" maxLength={40} className="w-56 max-sm:w-full" />
+          </Row>
+        )}
         <Row title="每日一句" hint="右上角">
           <Switch label="每日一句" checked={p.showQuote} onCheckedChange={(v) => p.set({ showQuote: v })} />
         </Row>
@@ -373,12 +399,37 @@ function LookPane() {
   );
 }
 
+/** Common ways to split study and rest; picking one sets all four numbers below. */
+const TIMER_PRESETS: { id: string; name: string; note: string; focus: number; short: number; long: number; rounds: number }[] = [
+  { id: "pomodoro", name: "番茄鐘", note: "25 · 5 · 長 15", focus: 25, short: 5, long: 15, rounds: 4 },
+  { id: "long", name: "長專注", note: "50 · 10 · 長 30", focus: 50, short: 10, long: 30, rounds: 3 },
+  { id: "5217", name: "52 / 17", note: "52 · 17", focus: 52, short: 17, long: 17, rounds: 4 },
+  { id: "anime", name: "一集動畫", note: "40 · 20 看一集", focus: 40, short: 20, long: 20, rounds: 4 },
+];
+
 function TimerPane() {
   const t = useTimer();
   const confetti = useRoomPrefs((s) => s.confetti);
+  const tally = useRoomPrefs((s) => s.tally);
+  const voice = useBridge((s) => s.chimeVoice);
   const setMin = (k: "focus" | "short" | "long", v: number) => t.configure({ minutes: { ...t.minutes, [k]: v } });
+  const on = (p: (typeof TIMER_PRESETS)[number]) => t.minutes.focus === p.focus && t.minutes.short === p.short && t.minutes.long === p.long && t.roundsBeforeLong === p.rounds;
   return (
     <>
+      <SettingsGroup title="時間組合" footer="選一個就會填好下面的時間；之後還能自己改。">
+        <Choices className="grid-cols-2 sm:grid-cols-4">
+          {TIMER_PRESETS.map((p) => (
+            <ChoiceCard
+              key={p.id}
+              selected={on(p)}
+              onClick={() => t.configure({ minutes: { focus: p.focus, short: p.short, long: p.long }, roundsBeforeLong: p.rounds })}
+              media={<span className="grid aspect-[2/1] place-items-center font-mono text-xl font-semibold tabular-nums">{p.focus}′</span>}
+              title={p.name}
+              description={p.note}
+            />
+          ))}
+        </Choices>
+      </SettingsGroup>
       <SettingsGroup title="時間長度（分鐘）">
         <Row title="專注">
           <NumberInput value={t.minutes.focus} min={1} max={180} onChange={(v) => setMin("focus", v)} aria-label="專注分鐘" className="w-28" />
@@ -404,10 +455,56 @@ function TimerPane() {
           <Switch label="完成時放彩帶" checked={confetti} onCheckedChange={(v) => useRoomPrefs.getState().set({ confetti: v })} />
         </Row>
       </SettingsGroup>
+      <SettingsGroup title="提示音" footer="一段結束時響的聲音（選了會先試聽）。鬧鐘一律會響。">
+        <Choices className="grid-cols-2 sm:grid-cols-4">
+          {CHIME_VOICES.map((v) => (
+            <ChoiceCard
+              key={v.id}
+              selected={voice === v.id}
+              onClick={() => {
+                useBridge.getState().setScenePrefs({ chimeVoice: v.id });
+                const g = unlockAudio();
+                if (g) playChime(g, "focus-end", v.id);
+              }}
+              title={v.name}
+              description={v.note}
+            />
+          ))}
+        </Choices>
+      </SettingsGroup>
+      <SettingsGroup title="每一輪的記號" footer="專注頁上，長休息前每一輪一個。">
+        <Choices className="grid-cols-5">
+          {TALLIES.map((x) => (
+            <ChoiceCard key={x.id} selected={tally === x.id} onClick={() => useRoomPrefs.getState().set({ tally: x.id })} media={<TallyPreview tally={x.id} />} title={x.name} />
+          ))}
+        </Choices>
+      </SettingsGroup>
       <SettingsGroup title="提醒">
         <NotifyRow />
       </SettingsGroup>
     </>
+  );
+}
+
+const TALLIES: { id: Tally; name: string }[] = [
+  { id: "dot", name: "圓點" },
+  { id: "flame", name: "火" },
+  { id: "leaf", name: "葉子" },
+  { id: "star", name: "星星" },
+  { id: "heart", name: "愛心" },
+];
+
+/** three markers: two done, one now */
+function TallyPreview({ tally }: { tally: Tally }) {
+  const tones = ["var(--accent-solid-strong)", "var(--accent-solid-strong)", "var(--foreground)"];
+  return (
+    <span className="flex aspect-[2/1] items-center justify-center gap-1.5" aria-hidden>
+      {tones.map((c, i) => {
+        if (tally === "dot") return <span key={i} className="size-2 rounded-full" style={{ background: c }} />;
+        const Mark = TALLY_ICONS[tally];
+        return <Mark key={i} className="size-3.5" style={{ color: c }} fill={i < 2 ? "currentColor" : "none"} strokeWidth={2.25} />;
+      })}
+    </span>
   );
 }
 

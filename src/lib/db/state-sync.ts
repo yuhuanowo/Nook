@@ -58,7 +58,7 @@ const SPECS: Spec[] = [
     pick: (s) => {
       const loc = s.location as { source?: string } | null | undefined;
       // a city you picked follows you; a position GPS found belongs to that device
-      return { ...only("sceneId", "style", "syncMode", "locked", "followWeatherSound")(s), ...(loc?.source === "search" ? { location: loc } : {}) };
+      return { ...only("sceneId", "style", "syncMode", "locked", "followWeatherSound", "sceneMotion", "scenePerPage", "pageScenes", "sceneShuffle", "chimeVoice")(s), ...(loc?.source === "search" ? { location: loc } : {}) };
     },
   },
 ];

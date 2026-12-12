@@ -12,6 +12,8 @@ export type SettingsTab = "scene" | "clock" | "look" | "alarms" | "timer" | "sta
 export type PlayerStyle = "pill" | "card" | "bar" | "disc";
 export type ClockFont = "pixel" | "sono" | "geist" | "courier" | "wenkai";
 export type ClockStyle = "classic" | "focused" | "stacked" | "analog" | "orbit" | "dial";
+/** what marks each round on the focus page: dots, flames, leaves, stars or hearts */
+export type Tally = "dot" | "flame" | "leaf" | "star" | "heart";
 /** Every YunUI palette can be the accent (the clock's hours and the brand colour). */
 export const ACCENTS: readonly YunUIPalette[] = YUNUI_PALETTES;
 export type Accent = YunUIPalette;
@@ -45,6 +47,10 @@ interface PrefsState {
   playerStyle: PlayerStyle;
   /** idle at night (22–6): the whole screen turns a dim red, like StandBy */
   nightRed: boolean;
+  /** the focus page's round markers */
+  tally: Tally;
+  /** your own line above the clock ("" = the automatic greeting for the time of day) */
+  greetingText: string;
   set: (p: Partial<Omit<PrefsState, "set">>) => void;
 }
 
@@ -68,6 +74,8 @@ export const useRoomPrefs = create<PrefsState>()(
       highContrast: false,
       playerStyle: "pill",
       nightRed: true,
+      tally: "dot",
+      greetingText: "",
       set: (p) => set(p),
     }),
     {

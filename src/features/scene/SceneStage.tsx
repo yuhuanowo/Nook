@@ -14,8 +14,10 @@ import type { SoundId } from "@/engines/bridge/types";
 import { SoundSpot } from "./SoundSpot";
 import { IconButton, Spinner, cn } from "@yuhuanowo/yunui";
 import type { Hotspot, SpriteScene } from "@/engines/scene/sprite/types";
+import { isGradient } from "@/engines/scene/gradient/presets";
+import { GradientStage } from "./GradientStage";
 
-/** The backdrop: the minimal contour page, or a pixel scene. Tells CSS which via <html data-backdrop>. */
+/** The backdrop: the minimal contour page, a generated gradient, or a pixel scene. Tells CSS which via <html data-backdrop>. */
 export function SceneStage() {
   const sceneId = useBridge((s) => s.sceneId);
   const minimal = isMinimal(sceneId);
@@ -23,6 +25,7 @@ export function SceneStage() {
     document.documentElement.dataset.backdrop = minimal ? "minimal" : "scene";
   }, [minimal]);
   if (minimal) return <MinimalBackdrop />;
+  if (isGradient(sceneId)) return <GradientStage key={sceneId} sceneId={sceneId} />;
   if (isLocalScene(sceneId)) return <LocalStage key={sceneId} file={localFile(sceneId)} />;
   return <SpriteStage sceneId={sceneId} />;
 }

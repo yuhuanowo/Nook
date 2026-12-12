@@ -18,7 +18,8 @@ import { PLATFORM_NAME, parseMusicLink } from "@/engines/music/sources/links";
 import { useYouTubeState } from "@/engines/music/sources/youtube";
 import { useSongClock } from "@/engines/music/sources/generative/songClock";
 import { useBridge } from "@/engines/bridge/store";
-import { getSpriteScene, isMinimal } from "@/engines/scene/sprite/scenes";
+import { getSpriteScene, isMinimal, sceneName } from "@/engines/scene/sprite/scenes";
+import { isGradient } from "@/engines/scene/gradient/presets";
 import { formatMs, useTimer } from "@/features/timer/store";
 import { PHASE_LABEL } from "@/features/room/copy";
 import { useSpotify, spotify } from "./SpotifyFloat";
@@ -90,12 +91,12 @@ function current(): Info | null {
 function roomInfo(): Info {
   const t = useTimer.getState();
   const scene = useBridge.getState().sceneId;
-  const place = isMinimal(scene) ? "窩 Nook" : getSpriteScene(scene).name;
+  const place = isMinimal(scene) ? "窩 Nook" : sceneName(scene);
   if (t.status !== "idle") {
     const left = t.endsAt ? Math.max(0, t.endsAt - Date.now()) : t.remainingMs;
     return { title: `${PHASE_LABEL[t.phase]}${t.status === "paused" ? "（暫停）" : ""} ${formatMs(left)}`, artist: `窩 Nook · ${place}`, playing: useBridge.getState().soundOn, external: false };
   }
-  return { title: place, artist: "窩 Nook", artwork: isMinimal(scene) ? null : getSpriteScene(scene).thumb, playing: useBridge.getState().soundOn, external: false };
+  return { title: place, artist: "窩 Nook", artwork: isMinimal(scene) || isGradient(scene) ? null : getSpriteScene(scene).thumb, playing: useBridge.getState().soundOn, external: false };
 }
 
 /* ---------------- the silent track that holds the session for iframe players ---------------- */

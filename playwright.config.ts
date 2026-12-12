@@ -25,6 +25,9 @@ function chrome(): string | undefined {
 
 const launchOptions = { executablePath: chrome(), args: ["--autoplay-policy=no-user-gesture-required"] };
 
+// another checkout (a worktree) can run its own dev server: PLAYWRIGHT_BASE_URL=http://localhost:3001
+const BASE = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
+
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
@@ -32,10 +35,10 @@ export default defineConfig({
   fullyParallel: false,
   workers: 2,
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:3000", trace: "retain-on-failure", screenshot: "only-on-failure" },
+  use: { baseURL: BASE, trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 }, launchOptions }, grepInvert: /@phone/ },
     { name: "phone", use: { ...devices["iPhone 13"], browserName: "chromium", launchOptions }, grep: /@phone/ },
   ],
-  webServer: { command: "pnpm dev", url: "http://localhost:3000", reuseExistingServer: true, timeout: 120_000 },
+  webServer: { command: "pnpm dev", url: BASE, reuseExistingServer: true, timeout: 120_000 },
 });

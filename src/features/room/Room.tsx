@@ -35,6 +35,7 @@ import { useWakeLock } from "./useWakeLock";
 import { PHASE_LABEL, quoteOfDay } from "./copy";
 import { Dock } from "./Dock";
 import { WidgetLayer } from "@/features/widgets/WidgetLayer";
+import { useScenePrefs } from "@/features/scene/scenePrefs";
 import { RoomMenu } from "./RoomMenu";
 import { useWidgets } from "@/features/widgets/store";
 import { Hero } from "./Hero";
@@ -80,6 +81,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useTimerTicker();
   useSessionRecorder();
   useWeatherSync();
+  useScenePrefs();
   useSync(userId);
   useAccountSettings(userId);
   useCalendarSync(userId);
