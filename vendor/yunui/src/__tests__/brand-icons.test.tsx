@@ -35,3 +35,13 @@ describe("brand icons", () => {
     expect(tile.className).not.toContain("rounded-full");
   });
 });
+
+describe("tile surface", () => {
+  it("IconTile uses bg-tile, not bg-muted (muted is the panel colour, so the tile vanished on panels)", async () => {
+    const { IconTile } = await import("../patterns/brand-icons");
+    const { container } = render(<IconTile size={36}><svg /></IconTile>);
+    const tile = container.firstElementChild as HTMLElement;
+    expect(tile.className).toMatch(/bg-tile/);
+    expect(tile.className).not.toMatch(/bg-muted/);
+  });
+});

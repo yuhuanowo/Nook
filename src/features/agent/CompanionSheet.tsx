@@ -16,7 +16,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  EmptyState,
   IconButton,
   Popover,
   PopoverContent,
@@ -223,7 +222,7 @@ function SignedOut() {
       <ul className="my-4 space-y-3">
         {CAPS.map((c) => (
           <li key={c.title} className="flex items-start gap-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-tile text-foreground">
               <c.icon className="size-4" aria-hidden />
             </span>
             <span className="min-w-0">
@@ -280,18 +279,16 @@ function Header({ status }: { status: CompanionStatus }) {
                 </span>
                 <span className="flex shrink-0 items-center gap-1">
                   <span className="text-[11px] text-muted-foreground">{ago(t.updatedAt)}</span>
-                  <button
-                    type="button"
-                    aria-label={`刪掉「${t.title || "對話"}」`}
-                    className="rounded p-0.5 text-muted-foreground opacity-0 hover:text-foreground group-hover/thread:opacity-100 focus-visible:opacity-100"
+                  <IconButton
+                    label={`刪掉「${t.title || "對話"}」`}
+                    icon={<Trash2 className="size-3.5" />}
+                    className="size-6 p-0 text-muted-foreground opacity-0 hover:text-foreground group-hover/thread:opacity-100 focus-visible:opacity-100"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       void deleteThread(t.id);
                     }}
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
+                  />
                 </span>
               </DropdownMenuItem>
             ))}

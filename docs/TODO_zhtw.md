@@ -179,6 +179,8 @@
 - [x] T5 介面：跟其他工具面板同一族（同材質、同位置，寬 520px、高度跟著內容，手機也在工具列上方；時鐘讓位）、對話切換、YunUI 訊息排版、一列「想了 N 秒 · 做了 N 件事」附復原、同意與提問（ApprovalQuestion）、即時清單、引用來源、滑過才出現的動作、統計放在提示裡、一行的輸入框加一個「看得到」選單、用真實資料的開場、從這裡分岔。
 - [x] T6 分流與額度：明顯的指令在本機直接做（不呼叫模型、不算次數），記到對話與 session；每日次數與花費（SDK 回報的費用）；提醒額度；每個 session 的 `maxBudgetUsd`；`fallbackModel`。
 - [x] T7 建立在 SDK 本身的能力上（對照表在 COMPANION）：子代理（規劃師、家教、記憶整理）、hooks、`canUseTool` 同意、AskUserQuestion、清單工具、WebFetch、模型有 provider 搜尋就用，否則 `search_web`（tavily／brave／searxng）、讀書技能做成 SDK plugin（/計畫 /拆任務 /考我 /解釋 /回顧）、prompt suggestions、權限模式。
+- [x] T9 模型分工（聊天、快速、看圖、語意搜尋、生圖、語音辨識、朗讀）從 `/v1/models` 加端點探測決定，可用環境變數指定，設定頁列出缺什麼；讀書資料（B1）：資料夾面板、PDF／PPTX／DOCX／圖片、掃描檔和手寫在背景辨識（每頁記下引擎和把握度）：看圖模型要先通過實測（qwen 通過），沒有或某頁失敗時用本機 Tesseract、關鍵字＋embedding 搜尋、`list_materials`／`read_material`／`search_materials`、recall 按意思找、朗讀（沒有模型用瀏覽器）。真閘道測試：掃描頁和手寫照片的 OCR、embedding。
+- [ ] T10 需要閘道：生圖（gpt-image-2 有列出但回 502）、`/v1/audio/transcriptions` 的語音辨識和 `/v1/audio/speech` 的語音合成（目前都 503）；錄音流程寫好了但還沒實際跑過。
 - [ ] T8 需要真的帳號或設定：閘道的 provider 網路搜尋（yuhuanstudio provider 目前不支援）、搜尋服務金鑰、閘道上的 Claude 模型（2027-01-01 前被限流）。
 
 ## U. YunUI 慣例全面檢查（2026-12-12）

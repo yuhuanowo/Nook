@@ -90,7 +90,7 @@ export function applyFilter(list: Discovered[], filter = process.env.NOOK_AGENT_
   return list.filter((m) => m.id === def || ((!allow.length || allow.some((r) => r.test(m.id))) && !deny.some((r) => r.test(m.id))));
 }
 
-type Cache = { at: number; ttl: number; list: Discovered[] | null };
+type Cache = { at: number; ttl: number; list: Discovered[] | null; raw?: RawModel[] | null };
 const g = globalThis as { __nookModels?: Cache };
 
 /** The gateway's model list (chat models only), cached an hour; null when it has none. */
@@ -98,6 +98,7 @@ export async function discover(): Promise<Discovered[] | null> {
   const c = g.__nookModels;
   if (c && Date.now() - c.at < c.ttl) return c.list;
   let list: Discovered[] | null = null;
+  let raw: RawModel[] | null = null;
   let ttl = 60 * 60_000;
   try {
     const base = (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "");
@@ -106,13 +107,16 @@ export async function discover(): Promise<Discovered[] | null> {
     const r = await fetch(`${base}/v1/models?limit=1000`, { headers: { ...auth, "anthropic-version": "2023-06-01" }, signal: AbortSignal.timeout(5000) });
     if (!r.ok) throw new Error(String(r.status));
     type Raw = { id: string; display_name?: string; capabilities?: Record<string, { supported?: boolean }> };
+    // routers often echo the id back as the name ("opencode/x-free"); only a real name is kept
+    const nameOf = (m: Raw) => (m.display_name?.trim() && !m.display_name.includes("/") && m.display_name.trim() !== m.id ? m.display_name.trim() : prettyModel(m.id));
     const j = (await r.json()) as { data?: Raw[] };
+    raw = (j.data ?? []).map((m) => ({ id: m.id, label: nameOf(m), images: m.capabilities?.image_input?.supported ?? false, structured: m.capabilities?.structured_outputs?.supported ?? false }));
     list = dedupe(
       (j.data ?? [])
         .map((m) => ({
           id: m.id,
           // routers often echo the id back as the name ("opencode/x-free"); only a real name is kept
-          label: m.display_name?.trim() && !m.display_name.includes("/") && m.display_name.trim() !== m.id ? m.display_name.trim() : prettyModel(m.id),
+          label: nameOf(m),
           thinking: m.capabilities?.thinking?.supported ?? true,
           images: m.capabilities?.image_input?.supported ?? true,
           structured: m.capabilities?.structured_outputs?.supported ?? false,
@@ -122,12 +126,19 @@ export async function discover(): Promise<Discovered[] | null> {
   } catch {
     ttl = 5 * 60_000; // no list (or no network): try again soon
   }
-  g.__nookModels = { at: Date.now(), ttl, list };
+  g.__nookModels = { at: Date.now(), ttl, list, raw };
   return list;
 }
 
 /** The last discovered list, without waiting (for sync callers). */
 const cached = () => g.__nookModels?.list ?? null;
+
+/** Every id the gateway lists, chat or not (embedding, image, speech…), for the model roles. Discovers if needed. */
+export type RawModel = { id: string; label?: string; images: boolean; structured: boolean };
+export async function gatewayIds(): Promise<RawModel[] | null> {
+  await discover();
+  return g.__nookModels?.raw ?? null;
+}
 
 /** What people may pick. The default is always first. */
 export async function listModels(): Promise<AgentModel[]> {
@@ -141,7 +152,11 @@ function offer(found: Discovered[] | null): AgentModel[] {
   const list = applyFilter(base);
   if (!list.some((m) => m.id === def)) list.unshift({ id: def, label: prettyModel(def), thinking: true, images: true, structured: false });
   const ordered = [list.find((m) => m.id === def)!, ...list.filter((m) => m.id !== def)];
-  return ordered.map((m) => ({ id: m.id, label: m.label, thinking: m.thinking, images: m.images, structured: m.structured, provider: providerOf(m.id) }));
+  // a model the gateway lists with image input but that failed a real image check (roles.ts) gets no image button
+  // (a rate limit or timeout says nothing about the model, so only a real "can't see" counts)
+  const seen = (globalThis as { __nookVision?: Map<string, { ok: boolean; reason: string }> }).__nookVision;
+  const blind = (id: string) => !!seen?.get(id) && !seen.get(id)!.ok && /看不到圖|不接受圖片/.test(seen.get(id)!.reason);
+  return ordered.map((m) => ({ id: m.id, label: m.label, thinking: m.thinking, images: m.images && !blind(m.id), structured: m.structured, provider: providerOf(m.id) }));
 }
 
 /** Without a model list: the default and the filter's plain (non-glob) names. */

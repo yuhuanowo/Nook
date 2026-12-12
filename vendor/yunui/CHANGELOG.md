@@ -11,6 +11,14 @@ patch = fixes, anything may change between 0.x releases).
 
 ## [Unreleased]
 
+### Icon tiles read on every surface (from Nook)
+
+- New `bg-tile` utility: a 7% foreground tint with a hairline. `bg-muted` resolves to the
+  same colour as popover / elevated surfaces, so icon tiles inside panels and menus were
+  invisible and their icons looked bare. `IconTile`, `EmptyState` (compact),
+  `ConnectedAccountRow`, `SessionItem`, `StatCard`, `InlineCitation`, `Notification` and the
+  initial-letter `ModelIcon` fallback now use it.
+
 ### Brand icons and the icon tile (from Nook)
 
 - `BRAND_ICONS` (patterns): marks for Spotify, Apple Music, YouTube, YouTube Music, SoundCloud, Bandcamp, 網易雲音樂, iCloud, Apple and Google Calendar (Simple Icons, CC0-1.0), plus the sign-in marks from `OAUTH_ICONS`; each has a display name.

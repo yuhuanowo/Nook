@@ -1,0 +1,43 @@
+import { studyUser } from "../_auth";
+import { addFile, LibraryError, listFiles, usedBytes } from "@/lib/study/library";
+import { MAX_FILE, MAX_TOTAL } from "@/lib/study/extract";
+import { modelRoles } from "@/lib/agent/roles";
+
+/** The subject folders: every file (or one subject's with ?subject=id, ?subject= for 未分類), and how full they are. */
+export async function GET(req: Request) {
+  const user = await studyUser();
+  if (user instanceof Response) return user;
+  const s = new URL(req.url).searchParams;
+  const subject = s.has("subject") ? s.get("subject") || null : undefined;
+  const roles = await modelRoles();
+  const has = (r: string) => !!roles.find((x) => x.role === r)?.model;
+  return Response.json({
+    files: await listFiles(user.id, subject),
+    used: await usedBytes(user.id),
+    limits: { file: MAX_FILE, total: MAX_TOTAL },
+    can: { ocr: has("vision") ? "model" : "local", ocrModel: roles.find((x) => x.role === "vision")?.label ?? null, semantic: has("embedding"), transcribe: has("transcription") },
+  });
+}
+
+/** Upload one file (multipart: file, subjectId?, threadId?). Reading it continues in the background. */
+export async function POST(req: Request) {
+  const user = await studyUser();
+  if (user instanceof Response) return user;
+  const form = await req.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!(file instanceof File)) return Response.json({ error: "沒有收到檔案" }, { status: 400 });
+  if (file.size > MAX_FILE) return Response.json({ error: `檔案太大了（上限 ${MAX_FILE / 1024 / 1024} MB）`, code: "too-big" }, { status: 413 });
+  try {
+    const row = await addFile(user.id, {
+      name: file.name || "未命名",
+      mime: file.type,
+      bytes: Buffer.from(await file.arrayBuffer()),
+      subjectId: (form!.get("subjectId") as string | null) || null,
+      threadId: (form!.get("threadId") as string | null) || null,
+    });
+    return Response.json({ file: row });
+  } catch (e) {
+    if (e instanceof LibraryError) return Response.json({ error: e.message, code: e.code }, { status: e.code === "too-big" ? 413 : 400 });
+    throw e;
+  }
+}

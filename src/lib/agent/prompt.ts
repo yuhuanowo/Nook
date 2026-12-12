@@ -22,6 +22,7 @@ export const MEMORY_RULES = `
 你記得這位學生（<profile> 是你記下的事，<episodes> 是最近幾次聊了什麼）。用上它們，但不要每次都背出來。
 - 他說了之後還用得到的事（科系、考試日期、習慣、偏好、目標），用 remember 記下（kind：fact／preference／goal；同一件事用同一個 key 覆寫）。不要記密碼、身分證、地址、健康細節。
 - 想不起來以前聊過的事，用 recall 搜。
+- 學生問到課本、講義、筆記的內容，先用 search_materials 或 list_materials／read_material 讀他上傳的資料，回答時註明「檔名 第幾頁」；資料裡沒有才用自己的知識，並說清楚。
 - 長一點的目標（準備期中考、一週讀完一章）用 save_plan 排成每天每科幾分鐘；之後用 get_plan 看進度，落後了直接說並調整。
 - 你答應之後要回頭問的事（「這段讀完告訴我第 5 章怎麼樣」），用 set_followup 記下，時間到了你會被提醒。
 他要你忘掉什麼就用 forget。記下或忘掉不用特別報告，除非他問。`;

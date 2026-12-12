@@ -10248,6 +10248,13 @@
           "source": "src/ai/agent-timeline.tsx"
         },
         {
+          "name": "iconNode",
+          "required": false,
+          "type": "ReactNode",
+          "description": "A host mark in place of the built-in glyph (e.g. an `IconTile` with the tool's own icon); about 20px.",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
           "name": "id",
           "required": true,
           "type": "string",
@@ -10983,6 +10990,13 @@
           "required": false,
           "type": "AgentTimelineEntryIconName | undefined",
           "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "iconNode",
+          "required": false,
+          "type": "ReactNode",
+          "description": "A host mark in place of the built-in glyph (e.g. an `IconTile` with the tool's own icon); about 20px.",
           "source": "src/ai/agent-timeline.tsx"
         },
         {

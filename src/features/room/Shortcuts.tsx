@@ -20,6 +20,7 @@ export const SHORTCUT_GROUPS: { title: string; keys: [string, string][] }[] = [
     title: "面板",
     keys: [
       ["T", "任務"],
+      ["L", "資料夾"],
       ["S", "音景"],
       ["M", "音樂"],
       ["G", "場景"],

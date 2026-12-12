@@ -91,7 +91,7 @@ export function NotificationItem({
     const inner = (
         <>
             {icon != null && (
-                <div className={cn("shrink-0 rounded-lg p-1.5", iconClassName ?? "bg-muted")}>{icon}</div>
+                <div className={cn("shrink-0 rounded-lg p-1.5", iconClassName ?? "bg-tile")}>{icon}</div>
             )}
             <div className="flex-1 min-w-0">
                 <p className={cn("text-sm leading-snug truncate", unread ? "font-medium" : "text-muted-foreground")}>

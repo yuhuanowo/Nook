@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   Image as ImageIcon,
+  FolderOpen,
   ListChecks,
   CircleUserRound,
   Maximize,
@@ -40,14 +41,16 @@ const loadCompanion = () => import("@/features/agent/CompanionSheet");
 // tasks pull in dnd-kit for drag-to-reorder
 const loadTasks = () => import("./panels/TasksPanel");
 const loadTogether = () => import("@/features/rooms/TogetherPanel");
+const loadLibrary = () => import("@/features/library/LibraryPanel");
 const CompanionSheet = lazy(() => loadCompanion().then((m) => ({ default: m.CompanionSheet })));
 const TasksPanel = lazy(() => loadTasks().then((m) => ({ default: m.TasksPanel })));
 const TogetherPanel = lazy(() => loadTogether().then((m) => ({ default: m.TogetherPanel })));
+const LibraryPanel = lazy(() => loadLibrary().then((m) => ({ default: m.LibraryPanel })));
 
 /** Fetch the lazy panels once the room is idle, so the first open never shows an empty box. */
 function usePreloadPanels() {
   useEffect(() => {
-    const go = () => void Promise.all([loadTasks(), loadTogether(), loadCompanion()]).catch(() => {});
+    const go = () => void Promise.all([loadTasks(), loadTogether(), loadCompanion(), loadLibrary()]).catch(() => {});
     if ("requestIdleCallback" in window) {
       const id = window.requestIdleCallback(go, { timeout: 4000 });
       return () => window.cancelIdleCallback(id);
@@ -65,6 +68,7 @@ function usePreloadPanels() {
 
 const TOOLS: { id: Panel; label: string; icon: typeof ListChecks; key: string }[] = [
   { id: "tasks", label: "任務", icon: ListChecks, key: "T" },
+  { id: "library", label: "資料夾", icon: FolderOpen, key: "L" },
   { id: "sounds", label: "音景", icon: AudioLines, key: "S" },
   { id: "music", label: "音樂", icon: Music2, key: "M" },
   { id: "scenes", label: "場景", icon: ImageIcon, key: "G" },
@@ -147,6 +151,8 @@ function PanelBody({ id }: { id: Panel }) {
       return <TogetherPanel />;
     case "tasks":
       return <TasksPanel />;
+    case "library":
+      return <LibraryPanel />;
     case "sounds":
       return <SoundsPanel />;
     case "music":

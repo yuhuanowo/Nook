@@ -1,6 +1,8 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { AudioLines, Brain, Eye, ImageIcon, MessageSquare, Mic, Trash2, Zap } from "lucide-react";
+import { ModelAvatar, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
+import { IconTile } from "@yuhuanowo/yunui/patterns";
 import { Badge, Button, IconButton, SegmentedSelect } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { useCached, writeCache } from "@/lib/cache";
@@ -36,6 +38,63 @@ export function CompanionBehaviour() {
         description={permission === "plan" ? "只查資料、提建議，不改你的任何東西。" : permission === "auto" ? "直接做，做完可以復原；上網前還是會問。" : "一次改很多任務、排計畫、上網前會先問你。"}
         control={<SegmentedSelect options={PERMS} value={permission} onChange={(v) => useChat.getState().set({ permission: v })} />}
       />
+    </SettingsGroup>
+  );
+}
+
+interface RoleInfo {
+  role: "chat" | "fast" | "vision" | "embedding" | "image" | "transcription" | "speech";
+  model: string | null;
+  label: string | null;
+  source: "env" | "found" | "missing";
+  hint?: string;
+  fallback?: string;
+  failed?: { model: string; label: string; reason: string }[];
+}
+const ROLE: Record<RoleInfo["role"], { title: string; does: string; icon: typeof Zap }> = {
+  chat: { title: "聊天", does: "跟你對話、排計畫、出題", icon: MessageSquare },
+  fast: { title: "快速", does: "取標題、主動提醒、整理記憶", icon: Zap },
+  vision: { title: "看圖（OCR）", does: "讀掃描講義和筆記照片；沒有模型時在伺服器上用 Tesseract", icon: Eye },
+  embedding: { title: "語意搜尋", does: "按意思找資料和以前的對話", icon: Brain },
+  image: { title: "生圖", does: "替複習包畫示意圖（會先問你）", icon: ImageIcon },
+  transcription: { title: "語音辨識", does: "把上課錄音轉成逐字稿", icon: Mic },
+  speech: { title: "朗讀", does: "唸單字卡和答案", icon: AudioLines },
+};
+
+/** Which model does what, from the gateway; a missing one says so and what to add. */
+export function CompanionModels() {
+  const { value } = useCached<{ roles: RoleInfo[] }>("account.companion-roles.v1", () => fetch("/api/agent/roles").then((r) => (r.ok ? (r.json() as Promise<{ roles: RoleInfo[] }>) : undefined)));
+  if (!value?.roles?.length) return null;
+  return (
+    <SettingsGroup title="夥伴用的模型" footer="從閘道的模型清單自動找；每一項都能用環境變數指定（見部署說明）。">
+      <ul className="divide-y divide-border" aria-label="模型分工">
+        {value.roles.map((r) => {
+          const R = ROLE[r.role];
+          return (
+            <li key={r.role} className="flex items-start gap-3 py-2.5 text-sm">
+              <IconTile size={32}>
+                <R.icon />
+              </IconTile>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{R.title}</p>
+                <p className="text-xs text-muted-foreground">{R.does}</p>
+                {!r.model && r.failed?.length ? <p className="mt-1 text-xs text-muted-foreground">{r.failed.map((f) => `${f.label}：${f.reason}`).join("；")}</p> : null}
+                {!r.model && !r.fallback && r.hint && !r.failed?.length && <p className="mt-1 text-xs text-muted-foreground">{r.hint}</p>}
+              </div>
+              {r.model ? (
+                <span className="flex max-w-[45%] shrink-0 items-center gap-2 text-xs">
+                  <ModelAvatar developer={getModelDeveloperId(r.model, r.label ?? undefined)} provider={getModelDeveloperId(r.model, r.label ?? undefined)} size={18} />
+                  <span className="truncate">{r.label}</span>
+                </span>
+              ) : (
+                <Badge variant="outline" className="shrink-0 text-[11px] text-muted-foreground">
+                  {r.role === "vision" ? "本機辨識" : r.role === "speech" ? "用瀏覽器的聲音" : r.role === "image" || r.role === "transcription" ? "暫停使用" : "沒有可用的模型"}
+                </Badge>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </SettingsGroup>
   );
 }

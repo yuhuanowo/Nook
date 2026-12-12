@@ -89,7 +89,39 @@ Every act tool returns what really happened (ids, the new state, or why it faile
 - **Local:** obvious commands are handled in the browser with no model call: "開始專注", "暫停", "換雨聲", "下一首". The thread records them.
 - **Fast model:** nudges, distillation, titles.
 - **Main model:** conversation. 深入想 switches thinking on.
-- Model ids come from env (`NOOK_AGENT_MODEL`, `NOOK_AGENT_FAST_MODEL`, `NOOK_AGENT_MODELS`). Daily limits count main-model turns; nudges have their own small budget.
+- Models are discovered from the gateway's `/v1/models` (cached an hour); `NOOK_AGENT_MODEL` is the default and `NOOK_AGENT_MODELS` an optional allow/deny filter. Daily limits count main-model turns; nudges have their own small budget.
+
+### 5a. Model roles
+
+Each job has its own model, resolved from `/v1/models` plus a light probe of the endpoint it needs (`src/lib/agent/roles.ts`, cached with the model list). An env var pins any role. 設定 → 帳號 → 夥伴用的模型 shows each role's model, or 沒有可用的模型 and what to add to the gateway.
+
+| Role | Env | Picked from the gateway | Probe | Used for |
+|---|---|---|---|---|
+| chat | `NOOK_AGENT_MODEL` | the default | — | conversation, subagents |
+| fast | `NOOK_AGENT_FAST_MODEL` | lite / haiku / mini / flash | — | nudges, titles, memory |
+| vision | `NOOK_AGENT_VISION_MODEL` | the chat model, then other image-input models (structured output, quick families first) | a real check: a 160×48 PNG reading "NOOK 483" must be read back (a pass is trusted an hour, a failure or rate limit is retried after 5 minutes; up to 4 candidates) | OCR of scans and photos; without one, local Tesseract |
+| embedding | `NOOK_AGENT_EMBED_MODEL` | ids with `embed` | a two-word embedding | meaning search over materials and episodes |
+| image | `NOOK_AGENT_IMAGE_MODEL` | `image` / `imagen` / `dall-e` ids | empty POST (400/422 = the route validates), then one real low-quality image (a pass is trusted a day, a failure rechecked hourly) | diagrams for study packs (asks first) |
+| transcription | `NOOK_AGENT_ASR_MODEL` | `whisper` / `transcribe` ids | empty POST to `/v1/audio/transcriptions` | lecture recordings → transcript |
+| speech | `NOOK_AGENT_TTS_MODEL` | `tts` / `speech` ids | empty POST to `/v1/audio/speech` | reading cards aloud; else the browser's SpeechSynthesis |
+
+On the current gateway: vision = qwen4-35b-a3b (the chat model reads the probe), embedding = gemini-embedding-2 (asked for 768 dimensions). Generation is not on the yuhuanstudio provider yet: gpt-image-2 is listed but a real generation returns 502, and transcription and speech answer 503, so image generation and recording upload are off with that reason shown and cards are read by the browser. The model menu drops the image button for a model whose check says it can't see (a rate limit doesn't count).
+
+### 5b. Study materials (資料夾)
+
+- **Where:** the 資料夾 tool panel (dock, `L`). A folder per subject (the synced subjects), plus 未分類. Upload by drop or click; 25 MB a file, 300 MB a student.
+- **Storage:** `study_files` (metadata, status, per-page method and confidence), `study_blobs` (bytes, in Postgres so no volume is needed), `study_chunks` (text pieces by page, `real[]` embedding), `study_jobs` (background work). Migration 0007.
+- **Reading** (`src/lib/study/`), as a background job with steps and progress in the panel:
+  - PDF: the text layer per page (`unpdf`); a page with almost no text, or a garbled one (unmapped glyphs), is rendered at 2× (`@napi-rs/canvas`) and read by the vision model.
+  - PPTX: each slide's title and bullets, then its speaker notes. DOCX: paragraphs with headings and lists. Text files as they are.
+  - Images: straight to OCR.
+  - OCR engine per page: the verified vision model; when there is none, or it fails on a page (rate limit, timeout), local Tesseract (`tesseract.js` WebAssembly with the `chi_tra` + `eng` models shipped in `@tesseract.js-data`, no network; one worker, lazy, closed after 5 idle minutes, ~400 MB while open). Each page records which engine read it; the panel shows 模型辨識 / 本機辨識 quietly.
+  - Local quality (honest, on the fixtures): printed text reads well (headings, lists, sentences; ~0.7 confidence), but formulas and tables lose their structure and handwriting comes out rough (several wrong characters per line). The model keeps layout, LaTeX and tables and reads the handwriting nearly perfectly.
+  - Model OCR: one page per call, a layout-preserving prompt (headings, lists, LaTeX, Markdown tables, `[?]` for what it can't read) and a forced tool call for structured output: `{markdown, confidence, kind}`; confidence is lowered per `[?]`. Per-page results and confidence are kept and shown.
+  - Recordings: `/v1/audio/transcriptions` → a transcript in the folder. Refused with a plain reason when there is no transcription model.
+- **Search:** meaning (cosine over chunk embeddings, in the app; Postgres here has no pgvector) blended with keywords (Postgres full text for Latin words, 2-character pieces for CJK). Without an embedding model it is keyword-only and the panel says so. `recall` also searches episodes by meaning (episodes are embedded when written).
+- **The agent's tools:** `list_materials {subject?}`, `read_material {id, from, to}` (Markdown by page, capped), `search_materials {query, subject?}`. The prompt asks it to cite "file, page" and to say when the answer isn't in the student's materials.
+- Each file's menu: 請夥伴整理重點, 請夥伴出題, 開啟原檔, 移到…, 刪除.
 
 ### 6. Interface
 

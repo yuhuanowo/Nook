@@ -22,7 +22,9 @@ import {
   Sunset,
   Trophy,
   X,
+  Volume2,
 } from "lucide-react";
+import { speak } from "@/lib/speech/speak";
 import { Avatar, AvatarFallback, AvatarImage, Button, Checkbox, DonutChart, IconButton, Input, Progress, cn } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import { defaultLocation } from "@/engines/bridge/derive";
@@ -538,6 +540,7 @@ export function CardsBody({ size, wkey }: BodyProps) {
   const [i, setI] = useState(0);
   const [flip, setFlip] = useState(false);
   const [adding, setAdding] = useState(false);
+  const signedIn = useSessionUser((s) => !!s.user);
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
   const left = cards.filter((c) => !c.known);
@@ -578,7 +581,7 @@ export function CardsBody({ size, wkey }: BodyProps) {
       </form>
     );
   return (
-    <div className="flex h-full flex-col gap-1.5">
+    <div className="relative flex h-full flex-col gap-1.5">
       <div className="flex items-center justify-between">
         <Caption icon={Layers}>單字卡 · {left.length ? `還有 ${left.length} 張` : "全部記住了"}</Caption>
         <IconButton label="加卡片" icon={<Plus />} onClick={() => setAdding(true)} className="nook-widget-ctl -my-1 -mr-2 size-7 [&_svg]:size-4" />
@@ -592,6 +595,12 @@ export function CardsBody({ size, wkey }: BodyProps) {
         <span className={cn("font-semibold break-words", size === "s" ? "text-base" : "text-xl")}>{flip ? card!.back : card!.front}</span>
         <span className="text-[10px] text-muted-foreground">{flip ? "背面" : "點一下翻面"}</span>
       </Button>
+      <IconButton
+        label={`唸出來：${flip ? card!.back : card!.front}`}
+        icon={<Volume2 />}
+        onClick={() => void speak(flip ? card!.back : card!.front, { signedIn })}
+        className="nook-widget-ctl absolute top-9 right-1 size-7 [&_svg]:size-4"
+      />
       <div className="nook-widget-ctl flex items-center justify-between">
         <IconButton label="上一張" icon={<ChevronLeft />} onClick={() => next(-1)} className="size-7 [&_svg]:size-4" />
         {size !== "s" && (

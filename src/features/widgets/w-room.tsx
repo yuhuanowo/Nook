@@ -362,7 +362,7 @@ function StartMusic({ size }: { size: SizeKey }) {
         <p className="nook-empty mt-auto text-sm font-semibold">沒在播放</p>
         <div className="nook-widget-ctl mt-2 flex justify-between">
           {choices.map((c) => (
-            <IconButton key={c.key} label={c.label} icon={<c.Icon />} onClick={c.go} className="size-9 rounded-xl bg-muted [&_svg]:size-4" />
+            <IconButton key={c.key} label={c.label} icon={<c.Icon />} onClick={c.go} className="size-9 rounded-xl bg-tile [&_svg]:size-4" />
           ))}
         </div>
       </div>

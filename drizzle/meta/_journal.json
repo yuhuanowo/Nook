@@ -50,6 +50,13 @@
       "when": 1797083156293,
       "tag": "0006_companion_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797089771396,
+      "tag": "0007_study",
+      "breakpoints": true
     }
   ]
 }

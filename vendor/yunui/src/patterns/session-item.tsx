@@ -97,7 +97,7 @@ export function SessionItem({
                 />
             )}
             {running && (labels?.running ?? runningLabel) != null && <span className="sr-only">{labels?.running ?? runningLabel}</span>}
-            {icon != null && <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0">{icon}</div>}
+            {icon != null && <div className="w-8 h-8 rounded-lg bg-tile flex items-center justify-center shrink-0">{icon}</div>}
             <div className="flex-1 min-w-0">
                 <div className="flex min-w-0 items-center gap-2">
                     <span className="block min-w-0 flex-1 truncate text-xs font-medium">{name}</span>

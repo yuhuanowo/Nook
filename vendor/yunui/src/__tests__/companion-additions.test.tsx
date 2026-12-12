@@ -98,7 +98,17 @@ describe("unknown model marks", () => {
     const { container } = render(<ModelAvatar developer={null} provider="tidepool" size={24} />);
     const tile = container.firstElementChild as HTMLElement;
     expect(tile.className).toMatch(/rounded-/);
-    expect(tile.className).toMatch(/ring-1/);
+    // the shared tile surface (a foreground tint + hairline) that reads on panels and menus
+    expect(tile.className).toMatch(/bg-tile/);
     expect(tile.textContent).toBe("T");
+  });
+});
+
+describe("AgentTimeline iconNode", () => {
+  it("shows the host's mark instead of the built-in glyph", async () => {
+    const { AgentTimeline } = await import("../ai/agent-timeline");
+    const { container } = render(<AgentTimeline blocks={[{ kind: "tool", id: "t", verb: "看任務", status: "done", iconNode: <span data-mark="tile" /> }]} />);
+    expect(container.querySelector("[data-mark=tile]")).not.toBeNull();
+    expect(container.querySelector("[data-yunui=agent-tool-row] .lucide-wrench")).toBeNull();
   });
 });

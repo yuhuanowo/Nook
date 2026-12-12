@@ -60,7 +60,7 @@ export function IconTile({ children, size = 36, className, label }: IconTileProp
         <span
             role={label ? "img" : undefined}
             aria-label={label}
-            className={cn("inline-flex shrink-0 items-center justify-center bg-muted text-muted-foreground", radius(size), className)}
+            className={cn("inline-flex shrink-0 items-center justify-center bg-tile text-muted-foreground", radius(size), className)}
             style={{ width: size, height: size, ["--yunui-tile-icon" as string]: `${inner}px` }}
         >
             <span className="flex items-center justify-center [&>svg]:size-(--yunui-tile-icon) [&>img]:size-(--yunui-tile-icon)">{children}</span>

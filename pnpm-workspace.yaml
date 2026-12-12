@@ -4,4 +4,6 @@ packages:
 allowBuilds:
   esbuild: true
   sharp: true
+  # only an opencollective banner; nothing to build
+  tesseract.js: false
   unrs-resolver: true

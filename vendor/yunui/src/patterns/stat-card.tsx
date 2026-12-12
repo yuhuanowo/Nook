@@ -69,7 +69,7 @@ export function StatCard({ icon: Icon, label, value, subtext, trend, tone, delay
     const topRow = showTopRow ? (
         <div className="flex items-start justify-between mb-4">
             {Icon ? (
-                <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-tile flex items-center justify-center">
                     <Icon size={20} strokeWidth={1.5} className="text-muted-foreground" />
                 </div>
             ) : (

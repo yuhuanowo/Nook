@@ -1545,7 +1545,7 @@ export function EmptyState({ icon, title, description, action, size = "default",
     if (size === "compact")
         return (
             <div className={cn("flex flex-col items-start gap-2", className)}>
-                {icon && <div className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-[18px]">{icon}</div>}
+                {icon && <div className="flex size-9 items-center justify-center rounded-xl bg-tile text-muted-foreground [&_svg]:size-[18px]">{icon}</div>}
                 <div>
                     <h3 className="text-sm font-medium leading-snug">{title}</h3>
                     {description && <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>}

@@ -102,6 +102,8 @@ export interface AgentTimelineTaskBlock {
 /** Broader tool row used only in the additive AgentTimelineEntry API. */
 export type AgentTimelineToolEntryBlock = Omit<Extract<AgentTimelineBlock, { kind: "tool" }>, "icon" | "status" | "output"> & {
     icon?: AgentTimelineEntryIconName;
+    /** A host mark in place of the built-in glyph (e.g. an `IconTile` with the tool's own icon); about 20px. */
+    iconNode?: ReactNode;
     status: AgentTimelineToolStatus | "cancelled";
     /** Additive rich host output slot; takes precedence over the legacy text output. */
     output?: string;
@@ -295,7 +297,7 @@ function ToolRow({ block, labels, onToggleRow, onToggleDiff }: {
                 onClick={disclosure.toggle}
                 className="group flex min-h-8 w-full min-w-0 items-center gap-2 rounded-lg px-2 text-left transition-colors hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
             >
-                <Icon aria-hidden size={14} className="shrink-0 text-muted-foreground" />
+                {block.iconNode != null ? <span aria-hidden className="flex shrink-0 items-center justify-center">{block.iconNode}</span> : <Icon aria-hidden size={14} className="shrink-0 text-muted-foreground" />}
                 <span className="shrink-0 text-[13px] font-medium text-foreground">{block.verb}</span>
                 {block.summary || block.command ? (
                     <span className="min-w-0 flex-1 truncate rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11.5px] text-muted-foreground">

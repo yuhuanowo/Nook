@@ -4,7 +4,7 @@
  * from one global sequence (`sync_seq`) and re-drawn on each upsert.
  */
 import { sql } from "drizzle-orm";
-import { bigint, boolean, doublePrecision, index, integer, jsonb, pgSequence, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, customType, doublePrecision, index, integer, jsonb, pgSequence, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /* ------------------------------ Better Auth ------------------------------ */
 
@@ -355,6 +355,8 @@ export const companionEpisodes = pgTable(
     day: text("day").notNull(),
     summary: text("summary").notNull(),
     mood: text("mood").notNull().default(""),
+    /** the embedding model's vector of the summary, for meaning search in recall */
+    embedding: real("embedding").array(),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
   },
   (t) => [index("companion_episodes_user_idx").on(t.userId, t.createdAt), index("companion_episodes_fts").using("gin", sql`to_tsvector('simple', ${t.summary})`)],
@@ -451,5 +453,98 @@ export const companionSessionEntries = pgTable(
     entry: jsonb("entry").notNull(),
     at: bigint("at", { mode: "number" }).notNull(),
   },
-  (t) => [index("companion_session_entries_key_idx").on(t.projectKey, t.sessionId, t.subpath, t.seq), uniqueIndex("companion_session_entries_uuid_idx").on(t.projectKey, t.sessionId, t.subpath, t.uuid)],
+  (t) => [
+    index("companion_session_entries_key_idx").on(t.projectKey, t.sessionId, t.subpath, t.seq),
+    uniqueIndex("companion_session_entries_uuid_idx").on(t.projectKey, t.sessionId, t.subpath, t.uuid),
+  ],
+);
+
+/* ------------------------------ study materials ------------------------------ */
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/** One uploaded file in a subject folder (科目資料夾): PDF, slides, Word, a photo, a recording. */
+export const studyFiles = pgTable(
+  "study_files",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** the synced subject's id; null = 未分類 */
+    subjectId: text("subject_id"),
+    name: text("name").notNull(),
+    mime: text("mime").notNull(),
+    kind: text("kind").$type<"pdf" | "slides" | "doc" | "image" | "audio" | "text">().notNull(),
+    size: integer("size").notNull(),
+    status: text("status").$type<"processing" | "ready" | "failed">().notNull().default("processing"),
+    error: text("error"),
+    pages: integer("pages").notNull().default(0),
+    chars: integer("chars").notNull().default(0),
+    /** per page: how its text was read and how sure the reader was */
+    pageInfo: jsonb("page_info")
+      .$type<{ page: number; method: "text" | "ocr" | "transcript"; engine?: "model" | "local"; model?: string; confidence?: number; chars: number }[]>()
+      .notNull()
+      .default([]),
+    jobId: text("job_id"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("study_files_user_idx").on(t.userId, t.subjectId, t.createdAt)],
+);
+
+/** The file's bytes, apart from the metadata so listing stays cheap. */
+export const studyBlobs = pgTable("study_blobs", {
+  fileId: text("file_id")
+    .primaryKey()
+    .references(() => studyFiles.id, { onDelete: "cascade" }),
+  bytes: bytea("bytes").notNull(),
+});
+
+/** Searchable pieces: a file's text by page, and (later) notes; embedded when a model is there. */
+export const studyChunks = pgTable(
+  "study_chunks",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    fileId: text("file_id").references(() => studyFiles.id, { onDelete: "cascade" }),
+    subjectId: text("subject_id"),
+    page: integer("page").notNull().default(1),
+    ord: integer("ord").notNull().default(0),
+    text: text("text").notNull(),
+    /** the embedding model's vector; cosine is computed in the app (no pgvector needed) */
+    embedding: real("embedding").array(),
+    embedModel: text("embed_model"),
+  },
+  (t) => [
+    index("study_chunks_file_idx").on(t.fileId, t.page, t.ord),
+    index("study_chunks_user_idx").on(t.userId, t.subjectId),
+    index("study_chunks_fts").using("gin", sql`to_tsvector('simple', ${t.text})`),
+  ],
+);
+
+/** Long work the companion does in the background (reading a scan, a review pack): steps and progress. */
+export const studyJobs = pgTable(
+  "study_jobs",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    threadId: text("thread_id"),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    status: text("status").$type<"running" | "done" | "failed" | "cancelled">().notNull().default("running"),
+    steps: jsonb("steps").$type<{ label: string; state: "pending" | "running" | "done" | "failed"; detail?: string }[]>().notNull().default([]),
+    progress: doublePrecision("progress").notNull().default(0),
+    result: jsonb("result").$type<Record<string, unknown>>(),
+    error: text("error"),
+    /** shown to the student once (a nudge) when it finished */
+    seen: boolean("seen").notNull().default(false),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("study_jobs_user_idx").on(t.userId, t.createdAt)],
 );

@@ -52,7 +52,7 @@ export function ConnectedAccountRow({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover ring-2 ring-border" />
                 ) : (
-                    <div className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center [&>svg]:size-[18px]">{icon}</div>
+                    <div className="w-9 h-9 rounded-xl bg-tile flex items-center justify-center [&>svg]:size-[18px]">{icon}</div>
                 )}
                 {badge != null && (
                     <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-md bg-(--bg-elevated) border border-border flex items-center justify-center [&>svg]:size-3">

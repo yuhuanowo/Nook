@@ -448,7 +448,7 @@ function ProviderIconStateful({
     if (rounded) {
         return (
             <div
-                className={`${getRadiusClass()} bg-muted ring-1 ring-inset ring-border flex items-center justify-center ${className}`}
+                className={`${getRadiusClass()} bg-tile flex items-center justify-center ${className}`}
                 style={{ width: size, height: size }}
             >
                 <span className="font-semibold text-foreground/70" style={{ fontSize: Math.max(9, Math.round(size * 0.45)) }}>{(provider || "?").charAt(0).toUpperCase()}</span>

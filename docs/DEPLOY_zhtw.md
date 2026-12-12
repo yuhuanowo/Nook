@@ -53,6 +53,11 @@
    | `NOOK_AGENT_MODEL` | `claude-opus-5-5` | 主要模型（對話、子代理） |
    | `NOOK_AGENT_MODELS` | 所有聊天模型 | 模型從閘道的 `/v1/models` 自動找（略過 embedding、生圖、語音模型，快取一小時）。可選的篩選：`claude-*,gemini-*` 只提供這些，`-gpt-*` 隱藏這些 |
    | `NOOK_AGENT_FAST_MODEL` | 從找到的清單挑（lite／haiku／mini／flash） | 主動提醒、整理記憶、標題、WebFetch 摘要、記憶整理子代理；用便宜的快速模型 |
+   | `NOOK_AGENT_VISION_MODEL` | 聊天模型或其他通過實測（讀回測試圖）的看圖模型 | 讀掃描檔和照片（OCR）；沒有就用本機 Tesseract（內建、不連網）。設成 `off` 只用本機辨識 |
+   | `NOOK_AGENT_EMBED_MODEL` | 自動挑（`*embed*`，會探測） | 讀書資料和記憶的語意搜尋；沒有就用關鍵字 |
+   | `NOOK_AGENT_IMAGE_MODEL` | 自動挑（`*image*`，會探測） | 複習包的示意圖，先問 |
+   | `NOOK_AGENT_ASR_MODEL` | 自動挑（`whisper`／`transcribe`，會探測） | 上課錄音 → 逐字稿；沒有就不能上傳錄音 |
+   | `NOOK_AGENT_TTS_MODEL` | 自動挑（`tts`／`speech`，會探測） | 唸單字卡；沒有就用瀏覽器的聲音 |
    | `NOOK_AGENT_FALLBACK_MODEL` | 下一個可用模型 | 主要模型過載時用 |
    | `NOOK_AGENT_DAILY_LIMIT`／`NOOK_AGENT_DAILY_USD` | 40／0.5 | 每人每天：次數與花費（依 SDK 回報的費用） |
    | `NOOK_AGENT_NUDGE_LIMIT` | 12 | 每人每天的主動提醒數 |

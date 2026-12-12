@@ -69,6 +69,11 @@ export async function addEpisode(userId: string, e: { threadId: string | null; d
   await getServerDb()
     .insert(companionEpisodes)
     .values({ id, userId, threadId: e.threadId, day: e.day, summary: e.summary.slice(0, 1200), mood: (e.mood ?? "").slice(0, 40), createdAt: Date.now() });
+  // its meaning, for recall (quietly skipped without an embedding model)
+  void import("@/lib/study/embed")
+    .then(({ embed }) => embed([e.summary.slice(0, 1200)]))
+    .then((v) => v && getServerDb().update(companionEpisodes).set({ embedding: v.vectors[0] }).where(eq(companionEpisodes.id, id)))
+    .catch(() => {});
   return id;
 }
 
@@ -128,7 +133,23 @@ export async function recall(userId: string, query: string, limit = 5) {
     .from(agentMemory)
     .where(and(eq(agentMemory.userId, userId), or(...terms.flatMap((t) => [ilike(agentMemory.key, `%${t}%`), ilike(agentMemory.value, `%${t}%`)]))))
     .limit(limit);
-  return { episodes: episodes.map((e) => ({ day: e.day, summary: e.summary, mood: e.mood })), facts };
+  // by meaning too, when episodes carry embeddings: "那次講微分的" finds "導數的練習"
+  const { embed, cosine } = await import("@/lib/study/embed");
+  const q = await embed([query]).catch(() => null);
+  if (q) {
+    const near = await db
+      .select({ day: companionEpisodes.day, summary: companionEpisodes.summary, mood: companionEpisodes.mood, embedding: companionEpisodes.embedding })
+      .from(companionEpisodes)
+      .where(and(eq(companionEpisodes.userId, userId), sql`${companionEpisodes.embedding} is not null`));
+    const seen = new Set(episodes.map((e) => e.summary));
+    const extra = near
+      .map((e) => ({ ...e, c: cosine(q.vectors[0], e.embedding ?? []) }))
+      .filter((e) => e.c > 0.55 && !seen.has(e.summary))
+      .sort((a, b) => b.c - a.c)
+      .slice(0, Math.max(0, limit - episodes.length) + 2);
+    episodes.push(...extra.map((e) => ({ day: e.day, summary: e.summary, mood: e.mood, score: e.c })));
+  }
+  return { episodes: episodes.slice(0, limit + 2).map((e) => ({ day: e.day, summary: e.summary, mood: e.mood })), facts };
 }
 
 /* ---------------- follow-ups ---------------- */

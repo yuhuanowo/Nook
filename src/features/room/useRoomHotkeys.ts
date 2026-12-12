@@ -62,6 +62,10 @@ export function useRoomHotkeys() {
         case "T":
           ui.togglePanel("tasks");
           return;
+        case "l":
+        case "L":
+          ui.togglePanel("library");
+          return;
         case "s":
         case "S":
           ui.togglePanel("sounds");

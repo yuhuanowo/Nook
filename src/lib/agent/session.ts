@@ -26,6 +26,7 @@ import { providerWebSearch, searchBackend, searchWeb } from "./search";
 import { postgresSessionStore } from "./session-store";
 import { addCost } from "./usage";
 import { PAGE_TOOLS, PAGE_TOOL_NAMES, type PageToolName, type ShareId } from "./tool-specs";
+import { listFiles, readPages, searchLibrary, subjectNames } from "@/lib/study/library";
 
 /*
  * The companion as a real Claude Agent SDK agent.
@@ -184,7 +185,19 @@ export class LiveSession {
         settingSources: [],
         sessionStore: process.env.DATABASE_URL ? postgresSessionStore() : undefined,
         tools: ["AskUserQuestion", "TaskCreate", "TaskUpdate", "TaskList", "Agent", "Skill", "WebFetch", ...(webSearch ? ["WebSearch"] : [])],
-        allowedTools: ["TaskCreate", "TaskUpdate", "TaskList", "Agent", "Skill", ...PAGE_TOOL_NAMES.filter((n) => "reads" in PAGE_TOOLS[n]).map((n) => N + n), `${N}recall`, `${N}get_plan`],
+        allowedTools: [
+          "TaskCreate",
+          "TaskUpdate",
+          "TaskList",
+          "Agent",
+          "Skill",
+          ...PAGE_TOOL_NAMES.filter((n) => "reads" in PAGE_TOOLS[n]).map((n) => N + n),
+          `${N}recall`,
+          `${N}get_plan`,
+          `${N}list_materials`,
+          `${N}read_material`,
+          `${N}search_materials`,
+        ],
         mcpServers: { nook: this.server() },
         agents: companionAgents({ signedIn, web: true, search: webSearch ? "WebSearch" : searchBackend() ? `${N}search_web` : null }),
         plugins: [{ type: "local", path: pluginDir() }],
@@ -289,6 +302,57 @@ export class LiveSession {
               const r = await recall(ownerId, a.query);
               step({ id: callId("recall"), name: "recall", status: "done", input: a, summary: `找到 ${r.episodes.length + r.facts.length} 筆` });
               return say(r);
+            },
+            { annotations: { readOnlyHint: true } },
+          ),
+          tool(
+            "list_materials",
+            "看學生科目資料夾裡的檔案（講義、投影片、筆記照片、錄音逐字稿）：每個檔案的 id、名稱、科目、頁數、狀態。subject 給科目名稱只看那一科。",
+            { subject: z.string().max(40).optional() },
+            async (a) => {
+              const subs = await subjectNames(ownerId);
+              const sid = a.subject ? [...subs].find(([, n]) => n === a.subject)?.[0] : undefined;
+              const files = (await listFiles(ownerId, a.subject ? (sid ?? "__none__") : undefined)).map((f) => ({
+                id: f.id,
+                name: f.name,
+                subject: f.subjectId ? (subs.get(f.subjectId) ?? "未分類") : "未分類",
+                kind: f.kind,
+                pages: f.pages,
+                status: f.status === "processing" ? "讀取中" : f.status === "failed" ? `讀不出來：${f.error ?? ""}` : "可以讀",
+                ocrPages: f.pageInfo.filter((x) => x.method === "ocr").length,
+              }));
+              step({ id: callId("list_materials"), name: "list_materials", status: "done", input: a, summary: `${a.subject ?? "全部"} · ${files.length} 個檔案` });
+              return say(files.length ? files : "資料夾是空的。請學生在「資料」面板上傳講義、投影片或筆記照片。");
+            },
+            { annotations: { readOnlyHint: true } },
+          ),
+          tool(
+            "read_material",
+            "讀一個檔案的內容（Markdown，按頁）。from/to 是頁碼（含），一次最多約 12000 字；more=true 表示後面還有。引用時寫出檔名和頁碼。",
+            { id: z.string().min(1), from: z.number().int().min(1).optional(), to: z.number().int().min(1).optional() },
+            async (a) => {
+              try {
+                const from = a.from ?? 1;
+                const r = await readPages(ownerId, a.id, from, Math.max(from, a.to ?? from + 4));
+                step({ id: callId("read_material"), name: "read_material", status: "done", input: a, summary: `${r.file.name} · 第 ${r.from}–${r.to} 頁` });
+                return say(r);
+              } catch (e) {
+                step({ id: callId("read_material"), name: "read_material", status: "error", input: a, summary: "找不到檔案" });
+                return say({ error: e instanceof Error ? e.message : "讀不到" }, true);
+              }
+            },
+            { annotations: { readOnlyHint: true } },
+          ),
+          tool(
+            "search_materials",
+            "在學生的資料夾裡找相關段落（有 embedding 模型時按意思找，否則按關鍵字）。回傳檔名、頁碼和段落。subject 給科目名稱只找那一科。引用時寫出檔名和頁碼。",
+            { query: z.string().min(1).max(200), subject: z.string().max(40).optional() },
+            async (a) => {
+              const subs = await subjectNames(ownerId);
+              const sid = a.subject ? [...subs].find(([, n]) => n === a.subject)?.[0] : undefined;
+              const r = await searchLibrary(ownerId, a.query, { subjectId: a.subject ? (sid ?? "__none__") : undefined, limit: 6 });
+              step({ id: callId("search_materials"), name: "search_materials", status: "done", input: a, summary: `${a.query} · ${r.hits.length} 段` });
+              return say(r.hits.length ? r : "資料夾裡沒有找到相關的內容。");
             },
             { annotations: { readOnlyHint: true } },
           ),

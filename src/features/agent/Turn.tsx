@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { createElement, useState } from "react";
 import { GitBranch, Info, RotateCcw, Undo2 } from "lucide-react";
 import { Badge, Button, IconButton, toast } from "@yuhuanowo/yunui";
 import { ChatMessage, StreamingText, type StreamingAction } from "@yuhuanowo/yunui/chat";
 import { AgentLoading, AgentTimeline, ApprovalQuestion, ModelAvatar, getModelDeveloperId, type AgentTimelineEntry, type ApprovalQuestionAnswers } from "@yuhuanowo/yunui/ai";
 import { MarkdownRenderer } from "@yuhuanowo/yunui/content";
+import { IconTile } from "@yuhuanowo/yunui/patterns";
 import type { AgentModel, Approval, Step } from "@/lib/agent/protocol";
-import { AGENT_LABEL_UI, describeStep, stepIcon, stepVerb } from "./steps";
+import { AGENT_LABEL_UI, describeStep, stepGlyph, stepIcon, stepVerb } from "./steps";
 import { answerAsk, askCompanion, branchFrom, decideApproval, regenerate, setFeedback, undo, useChat, type ChatMsg } from "./chat";
 
 /** One of the companion's turns: a single process row (thinking + what it did), the answer, its questions and approvals. */
@@ -162,6 +163,7 @@ function stepBlock(msgId: string, s: Step, modelName?: string): Extract<AgentTim
     verb: s.kind === "subagent" ? (AGENT_LABEL_UI[(s.input as { subagent_type?: string })?.subagent_type ?? ""] ?? "助手") : stepVerb(s),
     summary: s.undone ? `${d.summary ?? ""}（已復原）` : d.summary,
     icon: stepIcon(s),
+    iconNode: <StepTile step={s} />,
     status: s.status === "cancelled" ? "cancelled" : s.status,
     details: d.details.map((text, i) => ({ id: `${s.id}-${i}`, text })),
     action: canUndo ? (
@@ -284,4 +286,9 @@ function AskCard({ m, live }: { m: ChatMsg; live: boolean }) {
       labels={{ dismiss: "先不回答", back: "上一題", next: "下一題", skip: "跳過", submit: "回答", submitting: "送出中", otherPlaceholder: "自己說…", progress: (c, t) => `${c} / ${t}` }}
     />
   );
+}
+
+/** The tool's own icon in YunUI's rounded-square tile. */
+function StepTile({ step }: { step: Step }) {
+  return <IconTile size={20}>{createElement(stepGlyph(step))}</IconTile>;
 }

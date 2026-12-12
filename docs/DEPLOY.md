@@ -53,6 +53,11 @@ Note: the GHCR path is lowercased by CI. Use the lowercase form (for example `gh
    | `NOOK_AGENT_MODEL` | `claude-opus-5-5` | The main model (conversation, subagents). |
    | `NOOK_AGENT_MODELS` | every chat model | Models are discovered from the gateway's `/v1/models` (embedding, image and speech models skipped; cached an hour). Optional filter: `claude-*,gemini-*` offers only those, `-gpt-*` hides those. |
    | `NOOK_AGENT_FAST_MODEL` | picked from the discovered list (lite / haiku / mini / flash) | Nudges, distillation, titles, WebFetch summaries, the 記憶整理 subagent. Use a cheap fast model. |
+   | `NOOK_AGENT_VISION_MODEL` | the chat model or another image-input model that passes a real read-back check | Reads scanned pages and photos (OCR); without one, local Tesseract (bundled, no network). `off` keeps OCR local. |
+   | `NOOK_AGENT_EMBED_MODEL` | picked (`*embed*`, probed) | Meaning search over study materials and memory; without one, keyword search. |
+   | `NOOK_AGENT_IMAGE_MODEL` | picked (`*image*`, probed) | Diagrams for study packs, behind approval. |
+   | `NOOK_AGENT_ASR_MODEL` | picked (`whisper` / `transcribe`, probed) | Lecture recordings → transcripts; without one, recording upload is off. |
+   | `NOOK_AGENT_TTS_MODEL` | picked (`tts` / `speech`, probed) | Reads cards aloud; without one, the browser's voice. |
    | `NOOK_AGENT_FALLBACK_MODEL` | the next offered model | Used when the main one is overloaded. |
    | `NOOK_AGENT_DAILY_LIMIT` / `NOOK_AGENT_DAILY_USD` | 40 / 0.5 | Per person per day: turns and spend (from the SDK's cost reports). |
    | `NOOK_AGENT_NUDGE_LIMIT` | 12 | Nudges per person per day. |

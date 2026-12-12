@@ -1,0 +1,23 @@
+import { studyUser } from "../_auth";
+import { gatewayBase, gatewayHeaders, roleModel } from "@/lib/agent/roles";
+
+/**
+ * Read a card or an answer aloud with the speech model. Without one: 501 and
+ * { fallback: "browser" }, and the page uses the browser's own voice (SpeechSynthesis).
+ */
+export async function POST(req: Request) {
+  const user = await studyUser();
+  if (user instanceof Response) return user;
+  const { text, voice } = (await req.json().catch(() => ({}))) as { text?: string; voice?: string };
+  if (!text?.trim()) return Response.json({ error: "empty" }, { status: 400 });
+  const model = await roleModel("speech");
+  if (!model) return Response.json({ fallback: "browser" }, { status: 501 });
+  const r = await fetch(`${gatewayBase()}/v1/audio/speech`, {
+    method: "POST",
+    headers: { ...gatewayHeaders(), "content-type": "application/json" },
+    body: JSON.stringify({ model, input: text.slice(0, 2000), voice: voice || "alloy", response_format: "mp3" }),
+    signal: AbortSignal.timeout(60_000),
+  }).catch(() => null);
+  if (!r?.ok || !r.body) return Response.json({ fallback: "browser" }, { status: 502 });
+  return new Response(r.body, { headers: { "content-type": r.headers.get("content-type") ?? "audio/mpeg", "cache-control": "private, max-age=86400" } });
+}

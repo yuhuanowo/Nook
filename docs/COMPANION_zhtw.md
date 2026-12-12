@@ -99,7 +99,39 @@ CompanionSheet（介面）                           /api/agent          （SSE�
 - **本機處理**：明顯的指令直接在瀏覽器處理，不呼叫模型：「開始專注」「暫停」「換雨聲」「下一首」。對話會記下來。
 - **快速模型**：主動提醒、蒸餾、對話標題。
 - **主模型**：對話。深入想時開思考。
-- 模型 id 由環境變數設定：`NOOK_AGENT_MODEL`、`NOOK_AGENT_FAST_MODEL`、`NOOK_AGENT_MODELS`。每日上限計算主模型的回合，主動提醒有自己的小額度。
+- 模型從閘道的 `/v1/models` 自動找（快取一小時）；`NOOK_AGENT_MODEL` 是預設，`NOOK_AGENT_MODELS` 是可選的篩選。每日上限計算主模型的回合，主動提醒有自己的小額度。
+
+### 5a. 模型分工
+
+每種工作用自己的模型：從 `/v1/models` 加上對端點的輕量探測決定（`src/lib/agent/roles.ts`，跟模型清單一起快取）。每一項都能用環境變數指定。設定 → 帳號 → 夥伴用的模型 會列出每一項用的模型，沒有的就寫「沒有可用的模型」和閘道要加什麼。
+
+| 分工 | 環境變數 | 從閘道挑 | 探測 | 用途 |
+|---|---|---|---|---|
+| 聊天 | `NOOK_AGENT_MODEL` | 預設模型 | — | 對話、子代理 |
+| 快速 | `NOOK_AGENT_FAST_MODEL` | lite／haiku／mini／flash | — | 主動提醒、標題、記憶 |
+| 看圖 | `NOOK_AGENT_VISION_MODEL` | 先試聊天模型，再試其他能看圖的模型（結構化輸出、快的優先） | 實際測：送一張寫著「NOOK 483」的 160×48 PNG，要讀得出來（通過算一小時，失敗或限流 5 分鐘後再試；最多試 4 個） | 掃描檔和照片的 OCR；沒有就用本機 Tesseract |
+| 語意搜尋 | `NOOK_AGENT_EMBED_MODEL` | 名稱有 `embed` 的 | 送兩個字做 embedding | 資料和對話摘要的語意搜尋 |
+| 生圖 | `NOOK_AGENT_IMAGE_MODEL` | `image`／`imagen`／`dall-e` | 先送空的 POST（400／422 表示路由在），再實際生一張低品質的圖（通過算一天，失敗每小時再試） | 複習包的示意圖（先問） |
+| 語音辨識 | `NOOK_AGENT_ASR_MODEL` | `whisper`／`transcribe` | 對 `/v1/audio/transcriptions` 送空的 POST | 上課錄音 → 逐字稿 |
+| 朗讀 | `NOOK_AGENT_TTS_MODEL` | `tts`／`speech` | 對 `/v1/audio/speech` 送空的 POST | 唸單字卡；沒有就用瀏覽器的 SpeechSynthesis |
+
+目前的閘道：看圖＝qwen4-35b-a3b（聊天模型讀得出測試圖），語意搜尋＝gemini-embedding-2（要 768 維）。yuhuanstudio 還沒接「生成」類：清單上有 gpt-image-2，但實際生圖回 502；語音辨識和朗讀回 503。所以生圖和錄音上傳會關掉並寫出原因，單字卡由瀏覽器唸。實測看不到圖的模型，選單上不會有附圖按鈕（限流不算）。
+
+### 5b. 讀書資料（資料夾）
+
+- **位置：** 工具列的「資料夾」面板（快捷鍵 `L`）。每個科目一個資料夾（同步的科目），加上未分類。拖進去或點一下上傳；每個檔案 25 MB、每人 300 MB。
+- **儲存：** `study_files`（資料、狀態、每頁怎麼讀的和把握度）、`study_blobs`（檔案本身，放 Postgres，不需要 volume）、`study_chunks`（按頁切的段落，`real[]` embedding）、`study_jobs`（背景工作）。migration 0007。
+- **讀取**（`src/lib/study/`）在背景跑，面板上看得到步驟和進度：
+  - PDF：每頁的文字層（`unpdf`）；幾乎沒字、或是亂碼（字型沒有對應）的頁，用 `@napi-rs/canvas` 以 2 倍渲染，交給看圖模型。
+  - PPTX：每張投影片的標題、條列，再加講者備註。DOCX：段落、標題、清單。文字檔照原樣。
+  - 圖片：直接 OCR。
+  - 每頁的 OCR 引擎：通過實測的看圖模型；沒有、或某頁失敗（限流、逾時）時用本機 Tesseract（`tesseract.js` WebAssembly，`chi_tra`＋`eng` 模型來自 `@tesseract.js-data`，不用連網；只有一個 worker，用到才載入，閒置 5 分鐘關掉，開著約 400 MB）。每頁記下是誰讀的，面板上安靜地標「模型辨識／本機辨識」。
+  - 本機辨識的品質（照實說，用測試檔）：印刷字讀得不錯（標題、條列、句子；把握約 0.7），但公式和表格的結構會不見，手寫很粗糙（每行錯好幾個字）。模型會保留版面、LaTeX 和表格，手寫也幾乎全對。
+  - 模型 OCR：一次一頁，提示保留版面（標題、清單、LaTeX、Markdown 表格，看不清的寫 `[?]`），用強制的工具呼叫拿到結構化結果 `{markdown, confidence, kind}`；每個 `[?]` 會降低把握度。每頁的結果和把握度都保留並顯示。
+  - 錄音：`/v1/audio/transcriptions` → 逐字稿放進資料夾。沒有語音辨識模型時直接說明並拒絕。
+- **搜尋：** 按意思（段落 embedding 的 cosine，在程式裡算；這裡的 Postgres 沒有 pgvector）加上關鍵字（拉丁字用 Postgres 全文檢索，中文切成兩字一組）。沒有 embedding 模型時只用關鍵字，面板會寫出來。`recall` 也會按意思搜對話摘要（寫入時就 embedding）。
+- **夥伴的工具：** `list_materials {subject?}`、`read_material {id, from, to}`（按頁的 Markdown，有上限）、`search_materials {query, subject?}`。提示要它註明「檔名、第幾頁」，資料裡沒有時要說清楚。
+- 每個檔案的選單：請夥伴整理重點、請夥伴出題、開啟原檔、移到…、刪除。
 
 ### 6. 介面
 
