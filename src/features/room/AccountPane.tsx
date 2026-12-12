@@ -13,6 +13,7 @@ import { SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { ConnectedServices } from "@/features/account/ConnectedServices";
 import { CalendarServices } from "@/features/account/CalendarServices";
 import { useSessionUser } from "@/lib/auth/session-client";
+import { useCached, writeCache } from "@/lib/cache";
 
 /** Brand marks (single colour, follow the button's text colour). */
 function ProviderIcon({ kind }: { kind: ProviderInfo["kind"] }) {
@@ -35,11 +36,14 @@ function ProviderIcon({ kind }: { kind: ProviderInfo["kind"] }) {
 /** Sign in / out. Lives in its own chunk so the Better Auth client never loads for people who don't open it. */
 export function AccountPane() {
   const { data, refetch, isPending } = useSession();
-  const user = data?.user;
+  const known = useSessionUser((s) => s.user);
+  const knownLoaded = useSessionUser((s) => s.loaded);
+  // who you were last time is shown at once (remembered), until Better Auth answers
+  const user: SignedIn | null | undefined = isPending ? known : data?.user;
   const status = useAuthStatus();
-  // until we know both who you are and what this site offers, show the shape of the page,
-  // never "not signed in" / "not open yet" first and the real thing a moment later
-  if (!status || isPending)
+  // never "not signed in" / "not open yet" first and the real thing a moment later:
+  // only a first visit ever (nothing remembered yet) shows the shape of the page
+  if (!status || (isPending && !knownLoaded))
     return (
       <div className="flex flex-col gap-3" aria-busy aria-label="載入帳號">
         <Skeleton className="h-20 rounded-2xl" />
@@ -153,12 +157,9 @@ function ClearData() {
 
 /** Which sign-in methods are attached to this account; attach more so any of them gets you in. */
 function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
-  const [accounts, setAccounts] = useState<{ providerId: string; accountId: string }[] | null>(null);
-  useEffect(() => {
-    listAccounts()
-      .then((r) => setAccounts((r.data ?? []) as { providerId: string; accountId: string }[]))
-      .catch(() => setAccounts([]));
-  }, []);
+  type Acc = { providerId: string; accountId: string };
+  const { value: accounts } = useCached<Acc[]>("account.linked", () => listAccounts().then((r) => (r.error ? undefined : ((r.data ?? []) as Acc[]))));
+  const setAccounts = (l: Acc[]) => writeCache("account.linked", l);
   const linked = accounts?.map((a) => a.providerId) ?? null;
   if (!linked || providers.length === 0) return null;
   return (
@@ -218,13 +219,11 @@ function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
 
 /** Everything the companion keeps about you, each line erasable. */
 function CompanionMemory() {
-  const [items, setItems] = useState<{ key: string; value: string }[] | null>(null);
-  useEffect(() => {
-    fetch("/api/agent/memory")
-      .then((r) => (r.ok ? r.json() : { items: [] }))
-      .then((j: { items: { key: string; value: string }[] }) => setItems(j.items))
-      .catch(() => setItems([]));
-  }, []);
+  type Item = { key: string; value: string };
+  const { value: items } = useCached<Item[]>("account.companion-memory", () =>
+    fetch("/api/agent/memory").then((r) => (r.ok ? (r.json() as Promise<{ items: Item[] }>).then((j) => j.items) : undefined)),
+  );
+  const setItems = (l: Item[]) => writeCache("account.companion-memory", l);
   const del = async (key?: string) => {
     const r = await fetch(`/api/agent/memory${key ? `?key=${encodeURIComponent(key)}` : ""}`, { method: "DELETE" });
     if (r.ok) setItems(((await r.json()) as { items: { key: string; value: string }[] }).items);
@@ -380,14 +379,9 @@ function describeAgent(ua: string | null | undefined) {
 function Devices() {
   const { data } = useSession();
   const current = data?.session?.token;
-  const [list, setList] = useState<DeviceSession[] | null>(null);
-  const load = () =>
-    listSessions()
-      .then((r) => setList(((r.data ?? []) as DeviceSession[]).slice().sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt))))
-      .catch(() => setList([]));
-  useEffect(() => {
-    void load();
-  }, []);
+  const { value: list, refresh: load } = useCached<DeviceSession[]>("account.devices", () =>
+    listSessions().then((r) => (r.error ? undefined : ((r.data ?? []) as DeviceSession[]).slice().sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)))),
+  );
   if (!list || list.length === 0) return null;
   return (
     <SettingRow

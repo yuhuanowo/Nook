@@ -4,19 +4,7 @@
  * from one global sequence (`sync_seq`) and re-drawn on each upsert.
  */
 import { sql } from "drizzle-orm";
-import {
-  bigint,
-  boolean,
-  doublePrecision,
-  index,
-  integer,
-  jsonb,
-  pgSequence,
-  pgTable,
-  primaryKey,
-  text,
-  timestamp,
-} from "drizzle-orm/pg-core";
+import { bigint, boolean, doublePrecision, index, integer, jsonb, pgSequence, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 
 /* ------------------------------ Better Auth ------------------------------ */
 
@@ -264,6 +252,23 @@ export const userSettings = pgTable("user_settings", {
   json: jsonb("json").$type<Record<string, unknown>>().notNull().default({}),
 });
 
+/**
+ * The room's own state, per account (widgets and their contents, look, alarms and pins,
+ * timer settings, music, scene): one JSON value per store, last writer wins by `at`.
+ */
+export const userState = pgTable(
+  "user_state",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    at: bigint("at", { mode: "number" }).notNull(),
+    value: jsonb("value").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
+);
+
 export const agentMemory = pgTable(
   "agent_memory",
   {
@@ -276,7 +281,6 @@ export const agentMemory = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );
-
 
 /** How many times each person asked the companion on a day (UTC day key), for the daily limit. */
 export const agentUsage = pgTable(

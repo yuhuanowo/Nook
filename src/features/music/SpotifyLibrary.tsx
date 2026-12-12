@@ -6,6 +6,7 @@ import { Button, Input, Skeleton, cn } from "@yuhuanowo/yunui";
 import { useMusic } from "@/engines/music";
 import { parseSpotifyUrl } from "@/engines/music/sources/spotify";
 import { spotifyApi, spotifyMissingScopes, startSpotifyLogin } from "./spotify-auth";
+import { refreshCache, useCacheValue } from "@/lib/cache";
 
 /** Something you can start: a playlist, album, track… or your Liked Songs. */
 interface Item {
@@ -39,14 +40,14 @@ const fromPlaylist = (p: NonNullable<Playlist>): Item => {
  * played lately, and search. A press plays it here, in Nook's own Spotify player.
  */
 export function SpotifyLibrary() {
-  const [lib, setLib] = useState<{ liked: number; lists: Item[]; recent: Item[] } | null>(null);
+  // last time's library at once; a fresh copy replaces it when Spotify answers
+  const lib = useCacheValue<{ liked: number; lists: Item[]; recent: Item[] }>("spotify.library") ?? null;
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Item[] | null>(null);
   const missing = spotifyMissingScopes().filter((s) => s.startsWith("playlist-") || s === "user-read-recently-played");
 
   useEffect(() => {
-    let alive = true;
-    void (async () => {
+    void refreshCache("spotify.library", async () => {
       const [liked, lists, recent] = await Promise.all([
         get<{ total: number }>("/me/tracks?limit=1"),
         get<{ items: Playlist[] }>("/me/playlists?limit=50"),
@@ -69,11 +70,10 @@ export function SpotifyLibrary() {
         lately.push(it);
         if (lately.length >= 6) break;
       }
-      if (alive) setLib({ liked: liked?.total ?? 0, lists: (lists?.items ?? []).filter((p): p is NonNullable<Playlist> => !!p).map(fromPlaylist), recent: lately });
-    })();
-    return () => {
-      alive = false;
-    };
+      // nothing came back at all (offline, signed out): keep what was shown
+      if (!liked && !lists && !recent) return undefined;
+      return { liked: liked?.total ?? 0, lists: (lists?.items ?? []).filter((p): p is NonNullable<Playlist> => !!p).map(fromPlaylist), recent: lately };
+    });
   }, []);
 
   // search as you type (a short pause first)

@@ -1,0 +1,57 @@
+import { and, eq, sql } from "drizzle-orm";
+import { connection } from "next/server";
+import { z } from "zod";
+import { getUser } from "@/lib/auth/session";
+import { getServerDb } from "@/lib/db/server";
+import { userState } from "@/lib/db/schema";
+import { STATE_KEYS } from "@/lib/db/state-keys";
+
+/**
+ * The room's own state for the signed-in account (see `user_state`): GET everything, or POST
+ * changed entries `{ changes: { [key]: { at, value } } }` and get everything back. An entry
+ * replaces the stored one only when its `at` is newer (last writer wins per store).
+ */
+const Entry = z.object({ at: z.number().finite().min(0), value: z.unknown() });
+// partialRecord: a push carries only the stores that changed (z.record over an enum wants every key)
+const Push = z.object({ changes: z.partialRecord(z.enum(STATE_KEYS), Entry) });
+const MAX_BYTES = 512 * 1024;
+
+async function all(userId: string) {
+  const rows = await getServerDb().select().from(userState).where(eq(userState.userId, userId));
+  return Object.fromEntries(rows.map((r) => [r.key, { at: r.at, value: r.value }]));
+}
+
+export async function GET() {
+  await connection();
+  const user = await getUser();
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  return Response.json({ state: await all(user.id) });
+}
+
+export async function POST(req: Request) {
+  const user = await getUser();
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const text = await req.text();
+  if (text.length > MAX_BYTES) return Response.json({ error: "too-large" }, { status: 413 });
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return Response.json({ error: "invalid json" }, { status: 400 });
+  }
+  const parsed = Push.safeParse(body);
+  if (!parsed.success) return Response.json({ error: "bad-request" }, { status: 400 });
+  const db = getServerDb();
+  for (const [key, e] of Object.entries(parsed.data.changes)) {
+    if (!e || e.value === undefined) continue;
+    await db
+      .insert(userState)
+      .values({ userId: user.id, key, at: e.at, value: e.value as object })
+      .onConflictDoUpdate({
+        target: [userState.userId, userState.key],
+        set: { at: e.at, value: e.value as object },
+        setWhere: and(eq(userState.userId, user.id), sql`${userState.at} < excluded.at`),
+      });
+  }
+  return Response.json({ state: await all(user.id) });
+}

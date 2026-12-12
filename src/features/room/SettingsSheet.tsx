@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 import { AlarmClock, ChartNoAxesColumn, Clock3, Image, Info, Palette, Timer, UserRound } from "lucide-react";
-import { Button, Dialog, DialogContent, DialogTitle, ChoiceCard, PaletteSwatches, NumberInput, SegmentedSelect, Switch, YUNUI_THEME_PRESETS, cn } from "@yuhuanowo/yunui";
+import { Button, Dialog, DialogContent, DialogTitle, ChoiceCard, PaletteSwatches, NumberInput, SegmentedSelect, Skeleton, Switch, YUNUI_THEME_PRESETS, cn } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsGroup, SettingsShell } from "@yuhuanowo/yunui/patterns";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { WeatherSettings } from "@/features/scene/WeatherSettings";
@@ -116,14 +116,28 @@ const GROUPS = [
 
 /** Settings: a centred floating dialog with YunUI's SettingsShell (nav + one content lane). */
 // the charts only load when someone opens 統計
-const AlarmsPane = dynamic(() => import("@/features/alarms/AlarmsPane").then((m) => m.AlarmsPane), { ssr: false });
-const StatsPanel = dynamic(() => import("@/features/stats/StatsPanel").then((m) => m.StatsPanel), { ssr: false });
+const loadAlarms = () => import("@/features/alarms/AlarmsPane");
+const loadStats = () => import("@/features/stats/StatsPanel");
+const loadAccount = () => import("./AccountPane");
+/** while a pane's code arrives (first open only): its outline, not an empty page */
+const PaneLoading = () => (
+  <div className="flex flex-col gap-3" aria-busy aria-label="載入中">
+    <Skeleton className="h-20 rounded-2xl" />
+    <Skeleton className="h-32 rounded-2xl" />
+  </div>
+);
+const AlarmsPane = dynamic(() => loadAlarms().then((m) => m.AlarmsPane), { ssr: false, loading: PaneLoading });
+const StatsPanel = dynamic(() => loadStats().then((m) => m.StatsPanel), { ssr: false, loading: PaneLoading });
 
 export function SettingsSheet() {
   const open = useRoomUi((s) => s.settings);
   const tab = useRoomUi((s) => s.settingsTab);
   const setTab = (t: Section) => useRoomUi.setState({ settingsTab: t });
   const cur = SECTIONS.find((x) => x.id === tab)!;
+  // settings opened: fetch every pane's code now, so switching tabs never shows a blank pane
+  useEffect(() => {
+    if (open) void Promise.all([loadAlarms(), loadStats(), loadAccount()]).catch(() => {});
+  }, [open]);
   return (
     <Dialog open={open} onOpenChange={(o) => useRoomUi.getState().setSettings(o)}>
       <DialogContent
@@ -397,8 +411,8 @@ function TimerPane() {
   );
 }
 
-// the Better Auth client only loads here, where people actually sign in or out
-const AccountPane = dynamic(() => import("./AccountPane").then((m) => m.AccountPane), { ssr: false });
+// the Better Auth client only loads once settings is opened, where people sign in or out
+const AccountPane = dynamic(() => loadAccount().then((m) => m.AccountPane), { ssr: false, loading: PaneLoading });
 
 function AboutPane() {
   return (

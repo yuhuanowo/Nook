@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import type { SyncPull, SyncPush, SyncTable } from "./types";
 import { lwwMerge } from "./sync-core";
+import { forgetStateSync, syncState, watchState } from "./state-sync";
 
 const CURSOR_KEY = "nook.sync.cursor";
 const CLAIMED_KEY = "nook.sync.claimed";
@@ -116,12 +117,18 @@ async function run(userId: string) {
         if (winners.length) await table.bulkPut(winners);
       });
     }
-    if (entries.length) await db.outbox.where("id").belowOrEqual(entries[entries.length - 1].id!).delete();
+    if (entries.length)
+      await db.outbox
+        .where("id")
+        .belowOrEqual(entries[entries.length - 1].id!)
+        .delete();
     writeCursor(pull.cursor);
 
     const more = entries.length === BATCH || countRows(pull) >= 5000;
     if (!more) break;
   }
+  // and the room itself: widgets, look, alarms, timer settings, music, scene
+  await syncState();
 }
 
 function countRows(p: SyncPull) {
@@ -143,13 +150,15 @@ export function useSync(userId: string | null | undefined) {
       soon = window.setTimeout(go, 2000);
     };
     let offHook = () => {};
+    // a change to the room's own state (widgets, look…) also goes up shortly after; the first
+    // round waits until the stores are watched so it can pull and push them too
+    void watchState(onWrite).then(go);
     void import("./local").then(({ getDb }) => {
       const outbox = getDb().outbox;
       outbox.hook("creating", onWrite);
       offHook = () => outbox.hook("creating").unsubscribe(onWrite);
     });
     const onVis = () => document.visibilityState === "visible" && go();
-    go();
     const t = setInterval(go, 60_000);
     window.addEventListener("online", go);
     document.addEventListener("visibilitychange", onVis);
@@ -169,5 +178,6 @@ export function forgetSyncState() {
     localStorage.removeItem(CURSOR_KEY);
     localStorage.removeItem(CLAIMED_KEY);
   } catch {}
+  forgetStateSync();
   useSyncStatus.setState({ at: null, error: null });
 }

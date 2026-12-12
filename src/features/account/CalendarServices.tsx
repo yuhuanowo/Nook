@@ -25,6 +25,7 @@ import {
 import { ConnectedAccountRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { linkSocial } from "@/lib/auth/client";
 import { runCalendarSync } from "@/lib/calendar/client";
+import { refreshCache, useCacheValue } from "@/lib/cache";
 
 export const GOOGLE_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
 
@@ -84,20 +85,15 @@ async function api<T>(body: unknown): Promise<T> {
  * made in the calendar come back.
  */
 export function CalendarServices({ userId }: { userId: string }) {
-  const [st, setSt] = useState<State | null>(null);
+  // what's linked, remembered: the row is there at once, refreshed in the background
+  const st = useCacheValue<State>("calendar.links") ?? null;
   const [busy, setBusy] = useState<string | null>(null);
   const [caldav, setCaldav] = useState<null | "icloud" | "other">(null);
 
   const [rev, setRev] = useState(0);
   const load = useCallback(() => setRev((n) => n + 1), []);
   useEffect(() => {
-    let alive = true;
-    fetch("/api/calendar")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => alive && j && setSt(j));
-    return () => {
-      alive = false;
-    };
+    void refreshCache<State>("calendar.links", () => fetch("/api/calendar").then((r) => (r.ok ? (r.json() as Promise<State>) : undefined)), 0, true);
   }, [rev]);
 
   // back from Google's consent screen with the calendar permission: make the link

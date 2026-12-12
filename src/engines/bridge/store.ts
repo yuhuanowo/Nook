@@ -2,14 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type {
-  BridgeEvent,
-  LockedConditions,
-  Mix,
-  SoundId,
-  SyncMode,
-  WeatherSnapshot,
-} from "./types";
+import type { BridgeEvent, LockedConditions, Mix, SoundId, SyncMode, WeatherSnapshot } from "./types";
 
 /**
  * The single source of truth that couples sound and picture.
@@ -99,8 +92,12 @@ export const useBridge = create<BridgeState>()(
       version: 1,
       // older saves (no version yet) keep what still fits; missing fields come from the defaults
       migrate: (old) => old as never,
-      // never persist transient / provider data
-      partialize: ({ weather: _w, timeOffsetMs: _t, soundOn: _s, ...rest }) => rest,
+      // never persist transient data; the last weather is kept so the room opens with it
+      // (rain, the widget) instead of clear skies first, unless it is more than 3 hours old
+      partialize: ({ timeOffsetMs: _t, soundOn: _s, ...rest }) => rest,
+      onRehydrateStorage: () => (state) => {
+        if (state?.weather && Date.now() - state.weather.at > 3 * 3_600_000) state.setWeather(null);
+      },
     },
   ),
 );

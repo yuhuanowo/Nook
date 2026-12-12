@@ -71,6 +71,11 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
     if (accountName) useRoomPrefs.getState().set({ name: accountName.slice(0, 24) });
   }, [accountName]);
   useEffect(() => void useSessionUser.getState().refresh(), []);
+  // the opening entrance is over: later widget mounts (page switches) skip its wait
+  useEffect(() => {
+    const id = window.setTimeout(() => (document.documentElement.dataset.booted = "true"), 1200);
+    return () => window.clearTimeout(id);
+  }, []);
   useAudioEngine();
   useTimerTicker();
   useSessionRecorder();

@@ -5,6 +5,7 @@ import { KeyRound } from "lucide-react";
 import { Button, Input, Label, PasswordInput } from "@yuhuanowo/yunui";
 import { OAUTH_ICONS, OAuthButtons } from "@yuhuanowo/yunui/patterns";
 import { signIn, signUp } from "@/lib/auth/client";
+import { readCache, writeCache } from "@/lib/cache";
 import type { ProviderInfo } from "@/lib/auth/providers";
 
 export interface AuthStatus {
@@ -15,20 +16,24 @@ export interface AuthStatus {
   callbackBase?: string | null;
 }
 
-// asked once per visit: every place that needs it after that has the answer at once (no flash)
-let known: AuthStatus | null = null;
+// asked once per visit, and the last answer remembered between visits: every place that
+// needs it has an answer at once (no flash); a fresh one replaces it when it arrives
+let known: AuthStatus | null = typeof window === "undefined" ? null : (readCache<AuthStatus>("site.auth-status") ?? null);
 let asking: Promise<AuthStatus> | null = null;
 const askStatus = () =>
   (asking ??= fetch("/api/auth-status")
-    .then((r) => r.json() as Promise<AuthStatus>)
-    .catch(() => ({ enabled: false, providers: [], email: false }))
-    .then((s) => (known = s)));
+    .then((r) => (r.ok ? (r.json() as Promise<AuthStatus>) : Promise.reject(new Error(String(r.status)))))
+    .then((s) => {
+      writeCache("site.auth-status", s);
+      return (known = s);
+    })
+    .catch(() => known ?? { enabled: false, providers: [], email: false }));
 
 /** What sign-in this site offers; null only while it's first being asked (show a placeholder, not "closed"). */
 export function useAuthStatus() {
   const [s, set] = useState<AuthStatus | null>(known);
   useEffect(() => {
-    if (!known) void askStatus().then(set);
+    void askStatus().then(set);
   }, []);
   return s;
 }

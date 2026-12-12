@@ -51,7 +51,7 @@ test.describe("accounts", () => {
     const email = await signUp(page, "行事曆同學");
     test.skip(!email, "needs DATABASE_URL and email sign-in");
     await page.goto("/?calendar=error&error=state_mismatch");
-    await expect(page.getByRole("dialog").getByRole("heading", { name: "帳號" })).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("heading", { name: "帳號", exact: true })).toBeVisible();
     await expect(page.getByText("授權過期或重複了，請再按一次「連結」。")).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
   });

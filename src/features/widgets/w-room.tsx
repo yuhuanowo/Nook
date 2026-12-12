@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import * as SunCalc from "suncalc";
-import { create } from "zustand";
 import {
   Heart,
   ListMusic,
@@ -49,27 +48,30 @@ import { useNow } from "@/lib/useNow";
 import type { Forecast } from "@/lib/weather/forecast";
 import { Caption, type BodyProps } from "./parts";
 import { CardCover } from "@/features/music/CoverBackdrop";
+import { useCached } from "@/lib/cache";
 import type { SizeKey } from "./store";
 import { Empty, Hero, Meta, TINT, wmo } from "./kit";
 
 /* ================= weather ================= */
 
-const useForecastStore = create<{ key: string; at: number; data: Forecast | null }>()(() => ({ key: "", at: 0, data: null }));
-
-/** Hourly + daily forecast for where you are (one request per half hour, shared). */
+/** Hourly + daily forecast for where you are: last copy at once, refreshed every half hour (shared). */
 function useForecast(lat: number, lon: number): Forecast | null {
-  const key = `${lat.toFixed(1)},${lon.toFixed(1)}`;
-  const s = useForecastStore();
-  useEffect(() => {
-    const cur = useForecastStore.getState();
-    if (cur.key === key && Date.now() - cur.at < 30 * 60_000) return;
-    useForecastStore.setState({ key, at: Date.now() });
-    fetch(`/api/weather/forecast?lat=${lat}&lon=${lon}`)
-      .then((r) => (r.ok ? (r.json() as Promise<Forecast | null>) : null))
-      .then((data) => data && useForecastStore.setState({ key, at: Date.now(), data }))
-      .catch(() => {});
-  }, [key, lat, lon]);
-  return s.key === key ? s.data : null;
+  const key = `site.forecast:${lat.toFixed(1)},${lon.toFixed(1)}`;
+  const { value } = useCached<Forecast | null>(
+    key,
+    () => fetch(`/api/weather/forecast?lat=${lat}&lon=${lon}`).then((r) => (r.ok ? (r.json() as Promise<Forecast | null>).then((d) => d ?? undefined) : undefined)),
+    { maxAge: 30 * 60_000, every: 30 * 60_000 },
+  );
+  // an older copy: drop the hours already past (and the whole thing once none are left)
+  const hour = Math.floor(useNow(60_000) / 3_600_000);
+  return useMemo(() => {
+    if (!value) return null;
+    const hourly = value.hourly.filter((h) => h.t >= (hour - 1) * 3_600_000);
+    const d = new Date(hour * 3_600_000);
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const daily = value.daily.filter((x) => x.day >= today);
+    return hourly.length && daily.length ? { hourly, daily } : null;
+  }, [value, hour]);
 }
 
 export function WeatherBody({ size, opts }: BodyProps) {

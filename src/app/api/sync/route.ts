@@ -6,7 +6,6 @@ import * as s from "@/lib/db/schema";
 import { parseSyncPush } from "@/lib/db/sync-core";
 import type { SyncPull, SyncTable } from "@/lib/db/types";
 
-
 const PULL_LIMIT = 5000;
 
 type SyncPgTable = PgTable & {
@@ -36,9 +35,9 @@ export async function POST(req: Request) {
     return Response.json({ error: "invalid json" }, { status: 400 });
   }
   const parsed = parseSyncPush(body);
-  if (!parsed.success)
-    return Response.json({ error: "invalid payload", issues: parsed.error.issues }, { status: 400 });
+  if (!parsed.success) return Response.json({ error: "invalid payload", issues: parsed.error.issues }, { status: 400 });
   const { since, changes } = parsed.data;
+  if (parsed.rejected.length) console.warn("[nook sync] left out rows that don't fit the schema", parsed.rejected.slice(0, 20));
 
   const db = getServerDb();
   const result = await db.transaction(async (tx) => {
@@ -62,10 +61,7 @@ export async function POST(req: Request) {
             target: table.id,
             set: { ...updateSet, serverSeq: sql`nextval('sync_seq')` } as never,
             // LWW + never touch another user's row
-            setWhere: and(
-              eq(table.userId, user.id),
-              sql`${table.updatedAt} < excluded.updated_at`,
-            ),
+            setWhere: and(eq(table.userId, user.id), sql`${table.updatedAt} < excluded.updated_at`),
           });
       }
     }

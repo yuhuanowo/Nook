@@ -6,6 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
+import { readCache, writeCache } from "@/lib/cache";
 
 export interface ShownEvent {
   id: string;
@@ -20,10 +21,13 @@ export interface ShownEvent {
 /**
  * Your own events from the calendars you chose to show (read only), loaded a month
  * at a time as you look at it, and shared by every widget. Months are refreshed
- * after 10 minutes or when a calendar sync ran.
+ * after 10 minutes or when a calendar sync ran. The months last seen are remembered, so
+ * the calendar and agenda open with your events instead of filling in a moment later.
  */
-const useEvents = create<{ byMonth: Record<string, { at: number; events: ShownEvent[] }> }>()(() => ({ byMonth: {} }));
+type ByMonth = Record<string, { at: number; events: ShownEvent[] }>;
+const useEvents = create<{ byMonth: ByMonth }>()(() => ({ byMonth: (typeof window === "undefined" ? undefined : readCache<ByMonth>("calendar.events")) ?? {} }));
 const loading = new Set<string>();
+if (typeof window !== "undefined") window.addEventListener("nook:account-changed", () => useEvents.setState({ byMonth: {} }));
 
 const monthOf = (day: string) => day.slice(0, 7);
 
@@ -39,6 +43,9 @@ async function loadMonth(month: string, force = false) {
     if (r.ok) {
       const events = ((await r.json()) as { events: ShownEvent[] }).events;
       useEvents.setState((s) => ({ byMonth: { ...s.byMonth, [month]: { at: Date.now(), events } } }));
+      // keep the months around now (a year back to a year ahead), not every month ever looked at
+      const near = (m: string) => Math.abs(Date.parse(`${m}-01`) - Date.now()) < 400 * 86_400_000;
+      writeCache("calendar.events", Object.fromEntries(Object.entries(useEvents.getState().byMonth).filter(([m]) => near(m))));
     }
   } catch {
     /* offline: keep what we had */

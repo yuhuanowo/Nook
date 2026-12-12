@@ -559,6 +559,11 @@ body {
       opacity 600ms var(--nook-ease);
     animation: nook-widget-in 460ms cubic-bezier(0.34, 1.32, 0.5, 1) backwards;
   }
+  /* opening the room: widgets arrive with the clock and the dock (same wait for the scene),
+     not before them; switching pages later pops them in at once */
+  html:not([data-booted]) .nook-widget {
+    animation-delay: 350ms;
+  }
   .nook-widget-body {
     animation: nook-fade 280ms var(--nook-ease) both;
   }

@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { toast } from "@yuhuanowo/yunui";
 import { useRoomUi } from "@/features/room/store";
 import type { SocialState } from "@/lib/social/types";
+import { readCache, writeCache } from "@/lib/cache";
 
 type Action = Record<string, unknown> & { action: string };
 const tz = () => -new Date().getTimezoneOffset();
@@ -15,13 +16,18 @@ export const useSocial = create<{
   load: () => Promise<void>;
   act: (a: Action) => Promise<boolean>;
 }>()((set) => ({
-  data: null,
+  // last time's friends and groups at once (no "載入中…" every time the panel opens)
+  data: typeof window === "undefined" ? null : (readCache<SocialState>("social") ?? null),
   loading: false,
   load: async () => {
     set({ loading: true });
     try {
       const r = await fetch(`/api/social?tz=${tz()}`);
-      if (r.ok) set({ data: (await r.json()) as SocialState });
+      if (r.ok) {
+        const data = (await r.json()) as SocialState;
+        writeCache("social", data);
+        set({ data });
+      }
     } finally {
       set({ loading: false });
     }
@@ -33,10 +39,13 @@ export const useSocial = create<{
       toast.error(j.message ?? "沒有成功，請再試一次。");
       return false;
     }
+    writeCache("social", j);
     set({ data: j });
     return true;
   },
 }));
+
+if (typeof window !== "undefined") window.addEventListener("nook:account-changed", () => useSocial.setState({ data: null }));
 
 /**
  * Keep friends and groups fresh while signed in: a friend request or a new group

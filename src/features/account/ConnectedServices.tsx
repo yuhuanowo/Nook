@@ -17,7 +17,8 @@ import {
   useSpotifyAuth,
   loadSiteClientId,
 } from "@/features/music/spotify-auth";
-import { disconnectSpotify } from "@/features/music/spotify-sdk";
+import { disconnectSpotify, useSpotifySdk } from "@/features/music/spotify-sdk";
+import { clearCache, useCacheValue, useCached } from "@/lib/cache";
 
 const SpotifyMark = ({ className = "size-5" }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={className} fill="#1DB954" aria-hidden>
@@ -42,6 +43,16 @@ interface Profile {
  * tokens stay on this device (Spotify's PKCE flow, no secret on our server),
  * so this works signed in or not.
  */
+/**
+ * Premium or not, as playback found out (remembered): true once the Web Playback SDK
+ * connected, false once Spotify said the account isn't Premium, undefined before either.
+ */
+function useSpotifyPlan(): boolean | undefined {
+  const status = useSpotifySdk((s) => s.status);
+  const known = useCacheValue<boolean>("spotify.premium");
+  return status === "ready" ? true : status === "premium-required" ? false : known;
+}
+
 /** a ConnectedAccountRow sitting inside a SettingsGroup: a row, not a card of its own */
 const ROW = "rounded-none border-0 bg-transparent px-0";
 
@@ -61,25 +72,19 @@ function SpotifyService() {
   // the site's own Spotify app comes from the server at run time
   useSpotifyAuth((x) => x.site);
   useEffect(loadSiteClientId, []);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  // your Spotify name and picture, remembered (no "讀取中…" every time the page opens)
+  const { value: profile } = useCached<Profile>(signedIn ? "spotify.me" : null, () => spotifyApi("/me").then((r) => (r.ok ? (r.json() as Promise<Profile>) : undefined)));
+  const plan = useSpotifyPlan();
   const [, bump] = useState(0);
-  useEffect(() => {
-    if (!signedIn) return;
-    let alive = true;
-    spotifyApi("/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: Profile | null) => alive && setProfile(j))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [signedIn]);
 
   const login = () => void startSpotifyLogin(location.pathname).catch((e: Error) => toast.error("沒辦法連結 Spotify", e.message));
 
   if (signedIn) {
     const missing = spotifyMissingScopes();
-    const premium = profile?.product === "premium";
+    // Spotify stopped telling apps in development mode which plan you have (Feb 2026: no
+    // `product` on /me), so it is what playback itself said: the player connected (Premium)
+    // or Spotify refused it (free); until one happened, say nothing about the plan
+    const premium = profile?.product ? profile.product === "premium" : plan;
     return (
       <div className="space-y-2 py-1">
         <ConnectedAccountRow
@@ -89,11 +94,17 @@ function SpotifyService() {
           avatarUrl={profile?.images?.[0]?.url}
           name={profile?.display_name ?? "Spotify"}
           subname="Spotify"
-          detail={profile ? (premium ? "Premium：在 Nook 裡完整播放" : "免費版：Spotify 只允許 Premium 完整播放，這裡會是 30 秒試聽") : "讀取中…"}
+          detail={
+            premium === true
+              ? "Premium：在 Nook 裡完整播放"
+              : premium === false
+                ? "免費版：Spotify 只允許 Premium 完整播放，這裡會是 30 秒試聽"
+                : "已連結：Premium 可以在 Nook 裡完整播放、調音量、按讚"
+          }
           onUnlink={() => {
             disconnectSpotify();
             spotifySignOut();
-            setProfile(null);
+            clearCache("spotify.");
             toast.success("已中斷 Spotify 連結");
           }}
           unlinkLabel="中斷連結"

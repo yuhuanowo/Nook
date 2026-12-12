@@ -8,6 +8,7 @@
 import { create } from "zustand";
 import { spotifyApi, spotifySignOut, spotifyToken } from "./spotify-auth";
 import { useMusic } from "@/engines/music";
+import { writeCache } from "@/lib/cache";
 
 let offVolume: (() => void) | null = null;
 function followMusicVolume(apply: (v: number) => void) {
@@ -182,11 +183,14 @@ export async function connectSpotify(volume: number) {
         const ids = await namedDevices();
         if (ids.length) {
           set({ status: "ready", deviceId: ids[ids.length - 1], candidates: ids, problem: null });
+          writeCache("spotify.premium", true);
           return;
         }
         await wait(800);
       }
       set({ status: "ready", deviceId: device_id, candidates: [device_id] });
+      // the player only connects for Premium accounts (Spotify no longer says the plan on /me)
+      writeCache("spotify.premium", true);
     })();
   });
   player.addListener("not_ready", (e: never) => {
@@ -196,6 +200,7 @@ export async function connectSpotify(volume: number) {
   player.addListener("account_error", (e: { message: string }) => {
     log("account_error", e.message);
     set({ status: "premium-required", problem: "這個 Spotify 帳號不是 Premium，只能用試聽。" });
+    writeCache("spotify.premium", false);
   });
   player.addListener("authentication_error", (e: { message: string }) => {
     log("authentication_error", e.message);
@@ -376,6 +381,7 @@ export async function playOnNook(kind: string, id: string) {
     }
     if (r.status === 403 && /premium/i.test(detail)) {
       useSpotifySdk.setState({ status: "premium-required", problem: "這個 Spotify 帳號不是 Premium，只能用試聽。" });
+      writeCache("spotify.premium", false);
       return;
     }
     if (r.status === 403) {
