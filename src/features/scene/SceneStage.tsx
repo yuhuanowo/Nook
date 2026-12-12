@@ -15,7 +15,10 @@ import { SoundSpot } from "./SoundSpot";
 import { IconButton, Spinner, cn } from "@yuhuanowo/yunui";
 import type { Hotspot, SpriteScene } from "@/engines/scene/sprite/types";
 import { isGradient } from "@/engines/scene/gradient/presets";
-import { GradientStage } from "./GradientStage";
+import dynamic from "next/dynamic";
+
+// the colour-field renderer (Paper Shaders) loads only when a generated backdrop is chosen
+const GradientStage = dynamic(() => import("./GradientStage").then((m) => m.GradientStage), { ssr: false });
 
 /** The backdrop: the minimal contour page, a generated gradient, or a pixel scene. Tells CSS which via <html data-backdrop>. */
 export function SceneStage() {

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { GRADIENTS, GRADIENT_PREFIX, getGradient, gradientBrightness, hexToOklab, isGradient } from "./presets";
-import { fragmentFor } from "./shaders";
+import { GRADIENTS, GRADIENT_PREFIX, getGradient, gradientBrightness, gradientCss, hexToOklab, isGradient, migrateSceneId, mixColors, oklabToHex } from "./presets";
 import { allSceneIds, sceneName } from "../sprite/scenes";
 
-describe("generated backdrops", () => {
+describe("generated backdrops (abstract colour fields)", () => {
   it("ids are unique and resolve; unknown ids fall back to the first", () => {
     expect(new Set(GRADIENTS.map((g) => g.id)).size).toBe(GRADIENTS.length);
     for (const g of GRADIENTS) expect(getGradient(GRADIENT_PREFIX + g.id)).toBe(g);
@@ -12,24 +11,31 @@ describe("generated backdrops", () => {
     expect(isGradient("rainy-window")).toBe(false);
   });
 
-  it("OKLab: white is L=1, black is L=0, greys have no hue", () => {
+  it("a saved choice of a removed preset moves to the closest mood", () => {
+    expect(migrateSceneId("gradient:silk")).toBe("gradient:aurora");
+    expect(migrateSceneId("gradient:matcha")).toBe("gradient:aurora");
+    expect(migrateSceneId("gradient:rainglass")).toBe("gradient:nightfog");
+    expect(getGradient("gradient:rainglass").id).toBe("nightfog");
+    expect(migrateSceneId("gradient:dusk")).toBe("gradient:dusk");
+    expect(migrateSceneId("rainy-window")).toBe("rainy-window");
+  });
+
+  it("OKLab round-trips and mixes", () => {
     expect(hexToOklab("#ffffff")[0]).toBeCloseTo(1, 3);
     expect(hexToOklab("#000000")[0]).toBeCloseTo(0, 5);
-    const g = hexToOklab("#808080");
-    expect(Math.abs(g[1]) + Math.abs(g[2])).toBeLessThan(1e-3);
+    for (const c of ["#ff6f2c", "#17b88c", "#9d8cff", "#808080"]) expect(oklabToHex(hexToOklab(c))).toBe(c);
+    expect(mixColors(["#000000"], ["#ffffff"], 0)).toEqual(["#000000"]);
+    expect(mixColors(["#000000"], ["#ffffff"], 1)).toEqual(["#ffffff"]);
   });
 
-  it("brightness guess: the deep sea reads dark, cotton reads pale (and pale ones bring dark type)", () => {
-    expect(gradientBrightness(getGradient("gradient:deepsea").palette)).toBeLessThan(0.45);
-    expect(gradientBrightness(getGradient("gradient:cotton").palette)).toBeGreaterThan(0.75);
-    for (const g of GRADIENTS) if (gradientBrightness(g.palette) > 0.7) expect(g.ink, g.id).toBeTruthy();
-  });
-
-  it("every preset has a shader and a still CSS picture", () => {
+  it("brightness guess: deep sea dark, cotton pale (pale ones bring dark type); night colours match in count", () => {
+    expect(gradientBrightness(getGradient("gradient:deepsea").colors)).toBeLessThan(0.5);
+    expect(gradientBrightness(getGradient("gradient:cotton").colors)).toBeGreaterThan(0.8);
     for (const g of GRADIENTS) {
-      expect(fragmentFor(g.shader)).toMatch(/void main\(\)/);
-      expect(g.css).toMatch(/gradient\(/);
-      expect(g.palette).toHaveLength(6);
+      if (gradientBrightness(g.colors) > 0.75) expect(g.ink, g.id).toBeTruthy();
+      if (g.night) expect(g.night).toHaveLength(g.colors.length);
+      expect(g.colors.length).toBeGreaterThanOrEqual(4);
+      expect(gradientCss(g.colors)).toMatch(/radial-gradient\(/);
     }
   });
 

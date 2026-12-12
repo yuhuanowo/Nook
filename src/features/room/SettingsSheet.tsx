@@ -545,6 +545,15 @@ function AboutPane() {
           />
         ))}
         <SettingRow title="電台" description="Lofi Girl（YouTube 嵌入）" />
+        <SettingRow
+          title="生成的背景"
+          description={
+            <a className="underline decoration-border underline-offset-2 hover:text-foreground" href="https://shaders.paper.design" target="_blank" rel="noreferrer">
+              Powered by Paper Shaders
+            </a>
+          }
+          control={<span className="text-xs text-muted-foreground">Apache-2.0</span>}
+        />
       </SettingsGroup>
     </>
   );

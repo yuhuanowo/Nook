@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { BridgeEvent, LockedConditions, Mix, SoundId, SyncMode, WeatherSnapshot } from "./types";
 import type { ChimeVoice } from "../audio/chime";
+import { migrateSceneId } from "../scene/gradient/presets";
 
 /**
  * The single source of truth that couples sound and picture.
@@ -115,6 +116,10 @@ export const useBridge = create<BridgeState>()(
       partialize: ({ timeOffsetMs: _t, soundOn: _s, ...rest }) => rest,
       onRehydrateStorage: () => (state) => {
         if (state?.weather && Date.now() - state.weather.at > 3 * 3_600_000) state.setWeather(null);
+        // a generated backdrop that was removed: the closest mood instead
+        if (state && migrateSceneId(state.sceneId) !== state.sceneId) state.setScene(migrateSceneId(state.sceneId));
+        if (state && Object.values(state.pageScenes ?? {}).some((id) => migrateSceneId(id) !== id))
+          state.setScenePrefs({ pageScenes: Object.fromEntries(Object.entries(state.pageScenes).map(([k, id]) => [k, migrateSceneId(id)])) });
       },
     },
   ),
