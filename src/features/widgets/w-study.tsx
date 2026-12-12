@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { CalendarClock, ChartNoAxesColumn, Check, Flame, ListTodo, Pin, Plus, Target, X } from "lucide-react";
 import { Button, Checkbox, Heatmap, IconButton, Input, Textarea, cn } from "@yuhuanowo/yunui";
@@ -169,8 +169,39 @@ export function WeekBody({ size, opts }: BodyProps) {
 
 /* ================= streak / heatmap ================= */
 
+/** what the compact Heatmap draws besides the cells: month labels above, and on large the
+ *  readout line below ("日 · 10/04：0 分鐘"); and the gap between cells */
+const heatHead = (readout: boolean) => (readout ? 42 : 18);
+const HEAT_GAP = 3;
+/**
+ * How many weeks fit a box as square cells: the rows (7 weekdays) set the cell size from the
+ * height, at most `max` px; the width then decides the weeks. A fixed count drew rows taller
+ * than a medium card (the bottom row was cut) and tiny cells in a large one.
+ */
+function useHeatWeeks(fallback: number, max: number, readout: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [weeks, setWeeks] = useState(fallback);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const { width, height } = el.getBoundingClientRect();
+      if (!width || !height) return;
+      const pitch = Math.min(max + HEAT_GAP, (height - heatHead(readout) + HEAT_GAP) / 7);
+      setWeeks(Math.max(4, Math.min(26, Math.floor((width - 16) / pitch))));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [max, readout]);
+  return { ref, weeks };
+}
+
 export function StreakBody({ size }: BodyProps) {
-  const { rows, today } = useSessions(size === "l" ? 190 : 100);
+  const { ref: heatRef, weeks } = useHeatWeeks(size === "l" ? 14 : 24, size === "l" ? 22 : 16, size === "l");
+  // exactly the days drawn (the medium grid used to show 18 weeks of only 100 days loaded)
+  const { rows, today } = useSessions(size === "s" ? 120 : weeks * 7 + 7);
   const d = useMemo(() => {
     const byDay = minutesByDay(rows);
     // best run in this window
@@ -198,8 +229,7 @@ export function StreakBody({ size }: BodyProps) {
         <Meta>最長 {d.best} 天</Meta>
       </div>
     );
-  // medium: the grid fills the space (cells a little wider than tall); large: square cells, then the totals
-  const weeks = size === "l" ? 22 : 18;
+  // as many weeks as fit as square cells (measured), then on large the totals
   const grid = heatmap(d.byDay, today, weeks);
   const total = [...d.byDay.entries()].filter(([day]) => day >= grid[0][0].day).reduce((n, [, m]) => n + m, 0);
   return (
@@ -210,22 +240,26 @@ export function StreakBody({ size }: BodyProps) {
           連續 <b className="text-foreground">{d.now}</b> 天 · 最長 {d.best} 天
         </Meta>
       </div>
-      {/* YunUI's compact heatmap: rows are weekdays, columns are weeks */}
-      <Heatmap
-        density="compact"
-        ariaLabel={`最近 ${weeks} 週有 ${d.active} 天專注`}
-        rows={["日", "一", "二", "三", "四", "五", "六"]}
-        // medium is short: print every other weekday (一 三 五) so the labels never collide
-        rowLabels={size === "l" ? "all" : "alternate"}
-        columns={grid.map((w) => w[0].day.slice(5).replace("-", "/"))}
-        data={Array.from({ length: 7 }, (_, r) => grid.map((w) => (w[r].future ? null : Math.round(w[r].minutes))))}
-        formatValue={(m) => `${m} 分鐘`}
-        unavailableLabel="還沒到"
-        tone="accent"
-        className={size === "l" ? "mt-3" : "mt-2"}
-      />
+      {/* YunUI's compact heatmap: rows are weekdays, columns are weeks; the box it may fill is measured */}
+      <div ref={heatRef} className={cn("flex min-h-0 flex-1 items-center", size === "l" ? "mt-3" : "mt-2")}>
+        <Heatmap
+          density="compact"
+          ariaLabel={`最近 ${weeks} 週有 ${d.active} 天專注`}
+          rows={["日", "一", "二", "三", "四", "五", "六"]}
+          // medium is short: print every other weekday (一 三 五) so the labels never collide
+          rowLabels={size === "l" ? "all" : "alternate"}
+          columns={grid.map((w) => w[0].day.slice(5).replace("-", "/"))}
+          data={Array.from({ length: 7 }, (_, r) => grid.map((w) => (w[r].future ? null : Math.round(w[r].minutes))))}
+          formatValue={(m) => `${m} 分鐘`}
+          unavailableLabel="還沒到"
+          tone="accent"
+          // medium has no room for the readout line: each cell's value is its tooltip instead
+          readout={size === "l"}
+          className="w-full"
+        />
+      </div>
       {size === "l" && (
-        <dl className="mt-auto grid grid-cols-3 gap-2 text-center">
+        <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
           {[
             ["專注天數", `${d.active} 天`],
             ["合計", dur(total)],

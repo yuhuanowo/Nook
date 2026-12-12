@@ -177,3 +177,23 @@ describe("Heatmap rowLabels", () => {
     expect(screen.getAllByRole("gridcell")[0].getAttribute("aria-label")).toContain("Sun");
   });
 });
+
+describe("Heatmap compact readout and edge labels", () => {
+  const cols = ["01/01", "01/08", "01/15", "01/22", "01/29", "02/05", "02/12"];
+  const data = [cols.map((_, i) => i)];
+  it("readout={false}: no line under the grid; each cell carries its value as a tooltip", () => {
+    const { container } = render(<Heatmap rows={["Mon"]} columns={cols} data={data} ariaLabel="Activity" density="compact" readout={false} formatValue={(v) => `${v} min`} />);
+    expect(container.querySelector("p[aria-live]")).toBeNull();
+    expect(screen.getByRole("gridcell", { name: "Mon, 01/15: 2 min" })).toHaveAttribute("title", "Mon, 01/15: 2 min");
+  });
+  it("by default keeps the readout and no tooltips", () => {
+    const { container } = render(<Heatmap rows={["Mon"]} columns={cols} data={data} ariaLabel="Activity" density="compact" />);
+    expect(container.querySelector("p[aria-live]")).not.toBeNull();
+    expect(screen.getByRole("gridcell", { name: "Mon, 01/15: 2" })).not.toHaveAttribute("title");
+  });
+  it("never prints a column label in the last two columns, where it would run off the edge", () => {
+    render(<Heatmap rows={["Mon"]} columns={cols} data={data} ariaLabel="Activity" density="compact" />);
+    const heads = screen.getAllByRole("columnheader").filter((h) => h.getAttribute("aria-label"));
+    expect(heads.map((h) => h.textContent)).toEqual(["01/01", "", "01/15", "", "01/29", "", ""]);
+  });
+});

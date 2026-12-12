@@ -63,6 +63,12 @@ export interface HeatmapProps {
    * them. Every cell and the readout keep their full row name.
    */
   rowLabels?: "all" | "alternate";
+  /**
+   * The line under the grid that reads the hovered / focused cell. `false` drops
+   * it for a short card (each cell then carries its value as a tooltip; the
+   * accessible names are unchanged). @defaultValue true
+   */
+  readout?: boolean;
   className?: string;
 }
 
@@ -239,6 +245,7 @@ export function Heatmap({
   onSelect,
   density = "table",
   rowLabels = "all",
+  readout: showReadout = true,
   className,
 }: HeatmapProps) {
   const [active, setActive] = useState({ row: 0, column: 0 });
@@ -311,7 +318,8 @@ export function Heatmap({
                   compact ? "overflow-visible pb-1 text-[0.6875rem] leading-none whitespace-nowrap tabular-nums" : "border-b border-border/60 p-2 text-center",
                 )}
               >
-                {compact && index % labelEvery !== 0 ? "" : column}
+                {/* a label overflows to the right: none on the last column or two, where it would run off the card */}
+                {compact && (index % labelEvery !== 0 || (index > 0 && columnCount - index < 3)) ? "" : column}
               </span>
             ))}
           </div>
@@ -347,7 +355,7 @@ export function Heatmap({
                       : cn("h-9 min-w-12 rounded-sm border border-border/50 text-xs tabular-nums", unavailable ? "border-dashed bg-muted/50 text-muted-foreground" : "hover:border-foreground/60"),
                   )}
                   style={unavailable || (compact && empty) ? undefined : { backgroundColor: `color-mix(in srgb, ${color} ${opacity * 100}%, transparent)`, color: opacity >= 0.55 ? TONE_TEXT[tone] : "var(--foreground)" }}
-                  title={compact ? undefined : label}
+                  title={compact && showReadout ? undefined : label}
                 >
                   {!compact && <span className="max-w-full truncate px-1">{unavailable ? unavailableLabel : valueText(value, formatValue)}</span>}
                 </button>
@@ -356,7 +364,7 @@ export function Heatmap({
           </div>)}
         </div>
       </div>
-      {(() => {
+      {showReadout && (() => {
         const row = rows[readout.row];
         const column = columns[readout.column];
         const value = data[readout.row]?.[readout.column];

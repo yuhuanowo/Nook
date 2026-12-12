@@ -20,6 +20,10 @@ patch = fixes, anything may change between 0.x releases).
   date input, which ignored the theme.
 - `Calendar` gains `disabled(day)`: those days stay visible (faded, struck
   through, `aria-disabled`) but a click or Enter never picks them.
+- `Heatmap` gains `readout` (default `true`): `false` drops the line under a
+  compact grid for short cards, and each cell then carries its value as a
+  tooltip. Compact column labels skip the last two columns, where they ran
+  off the right edge.
 
 ### Calendar and compact empty states (from Nook)
 - Added `Calendar`: a controlled month (or single-week) grid to pick a day and see
