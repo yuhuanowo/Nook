@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, pickDay } from "./helpers";
 
 test.describe("tool panels", () => {
   test("each key opens its panel, one at a time, with a title", async ({ page }) => {
@@ -82,7 +82,7 @@ test.describe("tool panels", () => {
       const d = new Date(Date.now() - 86_400_000);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     });
-    await page.getByRole("textbox", { name: "選日期" }).or(page.getByLabel("選日期")).first().fill(y);
+    await pickDay(page, page.getByRole("button", { name: "選日期" }), y);
     await expect(panel.getByText("之前沒做完的")).toBeVisible();
     await expect(row.getByText("昨天的")).toBeVisible();
     await panel.getByRole("button", { name: "全部移到今天" }).click();

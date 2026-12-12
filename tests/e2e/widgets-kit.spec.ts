@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, pickDay } from "./helpers";
 
 type Store = {
   boards: Record<string, { ids: string[] }>;
@@ -209,7 +209,7 @@ test.describe("every widget", () => {
     const day = page.locator("[data-widget=daycount]");
     await day.getByLabel("倒數什麼").fill("寒假");
     const d = new Date(Date.now() + 10 * 86_400_000).toLocaleDateString("sv-SE");
-    await day.getByLabel("哪一天").fill(d);
+    await pickDay(page, day.getByRole("button", { name: "哪一天" }), d);
     await day.getByRole("button", { name: "好了" }).click();
     await expect(day).toContainText("寒假");
     await expect(day).toContainText("10");

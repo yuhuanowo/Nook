@@ -29,18 +29,20 @@ const fmt = (min: number) => {
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
-  const days = (q.get("days") ?? "").split(",").map((x) => Math.max(0, Number(x) || 0)).slice(0, 7);
+  // minutes are the browser's to send: hold each to what a day / a week can have ("Infinity 小時" otherwise)
+  const clampMin = (x: unknown, most: number) => Math.min(most, Math.max(0, Number(x) || 0));
+  const days = (q.get("days") ?? "").split(",").map((x) => clampMin(x, 1440)).slice(0, 7);
   while (days.length < 7) days.unshift(0);
   const ends = q.get("end") ?? ""; // YYYY-MM-DD of the last day
   const endDate = /^\d{4}-\d{2}-\d{2}$/.test(ends) ? new Date(`${ends}T12:00:00`) : new Date();
-  const streak = Math.max(0, Number(q.get("streak")) || 0);
+  const streak = clampMin(q.get("streak"), 100_000);
   const subjects = (q.get("subjects") ?? "")
     .split("|")
     .filter(Boolean)
     .slice(0, 3)
     .map((x) => {
       const [name, min] = x.split("~");
-      return { name: (name ?? "").slice(0, 12), min: Math.max(0, Number(min) || 0) };
+      return { name: (name ?? "").slice(0, 12), min: clampMin(min, 7 * 1440) };
     });
   const scene = SPRITE_SCENES.find((s) => s.id === q.get("scene")) ?? SPRITE_SCENES[0];
   // read the scene from disk: fetching our own origin is blocked as SSRF, and this is faster anyway

@@ -17,6 +17,8 @@ test("routes refuse the signed-out and malformed input with clear statuses", asy
   expect(await call("/api/geo/reverse?lat=91&lon=0")).toBe(400);
   expect(await call("/api/oembed?url=https://evil.example/x")).toBe(400);
   expect(await call("/api/rooms/x", { method: "POST", body: "{}" })).toBe(400);
+  // the week card draws whatever numbers it's given: absurd ones are held, not "Infinity 小時"
+  expect(await call("/api/week-card?days=1e999,-5,abc&streak=1e999&subjects=x~1e999")).toBe(200);
 });
 
 test("sync and room state take duplicates, broken rows and fast clocks in their stride", async ({ page }) => {
@@ -47,10 +49,20 @@ test("sync and room state take duplicates, broken rows and fast clocks in their 
   });
 
   // the same id twice in one push (newest wins), plus a row missing a later field, plus a broken one
-  const r = await post("/api/sync", { since: 0, changes: { tasks: [task("dup", 5, "舊"), task("dup", 9, "新"), { ...task("old", 3, "沒有日期"), day: undefined }, { id: "broken" }] } });
+  // (ids are global, like the UUIDs the app makes: fresh ones per run, or the last run's account owns them)
+  const run = Math.random().toString(36).slice(2, 8);
+  const dup = `dup-${run}`;
+  const old = `old-${run}`;
+  const r = await post("/api/sync", { since: 0, changes: { tasks: [task(dup, 5, "舊"), task(dup, 9, "新"), { ...task(old, 3, "沒有日期"), day: undefined }, { id: "broken" }] } });
   expect(r.status).toBe(200);
   const titles = (r.json.changes.tasks as { id: string; title: string }[]).map((t) => `${t.id}:${t.title}`).sort();
-  expect(titles).toEqual(["dup:新", "old:沒有日期"]);
+  expect(titles).toEqual([`${dup}:新`, `${old}:沒有日期`]);
+  // another account can't overwrite them: the row stays the first owner's
+  await page.context().clearCookies();
+  await signUp(page, "另一個同學");
+  const other = await post("/api/sync", { since: 0, changes: { tasks: [task(dup, 99, "搶走")] } });
+  expect(other.status).toBe(200);
+  expect(other.json.changes.tasks ?? []).toEqual([]);
   // the whole payload wrong is still a 400, not a 500
   expect((await post("/api/sync", "not json")).status).toBe(400);
   expect((await post("/api/sync", { since: -1, changes: {} })).status).toBe(400);

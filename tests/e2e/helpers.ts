@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** Open the room and wait until the scene and clock are in. */
 export async function openRoom(page: Page, path = "/") {
@@ -29,4 +29,24 @@ export async function visibleFace(page: Page) {
       return r.right > 0 && r.left < innerWidth;
     }),
   );
+}
+
+/**
+ * Pick a day ("YYYY-MM-DD") in a DateField (YunUI DatePicker): open it, move months until the
+ * day is shown, click it. Day buttons are named like the field shows them ("12月24日 週四").
+ */
+export async function pickDay(page: Page, trigger: Locator, day: string) {
+  await trigger.click();
+  const name = await page.evaluate((day) => {
+    const d = new Date(`${day}T00:00`);
+    return d.toLocaleDateString("zh-TW", { year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric", month: "long", day: "numeric", weekday: "short" });
+  }, day);
+  const grid = page.getByRole("grid", { name: "選日期" });
+  const today = await page.evaluate(() => new Date().toLocaleDateString("sv-SE"));
+  for (let i = 0; i < 24; i++) {
+    const b = grid.getByRole("button", { name, exact: true });
+    if (await b.count()) return b.first().click();
+    await page.getByRole("button", { name: day < today ? "上個月" : "下個月" }).click();
+  }
+  throw new Error(`no ${day} in the date picker`);
 }
