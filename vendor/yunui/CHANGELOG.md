@@ -11,6 +11,17 @@ patch = fixes, anything may change between 0.x releases).
 
 ## [Unreleased]
 
+### Agent chat for a full-height companion (from Nook)
+- `ChatComposer` gains `minRows` (a one-line prompt that grows), `sourceChips={false}`
+  (the host summarises the selected sources in one control instead of chips) and
+  `menuButtons={false}` (no Sources / Commands buttons; `@` and `/` still open the menus).
+- `AgentTimeline` tool rows take an `action` (e.g. Undo), drawn beside the row and
+  outside its disclosure button; `active` makes the summary row shimmer while the run
+  is live (a live reasoning row with no text yet stays visible).
+- `StreamingText` gains `revealActions="hover"` (the action row appears on hover or
+  focus; always on touch screens) and `extraActions` (host controls at the end of the
+  row, e.g. a details tooltip).
+
 ### DatePicker (from Nook)
 - Added `DatePicker`: a field that looks like `Input` (same height, border,
   radius and focus ring; `size="sm"` for cards and toolbars) and opens the

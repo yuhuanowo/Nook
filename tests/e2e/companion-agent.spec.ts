@@ -1,0 +1,153 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { Server } from "node:http";
+import { openRoom, signUp } from "./helpers";
+import { lastToolResult, lastUserText, startScriptedModel } from "./scripted-model";
+
+/*
+ * The companion end to end: the real Agent SDK session, Nook's MCP tools over the bridge,
+ * the page running them against IndexedDB, threads in Postgres. Only the model is scripted
+ * (tests/e2e/scripted-model.ts), so these run without a key and never flake on wording.
+ * Needs the dev server started with NOOK_AGENT_TEST_BASE_URL=http://127.0.0.1:3199 and a database.
+ */
+
+const PORT = 3199;
+let model: Server;
+
+test.beforeAll(async () => {
+  model = await startScriptedModel(PORT, ({ messages }) => {
+    const result = lastToolResult(messages);
+    if (result) return [{ type: "text", text: result.includes("added") ? "加好了兩項，都排在今天。" : "做好了。" }];
+    const text = lastUserText(messages);
+    if (text.includes("加兩個任務"))
+      return [
+        { type: "text", text: "好，我來加。" },
+        {
+          type: "tool_use",
+          name: "mcp__nook__add_tasks",
+          input: {
+            tasks: [
+              { title: "E2E 甲", estimate: 1 },
+              { title: "E2E 乙", estimate: 2 },
+            ],
+          },
+        },
+      ];
+    return [{ type: "text", text: "你好，我在。" }];
+  });
+});
+test.afterAll(async () => {
+  await new Promise((r) => model?.close(r));
+});
+
+async function ready(page: Page) {
+  await openRoom(page);
+  const email = await signUp(page, "夥伴同學");
+  test.skip(!email, "needs DATABASE_URL and email sign-in");
+  await page.reload();
+  await openRoom(page);
+  await page.waitForFunction(() => !!(window as unknown as { __nook?: { companion?: unknown } }).__nook?.companion);
+  await page.evaluate(() =>
+    (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({ model: "nook-scripted", msgs: [], threadId: crypto.randomUUID() }),
+  );
+  return email!;
+}
+
+async function openSheet(page: Page) {
+  await page.keyboard.press("a");
+  const sheet = page.locator("#nook-companion");
+  await expect(sheet.getByRole("textbox", { name: "跟夥伴說" })).toBeVisible({ timeout: 20_000 });
+  return sheet;
+}
+
+const tasks = (page: Page) =>
+  page.evaluate(async () => {
+    const req = indexedDB.open("nook");
+    const db: IDBDatabase = await new Promise((r) => (req.onsuccess = () => r(req.result)));
+    return new Promise<{ title: string; deletedAt: number | null }[]>((r) => {
+      const q = db.transaction("tasks").objectStore("tasks").getAll();
+      q.onsuccess = () => r(q.result as { title: string; deletedAt: number | null }[]);
+    });
+  });
+
+test("a tool round trip runs on the page with real results, and undo takes it back", async ({ page }) => {
+  test.setTimeout(150_000);
+  await ready(page);
+  const sheet = await openSheet(page);
+  const box = sheet.getByRole("textbox", { name: "跟夥伴說" });
+  await box.fill("幫我加兩個任務");
+  await box.press("Enter");
+  await expect(sheet.getByText("加好了兩項，都排在今天。")).toBeVisible({ timeout: 90_000 });
+
+  // the page really created them
+  await expect.poll(async () => (await tasks(page)).filter((t) => t.title.startsWith("E2E") && !t.deletedAt).length).toBe(2);
+  // one row: what it did, opening to the step with 復原
+  const row = sheet.getByRole("button", { name: /做了 1 件事/ });
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(sheet.getByText("加了 2 項任務")).toBeVisible();
+  await sheet.getByRole("button", { name: "復原" }).click();
+  await expect.poll(async () => (await tasks(page)).filter((t) => t.title.startsWith("E2E") && !t.deletedAt).length).toBe(0);
+  await expect(sheet.getByText("已復原").first()).toBeVisible();
+
+  // the thread on the server knows it was taken back
+  const threadId = await page.evaluate(() => (window as unknown as { __nook: { companion: { chat: { getState: () => { threadId: string } } } } }).__nook.companion.chat.getState().threadId);
+  await expect
+    .poll(async () => {
+      const j = await page.evaluate(async (id) => (await fetch(`/api/agent/threads/${id}`)).json(), threadId);
+      return (j.messages as { data: { steps?: { undone?: boolean }[] } }[]).some((m) => m.data.steps?.some((s) => s.undone));
+    })
+    .toBe(true);
+});
+
+test("after a focus session the companion speaks up by its dock icon", async ({ page }) => {
+  test.setTimeout(90_000);
+  await ready(page);
+  await page.route("**/api/agent/nudge", (r) => r.fulfill({ json: { say: "25 分鐘完成了，喝口水再繼續？", action: { label: "休息 5 分", command: "break:5" }, id: crypto.randomUUID() } }));
+  // a focus session ends (the observer waits a moment for the student's note)
+  await page.evaluate(() => {
+    const t = (window as unknown as { __nook: { timer: { getState: () => { start: () => void; _complete: () => void } } } }).__nook.timer.getState();
+    t.start();
+    t._complete();
+  });
+  const bubble = page.locator("[data-nudge]");
+  await expect(bubble).toBeVisible({ timeout: 40_000 });
+  await expect(bubble.getByText("25 分鐘完成了，喝口水再繼續？")).toBeVisible();
+  await expect(bubble.getByText(/剛專注完/)).toBeVisible();
+  await bubble.getByRole("button", { name: "休息 5 分" }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __nook: { timer: { getState: () => { phase: string; status: string } } } }).__nook.timer.getState()))
+    .toMatchObject({ phase: "short", status: "running" });
+  // it stays in the thread as a nudge
+  const sheet = await openSheet(page);
+  await expect(sheet.locator("[data-role=nudge]").getByText("25 分鐘完成了，喝口水再繼續？")).toBeVisible();
+});
+
+test("one thread follows you to another device", async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  await ready(page);
+  const sheet = await openSheet(page);
+  const box = sheet.getByRole("textbox", { name: "跟夥伴說" });
+  await box.fill("嗨");
+  await box.press("Enter");
+  await expect(sheet.getByText("你好，我在。")).toBeVisible({ timeout: 90_000 });
+  // a local command: no model turn, but the thread records it
+  await box.fill("暫停");
+  await box.press("Enter");
+  await expect(sheet.locator("[data-role=local]").getByText("暫停計時")).toBeVisible();
+
+  // the second device: same account, fresh browser
+  const other = await browser.newContext({ storageState: await page.context().storageState(), viewport: { width: 1280, height: 800 } });
+  const p2 = await other.newPage();
+  await openRoom(p2);
+  await p2.keyboard.press("a");
+  const sheet2 = p2.locator("#nook-companion");
+  await expect(sheet2.getByRole("textbox", { name: "跟夥伴說" })).toBeVisible({ timeout: 20_000 });
+  await sheet2.getByRole("button", { name: /對話：.*（切換）/ }).click();
+  const items = p2.getByRole("menuitem").filter({ hasNotText: "新對話" });
+  await expect(items.first()).toBeVisible();
+  await items.first().click();
+  await expect(sheet2.getByText("你好，我在。")).toBeVisible({ timeout: 15_000 });
+  await expect(sheet2.getByText("嗨", { exact: true })).toBeVisible();
+  await expect(sheet2.locator("[data-role=local]").getByText("暫停計時")).toBeVisible();
+  await other.close();
+});

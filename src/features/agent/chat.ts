@@ -2,43 +2,28 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { AgentErrorCode, AgentEvent, AgentModel, AskChoice } from "@/lib/agent/protocol";
-import { runAction } from "./actions";
-import { gatherContext } from "./context";
+import { toast } from "@yuhuanowo/yunui";
+import { useBridge } from "@/engines/bridge/store";
+import { sceneName } from "@/engines/scene/sprite/scenes";
+import { useRoomPrefs } from "@/features/room/store";
+import { useTimer } from "@/features/timer/store";
+import { useSessionUser } from "@/lib/auth/session-client";
+import type { AgentEvent, AgentModel, Approval, AskQuestion, NowBlock, Step, StoredMessage, ThreadSummary } from "@/lib/agent/protocol";
+import type { ShareId } from "@/lib/agent/tool-specs";
+import { routeLocal } from "./local-router";
+import { runPageTool, undoStep } from "./page-tools";
 
-/* Companion conversation state and transport — no UI, so ⌘K can ask without loading the chat panel. */
+/* The companion's threads and the transport for one turn. No UI, so ⌘K can ask without loading the sheet. */
 
-export interface ToolStep {
-  id: string;
-  name: string;
-  status: "running" | "done" | "error" | "cancelled";
-  input?: unknown;
-  /** what it did on this page ("加了 2 項任務") */
-  note?: string;
-}
-
-export type MsgState = "waiting" | "streaming" | "complete" | "error" | "cancelled";
-
-export interface Msg {
-  id: number;
-  role: "user" | "assistant";
-  text: string;
-  /** object URLs / data URLs of pictures sent with this message (not kept across reloads) */
-  pics?: string[];
-  // assistant only
-  state?: MsgState;
-  model?: string;
+export type LiveState = "waiting" | "streaming";
+export interface ChatMsg extends StoredMessage {
+  /** this browser's own view while a turn streams */
+  live?: LiveState;
   startedAt?: number;
-  thinking?: string;
-  thinkingFrom?: number;
-  thinkingMs?: number;
-  tools?: ToolStep[];
-  ask?: { data: AskChoice; toolId: string; answer?: string };
   retry?: number;
-  error?: string;
-  errorCode?: AgentErrorCode;
-  stats?: { inputTokens: number; outputTokens: number; latencyMs: number; firstTokenMs: number | null };
-  feedback?: "positive" | "negative";
+  notice?: string;
+  /** picture previews sent with a user message (this device only) */
+  previews?: string[];
 }
 
 export interface Pic {
@@ -60,7 +45,7 @@ export async function readPicture(file: File): Promise<Pic> {
   return { mediaType: "image/jpeg", data: url.slice(url.indexOf(",") + 1), preview: url, name: file.name };
 }
 
-/** Status the panel shows before anyone types. */
+/** Status the sheet shows before anyone types. */
 export interface CompanionStatus {
   enabled: boolean;
   needsLogin: boolean;
@@ -68,117 +53,174 @@ export interface CompanionStatus {
   used: number | null;
   models?: AgentModel[];
   model?: string;
+  search?: string | null;
 }
 
-/** What the student lets the companion see (the composer's @ menu). Timer and scene always go. */
-export const SOURCES = [
-  { id: "tasks", label: "任務", description: "今天的任務與番茄數" },
+export const SHARES: { id: ShareId; label: string; description: string }[] = [
+  { id: "tasks", label: "任務", description: "今天和之後的任務" },
   { id: "exams", label: "考試", description: "考試倒數" },
-  { id: "notes", label: "專注筆記", description: "最近專注完寫下的話" },
-  { id: "sounds", label: "音景", description: "正在播的環境音" },
-] as const;
-export type SourceId = (typeof SOURCES)[number]["id"];
+  { id: "sessions", label: "專注紀錄", description: "讀了多少、寫下的筆記" },
+  { id: "room", label: "房間", description: "場景、音景" },
+];
+
+export type Permission = "ask" | "auto" | "plan";
+export type NudgeLevel = "quiet" | "sometimes" | "often";
+
+interface LocalThread {
+  title: string;
+  updatedAt: number;
+  messages: StoredMessage[];
+  /** the signed session handle (signed out) */
+  session?: string;
+}
 
 interface ChatState {
-  msgs: Msg[];
+  threadId: string;
+  /** signed in: from the server; signed out: this browser's threads */
+  threads: ThreadSummary[];
+  /** signed out threads, and a cache of signed-in ones so the sheet opens instantly */
+  local: Record<string, LocalThread>;
+  msgs: ChatMsg[];
   busy: boolean;
-  /** chosen model id ("" = the server's default) */
   model: string;
   deep: boolean;
-  shared: SourceId[];
+  share: ShareId[];
+  permission: Permission;
+  nudgeLevel: NudgeLevel;
+  /** the turn in flight on this device */
+  run: { runId: string; token: string } | null;
+  /** a nudge waiting by the dock icon */
+  bubble: { id: string; text: string; label: string; action?: { label: string; command: string } } | null;
   set: (p: Partial<Omit<ChatState, "set">>) => void;
 }
 
-/** The conversation and the composer's choices survive reloads (pictures don't). */
+const newId = () => crypto.randomUUID();
+
 export const useChat = create<ChatState>()(
   persist(
     (set) => ({
+      threadId: newId(),
+      threads: [],
+      local: {},
       msgs: [],
       busy: false,
       model: "",
       deep: false,
-      shared: SOURCES.map((s) => s.id),
+      share: ["tasks", "exams", "sessions", "room"],
+      permission: "ask",
+      nudgeLevel: "sometimes",
+      run: null,
+      bubble: null,
       set: (p) => set(p),
     }),
     {
-      name: "nook.companion",
-      version: 1,
+      name: "nook.companion.v2",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({
-        model: s.model,
-        deep: s.deep,
-        shared: s.shared,
-        msgs: s.msgs.slice(-40).map((m) => ({ ...m, pics: undefined, ...(m.state === "waiting" || m.state === "streaming" ? { state: "cancelled" as const } : {}) })),
-      }),
-      // v0 kept nothing; older shapes start fresh
-      migrate: () => ({}),
+      partialize: (s) => ({ threadId: s.threadId, threads: s.threads, local: trimLocal(s.local), model: s.model, deep: s.deep, share: s.share, permission: s.permission, nudgeLevel: s.nudgeLevel }),
+      onRehydrateStorage: () => (s) => {
+        if (s) s.msgs = s.local[s.threadId]?.messages ?? [];
+      },
     },
   ),
 );
 
-export const STARTERS = ["幫我排今晚的讀書計畫", "我讀不下去了", "考前一週該怎麼分配時間？", "來點適合專心的聲音"];
+function trimLocal(local: Record<string, LocalThread>) {
+  const keep = Object.entries(local)
+    .sort((a, b) => b[1].updatedAt - a[1].updatedAt)
+    .slice(0, 20);
+  return Object.fromEntries(keep.map(([k, v]) => [k, { ...v, messages: v.messages.slice(-60) }]));
+}
 
-/** Slash commands: a ready-made start of a message. */
-export const COMMANDS = [
-  { id: "plan", label: "/計畫", description: "排今天剩下的時間", insertText: "幫我把今天剩下的時間排成番茄鐘計畫：" },
-  { id: "split", label: "/拆任務", description: "把一件事拆成小任務加進清單", insertText: "幫我把這件事拆成任務加進清單：" },
-  { id: "explain", label: "/解釋", description: "用簡單的話講懂一個觀念", insertText: "用簡單的話解釋：" },
-  { id: "quiz", label: "/考我", description: "出幾題考你", insertText: "出 3 題考我，主題是：" },
-  { id: "focus", label: "/專注", description: "直接開始一段專注", insertText: "開始一段 25 分鐘的專注" },
-  { id: "sound", label: "/聲音", description: "換適合現在的音景", insertText: "換一組適合現在的音景" },
-];
+const signedIn = () => !!useSessionUser.getState().user;
 
-let seq = Date.now();
+/** Keep this thread's local copy in step with what's shown. */
+export const saveThread = (threadId?: string) => save(threadId);
+function save(threadId = useChat.getState().threadId) {
+  const { msgs, local, threads } = useChat.getState();
+  const title = local[threadId]?.title || threads.find((t) => t.id === threadId)?.title || "";
+  const messages: StoredMessage[] = msgs.filter((m) => !m.live).map((m) => ({ id: m.id, role: m.role, text: m.text, createdAt: m.createdAt, data: m.data }));
+  if (!messages.length) return;
+  useChat.getState().set({ local: { ...local, [threadId]: { ...local[threadId], title, updatedAt: Date.now(), messages } } });
+}
+
+const patch = (id: string, fn: (m: ChatMsg) => ChatMsg) => useChat.getState().set({ msgs: useChat.getState().msgs.map((m) => (m.id === id ? fn(m) : m)) });
+
+function upsertStep(m: ChatMsg, s: Step): ChatMsg {
+  const steps = m.data.steps ?? [];
+  const at = steps.findIndex((x) => x.id === s.id);
+  return { ...m, data: { ...m.data, steps: at < 0 ? [...steps, s] : steps.map((x, i) => (i === at ? { ...x, ...s } : x)) } };
+}
+
+/** The "now" every message carries. */
+export function nowBlock(): NowBlock {
+  const t = useTimer.getState();
+  const remaining = t.status === "running" && t.endsAt ? t.endsAt - Date.now() : t.remainingMs;
+  const d = new Date();
+  return {
+    now: `${d.toLocaleString("zh-TW", { hour12: false })}（週${"日一二三四五六"[d.getDay()]}）`,
+    tz: -d.getTimezoneOffset(),
+    page: useRoomPrefs.getState().mode,
+    scene: sceneName(useBridge.getState().sceneId),
+    timer: { phase: t.phase, status: t.status, remainingMin: Math.round(remaining / 60_000) },
+  };
+}
+
 let abort: AbortController | null = null;
 
-const patch = (id: number, fn: (m: Msg) => Msg) => {
-  const { msgs, set } = useChat.getState();
-  set({ msgs: msgs.map((m) => (m.id === id ? fn(m) : m)) });
-};
-
-/** Close the thinking clock the first time the answer moves on (text or a tool). */
-const stopThinking = (m: Msg): Msg => (m.thinkingFrom && m.thinkingMs == null ? { ...m, thinkingMs: Date.now() - m.thinkingFrom } : m);
-
-function upsertTool(m: Msg, step: Partial<ToolStep> & { id: string }): Msg {
-  const tools = m.tools ?? [];
-  const at = tools.findIndex((t) => t.id === step.id);
-  if (at < 0) return { ...m, tools: [...tools, { name: "", status: "running", ...step } as ToolStep] };
-  const prev = tools[at];
-  const next = { ...prev, ...step, name: step.name || prev.name, input: step.input ?? prev.input };
-  return { ...m, tools: tools.map((t, i) => (i === at ? next : t)) };
+async function post(path: string, body: unknown) {
+  return fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 
-async function context() {
-  const ctx = await gatherContext();
-  const shared = new Set(useChat.getState().shared);
-  for (const s of SOURCES) if (!shared.has(s.id)) delete ctx[s.id];
-  return ctx;
+/** Send one message (from the sheet, a suggestion, or ⌘K). Obvious commands run here without the model. */
+export async function askCompanion(text: string, pics: Pic[] = []) {
+  const t = text.trim() || (pics.length ? "看一下這張圖" : "");
+  const st = useChat.getState();
+  if (!t || st.busy) return;
+  const local = pics.length ? null : routeLocal(t);
+  if (local) return runLocal(t, local);
+  await turn(t, pics);
 }
 
-/** Run one assistant turn for the conversation as it stands. */
-async function respond(pics: Pic[] = []) {
-  const { msgs, set, model, deep } = useChat.getState();
-  const history = msgs.filter((m) => (m.role === "user" ? m.text : m.text && m.state !== "error")).slice(-12);
-  const id = ++seq;
-  set({ msgs: [...msgs, { id, role: "assistant", text: "", state: "waiting", startedAt: Date.now() }], busy: true });
+async function runLocal(text: string, route: NonNullable<ReturnType<typeof routeLocal>>) {
+  const { msgs, set, threadId } = useChat.getState();
+  const id = newId();
+  const done = await route.run();
+  set({ msgs: [...msgs, { id: newId(), role: "user", text, createdAt: Date.now(), data: {} }, { id, role: "local", text: done, createdAt: Date.now(), data: {} }] });
+  save();
+  // into the thread (and the live session) so the companion knows; no model turn, no quota
+  void post("/api/agent", { threadId, message: { id, text }, local: done, now: nowBlock(), share: st().share });
+}
+const st = () => useChat.getState();
+
+async function turn(text: string, pics: Pic[] = []) {
+  const s = st();
+  const userMsg: ChatMsg = { id: newId(), role: "user", text, createdAt: Date.now(), data: pics.length ? { pics: pics.length } : {}, previews: pics.map((p) => p.preview) };
+  const replyId = `pending-${newId()}`;
+  const history = s.msgs.filter((m) => (m.role === "user" || m.role === "assistant") && m.text).slice(-24);
+  s.set({ msgs: [...s.msgs, userMsg, { id: replyId, role: "assistant", text: "", createdAt: Date.now(), data: {}, live: "waiting", startedAt: Date.now() }], busy: true });
   const ac = new AbortController();
   abort = ac;
+  let id = replyId;
   try {
     const res = await fetch("/api/agent", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        messages: history.map((m) => ({ role: m.role, text: m.text.slice(0, 4000) })),
-        context: await context(),
-        ...(model ? { model } : {}),
-        ...(deep ? { deep: true } : {}),
+        threadId: s.threadId,
+        message: { id: userMsg.id, text },
+        ...(signedIn() ? {} : { history: history.map((m) => ({ role: m.role, text: m.text.slice(0, 6000) })), session: s.local[s.threadId]?.session }),
         ...(pics.length ? { images: pics.map((p) => ({ mediaType: p.mediaType, data: p.data })) } : {}),
+        now: nowBlock(),
+        share: s.share,
+        ...(s.model ? { model: s.model } : {}),
+        ...(s.deep ? { deep: true } : {}),
+        permission: s.permission,
       }),
       signal: ac.signal,
     });
     if (!res.ok || !res.body) {
       const { error } = (await res.json().catch(() => ({}))) as { error?: string };
-      patch(id, (m) => ({ ...m, state: "error", error: error ?? "夥伴暫時連不上，等一下再試。", errorCode: "failed" }));
+      patch(id, (m) => ({ ...m, live: undefined, data: { ...m.data, state: "error", error: error ?? "夥伴暫時連不上，等一下再試。", errorCode: "failed" } }));
       return;
     }
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -192,79 +234,211 @@ async function respond(pics: Pic[] = []) {
         const line = buf.slice(0, i).trim();
         buf = buf.slice(i + 2);
         if (!line.startsWith("data:")) continue;
-        await handle(id, JSON.parse(line.slice(5)) as AgentEvent);
+        const e = JSON.parse(line.slice(5)) as AgentEvent;
+        if (e.type === "start") {
+          // the server's id for the reply (the thread keeps it, other devices see it)
+          const was = id;
+          id = e.messageId;
+          patch(was, (m) => ({ ...m, id, data: { ...m.data, model: e.model } }));
+          st().set({ run: { runId: e.runId, token: e.token } });
+          if (e.session) st().set({ local: { ...st().local, [st().threadId]: { ...(st().local[st().threadId] ?? { title: "", updatedAt: Date.now(), messages: [] }), session: e.session } } });
+        } else await handle(id, e);
       }
     }
   } catch (err) {
-    if ((err as Error).name !== "AbortError") patch(id, (m) => ({ ...m, state: "error", error: "連線中斷了，再試一次。", errorCode: "failed" }));
+    if ((err as Error).name !== "AbortError") patch(id, (m) => ({ ...m, data: { ...m.data, state: "error", error: "連線中斷了，再試一次。", errorCode: "failed" } }));
   } finally {
     const aborted = ac.signal.aborted;
-    patch(id, (m) => {
-      const ended = stopThinking(m);
-      const tools = ended.tools?.map((t) => (t.status === "running" ? { ...t, status: aborted ? ("cancelled" as const) : ("done" as const) } : t));
-      if (m.state === "error") return { ...ended, tools };
-      return { ...ended, tools, state: aborted ? "cancelled" : "complete" };
-    });
-    set({ busy: false });
-    abort = null;
+    patch(id, (m) => ({
+      ...m,
+      live: undefined,
+      data: {
+        ...m.data,
+        state: m.data.state === "error" ? "error" : aborted ? "cancelled" : "complete",
+        steps: m.data.steps?.map((x) => (x.status === "running" ? { ...x, status: aborted ? "cancelled" : "done" } : x)),
+      },
+    }));
+    // a later turn may already have started (the answer finished before its suggestion arrived)
+    if (abort === ac) {
+      st().set({ busy: false, run: null });
+      abort = null;
+    }
+    save();
     window.dispatchEvent(new Event("nook:companion-turn"));
   }
 }
 
-async function handle(id: number, e: AgentEvent) {
+async function handle(id: string, e: AgentEvent) {
   switch (e.type) {
-    case "start":
-      return patch(id, (m) => ({ ...m, model: e.model }));
     case "thinking":
-      return patch(id, (m) => ({ ...m, state: "streaming", retry: undefined, thinking: (m.thinking ?? "") + e.delta, thinkingFrom: m.thinkingFrom ?? Date.now() }));
+      return patch(id, (m) => ({ ...m, live: "streaming", retry: undefined, data: { ...m.data, thinking: (m.data.thinking ?? "") + e.delta, thinkingMs: undefined } }));
     case "text":
-      return patch(id, (m) => ({ ...stopThinking(m), state: "streaming", retry: undefined, text: m.text + e.delta }));
-    case "tool":
-      return patch(id, (m) => upsertTool(stopThinking({ ...m, state: "streaming" }), { id: e.id, name: e.name, status: e.status, ...(e.input !== undefined ? { input: e.input } : {}) }));
-    case "action": {
-      const note = await runAction(e.action);
-      return patch(id, (m) => upsertTool(m, { id: e.toolId, name: e.action.type, ...(note ? { note } : {}) }));
+      return patch(id, (m) => ({ ...m, live: "streaming", retry: undefined, text: m.text + e.delta }));
+    case "step":
+      return patch(id, (m) => upsertStep({ ...m, live: "streaming" }, e.step));
+    case "tool_call": {
+      const run = st().run;
+      const result = await runPageTool(e.name, e.input);
+      if (run) await post("/api/agent/tool", { ...run, id: e.id, result }).catch(() => {});
+      return;
     }
     case "ask":
-      return patch(id, (m) => ({ ...m, ask: { data: e.ask, toolId: e.toolId } }));
+      return patch(id, (m) => ({ ...m, data: { ...m.data, ask: { id: e.id, questions: e.questions } } }));
+    case "approval":
+      return patch(id, (m) => ({ ...m, data: { ...m.data, approvals: [...(m.data.approvals ?? []), e.approval] } }));
+    case "todos":
+      return patch(id, (m) => ({ ...m, data: { ...m.data, todos: e.todos } }));
+    case "sources":
+      return patch(id, (m) => ({ ...m, data: { ...m.data, sources: e.sources } }));
     case "retry":
       return patch(id, (m) => ({ ...m, retry: e.attempt }));
+    case "notice":
+      return patch(id, (m) => ({ ...m, notice: e.text }));
     case "stats":
-      return patch(id, (m) => ({ ...m, stats: { inputTokens: e.inputTokens, outputTokens: e.outputTokens, latencyMs: e.latencyMs, firstTokenMs: e.firstTokenMs } }));
+      return patch(id, (m) => ({ ...m, data: { ...m.data, stats: e.stats, ...(e.costUsd != null ? { costUsd: e.costUsd } : {}) } }));
+    case "complete":
+      // the answer is done: the student can talk again while a suggestion may still arrive
+      st().set({ busy: false });
+      abort = null;
+      save();
+      return patch(id, (m) => ({
+        ...m,
+        live: undefined,
+        data: { ...m.data, state: m.data.state ?? "complete", thinkingMs: m.data.thinkingMs ?? (m.data.thinking ? Date.now() - (m.startedAt ?? Date.now()) : undefined) },
+      }));
+    case "suggestion":
+      return patch(id, (m) => ({ ...m, data: { ...m.data, suggestions: [...(m.data.suggestions ?? []), e.text] } }));
+    case "title": {
+      const s = st();
+      s.set({
+        threads: s.threads.some((t) => t.id === e.threadId)
+          ? s.threads.map((t) => (t.id === e.threadId ? { ...t, title: e.title } : t))
+          : [{ id: e.threadId, title: e.title, updatedAt: Date.now() }, ...s.threads],
+      });
+      s.set({ local: { ...s.local, [e.threadId]: { ...(s.local[e.threadId] ?? { updatedAt: Date.now(), messages: [] }), title: e.title } } });
+      return;
+    }
     case "error":
-      return patch(id, (m) => ({ ...m, state: "error", error: e.message, errorCode: e.code }));
+      return patch(id, (m) => ({ ...m, data: { ...m.data, state: "error", error: e.message, errorCode: e.code } }));
   }
 }
 
-/** Send one message to the companion (from the panel, or from ⌘K). */
-export async function askCompanion(text: string, pics: Pic[] = []) {
-  const t = text.trim() || (pics.length ? "看一下這張圖" : "");
-  const { set, busy, msgs } = useChat.getState();
-  if (!t || busy) return;
-  set({ msgs: [...msgs, { id: ++seq, role: "user", text: t, pics: pics.map((p) => p.preview) }] });
-  await respond(pics);
+/* ---------------- answers, approvals, undo ---------------- */
+
+export async function answerAsk(msgId: string, answers: Record<string, string> | null) {
+  const run = st().run;
+  patch(msgId, (m) => (m.data.ask ? { ...m, data: { ...m.data, ask: { ...m.data.ask, ...(answers ? { answers } : { dismissed: true }) } } } : m));
+  const ask = st().msgs.find((m) => m.id === msgId)?.data.ask;
+  if (!run || !ask) return;
+  await post("/api/agent/decision", { ...run, id: ask.id, decision: answers ? { kind: "answer", answers } : { kind: "deny", reason: "學生先不回答" } });
 }
 
-/** Ask again for the answer `id` (drops it and everything after it). */
-export async function regenerate(id: number) {
-  const { msgs, set, busy } = useChat.getState();
-  const at = msgs.findIndex((m) => m.id === id);
-  if (busy || at < 0) return;
-  set({ msgs: msgs.slice(0, at) });
-  await respond();
+export async function decideApproval(msgId: string, approval: Approval, decision: "once" | "always" | "deny") {
+  const run = st().run;
+  patch(msgId, (m) => ({ ...m, data: { ...m.data, approvals: (m.data.approvals ?? []).map((a) => (a.id === approval.id ? { ...a, decision } : a)) } }));
+  if (!run) return;
+  await post("/api/agent/decision", { ...run, id: approval.id, decision: decision === "deny" ? { kind: "deny" } : { kind: "approve", scope: decision } });
 }
 
-/** Answer a question the companion asked (ask_choice). */
-export async function answerAsk(id: number, answer: string) {
-  patch(id, (m) => (m.ask ? { ...m, ask: { ...m.ask, answer } } : m));
-  if (answer) await askCompanion(answer);
+export async function undo(msgId: string, step: Step) {
+  if (!step.undo || step.undone) return;
+  try {
+    const note = await undoStep(step.undo);
+    patch(msgId, (m) => ({ ...m, data: { ...m.data, steps: (m.data.steps ?? []).map((s) => (s.id === step.id ? { ...s, undone: true } : s)) } }));
+    toast.success("復原了", note);
+    save();
+    if (signedIn())
+      void fetch(`/api/agent/threads/${st().threadId}/messages/${msgId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ undone: step.id }) });
+  } catch {
+    toast.error("沒辦法復原");
+  }
+}
+
+export function setFeedback(msgId: string, feedback: "positive" | "negative") {
+  patch(msgId, (m) => ({ ...m, data: { ...m.data, feedback } }));
+  save();
+  if (signedIn()) void fetch(`/api/agent/threads/${st().threadId}/messages/${msgId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ feedback }) });
+}
+
+/** Ask again: the same question once more, in the same session. */
+export async function regenerate(msgId: string) {
+  const msgs = st().msgs;
+  const at = msgs.findIndex((m) => m.id === msgId);
+  const q = msgs
+    .slice(0, at)
+    .reverse()
+    .find((m) => m.role === "user");
+  if (q && !st().busy) await turn(`（請重新回答這一題，換個方式）${q.text}`);
 }
 
 export function abortCompanion() {
   abort?.abort();
 }
 
+/* ---------------- threads ---------------- */
+
 export function newConversation() {
   abort?.abort();
-  useChat.getState().set({ msgs: [], busy: false });
+  st().set({ threadId: newId(), msgs: [], busy: false, run: null });
 }
+
+export async function openThread(id: string) {
+  if (st().busy) return;
+  const cached = st().local[id]?.messages ?? [];
+  st().set({ threadId: id, msgs: cached });
+  if (signedIn()) await refreshThread();
+}
+
+/** Fetch the current thread from the server (another device may have added to it). */
+export async function refreshThread() {
+  const { threadId, busy } = st();
+  if (!signedIn() || busy) return;
+  const r = await fetch(`/api/agent/threads/${threadId}`).catch(() => null);
+  if (!r?.ok) return;
+  const j = (await r.json()) as { thread: { title: string; busy: boolean } | null; messages: StoredMessage[] };
+  if (st().threadId !== threadId || st().busy) return;
+  if (!j.thread) return;
+  const now = st().msgs;
+  // what this device just added and the server doesn't have yet stays (a local command still being recorded)
+  const known = new Set(j.messages.map((m) => m.id));
+  const lastAt = j.messages.at(-1)?.createdAt ?? 0;
+  const pending = now.filter((m) => !known.has(m.id) && m.createdAt >= lastAt - 5_000 && Date.now() - m.createdAt < 60_000);
+  const next: ChatMsg[] = [...j.messages.map((m) => ({ ...m, previews: now.find((x) => x.id === m.id)?.previews })), ...pending];
+  const same = now.length === next.length && now.every((m, i) => m.id === next[i].id && m.text === next[i].text && JSON.stringify(m.data) === JSON.stringify(next[i].data));
+  if (!same) st().set({ msgs: next });
+  save(threadId);
+}
+
+export async function loadThreads() {
+  if (!signedIn()) {
+    const local = st().local;
+    st().set({
+      threads: Object.entries(local)
+        .map(([id, t]) => ({ id, title: t.title || t.messages.find((m) => m.role === "user")?.text.slice(0, 20) || "對話", updatedAt: t.updatedAt }))
+        .sort((a, b) => b.updatedAt - a.updatedAt),
+    });
+    return;
+  }
+  const r = await fetch(`/api/agent/threads?tz=${-new Date().getTimezoneOffset()}`).catch(() => null);
+  if (r?.ok) st().set({ threads: ((await r.json()) as { threads: ThreadSummary[] }).threads });
+}
+
+export async function deleteThread(id: string) {
+  const s = st();
+  const rest = Object.fromEntries(Object.entries(s.local).filter(([k]) => k !== id));
+  s.set({ local: rest, threads: s.threads.filter((t) => t.id !== id) });
+  if (s.threadId === id) newConversation();
+  if (signedIn()) await fetch(`/api/agent/threads/${id}`, { method: "DELETE" }).catch(() => {});
+}
+
+/** "Branch from here": a new thread that continues from one of the companion's replies. */
+export async function branchFrom(msgId: string) {
+  const r = await post(`/api/agent/threads/${st().threadId}/fork`, { messageId: msgId }).catch(() => null);
+  const j = r ? ((await r.json().catch(() => ({}))) as { threadId?: string; error?: string }) : {};
+  if (!j.threadId) return toast.error("沒辦法分岔", j.error);
+  await loadThreads();
+  await openThread(j.threadId);
+  toast.success("從這裡開了一個新的對話");
+}
+
+export type { AskQuestion };

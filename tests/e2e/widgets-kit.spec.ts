@@ -358,3 +358,32 @@ test.describe("every widget", () => {
     await page.screenshot({ path: "/private/tmp/claude-501/s/663269954552/scratchpad/w/idle-empty.png" });
   });
 });
+
+test("opening a panel hides only the widgets it actually covers", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openRoom(page);
+  await page.keyboard.press("4");
+  await put(page, [
+    ["quote", "m"],
+    ["today", "m"],
+    ["notes", "m"],
+    ["week", "m"],
+    ["weather", "m"],
+    ["music", "m"],
+  ]);
+  await page.waitForTimeout(800);
+  await page.getByRole("button", { name: "音樂" }).first().click();
+  await expect(page.locator("#nook-panel")).toBeVisible();
+  await page.waitForTimeout(700);
+  const res = await page.evaluate(() => {
+    const p = document.querySelector("#nook-panel")!.getBoundingClientRect();
+    return [...document.querySelectorAll<HTMLElement>(".nook-widget")].map((w) => {
+      const r = w.getBoundingClientRect();
+      const over = r.left < p.right + 8 && r.right > p.left - 8 && r.top < p.bottom + 8 && r.bottom > p.top - 8;
+      return { over, hidden: Number(getComputedStyle(w).opacity) < 0.1 };
+    });
+  });
+  await page.screenshot({ path: test.info().outputPath("panel-covers.png") });
+  expect(res.some((x) => !x.over)).toBe(true);
+  for (const x of res) expect(x.hidden).toBe(x.over);
+});

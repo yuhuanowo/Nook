@@ -10,7 +10,6 @@ test.describe("tool panels", () => {
       m: "音樂",
       g: "場景",
       r: "一起讀",
-      a: "讀書夥伴",
     };
     for (const [key, title] of Object.entries(titles)) {
       await page.keyboard.press(key);
@@ -20,6 +19,20 @@ test.describe("tool panels", () => {
     }
     await page.keyboard.press("Escape");
     await expect(page.locator(".nook-panel")).toHaveCount(0);
+    // the companion is one of the tool panels: bottom-left above the dock, wider, never over the toolbars
+    await page.keyboard.press("a");
+    const sheet = page.locator("#nook-companion");
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("heading", { name: "讀書夥伴" })).toBeVisible();
+    await expect(page.locator(".nook-panel")).toHaveCount(0);
+    await page.waitForTimeout(400);
+    const box = (await sheet.boundingBox())!;
+    const dock = (await page.getByRole("toolbar", { name: "工具" }).boundingBox())!;
+    expect(box.x).toBeLessThan(60);
+    expect(box.y + box.height).toBeLessThanOrEqual(dock.y);
+    expect(box.y).toBeGreaterThan(0);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
   });
 
   test("the card's bottom edge stays put when switching; the clock stays beside widgets, steps aside without them", async ({ page }) => {

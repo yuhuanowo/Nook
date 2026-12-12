@@ -36,6 +36,20 @@
       "when": 1797079712928,
       "tag": "0004_user_state",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797082056520,
+      "tag": "0005_companion",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797083156293,
+      "tag": "0006_companion_sessions",
+      "breakpoints": true
     }
   ]
 }

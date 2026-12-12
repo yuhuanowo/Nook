@@ -57,7 +57,7 @@ test("each page keeps its own scene when asked", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (window as unknown as N).__nook.bridge.getState().sceneId)).toBe("gradient:dusk");
 });
 
-test("StandBy on a pale backdrop by day (dark type) and at night (night red)", async ({ page }) => {
+test("StandBy on a pale backdrop by day (dark type) and at night (no red screen)", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-12T12:30:00+08:00"));
   await openRoom(page);
   await setScene(page, "gradient:cotton");
@@ -71,7 +71,9 @@ test("StandBy on a pale backdrop by day (dark type) and at night (night red)", a
   await openRoom(page);
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.ink ?? "")).toBe("");
   await page.evaluate(() => (document.documentElement.dataset.idle = "true"));
-  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.night)).toBe("true");
+  // the night red screen was removed: nothing tints the room at night
+  expect(await page.evaluate(() => document.documentElement.dataset.night ?? null)).toBeNull();
+  await expect(page.locator(".nook-night, .nook-night-grey")).toHaveCount(0);
   await page.waitForTimeout(1200);
   if (OUT) await page.screenshot({ path: `${OUT}/gradient-cotton-night-idle.png` });
 });

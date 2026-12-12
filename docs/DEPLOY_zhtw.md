@@ -44,6 +44,27 @@
    `NEXT_PUBLIC_APP_URL` 會在建置時寫死。之後要改，必須用對應的 build arg 重新建置，只改 Dokploy 的環境變數沒有用。
    不要設 `HOSTNAME` 或 `PORT`；映像檔已經設好 `HOSTNAME=0.0.0.0` 和 `PORT=3000`。
 
+   **讀書夥伴**在容器裡執行 Claude Agent SDK 的 CLI。只要一把金鑰就能用，其他都可以不設：
+
+   | 變數 | 預設 | 作用 |
+   |---|---|---|
+   | `ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN` | — | 金鑰（沒有就關閉夥伴） |
+   | `ANTHROPIC_BASE_URL` | Anthropic | 相容 Anthropic 的閘道 |
+   | `NOOK_AGENT_MODEL` | `claude-opus-5-5` | 主要模型（對話、子代理） |
+   | `NOOK_AGENT_MODELS` | — | 可以切換的其他模型，逗號分隔 |
+   | `NOOK_AGENT_FAST_MODEL` | 主要模型 | 主動提醒、整理記憶、標題、WebFetch 摘要、記憶整理子代理；用便宜的快速模型 |
+   | `NOOK_AGENT_FALLBACK_MODEL` | 下一個可用模型 | 主要模型過載時用 |
+   | `NOOK_AGENT_DAILY_LIMIT`／`NOOK_AGENT_DAILY_USD` | 40／0.5 | 每人每天：次數與花費（依 SDK 回報的費用） |
+   | `NOOK_AGENT_NUDGE_LIMIT` | 12 | 每人每天的主動提醒數 |
+   | `NOOK_AGENT_SESSION_USD` | 3 | 每個對話 session 的花費上限（`maxBudgetUsd`） |
+   | `NOOK_AGENT_MAX_LIVE` | 6 | 同時開著的 session 數（每個是一個 CLI 程序，約 100–150 MB）；閒置 15 分鐘關閉，下次從資料庫接回 |
+   | `NOOK_AGENT_DIR` | `/tmp/nook-agent` | CLI 的暫存空間（工作資料夾與設定）；`nextjs` 使用者要能寫入。不需要跨部署保存，session 會鏡像到 Postgres |
+   | `NOOK_SEARCH_PROVIDER`＋`NOOK_SEARCH_KEY`／`NOOK_SEARCH_URL` | — | provider 沒有 `web_search` 時的搜尋：`tavily` 或 `brave`（金鑰），或 `searxng`（網址） |
+   | `NOOK_PROVIDER_WEB_SEARCH=0` | 開 | 不用 provider 自己的搜尋 |
+   | `NOOK_AGENT_REQUIRE_LOGIN=0` | 要登入 | 讓沒登入的人也能用（每個 IP 每小時有上限，`NOOK_AGENT_HOURLY_LIMIT`） |
+
+   網路搜尋：夥伴會先問 provider 這個模型支不支援 `web_search` 工具（每個模型一個很小的請求，結果快取一天）。透過閘道時要看閘道：yuhuanstudio 閘道的 provider 需要開啟 web_search；不然就設 `NOOK_SEARCH_PROVIDER`。
+
 5. 曲庫（選用，放自己的音樂檔）：在 Dokploy 加一個 **Volume / Mount**，把 named volume 或主機路徑掛到 `/app/public/music/files`。這樣音樂檔不會進到映像檔裡。
 
 ## 3. 網域與 HTTPS

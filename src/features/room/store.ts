@@ -45,8 +45,6 @@ interface PrefsState {
   /** keep the clock at full strength in the screensaver (no dimming) */
   highContrast: boolean;
   playerStyle: PlayerStyle;
-  /** idle at night (22–6): the whole screen turns a dim red, like StandBy */
-  nightRed: boolean;
   /** the focus page's round markers */
   tally: Tally;
   /** your own line above the clock ("" = the automatic greeting for the time of day) */
@@ -73,14 +71,13 @@ export const useRoomPrefs = create<PrefsState>()(
       netTime: false,
       highContrast: false,
       playerStyle: "pill",
-      nightRed: true,
       tally: "dot",
       greetingText: "",
       set: (p) => set(p),
     }),
     {
       name: "nook-room",
-      version: 5,
+      version: 6,
       // v3: the clock became the main character (styles, accent, mono faces);
       // the old display faces are gone and the greeting/quote start off.
       migrate: (old, v) => {
@@ -94,6 +91,8 @@ export const useRoomPrefs = create<PrefsState>()(
         if (v < 4 && (o.clockFont === "sono" || !o.clockFont)) o.clockFont = "pixel";
         // v5: pixel was too hard to read as a default; Geist (YunUI's face) is back
         if (v < 5 && o.clockFont === "pixel") o.clockFont = "geist";
+        // v6: the night red screen is gone
+        if (v < 6) delete (o as { nightRed?: boolean }).nightRed;
         return o as PrefsState;
       },
     },

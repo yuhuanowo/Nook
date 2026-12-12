@@ -44,6 +44,27 @@ Note: the GHCR path is lowercased by CI. Use the lowercase form (for example `gh
    `NEXT_PUBLIC_APP_URL` is inlined at build time. Changing it later requires a rebuild with the matching build arg, not just a Dokploy env change.
    Do not set `HOSTNAME` or `PORT`; the image sets `HOSTNAME=0.0.0.0` and `PORT=3000`.
 
+   **The companion (讀書夥伴)** runs the Claude Agent SDK's CLI inside the container. One key is enough; the rest are optional:
+
+   | Variable | Default | What it does |
+   |---|---|---|
+   | `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` | — | The key (the companion is off without one). |
+   | `ANTHROPIC_BASE_URL` | Anthropic | An Anthropic-compatible gateway. |
+   | `NOOK_AGENT_MODEL` | `claude-opus-5-5` | The main model (conversation, subagents). |
+   | `NOOK_AGENT_MODELS` | — | Comma list of extra models people may switch to. |
+   | `NOOK_AGENT_FAST_MODEL` | the main model | Nudges, distillation, titles, WebFetch summaries, the 記憶整理 subagent. Use a cheap fast model. |
+   | `NOOK_AGENT_FALLBACK_MODEL` | the next offered model | Used when the main one is overloaded. |
+   | `NOOK_AGENT_DAILY_LIMIT` / `NOOK_AGENT_DAILY_USD` | 40 / 0.5 | Per person per day: turns and spend (from the SDK's cost reports). |
+   | `NOOK_AGENT_NUDGE_LIMIT` | 12 | Nudges per person per day. |
+   | `NOOK_AGENT_SESSION_USD` | 3 | Spend cap per conversation session (`maxBudgetUsd`). |
+   | `NOOK_AGENT_MAX_LIVE` | 6 | Sessions kept running at once (each is a CLI process, ~100–150 MB); idle ones close after 15 minutes and resume from the database. |
+   | `NOOK_AGENT_DIR` | `/tmp/nook-agent` | Scratch space for the CLI (its working folder and config). Must be writable by the `nextjs` user; nothing there needs to survive a deploy, since sessions are mirrored to Postgres. |
+   | `NOOK_SEARCH_PROVIDER` + `NOOK_SEARCH_KEY` / `NOOK_SEARCH_URL` | — | Web search for models whose provider has no `web_search`: `tavily` or `brave` (key), or `searxng` (URL). |
+   | `NOOK_PROVIDER_WEB_SEARCH=0` | on | Never use the provider's own web search. |
+   | `NOOK_AGENT_REQUIRE_LOGIN=0` | login required | Let signed-out visitors talk to it (per-IP hourly budget, `NOOK_AGENT_HOURLY_LIMIT`). |
+
+   Web search: the companion first asks the provider whether the model supports the `web_search` tool (one tiny request per model, cached for a day). Through a gateway that is up to the gateway: on the yuhuanstudio gateway the provider has to have web_search enabled. Otherwise set `NOOK_SEARCH_PROVIDER`.
+
 5. Music library (optional, for self-hosted tracks): add a Dokploy **Volume / Mount** of a named volume or host path at `/app/public/music/files`. This keeps the tracks out of the image.
 
 ## 3. Domain and HTTPS

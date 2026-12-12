@@ -1,0 +1,100 @@
+import { agentKey } from "./usage";
+
+/*
+ * Searching the web, two ways:
+ *  1. The provider's own web search (the Messages API `web_search` server tool, which
+ *     the SDK's WebSearch uses). Anthropic has it; a gateway has it when its provider
+ *     implements it (e.g. a GLM endpoint). Probed per model once and cached; a 400
+ *     "does not support … web_search" means no.
+ *  2. Otherwise Nook's own `search_web` tool on a search backend set in env:
+ *     NOOK_SEARCH_PROVIDER = tavily | brave | searxng, with NOOK_SEARCH_KEY (tavily, brave)
+ *     or NOOK_SEARCH_URL (searxng). Every model can use it.
+ */
+
+export interface SearchHit {
+  title: string;
+  url: string;
+  snippet: string;
+}
+
+const g = globalThis as { __nookWebSearch?: Map<string, { at: number; ok: boolean }> };
+const cache: Map<string, { at: number; ok: boolean }> = (g.__nookWebSearch ??= new Map());
+const DAY = 24 * 60 * 60_000;
+
+/** Whether a provider error means "this model has no web search" (as opposed to a passing failure). */
+export function saysNoWebSearch(status: number, body: string) {
+  return status === 400 && /web_search|web search/i.test(body) && /not support|unsupported|not available|does not/i.test(body);
+}
+
+/** Does this model's provider run the web_search server tool? One tiny request, cached for a day. */
+export async function providerWebSearch(model: string): Promise<boolean> {
+  if (process.env.NOOK_PROVIDER_WEB_SEARCH === "0") return false;
+  const hit = cache.get(model);
+  if (hit && Date.now() - hit.at < (hit.ok ? DAY : DAY / 4)) return hit.ok;
+  const base = (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "");
+  const key = agentKey();
+  const auth: Record<string, string> = process.env.ANTHROPIC_API_KEY ? { "x-api-key": key } : { authorization: `Bearer ${key}` };
+  let ok = false;
+  try {
+    const r = await fetch(`${base}/v1/messages`, {
+      method: "POST",
+      headers: { ...auth, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({
+        model,
+        max_tokens: 16,
+        tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 1 }],
+        messages: [{ role: "user", content: "Reply with OK. Do not search." }],
+      }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const text = r.ok ? "" : await r.text().catch(() => "");
+    if (r.ok) ok = true;
+    else if (saysNoWebSearch(r.status, text)) ok = false;
+    else return false; // rate limit, outage: don't remember an answer we didn't get
+  } catch {
+    return false;
+  }
+  cache.set(model, { at: Date.now(), ok });
+  return ok;
+}
+
+export const searchBackend = () => {
+  const p = (process.env.NOOK_SEARCH_PROVIDER || "").toLowerCase();
+  if (p === "tavily" || p === "brave") return process.env.NOOK_SEARCH_KEY ? p : null;
+  if (p === "searxng") return process.env.NOOK_SEARCH_URL ? p : null;
+  return null;
+};
+
+/** Search with the configured backend. */
+export async function searchWeb(query: string, n = 5): Promise<SearchHit[]> {
+  const backend = searchBackend();
+  const signal = AbortSignal.timeout(15_000);
+  if (backend === "tavily") {
+    const r = await fetch("https://api.tavily.com/search", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${process.env.NOOK_SEARCH_KEY}` },
+      body: JSON.stringify({ query, max_results: n, search_depth: "basic" }),
+      signal,
+    });
+    if (!r.ok) throw new Error(`search ${r.status}`);
+    const j = (await r.json()) as { results?: { title: string; url: string; content?: string }[] };
+    return (j.results ?? []).map((x) => ({ title: x.title, url: x.url, snippet: (x.content ?? "").slice(0, 400) }));
+  }
+  if (backend === "brave") {
+    const r = await fetch(`https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=${n}`, {
+      headers: { accept: "application/json", "x-subscription-token": process.env.NOOK_SEARCH_KEY! },
+      signal,
+    });
+    if (!r.ok) throw new Error(`search ${r.status}`);
+    const j = (await r.json()) as { web?: { results?: { title: string; url: string; description?: string }[] } };
+    return (j.web?.results ?? []).slice(0, n).map((x) => ({ title: x.title, url: x.url, snippet: (x.description ?? "").replace(/<[^>]+>/g, "").slice(0, 400) }));
+  }
+  if (backend === "searxng") {
+    const base = process.env.NOOK_SEARCH_URL!.replace(/\/+$/, "");
+    const r = await fetch(`${base}/search?q=${encodeURIComponent(query)}&format=json`, { headers: { accept: "application/json" }, signal });
+    if (!r.ok) throw new Error(`search ${r.status}`);
+    const j = (await r.json()) as { results?: { title: string; url: string; content?: string }[] };
+    return (j.results ?? []).slice(0, n).map((x) => ({ title: x.title, url: x.url, snippet: (x.content ?? "").slice(0, 400) }));
+  }
+  throw new Error("沒有設定搜尋服務");
+}

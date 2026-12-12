@@ -33,13 +33,14 @@ import { useRoomPrefs, useRoomUi, type Mode, type Panel } from "./store";
 import { useFullscreen } from "./useFullscreen";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { openLogin } from "@/features/account/LoginDialog";
+import { NudgeBubble } from "@/features/agent/NudgeBubble";
 
 // rarely opened panels (chat UI, rooms) load on first open, not with the room
-const loadCompanion = () => import("@/features/agent/CompanionPanel");
+const loadCompanion = () => import("@/features/agent/CompanionSheet");
 // tasks pull in dnd-kit for drag-to-reorder
 const loadTasks = () => import("./panels/TasksPanel");
 const loadTogether = () => import("@/features/rooms/TogetherPanel");
-const CompanionPanel = lazy(() => loadCompanion().then((m) => ({ default: m.CompanionPanel })));
+const CompanionSheet = lazy(() => loadCompanion().then((m) => ({ default: m.CompanionSheet })));
 const TasksPanel = lazy(() => loadTasks().then((m) => ({ default: m.TasksPanel })));
 const TogetherPanel = lazy(() => loadTogether().then((m) => ({ default: m.TogetherPanel })));
 
@@ -115,10 +116,11 @@ function ToolBar() {
               label={`${t.label}（${t.key}）`}
               icon={<t.icon />}
               aria-expanded={panel === t.id}
-              aria-controls="nook-panel"
+              aria-controls={t.id === "companion" ? "nook-companion" : "nook-panel"}
               pressed={panel === t.id}
               onClick={() => useRoomUi.getState().togglePanel(t.id)}
             />
+            {t.id === "companion" && <NudgeBubble />}
             {t.id === "together" && together > 0 && (
               <Badge variant="success" className="pointer-events-none absolute -top-1 -right-1 h-4 min-w-4 justify-center px-1 text-[10px]">
                 {together}
@@ -128,6 +130,11 @@ function ToolBar() {
         ))}
       </Toolbar>
       <PanelCard barRef={barRef} />
+      {panel === "companion" && (
+        <Suspense fallback={null}>
+          <CompanionSheet />
+        </Suspense>
+      )}
     </>
   );
 }
@@ -138,8 +145,6 @@ function PanelBody({ id }: { id: Panel }) {
       return <ScenesPanel />;
     case "together":
       return <TogetherPanel />;
-    case "companion":
-      return <CompanionPanel />;
     case "tasks":
       return <TasksPanel />;
     case "sounds":
@@ -159,7 +164,8 @@ function PanelBody({ id }: { id: Panel }) {
  * collapses to an empty strip and grows back.
  */
 function PanelCard({ barRef }: { barRef: React.RefObject<HTMLDivElement | null> }) {
-  const panel = useRoomUi((s) => s.panel);
+  // the companion has its own full-height sheet on the right
+  const panel = useRoomUi((s) => (s.panel === "companion" ? null : s.panel));
   // the last panel stays while the card plays its closing animation
   const [last, setLast] = useState<Panel | null>(panel);
   const [gone, setGone] = useState(panel === null);

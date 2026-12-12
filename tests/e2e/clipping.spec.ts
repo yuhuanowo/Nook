@@ -39,7 +39,7 @@ for (const tag of ["", " @phone"]) {
       localStorage.setItem("nook-music", JSON.stringify({ state: { source: "generative", volume: 1, mood: "chill" }, version: 1 }));
     });
     await openRoom(page);
-    for (const name of ["任務", "音景", "音樂", "場景", "一起讀", "讀書夥伴"]) {
+    for (const name of ["任務", "音景", "音樂", "場景", "一起讀"]) {
       await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
       await expect(page.locator(".nook-panel")).toBeVisible();
       await page.waitForTimeout(700);

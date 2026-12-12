@@ -24,3 +24,24 @@ describe("ChatComposer IME keyboard handling", () => {
     expect(onSend).toHaveBeenCalledOnce();
   });
 });
+
+describe("ChatComposer model trigger", () => {
+  it("shows the selected model's icon next to its name", () => {
+    render(
+      <ChatComposer
+        value=""
+        onChange={() => {}}
+        onSubmit={() => {}}
+        modelItems={[
+          { id: "a", label: "Qwen", icon: <svg data-testid="qwen-icon" /> },
+          { id: "b", label: "Gemini", icon: <svg data-testid="gemini-icon" /> },
+        ]}
+        selectedModelId="a"
+        onModelChange={() => {}}
+      />,
+    );
+    const trigger = document.querySelector("[data-model-trigger]")!;
+    expect(trigger.textContent).toContain("Qwen");
+    expect(trigger.querySelector("[data-testid=qwen-icon]")).not.toBeNull();
+  });
+});

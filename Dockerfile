@@ -44,6 +44,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # the server applies these on start (src/instrumentation.ts), so a deploy needs no migration step
 COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
+# the companion's study skills (loaded by the Agent SDK as a local plugin)
+COPY --from=builder --chown=nextjs:nodejs /app/agent-plugin ./agent-plugin
 
 USER nextjs
 EXPOSE 3000

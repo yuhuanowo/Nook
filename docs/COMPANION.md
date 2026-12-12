@@ -94,9 +94,11 @@ Every act tool returns what really happened (ids, the new state, or why it faile
 ### 6. Interface
 
 - **Shape:**
-  - Desktop: a sheet the full height of the room on the right, `min(560px, 42vw)`. The clock gives way the same way it does for panels.
-  - Phone: full screen.
+  - One of the tool panels: the same material, header and entrance as the others, opened from the dock's companion button and anchored above the dock. It is wider (`min(520px, 100vw - 32px)`) and its height follows the conversation up to the panels' cap.
+  - Phone: the same bottom panel above the dock, full width.
+  - The clock gives way as it does for panels; widgets it actually covers step out.
   - A thread switcher (新對話, earlier threads by title) sits in the header; the quota is in a quiet menu, not the header.
+  - Signed out: one sentence, three things it does (記得你、幫你排、會主動陪你) and 登入或註冊.
 - **Messages:**
   - YunUI's composition: your messages are right-aligned bubbles with no label.
   - The companion's replies are full-width text with the avatar and name once per turn, and no model badge per message.
@@ -108,6 +110,69 @@ Every act tool returns what really happened (ids, the new state, or why it faile
   - `/` and `@` stay.
 - **Empty state:** a greeting that uses what it knows ("早，離微積分期中還有 6 天"), and 3 to 4 suggestions built from your real day, not generic ones.
 - **Nudges in the thread:** a slim row with the moment chip and the suggested action.
+
+## Claude Agent SDK capabilities
+
+The companion is built on `@anthropic-ai/claude-agent-sdk` 0.3.333. Every capability the SDK offers is listed below, with how Nook uses it or why it doesn't. Code: `src/lib/agent/session.ts` (the session), `agents.ts`, `env.ts`, `session-store.ts`, `search.ts`, `fast.ts`, `agent-plugin/`.
+
+| Capability | In Nook | How, or why not |
+|---|---|---|
+| `query()` with streaming input (`AsyncIterable<SDKUserMessage>`) | **Used** | One long-lived session per thread; each message is pushed into its input stream, so the SDK carries the conversation itself (no re-sent transcript). |
+| `sessionId` / `resume` | **Used** | A new thread gets its own session id; the thread row keeps it; any server, after a restart or from another device, resumes it. |
+| `sessionStore` (SessionStore adapter) | **Used** | `postgresSessionStore()`: transcripts mirrored to `companion_session_entries`, so sessions survive deploys without a volume. Signed-out threads get a signed session handle. |
+| `forkSession()` / `forkSession` option | **Used** | "從這裡分岔" on a reply: `forkSession(id, { upToMessageId })` + a copied thread. |
+| `continue` | Not used | It resumes "the most recent session in this directory"; with many students sharing one server that is the wrong session. `resume` with an explicit id does the job. |
+| `resumeSessionAt` / `resumeDropsTurn` | Not used | Branching is done with `forkSession(upToMessageId)`, which leaves the original thread untouched. |
+| Auto-compaction | **Used** (SDK default) | Long threads compact themselves; a `PreCompact` hook distils the thread into an episode first, so nothing is lost to memory. |
+| `interrupt()` | **Used** | Stop button / closing the request. |
+| `setModel()` | **Used** | Switching the model mid-thread. |
+| `setMaxThinkingTokens()` / `thinking` | **Used** | Sessions start with thinking off (fast everyday talk); 深入想 turns it on for that turn. Models whose gateway listing says no thinking never get it. |
+| `setPermissionMode()` / `permissionMode` | **Used** | 大改動先問 (`default`), 放手做 (`default` + auto-allow in `canUseTool`), 只給建議 (`plan`, with `planModeInstructions`). Read tools are annotated `readOnlyHint` so plan mode can still look things up. |
+| `canUseTool` | **Used** | Real approval in the UI (ApprovalQuestion: 這次可以 / 這個對話都可以 / 不要) for bulk reschedules (≥3), big batches of tasks (≥6), a new plan, reading or searching the web. "Always" returns the SDK's `suggestions` as `updatedPermissions`. |
+| `AskUserQuestion` (built-in) | **Used** | Answered through `canUseTool` (`updatedInput.answers`); rendered with ApprovalQuestion, including "其他". Replaces the old custom ask tool. |
+| `toolConfig.askUserQuestion.previewFormat` | Not used | Options are short study choices; there is nothing to preview. |
+| Task list tools (`TaskCreate` / `TaskUpdate` / `TaskList`) | **Used** | The live checklist under a reply. (This CLI ships these instead of `TodoWrite`.) |
+| `TodoWrite` | Not available | Not in this CLI version's tool set; the task list tools above are its successor. |
+| `WebFetch` | **Used** | Behind approval; pages read become citations (StreamingText sources). The CLI's summarising call runs on the fast model (`ANTHROPIC_DEFAULT_HAIKU_MODEL`). |
+| `WebSearch` (provider `web_search` server tool) | **Used when the provider has it** | Probed per model (`search.ts`, a tiny request with the tool; a 400 "does not support web_search" = no), cached a day. On the current gateway qwen and gpt answer no; a GLM-style endpoint or Anthropic says yes. The gateway owner can enable web_search for the `yuhuanstudio` provider. |
+| Nook `search_web` (MCP) | **Used otherwise** | `NOOK_SEARCH_PROVIDER` = tavily / brave / searxng, so every model can search. Results become citations. |
+| `agents` (subagents) + Task/`Agent` tool | **Used** | 規劃師 `planner`, 家教 `tutor`, 記憶整理 `curator` (fast model). Shown nested in the timeline (`parent_tool_use_id`, `task_progress` summaries). |
+| Built-in subagents (general-purpose, Explore, fork) | **Off, on purpose** | They are coding agents that need Read/Glob/Bash in a project folder; with those off they loop (seen on qwen). `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1`, and a PreToolUse policy only lets our three be called (no nesting). |
+| `agentProgressSummaries` | **Used** | Subagent rows show what they are doing. |
+| `forwardSubagentText` | Not used | The nested timeline shows a subagent's steps; its full text would double the reply. |
+| `hooks` | **Used** | `SessionStart` (profile, episodes, plan, follow-ups), `UserPromptSubmit` (now block, what is shared, due follow-ups), `PreToolUse` (subagent policy, search availability after a model switch, tool-use ids for the bridge), `PostToolUse` / `PostToolUseFailure` (steps, checklist, sources), `SubagentStart`, `PreCompact` (distil to memory), `Stop` (schedule distillation), `SessionEnd`, `Notification` (shown in the thread). |
+| Other hooks (`PermissionRequest`, `PermissionDenied`, `PreModelSwitch`, `TaskCreated`, `Elicitation`, `FileChanged`, `WorktreeCreate`, …) | Not used | Covered by `canUseTool` and the stream, or about files, worktrees and MCP auth that the companion doesn't have. |
+| In-process MCP server (`createSdkMcpServer`, `tool()`) | **Used** | Nook's tools: the page tools over the bridge (real results, undo), memory, recall, plans, follow-ups, search. |
+| `mcpServers` from config / stdio / HTTP, `setMcpServers` | Not used | Everything the companion needs is in-process; no third-party servers are trusted with a student's data. |
+| `plugins` + `skills` (Skill tool, slash commands) | **Used** | `agent-plugin/` with skills `nook:plan`, `nook:split`, `nook:quiz`, `nook:explain`, `nook:review`; the composer's /計畫 /拆任務 /考我 /解釋 /回顧 send them. |
+| `outputFormat` (json_schema) | **Used** | Nudges, distillation and thread titles (`structured()` on the fast model). |
+| `promptSuggestions` | **Used** | The suggested next question appears as a follow-up chip under the last answer. |
+| `includePartialMessages` | **Used** | Streaming text and thinking. |
+| `maxTurns` | **Used** | 24 per turn. |
+| `maxBudgetUsd` | **Used** | Per session (`NOOK_AGENT_SESSION_USD`, default 3). |
+| `fallbackModel` | **Used** | `NOOK_AGENT_FALLBACK_MODEL`, else the next offered model. |
+| `total_cost_usd` / `usage` on results | **Used** | Feeds the daily budget (`agent_usage.cost_micros`, `NOOK_AGENT_DAILY_USD`) next to the turn count. |
+| `taskBudget` | Not used | Alpha, needs a beta header the gateway does not pass through. |
+| `systemPrompt` (custom string) | **Used** | The persona + memory rules; a custom prompt instead of Claude Code's coding prompt. |
+| `settingSources: []`, own `cwd` and `CLAUDE_CONFIG_DIR` | **Used** | The CLI never sees the app's files, the server's ~/.claude or user skills (`NOOK_AGENT_DIR`). |
+| `env` | **Used** | Model aliases to the configured models, built-ins off, telemetry and non-essential traffic off. |
+| Bash, Read, Write, Edit, Glob, Grep, NotebookEdit | **Off, on purpose** | A study companion has no business with the server's shell or files; the student's data lives in the browser and comes through Nook's own tools. |
+| `sandbox` | Not needed | Nothing runs commands. |
+| `enableFileCheckpointing` / `rewindFiles` | Not used | No files. Undo is Nook's own journal (each act returns how to take it back). |
+| Cron/ScheduleWakeup/Monitor/RemoteTrigger | Not used | Coming back later is done by Nook's follow-ups + the observer, which also respect the nudge gate and work when the session is closed. |
+| `onElicitation`, `onUserDialog` | Not used | No MCP server asks for credentials; no CLI dialogs are declared. |
+| `agent` (main-thread agent) | Not used | The main thread is the companion itself (custom system prompt). |
+| `listSessions`, `getSessionMessages`, `renameSession`, `tagSession`, archive | Not used | Threads, titles and messages live in Nook's own tables (they hold the UI's steps and undo state, which transcripts don't). |
+| `spawnClaudeCodeProcess`, `pathToClaudeCodeExecutable`, `executable` | Not used | The bundled CLI binary runs in the same container. |
+| `betas` | Not used | No beta the gateway supports is needed. |
+
+### Through the gateway
+
+- Every capability above was checked with `qwen4-35b-a3b` (main) and `gemini-3.5-flash-lite` (fast), using `scripts/dev/companion-smoke.mts`.
+- When a model can't do something, it degrades explicitly:
+  - no thinking: 深入想 is hidden;
+  - no images: attaching is disabled;
+  - no provider search: `search_web`, or the tutor says it can't browse.
 
 ## Build order
 

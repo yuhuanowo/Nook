@@ -106,6 +106,8 @@ export type AgentTimelineToolEntryBlock = Omit<Extract<AgentTimelineBlock, { kin
     /** Additive rich host output slot; takes precedence over the legacy text output. */
     output?: string;
     outputContent?: ReactNode;
+    /** A host control beside the row, outside its disclosure button (e.g. Undo for an action the agent took). */
+    action?: ReactNode;
 };
 
 /** Use this additive entry when a tool call is explicitly cancelled. */
@@ -150,6 +152,8 @@ export interface AgentTimelineProps {
     onOpenChange?: (open: boolean) => void;
     onToggleRow?: (id: string, open: boolean) => void;
     onToggleDiff?: (id: string, open: boolean) => void;
+    /** The run is still going: the summary row shimmers, like a live reasoning row. */
+    active?: boolean;
     className?: string;
 }
 
@@ -282,6 +286,7 @@ function ToolRow({ block, labels, onToggleRow, onToggleDiff }: {
     const detailId = `${instanceId}-tool-${domIdPart(block.id)}`;
     return (
         <div className={cn("min-w-0", block.indent && "ml-5")} data-yunui="agent-tool-row">
+            <div className="flex min-w-0 items-center gap-1">
             <button
                 type="button"
                 disabled={!expandable || !disclosure.canToggle}
@@ -301,6 +306,8 @@ function ToolRow({ block, labels, onToggleRow, onToggleDiff }: {
                 <span className="sr-only">{statusText(block.status, labels)}</span>
                 {expandable ? <ChevronDown aria-hidden size={14} className={cn("shrink-0 text-muted-foreground transition-transform", disclosure.open && "rotate-180")} /> : null}
             </button>
+            {block.action != null ? <div data-yunui="agent-tool-row-action" className="flex shrink-0 items-center">{block.action}</div> : null}
+            </div>
             {expandable ? (
                 <Collapse id={detailId} open={disclosure.open}>
                     <div className="ml-6 mr-2 mt-0.5 border-l border-border/70 py-1.5 pl-3">
@@ -426,6 +433,7 @@ export function AgentTimeline({
     onOpenChange,
     onToggleRow,
     onToggleDiff,
+    active = false,
     className,
 }: AgentTimelineProps) {
     const contentId = `${useId()}-timeline-content`;
@@ -462,8 +470,8 @@ export function AgentTimeline({
                 onClick={requestOpen}
                 className="flex min-h-8 w-fit max-w-full items-center gap-2 rounded-sm px-1.5 text-left text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
             >
-                <Sparkles aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate">{summary}</span>
+                <Sparkles aria-hidden className={cn("h-3.5 w-3.5 shrink-0", active ? "text-primary" : "text-muted-foreground")} />
+                {active ? <TextShimmer text={summary} active data-agent-timeline-active="true" className="min-w-0 flex-1 truncate" /> : <span className="min-w-0 flex-1 truncate">{summary}</span>}
                 <ChevronDown aria-hidden size={14} className={cn("shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
             </button>
             <Collapse open={isOpen} id={contentId}>

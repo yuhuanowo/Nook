@@ -2,8 +2,8 @@
 
 import { openLogin } from "@/features/account/LoginDialog";
 import { useEffect, useState } from "react";
-import { KeyRound, LogIn, LogOut, Monitor, RefreshCw, Smartphone, Trash2, UserRound } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage, Badge, Button, EmptyState, IconButton, Input, toast, Skeleton } from "@yuhuanowo/yunui";
+import { KeyRound, LogIn, LogOut, Monitor, RefreshCw, Smartphone, UserRound } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage, Button, EmptyState, Input, toast, Skeleton } from "@yuhuanowo/yunui";
 import { deleteUser, linkSocial, listAccounts, listSessions, revokeOtherSessions, signOut, unlinkAccount, updateUser, useSession } from "@/lib/auth/client";
 import { forgetSyncState, syncNow, useSyncStatus } from "@/lib/db/sync-client";
 import { useRoomPrefs } from "./store";
@@ -14,6 +14,7 @@ import { ConnectedServices } from "@/features/account/ConnectedServices";
 import { CalendarServices } from "@/features/account/CalendarServices";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { useCached, writeCache } from "@/lib/cache";
+import { CompanionBehaviour, CompanionMemory } from "@/features/agent/CompanionSettings";
 
 /** Brand marks (single colour, follow the button's text colour). */
 function ProviderIcon({ kind }: { kind: ProviderInfo["kind"] }) {
@@ -96,6 +97,7 @@ export function AccountPane() {
       )}
       <ConnectedServices />
       {user && <CalendarServices userId={user.id} />}
+      <CompanionBehaviour />
       {user && <CompanionMemory />}
       <DangerZone signedIn={!!user} onDone={after} />
       {!user && status?.callbackBase && status.missing && status.missing.length > 0 && <OAuthSetup missing={status.missing} base={status.callbackBase} />}
@@ -218,47 +220,6 @@ function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
 }
 
 /** Everything the companion keeps about you, each line erasable. */
-function CompanionMemory() {
-  type Item = { key: string; value: string };
-  const { value: items } = useCached<Item[]>("account.companion-memory", () =>
-    fetch("/api/agent/memory").then((r) => (r.ok ? (r.json() as Promise<{ items: Item[] }>).then((j) => j.items) : undefined)),
-  );
-  const setItems = (l: Item[]) => writeCache("account.companion-memory", l);
-  const del = async (key?: string) => {
-    const r = await fetch(`/api/agent/memory${key ? `?key=${encodeURIComponent(key)}` : ""}`, { method: "DELETE" });
-    if (r.ok) setItems(((await r.json()) as { items: { key: string; value: string }[] }).items);
-  };
-  if (!items) return null;
-  return (
-    <SettingsGroup
-      title="讀書夥伴記得的事"
-      action={
-        items.length > 0 ? (
-          <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => void del()}>
-            全部忘掉
-          </Button>
-        ) : undefined
-      }
-    >
-      {items.length === 0 ? (
-        <p className="py-3 text-sm text-muted-foreground">還沒有。跟夥伴說你的考試日期、科系或讀書習慣，它會記下來，下次直接用上。</p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {items.map((m) => (
-            <li key={m.key} className="flex items-start gap-2 py-2.5 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted-foreground">{m.key}</p>
-                <p className="break-words">{m.value}</p>
-              </div>
-              <IconButton label={`忘掉「${m.key}」`} icon={<Trash2 />} onClick={() => void del(m.key)} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </SettingsGroup>
-  );
-}
-
 interface SignedIn {
   id: string;
   name?: string | null;

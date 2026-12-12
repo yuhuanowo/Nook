@@ -60,7 +60,7 @@ Last updated: 2026-12-11. Done items are ticked.
 - [x] C1 OAuth: Google, GitHub, Discord + any OIDC (env vars); account page lists the available ones
 - [x] C2 Account sync; friends, groups, weekly ranking, AI memory
 - [x] C3 Music sources: YouTube / YouTube Music links, SoundCloud, Spotify / Apple Music / NetEase / Bandcamp embeds, Spotify SDK (Apple MusicKit pending the US$99 decision)
-- [ ] C4 AI companion: model choice, streamed thinking, tiered routing (local command → fast model → deep model), memory distillation (attachments, base URL, sign-in and daily limit done in H12)
+- [x] C4 → replaced by section T (the companion as a real agent).
 - [ ] C5 English UI (i18n)
 
 ## D. New features
@@ -110,7 +110,7 @@ Last updated: 2026-12-11. Done items are ticked.
 - [x] M1 Ambient = just the scene: a corner time and date, and the player
 - [x] M2 (agreed) Clock / focus / ambient keep their middle for the clock or timer; widgets only in the other cells. A fourth page 主畫面 (key 4) is a desktop for many widgets; every page has its own widgets. The grid fills the usable area, centred, cell size follows the window.
 - [x] M3 Focus page: timer in the middle with controls; a progress line for this session, a dot per round before the long break, and what comes next ("then a 5-minute short break"); cards for current task and today
-- [x] M4 Idle = StandBy: controls fade, every widget stays (an empty one too — hiding them read as a bug), they keep a faint card and keep only their words (shadowed), slightly dim; 22:00–6:00 the whole screen turns a dim red (設定 → 時鐘 → 夜間紅光, on by default)
+- [x] M4 Idle = StandBy: controls fade, every widget stays (an empty one too — hiding them read as a bug), they keep a faint card and keep only their words (shadowed), slightly dim. (A 22:00–6:00 dim-red screen copied from Apple StandBy was removed on 2026-12-12: it looked bad and people dislike it on the iPhone too.)
 - [x] M2b Widgets wider than the free cells beside the clock vanished → step down a size; still no room → listed in edit mode (move to 主畫面 / remove)
 - [x] M2c Many copies of the same widget (iOS), each with its own size, place and options
 - [x] M2d A single-size widget with no room got stuck (unseen, unremovable) → every widget has a small size; right-click "move to 主畫面"
@@ -161,3 +161,13 @@ Last updated: 2026-12-11. Done items are ticked.
 - [x] S6 加考試 on the exam widget opened the tasks panel and stopped → opens straight on a new exam; an empty large calendar offers 加考試 / 排任務; the signed-out friends widget has a 登入 button; ⌘K's footer says 1 2 3 4 (four pages) and ?; the sounds panel's sliders line up with 總音量 and show their level. `tests/e2e/exams.spec.ts`.
 - [x] S8 More of the same pass: sign-in opened with a focus ring on ✕ (phones, before the form loaded) → the email field on desktop, the dialog on touch; the phone subject picker showed a stray glyph instead of 科目 (YunUI Combobox always padded 80 px for buttons it wasn't showing); the stats heatmap read "Unavailable" in English for future days; /api/week-card drew "Infinity 小時" for absurd numbers. e2e: a `pickDay` helper for the new date fields; the API test proves another account can't overwrite your rows.
 - [ ] S7 Not done: YunUI changes (DatePicker, Calendar disabled, Heatmap readout, Combobox padding) are in `vendor/yunui` only — `pnpm yunui:push` after merging, and their WebKit / light-theme screenshots per YunUI's rules; native time inputs (alarms, exam time) remain.
+
+### T. Companion agent (docs/COMPANION.md)
+- [x] T1 Server threads and messages (migrations 0005, 0006); the companion is one long-lived Claude Agent SDK session per thread (streaming input), mirrored to Postgres (SessionStore) and resumed after restarts and on other devices; the two-way tool bridge (`tool_call` → `/api/agent/tool`, 15 s timeout, run registry); read and act tools that return real results; undo for every act.
+- [x] T2 Memory: profile kinds (fact / preference / goal), episodes, distillation with the fast model (SDK structured output; after 20 quiet minutes, on the next visit, and in the PreCompact hook), recall (Postgres full-text + CJK pieces), 設定 → 帳號 → 讀書夥伴記得的事 (facts, episodes, plan, follow-ups; each erasable).
+- [x] T3 Plans: `save_plan` / `get_plan` / `mark_plan_progress`, the 規劃師 subagent, behind / today status.
+- [x] T4 Noticing: the observer (session done, break over, first open, evening review, exam without a plan, streak at risk, follow-ups, plan task done), `/api/agent/nudge` gate (rules → fast model, may stay silent), the bubble by the dock icon, nudges in the thread and in the SDK session, 安靜 / 偶爾 / 常常.
+- [x] T5 Interface: one of the tool panels (same material and place, 520 px wide, content-sized, above the dock on phones too; the clock gives way), thread switcher, YunUI message composition, one "想了 N 秒 · 做了 N 件事" row with 復原, approvals and questions (ApprovalQuestion), live checklist, citations, hover actions, stats in a tooltip, one-line composer with one "看得到" popover, empty state from real data, 從這裡分岔.
+- [x] T6 Routing and budgets: obvious commands run locally (no model, no quota) and are recorded in the thread and session; daily turns and spend from the SDK's cost reports; nudge budget; per-session `maxBudgetUsd`; `fallbackModel`.
+- [x] T7 Built on the SDK's own capabilities (matrix in COMPANION.md): subagents (規劃師、家教、記憶整理), hooks, `canUseTool` approvals, AskUserQuestion, task list, WebFetch, provider web search when the model has it, else `search_web` (tavily / brave / searxng), study skills as an SDK plugin (/計畫 /拆任務 /考我 /解釋 /回顧), prompt suggestions, permission modes.
+- [ ] T8 Needs a real account or setting: provider web_search on the gateway (the yuhuanstudio provider says no today), a search backend key, Claude models on the gateway (rate-limited until 2027-01-01).

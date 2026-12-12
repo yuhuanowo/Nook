@@ -64,6 +64,13 @@ export interface StreamingTextProps {
    * the rendered content instead. Defaults to plain pre-wrapped text.
    */
   renderContent?: (text: string) => React.ReactNode;
+  /**
+   * `hover` keeps the action row out of the way until the pointer is over the
+   * message (or focus is inside it); touch screens always show it. @defaultValue "always"
+   */
+  revealActions?: "always" | "hover";
+  /** Extra host controls at the end of the action row (e.g. a details popover). */
+  extraActions?: React.ReactNode;
   className?: string;
 }
 
@@ -108,6 +115,8 @@ export function StreamingText({
   onAction,
   onFollowUp,
   renderContent,
+  revealActions = "always",
+  extraActions,
   className,
 }: StreamingTextProps) {
   const baseId = useId();
@@ -173,12 +182,13 @@ export function StreamingText({
 
       {isComplete ? (
         <>
-          <div className="mt-2 flex items-center gap-0.5" role="group" aria-label={label.actions}>
+          <div className={cn("mt-2 flex items-center gap-0.5", revealActions === "hover" && "opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100")} data-reveal={revealActions} role="group" aria-label={label.actions}>
             {ACTIONS.map(({ action, label: labelKey, path }) => (
               <button key={action} type="button" aria-label={label[labelKey] as string} disabled={!onAction} onClick={() => onAction?.(action)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{path}</svg>
               </button>
             ))}
+            {extraActions}
             {hasSourceDisclosure ? (
               <button id={sourceToggleId} type="button" aria-expanded={isSourcesOpen} aria-controls={sourceListId} aria-label={`${sources.length} ${label.sources}`} disabled={!canChangeSourcesOpen} onClick={() => setSourcesOpen(!isSourcesOpen)} className="ml-1 flex min-h-7 items-center gap-1.5 rounded-md px-1.5 text-left text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50">
                 <span className="flex -space-x-1">{sources.map((source) => <SourceImage key={source.id} Image={Image} source={source} compact/>)}</span>

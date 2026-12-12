@@ -2,10 +2,13 @@ import { expect, test } from "@playwright/test";
 import { openRoom } from "./helpers";
 
 const inside = async (page: import("@playwright/test").Page, sel: string) =>
-  page.locator(sel).first().evaluate((e) => {
-    const r = e.getBoundingClientRect();
-    return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1;
-  });
+  page
+    .locator(sel)
+    .first()
+    .evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1;
+    });
 
 test.describe("phone @phone", () => {
   test("the clock and every panel fit on the screen", async ({ page }) => {
@@ -20,7 +23,7 @@ test.describe("phone @phone", () => {
     });
     expect(face.l).toBeGreaterThanOrEqual(0);
     expect(face.r).toBeLessThanOrEqual(390);
-    for (const name of ["任務", "音景", "音樂", "場景", "一起讀", "讀書夥伴"]) {
+    for (const name of ["任務", "音景", "音樂", "場景", "一起讀"]) {
       await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
       await expect(page.locator(".nook-panel")).toBeVisible();
       await page.waitForTimeout(400);
@@ -30,6 +33,21 @@ test.describe("phone @phone", () => {
       await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
       await expect(page.locator(".nook-panel")).toHaveCount(0);
     }
+  });
+
+  test("the companion opens as a bottom panel above the dock, inside the screen", async ({ page }) => {
+    await openRoom(page);
+    await page.getByRole("button", { name: /^讀書夥伴/ }).click();
+    const sheet = page.locator("#nook-companion");
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(400);
+    expect(await inside(page, "#nook-companion")).toBe(true);
+    const b = (await sheet.boundingBox())!;
+    const dock = (await page.getByRole("toolbar", { name: "工具", exact: true }).boundingBox())!;
+    expect(b.y + b.height).toBeLessThanOrEqual(dock.y);
+    expect(Math.round(b.width)).toBe(page.viewportSize()!.width - 32);
+    await page.getByRole("button", { name: /^讀書夥伴/ }).click();
+    await expect(sheet).toHaveCount(0);
   });
 
   test("settings: pick a section from the menu", async ({ page }) => {

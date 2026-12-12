@@ -1,12 +1,10 @@
 "use client";
 
-import { createPortal } from "react-dom";
 
 import { useSocialRefresh } from "@/features/rooms/socialStore";
 import { LocalFloat } from "@/features/music/LocalFloat";
 import { LoginDialog, openLogin } from "@/features/account/LoginDialog";
 import { useNowPlaying } from "@/features/music/nowPlaying";
-import { useNow } from "@/lib/useNow";
 import { useAccountSettings } from "@/lib/account-settings";
 import { useCalendarSync } from "@/features/account/useCalendarSync";
 import { AlarmOverlay } from "@/features/alarms/AlarmOverlay";
@@ -42,6 +40,7 @@ import { Hero } from "./Hero";
 import { Palette } from "./Palette";
 import { ShortcutsDialog } from "./Shortcuts";
 import { SettingsSheet } from "./SettingsSheet";
+import { useCompanionObserver } from "@/features/agent/observer";
 import { useRoomPrefs, useRoomUi } from "./store";
 import { useRoomHotkeys } from "./useRoomHotkeys";
 
@@ -49,8 +48,8 @@ const subscribe = () => () => {};
 
 // dev-only handles for automated visual checks (ring an alarm, fire the celebration…)
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
-  void Promise.all([import("@/features/alarms/store"), import("./store"), import("@/features/widgets/store"), import("@/lib/db/local"), import("@/engines/bridge/store")]).then(([a, r, w, d, b]) => {
-    (window as unknown as { __nook: unknown }).__nook = { alarms: a.useAlarms, ui: r.useRoomUi, prefs: r.useRoomPrefs, widgets: w.useWidgets, db: d, bridge: b.useBridge };
+  void Promise.all([import("@/features/alarms/store"), import("./store"), import("@/features/widgets/store"), import("@/lib/db/local"), import("@/engines/bridge/store"), import("@/features/agent/observer"), import("@/features/agent/chat"), import("@/features/timer/store")]).then(([a, r, w, d, b, o, c, t]) => {
+    (window as unknown as { __nook: unknown }).__nook = { alarms: a.useAlarms, ui: r.useRoomUi, prefs: r.useRoomPrefs, widgets: w.useWidgets, db: d, bridge: b.useBridge, companion: { raise: o.raise, chat: c.useChat }, timer: t.useTimer };
   });
 }
 
@@ -89,7 +88,6 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useSharedMix();
   useRoomHotkeys();
   useIdle();
-  useNight();
   useTitle();
   useSoundOnFirstGesture();
   useRoomConnection(roomCode);
@@ -97,6 +95,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   useEffect(() => void registerServiceWorker(), []);
   useClockTheme();
   usePanelFlag();
+  useCompanionObserver();
   useSleepTimerRunner();
   useWakeLock();
   useAlarmTicker();
@@ -169,41 +168,10 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
       <SettingsSheet />
       <LoginDialog />
       <Palette />
-      <NightGlass />
       <ShortcutsDialog />
       <Toaster position="top-center" theme="dark" />
     </div>
   );
-}
-
-/** the red glass sits over everything (the scene too), so it lives on <body>, outside the room's stacking context */
-function NightGlass() {
-  const host = useSyncExternalStore(
-    () => () => {},
-    () => document.body,
-    () => null,
-  );
-  return host
-    ? createPortal(
-        <>
-          <div className="nook-night-grey" aria-hidden />
-          <div className="nook-night" aria-hidden />
-        </>,
-        host,
-      )
-    : null;
-}
-
-/** 22:00–6:00 with 夜間紅光 on: idle turns the screen a dim red (StandBy's night mode). */
-function useNight() {
-  const on = useRoomPrefs((s) => s.nightRed);
-  const now = useNow(60_000);
-  const h = new Date(now).getHours();
-  const night = on && (h >= 22 || h < 6);
-  useEffect(() => {
-    document.documentElement.dataset.night = String(night);
-    return () => void delete document.documentElement.dataset.night;
-  }, [night]);
 }
 
 /** Soft-hide the UI after 20 s of stillness (Flocus Clear mode, opacity .1). */
@@ -274,10 +242,15 @@ function useSoundOnFirstGesture() {
 /** The clock accent is a YunUI brand palette on <html>; the colon blink is a data flag CSS reads. */
 /** Tell CSS when a floating panel is open (the clock's own controls step aside). */
 function usePanelFlag() {
+  // the companion is one of the tool panels (data-sheet also marks it, for the widgets it covers)
   const open = useRoomUi((s) => s.panel !== null);
+  const sheet = useRoomUi((s) => s.panel === "companion");
   useEffect(() => {
     document.documentElement.dataset.panel = open ? "open" : "closed";
   }, [open]);
+  useEffect(() => {
+    document.documentElement.dataset.sheet = sheet ? "open" : "closed";
+  }, [sheet]);
 }
 
 function useClockTheme() {

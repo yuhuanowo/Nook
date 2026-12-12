@@ -104,8 +104,10 @@ CompanionSheet（介面）                           /api/agent          （SSE�
 ### 6. 介面
 
 - **外形**：
-  - 桌面：房間右側整個高度的側邊面板，寬 `min(560px, 42vw)`，時鐘照面板的方式讓位。
-  - 手機：全螢幕。
+  - 跟其他工具面板同一族：同樣的材質、標頭和出現動畫，從工具列的夥伴按鈕打開、在工具列上方。比較寬（`min(520px, 100vw - 32px)`），高度跟著對話長、到面板的上限為止。
+  - 手機：同樣在工具列上方的面板，滿寬。
+  - 時鐘照面板的方式讓位；只有真的被蓋到的小工具會退開。
+  - 沒登入：一句話、它會做的三件事（記得你、幫你排、會主動陪你）和「登入或註冊」。
   - 標頭有對話串切換（新對話、之前的對話標題）；剩餘次數收在安靜的選單裡，不放標頭。
 - **訊息**：
   - 照 YunUI 的組合：你的訊息是靠右的泡泡、不加標籤。
@@ -118,6 +120,69 @@ CompanionSheet（介面）                           /api/agent          （SSE�
   - `/` 和 `@` 保留。
 - **空白狀態**：用它知道的事打招呼（「早，離微積分期中還有 6 天」），三到四個依你今天實際狀況產生的建議，不放通用的句子。
 - **主動提醒在對話裡**：一列細的，附時機標籤和建議動作。
+
+## Claude Agent SDK 能力對照
+
+夥伴建立在 `@anthropic-ai/claude-agent-sdk` 0.3.333 上。下表列出 SDK 的每一項能力：Nook 怎麼用，或為什麼刻意不用。程式碼在 `src/lib/agent/session.ts`（session 本體），以及 `agents.ts`、`env.ts`、`session-store.ts`、`search.ts`、`fast.ts`、`agent-plugin/`。
+
+| 能力 | Nook | 怎麼用／為什麼不用 |
+|---|---|---|
+| `query()` 串流輸入（`AsyncIterable<SDKUserMessage>`） | **使用** | 每個對話一個長駐 session；每則訊息推進它的輸入串流，由 SDK 自己帶著對話脈絡，不必每次重送逐字稿。 |
+| `sessionId`／`resume` | **使用** | 新對話有自己的 session id，記在對話資料列上；重啟之後、換台伺服器或換裝置都能 resume 同一個 session。 |
+| `sessionStore` | **使用** | `postgresSessionStore()` 把逐字稿鏡像到 `companion_session_entries`，部署後 session 還在，不需要 volume。沒登入的對話拿到一個簽名過的 session 憑證。 |
+| `forkSession()` | **使用** | 回覆上的「從這裡分岔」：`forkSession(id, { upToMessageId })`，再複製一份對話。 |
+| `continue` | 不用 | 它接的是「這個資料夾最近的 session」。很多學生共用一台伺服器時，那會是別人的。改用帶明確 id 的 `resume`。 |
+| `resumeSessionAt`／`resumeDropsTurn` | 不用 | 分岔用 `forkSession(upToMessageId)`，原本的對話不受影響。 |
+| 自動壓縮（compaction） | **使用**（SDK 預設） | 長對話自己壓縮。壓縮前 `PreCompact` hook 先把對話整理成一段紀錄存進記憶，不會因此忘事。 |
+| `interrupt()` | **使用** | 停止鍵，或請求中斷時。 |
+| `setModel()` | **使用** | 對話中途換模型。 |
+| `setMaxThinkingTokens()`／`thinking` | **使用** | 平常不開思考，回得快；按「深入想」那一輪才開。閘道清單上標明不支援思考的模型不會開。 |
+| `setPermissionMode()`／`permissionMode` | **使用** | 大改動先問（`default`）、放手做（`default`，加上 `canUseTool` 自動放行）、只給建議（`plan`，搭配 `planModeInstructions`）。讀取工具標了 `readOnlyHint`，所以「只給建議」也能查資料。 |
+| `canUseTool` | **使用** | 介面上真的問學生同不同意（ApprovalQuestion：這次可以／這個對話都可以／不要）。會問的情況：一次改 3 項以上任務的日期、一次加 6 項以上任務、建立計畫、讀網頁或上網搜尋。選「都可以」時，把 SDK 給的 `suggestions` 當 `updatedPermissions` 回傳。 |
+| `AskUserQuestion`（內建） | **使用** | 透過 `canUseTool` 回答（`updatedInput.answers`），用 ApprovalQuestion 顯示，含「其他」。取代舊的自訂選擇題工具。 |
+| `toolConfig.askUserQuestion.previewFormat` | 不用 | 選項都是很短的讀書選擇，沒東西可以預覽。 |
+| 清單工具（`TaskCreate`／`TaskUpdate`／`TaskList`） | **使用** | 回覆下方的即時清單。這版 CLI 用它們取代 `TodoWrite`。 |
+| `TodoWrite` | 沒有 | 這版 CLI 的工具裡沒有，上面的清單工具就是它的後繼。 |
+| `WebFetch` | **使用** | 要先問過學生；讀過的網頁變成引用來源（StreamingText sources）。CLI 用來摘要網頁的那次呼叫走快速模型（`ANTHROPIC_DEFAULT_HAIKU_MODEL`）。 |
+| `WebSearch`（provider 自己的 `web_search`） | **provider 有就用** | 每個模型用一個很小的請求探測一次（`search.ts`），結果快取一天；回 400「does not support web_search」就是沒有。目前閘道上 qwen、gpt 都回沒有；GLM 那類端點或 Anthropic 本身有。閘道管理者可以替 `yuhuanstudio` provider 開啟 web_search。 |
+| Nook 的 `search_web`（MCP） | **其他情況使用** | `NOOK_SEARCH_PROVIDER` 設成 tavily／brave／searxng，任何模型都能搜尋；結果變成引用來源。 |
+| `agents`（子代理）＋ Task／`Agent` 工具 | **使用** | 規劃師 `planner`、家教 `tutor`、記憶整理 `curator`（快速模型）。在時間軸上巢狀顯示（`parent_tool_use_id`，加上 `task_progress` 的摘要）。 |
+| 內建子代理（general-purpose、Explore、fork） | **刻意關掉** | 它們是寫程式用的代理，需要在專案資料夾裡用 Read／Glob／Bash。那些工具關掉之後它們會一直打轉（在 qwen 上實際看到）。設了 `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1`，再用 PreToolUse 規則只准叫我們這三個，也不准再往下叫。 |
+| `agentProgressSummaries` | **使用** | 子代理那一列會顯示它正在做什麼。 |
+| `forwardSubagentText` | 不用 | 巢狀時間軸已經顯示子代理的每一步；把它的全文也轉出來會和回答重複。 |
+| `hooks` | **使用** | `SessionStart`：個人資料、近期紀錄、計畫、待回頭的事。`UserPromptSubmit`：現在的狀態、分享了什麼、到期的事。`PreToolUse`：子代理規則、換模型後搜尋還能不能用、記下 tool-use id 給 bridge 對應結果。`PostToolUse`／`PostToolUseFailure`：步驟、清單、來源。`SubagentStart`。`PreCompact`：整理進記憶。`Stop`：排定整理。`SessionEnd`。`Notification`：顯示在對話裡。 |
+| 其他 hook（`PermissionRequest`、`PermissionDenied`、`PreModelSwitch`、`TaskCreated`、`Elicitation`、`FileChanged`、`WorktreeCreate`…） | 不用 | 這些已經由 `canUseTool` 和串流處理，或是關於檔案、worktree、MCP 授權，夥伴都用不到。 |
+| 同程序 MCP server（`createSdkMcpServer`、`tool()`） | **使用** | Nook 自己的工具：透過 bridge 在頁面上執行的工具（回傳真實結果、可復原）、記憶、回想、計畫、待回頭的事、搜尋。 |
+| 設定檔／stdio／HTTP 的 `mcpServers`、`setMcpServers` | 不用 | 需要的工具都在同一個程序裡；學生的資料不交給第三方 server。 |
+| `plugins`＋`skills`（Skill 工具、斜線指令） | **使用** | `agent-plugin/` 裡有 `nook:plan`、`nook:split`、`nook:quiz`、`nook:explain`、`nook:review`。輸入框打 /計畫 /拆任務 /考我 /解釋 /回顧 會送出對應的技能。 |
+| `outputFormat`（json_schema） | **使用** | 主動提醒、整理記憶、對話標題，都用快速模型產生結構化輸出（`structured()`）。 |
+| `promptSuggestions` | **使用** | 預測的下一個問題，顯示成最後一則回答下面的「接著問」。 |
+| `includePartialMessages` | **使用** | 串流顯示文字與思考。 |
+| `maxTurns` | **使用** | 每一輪最多 24 步。 |
+| `maxBudgetUsd` | **使用** | 每個 session 的上限（`NOOK_AGENT_SESSION_USD`，預設 3）。 |
+| `fallbackModel` | **使用** | `NOOK_AGENT_FALLBACK_MODEL`；沒設就用下一個提供的模型。 |
+| 回傳結果裡的 `total_cost_usd`／`usage` | **使用** | 和次數一起算進每日額度（`agent_usage.cost_micros`、`NOOK_AGENT_DAILY_USD`）。 |
+| `taskBudget` | 不用 | 還是 alpha，需要的 beta header 閘道不會轉送。 |
+| `systemPrompt`（自訂字串） | **使用** | 夥伴的個性和記憶規則；用自訂提示，不用 Claude Code 寫程式用的提示。 |
+| `settingSources: []`、自己的 `cwd` 與 `CLAUDE_CONFIG_DIR` | **使用** | CLI 看不到這個 app 的檔案、伺服器的 ~/.claude 或使用者的技能（`NOOK_AGENT_DIR`）。 |
+| `env` | **使用** | 把模型別名指向設定好的模型、關掉內建代理、關掉遙測和非必要連線。 |
+| Bash、Read、Write、Edit、Glob、Grep、NotebookEdit | **刻意關掉** | 讀書夥伴沒有理由碰伺服器的 shell 或檔案；學生的資料在瀏覽器裡，透過 Nook 自己的工具存取。 |
+| `sandbox` | 不需要 | 沒有任何東西會執行指令。 |
+| `enableFileCheckpointing`／`rewindFiles` | 不用 | 沒有檔案。復原用的是 Nook 自己的紀錄：每個動作都會回報怎麼撤回。 |
+| Cron／ScheduleWakeup／Monitor／RemoteTrigger | 不用 | 「之後再來找你」由 Nook 的 follow-up 加上觀察者處理。這樣也會遵守提醒的頻率限制，而且 session 關掉了也照樣運作。 |
+| `onElicitation`、`onUserDialog` | 不用 | 沒有 MCP server 會要帳密，也沒有宣告任何 CLI 對話框。 |
+| `agent`（主執行緒代理） | 不用 | 主執行緒就是夥伴本身（自訂系統提示）。 |
+| `listSessions`、`getSessionMessages`、`renameSession`、`tagSession`、archive | 不用 | 對話、標題和訊息存在 Nook 自己的資料表裡。這些資料表還記著介面需要的步驟與復原狀態，逐字稿裡沒有。 |
+| `spawnClaudeCodeProcess`、`pathToClaudeCodeExecutable`、`executable` | 不用 | 內建的 CLI 執行檔就在同一個容器裡跑。 |
+| `betas` | 不用 | 不需要閘道支援的任何 beta 功能。 |
+
+### 經過閘道
+
+- 上面每一項都用 `qwen4-35b-a3b`（主要模型）和 `gemini-3.5-flash-lite`（快速模型）跑 `scripts/dev/companion-smoke.mts` 檢查過。
+- 模型做不到的事會明確降級：
+  - 不支援思考：不顯示「深入想」。
+  - 不支援圖片：不能附圖。
+  - provider 沒有搜尋：改用 `search_web`；連那個也沒有時，家教會直說他不能上網查。
 
 ## 順序
 

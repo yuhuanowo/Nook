@@ -4,7 +4,7 @@
  * from one global sequence (`sync_seq`) and re-drawn on each upsert.
  */
 import { sql } from "drizzle-orm";
-import { bigint, boolean, doublePrecision, index, integer, jsonb, pgSequence, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, boolean, doublePrecision, index, integer, jsonb, pgSequence, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /* ------------------------------ Better Auth ------------------------------ */
 
@@ -277,6 +277,9 @@ export const agentMemory = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     key: text("key").notNull(),
     value: text("value").notNull(),
+    /** fact (科系、考試日期), preference (25 分番茄、喜歡雨聲) or goal (期中 80 分) */
+    kind: text("kind").$type<"fact" | "preference" | "goal">().notNull().default("fact"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull().default(0),
     updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
@@ -291,9 +294,105 @@ export const agentUsage = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     day: text("day").notNull(),
     count: integer("count").notNull().default(0),
+    /** nudges written by the fast model that day: their own, smaller budget */
+    nudges: integer("nudges").notNull().default(0),
+    /** what that day's turns cost, in millionths of a US dollar (from the SDK's result messages) */
+    costMicros: bigint("cost_micros", { mode: "number" }).notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
+
+/* ------------------------------ Companion agent ------------------------------ */
+
+/** One conversation with the companion; follows the account across devices. */
+export const companionThreads = pgTable(
+  "companion_threads",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default(""),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+    /** when distillation last covered this thread (null = never) */
+    distilledAt: bigint("distilled_at", { mode: "number" }),
+    /** the Claude Agent SDK session that carries this conversation (resumed on any device or after a restart) */
+    sessionId: text("session_id"),
+  },
+  (t) => [index("companion_threads_user_idx").on(t.userId, t.updatedAt)],
+);
+
+/** A message in a thread: the student's, the companion's (with its thinking and steps), a nudge, or a local command. */
+export const companionMessages = pgTable(
+  "companion_messages",
+  {
+    id: text("id").primaryKey(),
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => companionThreads.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").$type<"user" | "assistant" | "nudge" | "local">().notNull(),
+    text: text("text").notNull().default(""),
+    /** thinking, steps (with undo), question, stats, model, nudge moment, feedback */
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("companion_messages_thread_idx").on(t.threadId, t.createdAt)],
+);
+
+/** What a thread (or one day of a long one) was about, written by distillation; searched by recall. */
+export const companionEpisodes = pgTable(
+  "companion_episodes",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    threadId: text("thread_id").references(() => companionThreads.id, { onDelete: "set null" }),
+    day: text("day").notNull(),
+    summary: text("summary").notNull(),
+    mood: text("mood").notNull().default(""),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("companion_episodes_user_idx").on(t.userId, t.createdAt), index("companion_episodes_fts").using("gin", sql`to_tsvector('simple', ${t.summary})`)],
+);
+
+/** Something the companion said it would come back to ("after this session, ask how chapter 5 went"). */
+export const companionFollowups = pgTable(
+  "companion_followups",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    threadId: text("thread_id").references(() => companionThreads.id, { onDelete: "set null" }),
+    /** epoch ms it is due; null = at the next moment it fits (e.g. the next session end) */
+    at: bigint("at", { mode: "number" }),
+    why: text("why").notNull(),
+    doneAt: bigint("done_at", { mode: "number" }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("companion_followups_user_idx").on(t.userId, t.doneAt)],
+);
+
+/** The study plan the companion keeps with you (exam prep over days). One active plan per person. */
+export const companionPlans = pgTable("companion_plans", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  goal: text("goal").notNull(),
+  /** "YYYY-MM-DD" */
+  until: text("until").notNull(),
+  /** [{ day, items: [{ subject, minutes, taskIds? }] }] */
+  days: jsonb("days").$type<{ day: string; items: { subject: string; minutes: number; taskIds?: string[] }[] }[]>().notNull(),
+  /** minutes done per "day|subject" */
+  progress: jsonb("progress").$type<Record<string, number>>().notNull().default({}),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
 
 /* ------------------------- Calendar sync (two-way) ------------------------- */
 
@@ -334,4 +433,23 @@ export const calendarItems = pgTable(
     durationMs: bigint("duration_ms", { mode: "number" }),
   },
   (t) => [primaryKey({ columns: [t.linkId, t.kind, t.localId] })],
+);
+
+/**
+ * The Agent SDK's session transcripts (its SessionStore), so a conversation resumes after a deploy
+ * or on another server without a disk volume. One row per transcript entry, in append order.
+ */
+export const companionSessionEntries = pgTable(
+  "companion_session_entries",
+  {
+    seq: bigint("seq", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    projectKey: text("project_key").notNull(),
+    sessionId: text("session_id").notNull(),
+    /** "" = the main transcript; "subagents/agent-…" for a subagent's */
+    subpath: text("subpath").notNull().default(""),
+    uuid: text("uuid"),
+    entry: jsonb("entry").notNull(),
+    at: bigint("at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("companion_session_entries_key_idx").on(t.projectKey, t.sessionId, t.subpath, t.seq), uniqueIndex("companion_session_entries_uuid_idx").on(t.projectKey, t.sessionId, t.subpath, t.uuid)],
 );

@@ -29,6 +29,7 @@ import { optionsOf, type Look } from "./parts";
 import { useGridInfo } from "./fit";
 import { GAP, STEP, boxOf, cellsUnder, gridFor, layout, snap, span, stepOf, taller, type Cell, type Grid } from "./grid";
 import { WidgetGallery } from "./WidgetGallery";
+import { useCoveredWidgets } from "./useCovered";
 
 const nameOf = (key: string | number) => WIDGETS.find((w) => w.id === typeOf(String(key)))?.name ?? "小工具";
 
@@ -236,6 +237,7 @@ export function WidgetLayer() {
   const allOpts = useWidgets((s) => s.opts);
   const editing = useWidgets((s) => s.editing);
   const base = useGrid();
+  useCoveredWidgets();
   const pos = board.pos;
   const [drag, setDrag] = useState<{ id: WidgetKey; to: Cell } | null>(null);
   // the widget just dropped: where it was let go, relative to its new cell, so it springs in from there
@@ -715,8 +717,6 @@ function Widget({
       data-widget={def.id}
       data-key={wkey}
       data-size={size}
-      // panels and the expanded player open on the left: widgets on that side step out meanwhile
-      data-side={typeof window !== "undefined" && box.left + box.width / 2 < window.innerWidth / 2 ? "left" : "right"}
       data-dragging={isDragging || undefined}
       data-settling={settle ? true : undefined}
       data-pressing={pressing || undefined}

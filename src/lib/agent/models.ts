@@ -20,7 +20,14 @@ export function allowedModels(): string[] {
 }
 
 /** The model a request asked for when it is offered, the default otherwise. */
-export const pickModel = (asked?: string) => (asked && allowedModels().includes(asked) ? asked : defaultModel());
+export const pickModel = (asked?: string) => (asked && (allowedModels().includes(asked) || (asked === TEST_MODEL && testModelOn())) ? asked : defaultModel());
+
+/**
+ * Development only: the end-to-end tests drive the real agent loop against a scripted model
+ * server (NOOK_AGENT_TEST_BASE_URL). A turn asking for this model id talks to that server.
+ */
+export const TEST_MODEL = "nook-scripted";
+export const testModelOn = () => process.env.NODE_ENV !== "production" && !!process.env.NOOK_AGENT_TEST_BASE_URL;
 
 type Info = { label: string; thinking: boolean; images: boolean };
 const g = globalThis as { __nookModelInfo?: { at: number; ttl: number; map: Map<string, Info> } };
@@ -62,14 +69,4 @@ export async function listModels(): Promise<AgentModel[]> {
     const i = info.get(id);
     return { id, label: i?.label ?? prettyModel(id), thinking: i?.thinking ?? true, images: i?.images ?? true };
   });
-}
-
-/** Claude models that think adaptively (and reject a fixed budget on newer versions). */
-const ADAPTIVE = /^(anthropic\/)?claude-(fable|opus-(4[-.][6-9]|[5-9])|sonnet-(4[-.][6-9]|[5-9])|haiku-[5-9])/;
-
-/** Thinking settings for one turn: a short think by default, a longer one when asked. */
-export function thinkingFor(model: string, deep: boolean, supported: boolean) {
-  if (!supported) return { thinking: { type: "disabled" as const } };
-  if (ADAPTIVE.test(model)) return { thinking: { type: "adaptive" as const, display: "summarized" as const }, effort: deep ? ("high" as const) : ("low" as const) };
-  return { thinking: { type: "enabled" as const, budgetTokens: deep ? 6000 : 1200, display: "summarized" as const } };
 }

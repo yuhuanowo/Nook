@@ -231,6 +231,14 @@ body {
     html[data-page-widgets="true"]:is([data-panel="open"], [data-player="open"]) .nook-stage {
       translate: calc((min(420px, 100vw - 32px) + var(--edge)) / 4) 0;
       scale: 0.85;
+    }    /* the companion is the widest panel (520px): the same step, measured from it */
+    html:not([data-page-widgets="true"])[data-sheet="open"] .nook-stage {
+      translate: calc((min(520px, 100vw - 32px) + var(--edge)) / 2) 0;
+      scale: 0.85;
+    }
+    html[data-page-widgets="true"][data-sheet="open"] .nook-stage {
+      translate: calc((min(520px, 100vw - 32px) + var(--edge)) / 3) 0;
+      scale: 0.75;
     }
   }
   /* a narrower window has only a strip between the panel and the widgets: the clock shrinks
@@ -239,10 +247,49 @@ body {
     html[data-page-widgets="true"]:is([data-panel="open"], [data-player="open"]) .nook-stage {
       scale: 0.55;
     }
+    /* the companion is wider still: no strip is left, so the clock steps out as it does on phones */
+    html[data-page-widgets="true"][data-sheet="open"] .nook-stage {
+      opacity: 0;
+    }
   }
   @media (max-width: 639px) {
     html[data-panel="open"] .nook-stage {
       opacity: 0;
+    }
+  }
+  /* the companion: one of the tool panels (same material, place and motion), wider and taller;
+     content-sized up to the panel's height cap, never over the toolbars */
+  .nook-companion {
+    position: fixed;
+    z-index: 40;
+    left: var(--edge);
+    bottom: calc(var(--edge) - 8px + 44px + 10px + env(safe-area-inset-bottom, 0px));
+    width: min(520px, calc(100vw - 32px));
+    max-height: calc(100dvh - var(--edge) - 120px);
+    transform-origin: 24px 100%;
+    animation: nook-panel-in 220ms var(--nook-ease) backwards;
+  }
+  @media (max-width: 639px) {
+    .nook-companion {
+      left: 16px;
+      bottom: calc(14px + 44px + 10px + env(safe-area-inset-bottom, 0px));
+      max-height: calc(100dvh - 150px - env(safe-area-inset-top, 0px));
+      transform-origin: 50% 100%;
+    }
+  }
+  .nook-companion-md {
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+  .nook-nudge {
+    z-index: 46;
+    animation: nook-nudge-in 320ms var(--nook-ease) backwards;
+  }
+  @keyframes nook-nudge-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+      scale: 0.96;
     }
   }
   /* floating players step aside while a panel is open: beside it on desktop, out of the way on phones */
@@ -965,32 +1012,6 @@ html[data-idle="true"] .nook-widget .nook-cardcover {
   opacity: 0;
   transition: opacity 900ms var(--nook-ease);
 }
-/* night: everything through a dim red glass — multiply keeps the shapes, drops blue and green */
-.nook-night {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  background: rgb(255 40 20);
-  mix-blend-mode: multiply;
-  opacity: 0;
-  transition: opacity 1600ms var(--nook-ease);
-}
-/* first take the colour out (a grey "saturation" layer keeps each colour's brightness), then tint */
-.nook-night-grey {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  background: rgb(128 128 128);
-  mix-blend-mode: saturation;
-  opacity: 0;
-  transition: opacity 1600ms var(--nook-ease);
-}
-html[data-idle="true"][data-night="true"] :is(.nook-night, .nook-night-grey) {
-  opacity: 1;
-}
-
 /* ---------------- short widgets ----------------
    A small window makes the grid's cells short. The widget's body is a size container, so a
    short one drops the empty state's icon tile and anything marked .nook-short-hide instead of
@@ -1007,11 +1028,9 @@ html[data-idle="true"][data-night="true"] :is(.nook-night, .nook-night-grey) {
   }
 }
 
-/* a panel (or the expanded player) opens over the left side: widgets there step out instead of
-   being half covered, with the player sitting on top of them */
-@media (min-width: 640px) {
-  html:is([data-panel="open"], [data-player="open"]) .nook-widget[data-side="left"]:not([data-dragging]) {
-    opacity: 0;
-    pointer-events: none;
-  }
+/* only a widget the open panel, sheet or expanded player actually lies over steps out (the panel
+   would cover it anyway, half-covered looks broken); every other widget stays where it is */
+.nook-widget[data-covered]:not([data-dragging]) {
+  opacity: 0;
+  pointer-events: none;
 }

@@ -84,6 +84,15 @@ export interface ChatComposerProps {
   allowSendEmpty?: boolean;
   /** Max rows before the textarea scrolls. @defaultValue 8 */
   maxRows?: number;
+  /**
+   * Rows the empty textarea shows. Without it the prompt keeps its roomy
+   * three-row default; `1` gives a single line that grows as you type.
+   */
+  minRows?: number;
+  /** Show the selected sources as removable chips above the prompt. Hide them when the host summarises the selection elsewhere. @defaultValue true */
+  sourceChips?: boolean;
+  /** Show the toolbar's Sources / Commands buttons. Typing `@` and `/` opens the menus either way. @defaultValue true */
+  menuButtons?: boolean;
   /** @deprecated Use labels.send. Retained for 0.2.17 compatibility. */
   sendLabel?: string;
   /** @deprecated Use labels.stop. Retained for 0.2.17 compatibility. */
@@ -169,6 +178,9 @@ export function ChatComposer({
   sendDisabled = false,
   allowSendEmpty = false,
   maxRows = 8,
+  minRows,
+  sourceChips = true,
+  menuButtons = true,
   labels,
   sendLabel,
   stopLabel,
@@ -469,9 +481,9 @@ export function ChatComposer({
 
   return (
     <div data-yunui="chat-composer" data-promptbar ref={rootRef} className={cn("relative isolate flex w-full min-w-0 flex-col overflow-visible rounded-[22px] border border-border bg-card p-2.5 shadow-sm transition-colors focus-within:border-border-strong sm:p-3.5", disabled && "opacity-60", className)}>
-      {(selectedSourceIds.length > 0 || attachments) && (
+      {((sourceChips && selectedSourceIds.length > 0) || attachments) && (
         <div className="flex flex-wrap gap-1.5 px-0.5 pt-0.5">
-          {selectedSourceIds.map((id) => {
+          {sourceChips && selectedSourceIds.map((id) => {
             const item = sourceItemsResolved.find((source) => source.id === id);
             if (!item) return null;
             return (
@@ -507,19 +519,20 @@ export function ChatComposer({
           aria-autocomplete={menu === "sources" || menu === "commands" ? "list" : undefined}
           aria-controls={menu === "sources" || menu === "commands" ? textListId : undefined}
           aria-activedescendant={activeTextOptionId}
-          className={cn("block min-h-[68px] w-full max-h-[40vh] resize-none bg-transparent px-0 py-1 text-base leading-5 text-foreground placeholder:text-muted-foreground/70 focus:outline-none md:text-sm", disabled && "cursor-not-allowed")}
+          style={minRows ? { minHeight: minRows * 20 + 8 } : undefined}
+          className={cn("block w-full max-h-[40vh] resize-none bg-transparent px-0 py-1 text-base leading-5 text-foreground placeholder:text-muted-foreground/70 focus:outline-none md:text-sm", !minRows && "min-h-[68px]", disabled && "cursor-not-allowed")}
         />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-0.5 pt-1">
         <div className="flex min-w-0 flex-wrap items-center gap-1">
           {toolbar}
-          {sourceItems !== undefined && (
+          {menuButtons && sourceItems !== undefined && (
             <button type="button" disabled={disabled} aria-expanded={menu === "sources"} aria-label={menuLabels.sources} onClick={() => openMenu("sources")} className={cn("inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50", menu === "sources" && "bg-muted text-foreground")}>
               <AtSign size={14}/>{menuLabels.sources}
             </button>
           )}
-          {commandItems !== undefined && (
+          {menuButtons && commandItems !== undefined && (
             <button type="button" disabled={disabled} aria-expanded={menu === "commands"} aria-label={menuLabels.commands} onClick={() => openMenu("commands")} className={cn("inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50", menu === "commands" && "bg-muted text-foreground")}>
               <CommandIcon size={14}/>{menuLabels.commands}
             </button>
@@ -529,7 +542,7 @@ export function ChatComposer({
           {modelItems !== undefined && (
             <div className="relative">
               <button ref={modelTriggerRef} data-model-trigger type="button" disabled={disabled} aria-expanded={menu === "models"} aria-controls={menu === "models" ? modelListId : undefined} aria-haspopup={modelItems.length ? "listbox" : undefined} aria-label={menuLabels.model} onClick={() => openMenu("models")} onKeyDown={onModelTriggerKeyDown} className={cn("inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50", menu === "models" && "bg-muted text-foreground")}>
-                {selectedModels?.label ?? menuLabels.model}<ChevronDown size={12}/>
+                {selectedModels?.icon != null && <span className="flex shrink-0 items-center justify-center">{selectedModels.icon}</span>}{selectedModels?.label ?? menuLabels.model}<ChevronDown size={12}/>
               </button>
               {menu === "models" && (
                 <div ref={modelMenuRef} id={modelListId} role={modelItems.length ? "listbox" : "status"} aria-label={menuLabels.model} onKeyDown={onModelMenuKeyDown} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) { setExplicitMenu(null); setDismissed(true); } }} style={{ marginLeft: modelMenuShift, maxHeight: Math.min(modelMenuMaxHeight ?? 288, 288), maxWidth: modelMenuMaxWidth }} className={cn("absolute left-0 z-50 w-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-xl border border-border bg-popover p-1.5 shadow-lg", modelMenuPlacement === "top" ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top")}>
