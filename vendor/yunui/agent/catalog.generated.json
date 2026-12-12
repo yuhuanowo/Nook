@@ -9138,7 +9138,7 @@
           "route": "/docs"
         }
       },
-      "signature": "(open: boolean, panelRef: React.RefObject<HTMLElement | null>, opts?: { gutter?: number; minHeight?: number; maxWidth?: number; }): AnchoredPosition"
+      "signature": "(open: boolean, panelRef: React.RefObject<HTMLElement | null>, opts?: { gutter?: number; minHeight?: number; maxWidth?: number; boundary?: React.RefObject<HTMLElement | null>; }): AnchoredPosition"
     },
     {
       "entry": ".",

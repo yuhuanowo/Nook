@@ -51,8 +51,8 @@ Note: the GHCR path is lowercased by CI. Use the lowercase form (for example `gh
    | `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` | — | The key (the companion is off without one). |
    | `ANTHROPIC_BASE_URL` | Anthropic | An Anthropic-compatible gateway. |
    | `NOOK_AGENT_MODEL` | `claude-opus-5-5` | The main model (conversation, subagents). |
-   | `NOOK_AGENT_MODELS` | — | Comma list of extra models people may switch to. |
-   | `NOOK_AGENT_FAST_MODEL` | the main model | Nudges, distillation, titles, WebFetch summaries, the 記憶整理 subagent. Use a cheap fast model. |
+   | `NOOK_AGENT_MODELS` | every chat model | Models are discovered from the gateway's `/v1/models` (embedding, image and speech models skipped; cached an hour). Optional filter: `claude-*,gemini-*` offers only those, `-gpt-*` hides those. |
+   | `NOOK_AGENT_FAST_MODEL` | picked from the discovered list (lite / haiku / mini / flash) | Nudges, distillation, titles, WebFetch summaries, the 記憶整理 subagent. Use a cheap fast model. |
    | `NOOK_AGENT_FALLBACK_MODEL` | the next offered model | Used when the main one is overloaded. |
    | `NOOK_AGENT_DAILY_LIMIT` / `NOOK_AGENT_DAILY_USD` | 40 / 0.5 | Per person per day: turns and spend (from the SDK's cost reports). |
    | `NOOK_AGENT_NUDGE_LIMIT` | 12 | Nudges per person per day. |

@@ -2,25 +2,17 @@ import type { AgentModel } from "./protocol";
 import { agentKey } from "./usage";
 
 /*
- * Which models the companion may use. The site pays for every turn, so the
- * browser only ever picks from this server-side list:
- *   NOOK_AGENT_MODEL   the default (claude-opus-5-5 when unset)
- *   NOOK_AGENT_MODELS  optional comma list of extra models people may switch to
- * Names and capabilities come from the gateway's GET /v1/models when it has one.
+ * Which models the companion may use: discovered from the gateway's GET /v1/models
+ * (cached for an hour), so nobody has to type a list.
+ *   NOOK_AGENT_MODEL       the default (always offered)
+ *   NOOK_AGENT_MODELS      optional filter: "claude-*,gemini-*" offers only those;
+ *                          "-gpt-*" hides those; mix both. Unset = every chat model.
+ *   NOOK_AGENT_FAST_MODEL  the fast model; unset = picked from the discovered list
+ * Embedding, image-generation and speech models are never offered. Without a list
+ * (no endpoint, no network) only the default and the filter's plain names are offered.
  */
 
 export const defaultModel = () => process.env.NOOK_AGENT_MODEL?.trim() || "claude-opus-5-5";
-
-export function allowedModels(): string[] {
-  const extra = (process.env.NOOK_AGENT_MODELS ?? "")
-    .split(",")
-    .map((x) => x.trim())
-    .filter(Boolean);
-  return [...new Set([defaultModel(), ...extra])].slice(0, 12);
-}
-
-/** The model a request asked for when it is offered, the default otherwise. */
-export const pickModel = (asked?: string) => (asked && (allowedModels().includes(asked) || (asked === TEST_MODEL && testModelOn())) ? asked : defaultModel());
 
 /**
  * Development only: the end-to-end tests drive the real agent loop against a scripted model
@@ -29,28 +21,35 @@ export const pickModel = (asked?: string) => (asked && (allowedModels().includes
 export const TEST_MODEL = "nook-scripted";
 export const testModelOn = () => process.env.NODE_ENV !== "production" && !!process.env.NOOK_AGENT_TEST_BASE_URL;
 
-type Info = { label: string; thinking: boolean; images: boolean };
-const g = globalThis as { __nookModelInfo?: { at: number; ttl: number; map: Map<string, Info> } };
+export interface Discovered {
+  id: string;
+  label: string;
+  thinking: boolean;
+  images: boolean;
+  structured: boolean;
+}
 
-async function gatewayInfo(): Promise<Map<string, Info>> {
-  const c = g.__nookModelInfo;
-  if (c && Date.now() - c.at < c.ttl) return c.map;
-  const map = new Map<string, Info>();
-  let ttl = 60 * 60_000;
-  try {
-    const base = (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "");
-    const key = agentKey();
-    const auth: Record<string, string> = process.env.ANTHROPIC_API_KEY ? { "x-api-key": key } : key ? { authorization: `Bearer ${key}` } : {};
-    const r = await fetch(`${base}/v1/models?limit=1000`, { headers: { ...auth, "anthropic-version": "2023-06-01" }, signal: AbortSignal.timeout(4000) });
-    if (!r.ok) throw new Error(String(r.status));
-    const j = (await r.json()) as { data?: { id: string; display_name?: string; capabilities?: { thinking?: { supported?: boolean }; image_input?: { supported?: boolean } } }[] };
-    for (const m of j.data ?? [])
-      map.set(m.id, { label: m.display_name?.trim() || m.id, thinking: m.capabilities?.thinking?.supported ?? true, images: m.capabilities?.image_input?.supported ?? true });
-  } catch {
-    ttl = 5 * 60_000; // no list (or no network): plain names, try again soon
-  }
-  g.__nookModelInfo = { at: Date.now(), ttl, map };
-  return map;
+/** Not for conversation: embeddings, image generation, speech, rerankers. */
+const NOT_CHAT = /embed|(^|[-/])image(-|$)|imagen|dall-?e|(^|[-/])tts|whisper|transcri|speech|audio|rerank|moderation/i;
+export const isChatModel = (m: Pick<Discovered, "id" | "label">) => !NOT_CHAT.test(m.id) && !NOT_CHAT.test(m.label);
+
+/** Where a model comes from, for grouping: the id's prefix, else its family. */
+export function providerOf(id: string): string {
+  const s = id.toLowerCase();
+  if (/claude/.test(s)) return "anthropic";
+  if (/gemini|gemma/.test(s)) return "google";
+  if (/^gpt|\/gpt|o\d-|codex/.test(s)) return "openai";
+  if (/qwen/.test(s)) return "qwen";
+  if (/deepseek/.test(s)) return "deepseek";
+  if (/glm/.test(s)) return "zhipu";
+  if (/llama/.test(s)) return "meta";
+  if (/mistral|mixtral/.test(s)) return "mistral";
+  if (/nemotron|nvidia/.test(s)) return "nvidia";
+  if (/mimo|xiaomi/.test(s)) return "xiaomi";
+  if (/grok/.test(s)) return "xai";
+  if (/kimi|moonshot/.test(s)) return "moonshot";
+  // a router prefix ("opencode/…", "openrouter/…") says who serves it, not who made it
+  return "other";
 }
 
 /** "claude-sonnet-5-5" → "Claude Sonnet 5.5" when the gateway gives no name. */
@@ -63,10 +62,115 @@ export function prettyModel(id: string) {
     .join(" ");
 }
 
+/** One entry per model: the gateway often lists the same model twice (e.g. "x" and "provider/x"). */
+export function dedupe(list: Discovered[]): Discovered[] {
+  const seen = new Set<string>();
+  const key = (m: Discovered) => m.label.toLowerCase().replace(/[^a-z0-9]/g, "");
+  // plain ids first, so "claude-opus-5.5" wins over "anthropic/claude-opus-5-5"
+  const sorted = [...list].sort((a, b) => Number(a.id.includes("/")) - Number(b.id.includes("/")));
+  const keep = new Set<string>();
+  for (const m of sorted) {
+    if (seen.has(key(m))) continue;
+    seen.add(key(m));
+    keep.add(m.id);
+  }
+  return list.filter((m) => keep.has(m.id));
+}
+
+const glob = (pattern: string) => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`, "i");
+
+/** NOOK_AGENT_MODELS as a filter: plain entries allow (globs ok), "-" entries deny. */
+export function applyFilter(list: Discovered[], filter = process.env.NOOK_AGENT_MODELS ?? "", def = defaultModel()): Discovered[] {
+  const parts = filter
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const allow = parts.filter((p) => !p.startsWith("-")).map(glob);
+  const deny = parts.filter((p) => p.startsWith("-")).map((p) => glob(p.slice(1)));
+  return list.filter((m) => m.id === def || ((!allow.length || allow.some((r) => r.test(m.id))) && !deny.some((r) => r.test(m.id))));
+}
+
+type Cache = { at: number; ttl: number; list: Discovered[] | null };
+const g = globalThis as { __nookModels?: Cache };
+
+/** The gateway's model list (chat models only), cached an hour; null when it has none. */
+export async function discover(): Promise<Discovered[] | null> {
+  const c = g.__nookModels;
+  if (c && Date.now() - c.at < c.ttl) return c.list;
+  let list: Discovered[] | null = null;
+  let ttl = 60 * 60_000;
+  try {
+    const base = (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "");
+    const key = agentKey();
+    const auth: Record<string, string> = process.env.ANTHROPIC_API_KEY ? { "x-api-key": key } : key ? { authorization: `Bearer ${key}` } : {};
+    const r = await fetch(`${base}/v1/models?limit=1000`, { headers: { ...auth, "anthropic-version": "2023-06-01" }, signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error(String(r.status));
+    type Raw = { id: string; display_name?: string; capabilities?: Record<string, { supported?: boolean }> };
+    const j = (await r.json()) as { data?: Raw[] };
+    list = dedupe(
+      (j.data ?? [])
+        .map((m) => ({
+          id: m.id,
+          // routers often echo the id back as the name ("opencode/x-free"); only a real name is kept
+          label: m.display_name?.trim() && !m.display_name.includes("/") && m.display_name.trim() !== m.id ? m.display_name.trim() : prettyModel(m.id),
+          thinking: m.capabilities?.thinking?.supported ?? true,
+          images: m.capabilities?.image_input?.supported ?? true,
+          structured: m.capabilities?.structured_outputs?.supported ?? false,
+        }))
+        .filter(isChatModel),
+    );
+  } catch {
+    ttl = 5 * 60_000; // no list (or no network): try again soon
+  }
+  g.__nookModels = { at: Date.now(), ttl, list };
+  return list;
+}
+
+/** The last discovered list, without waiting (for sync callers). */
+const cached = () => g.__nookModels?.list ?? null;
+
+/** What people may pick. The default is always first. */
 export async function listModels(): Promise<AgentModel[]> {
-  const info = await gatewayInfo();
-  return allowedModels().map((id) => {
-    const i = info.get(id);
-    return { id, label: i?.label ?? prettyModel(id), thinking: i?.thinking ?? true, images: i?.images ?? true };
-  });
+  const found = await discover();
+  return offer(found);
+}
+
+function offer(found: Discovered[] | null): AgentModel[] {
+  const def = defaultModel();
+  const base: Discovered[] = found ?? fallbackList();
+  const list = applyFilter(base);
+  if (!list.some((m) => m.id === def)) list.unshift({ id: def, label: prettyModel(def), thinking: true, images: true, structured: false });
+  const ordered = [list.find((m) => m.id === def)!, ...list.filter((m) => m.id !== def)];
+  return ordered.map((m) => ({ id: m.id, label: m.label, thinking: m.thinking, images: m.images, structured: m.structured, provider: providerOf(m.id) }));
+}
+
+/** Without a model list: the default and the filter's plain (non-glob) names. */
+function fallbackList(): Discovered[] {
+  const names = (process.env.NOOK_AGENT_MODELS ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => x && !x.startsWith("-") && !x.includes("*"));
+  return [...new Set([defaultModel(), ...names])].map((id) => ({ id, label: prettyModel(id), thinking: true, images: true, structured: false }));
+}
+
+export const allowedModels = () => offer(cached()).map((m) => m.id);
+
+/** The model a request asked for when it is offered, the default otherwise. */
+export const pickModel = (asked?: string) => (asked && (allowedModels().includes(asked) || (asked === TEST_MODEL && testModelOn())) ? asked : defaultModel());
+
+/** A cheap, quick model from the list: lite / haiku / mini / flash, in that order of preference. */
+export function chooseFast(list: Pick<Discovered, "id" | "label">[]): string | null {
+  for (const re of [/flash-?lite|lite/i, /haiku/i, /mini|nano|small/i, /flash/i]) {
+    const hit = list.find((m) => re.test(m.id) && !m.id.includes("/"));
+    if (hit) return hit.id;
+  }
+  return null;
+}
+
+/** NOOK_AGENT_FAST_MODEL, else one picked from the discovered list, else the default. */
+export function fastModelId(): string {
+  const set = process.env.NOOK_AGENT_FAST_MODEL?.trim();
+  if (set) return set;
+  const list = cached();
+  return (list && chooseFast(applyFilter(list))) || defaultModel();
 }

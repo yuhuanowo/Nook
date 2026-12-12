@@ -86,7 +86,13 @@ function getClippingBounds(element: HTMLElement): ClippingBounds {
 export function useAnchoredPosition(
     open: boolean,
     panelRef: React.RefObject<HTMLElement | null>,
-    opts?: { gutter?: number; minHeight?: number; maxWidth?: number },
+    opts?: {
+        gutter?: number;
+        minHeight?: number;
+        maxWidth?: number;
+        /** Keep the panel inside this element too (e.g. the composer, inside a floating card that doesn't clip). */
+        boundary?: React.RefObject<HTMLElement | null>;
+    },
 ): AnchoredPosition {
     const gutter = opts?.gutter ?? 8;
     const minHeight = opts?.minHeight ?? 160;
@@ -106,6 +112,11 @@ export function useAnchoredPosition(
         const compute = () => {
             const parentRect = parent.getBoundingClientRect();
             const bounds = getClippingBounds(el);
+            const box = opts?.boundary?.current?.getBoundingClientRect();
+            if (box) {
+                bounds.left = Math.max(bounds.left, box.left);
+                bounds.right = Math.min(bounds.right, box.right);
+            }
             const availableWidth = Math.max(0, bounds.right - bounds.left - gutter * 2);
             const maxWidth = opts?.maxWidth === undefined
                 ? undefined

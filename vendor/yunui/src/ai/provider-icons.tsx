@@ -390,7 +390,7 @@ function ProviderIconStateful({
             const getRadius = () => (size <= 14 ? 'rounded-sm' : size <= 20 ? 'rounded-md' : 'rounded-lg');
             return (
                 <div
-                    className={`${getRadius()} overflow-hidden bg-muted flex items-center justify-center ${className}`}
+                    className={`${getRadius()} overflow-hidden bg-white ring-1 ring-inset ring-black/5 flex items-center justify-center ${className}`}
                     style={{ width: size, height: size }}
                 >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -415,7 +415,7 @@ function ProviderIconStateful({
         if (rounded) {
             return (
                 <div
-                    className={`${getRadiusClass()} overflow-hidden bg-muted flex items-center justify-center ${className}`}
+                    className={`${getRadiusClass()} overflow-hidden bg-white ring-1 ring-inset ring-black/5 flex items-center justify-center ${className}`}
                     style={{ width: size, height: size }}
                 >
                     <Image
@@ -448,10 +448,10 @@ function ProviderIconStateful({
     if (rounded) {
         return (
             <div
-                className={`${getRadiusClass()} bg-muted flex items-center justify-center ${className}`}
+                className={`${getRadiusClass()} bg-muted ring-1 ring-inset ring-border flex items-center justify-center ${className}`}
                 style={{ width: size, height: size }}
             >
-                <span className="text-xs font-medium text-muted-foreground">{(provider || "?").charAt(0).toUpperCase()}</span>
+                <span className="font-semibold text-foreground/70" style={{ fontSize: Math.max(9, Math.round(size * 0.45)) }}>{(provider || "?").charAt(0).toUpperCase()}</span>
             </div>
         );
     }
@@ -692,7 +692,7 @@ function ModelIconStateful({
         if (rounded) {
             return (
                 <div
-                    className={`${getRadiusClass()} overflow-hidden bg-muted flex items-center justify-center ${className}`}
+                    className={`${getRadiusClass()} overflow-hidden bg-white ring-1 ring-inset ring-black/5 flex items-center justify-center ${className}`}
                     style={{ width: size, height: size }}
                 >
                     <Image
@@ -732,7 +732,7 @@ function ModelIconStateful({
             if (rounded) {
                 return (
                     <div
-                        className={`${getRadiusClass()} overflow-hidden bg-muted flex items-center justify-center ${className}`}
+                        className={`${getRadiusClass()} overflow-hidden bg-white ring-1 ring-inset ring-black/5 flex items-center justify-center ${className}`}
                         style={{ width: size, height: size }}
                     >
                         <Image

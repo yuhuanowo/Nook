@@ -18,7 +18,7 @@ import { dayAt, distillStale, distillThread, parseLocalTime, scheduleDistill } f
 import { agentDirs, agentEnv, pluginDir } from "./env";
 import { explainFailure } from "./errors";
 import { addFollowup, dueFollowups, forget, openFollowups, readMemory, recall, recentEpisodes, remember } from "./memory";
-import { TEST_MODEL, allowedModels, listModels, pickModel, testModelOn } from "./models";
+import { TEST_MODEL, allowedModels, discover, listModels, pickModel, testModelOn } from "./models";
 import { PlanInput, getPlan, markProgress, planStatus, savePlan } from "./plans";
 import { MEMORY_RULES, PERSONA, SIGNED_OUT, buildContext, nowNote } from "./prompt";
 import type { AgentErrorCode, AgentEvent, AgentRequest, Approval, AskQuestion, Source, Step, StoredMessage, Todo, TurnStats } from "./protocol";
@@ -832,6 +832,7 @@ export async function getSession(owner: Owner, opts: { sessionId: string | null;
   // make room: close the longest-idle sessions that are not in a turn
   const idle = [...live.values()].filter((s) => !s.busy).sort((a, b) => a.lastUsed - b.lastUsed);
   while (live.size >= MAX_LIVE && idle.length) idle.shift()!.close();
+  await discover(); // the fast model and fallbacks are picked from the gateway's list
   const providerSearch = opts.model === TEST_MODEL ? false : await Promise.race([providerWebSearch(opts.model), new Promise<boolean>((r) => setTimeout(() => r(false), 8000))]);
   if (live.get(key) && !live.get(key)!.closed) return live.get(key)!;
   const s = new LiveSession(owner, {

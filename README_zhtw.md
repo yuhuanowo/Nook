@@ -54,6 +54,8 @@ English: [README.md](README.md)
 3. 改好之後 `pnpm yunui:push` 把改過的檔案送回 YunUI 本體（需要本機有 YunUI repo，路徑用 `YUNUI_DIR` 指定），在那邊檢查符合 YunUI 的設計規範後再 commit。
 4. YunUI 本體有新版本時：`pnpm yunui:pull`。兩邊改了同一個檔案會停下來，讓你手動合併，不會蓋掉。
 
+模型與供應商圖示由本站的 `public/yunui-icons` 提供（`src/app/Providers.tsx` 的 `YunUIProvider` 設定 `iconBasePath`），不靠 CDN；YunUI 新增圖示後跑 `pnpm yunui:icons` 複製過來。
+
 `vendor/yunui/.upstream.json` 記著這份副本對應 YunUI 的哪個版本，以及上次同步時每個檔案的指紋。
 
 ## 部署

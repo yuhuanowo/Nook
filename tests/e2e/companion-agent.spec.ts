@@ -151,3 +151,24 @@ test("one thread follows you to another device", async ({ page, browser }) => {
   await expect(sheet2.locator("[data-role=local]").getByText("暫停計時")).toBeVisible();
   await other.close();
 });
+
+test("the panel keeps the height you drag it to", async ({ page }) => {
+  test.setTimeout(90_000);
+  await ready(page);
+  await page.evaluate(() => (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({ panelH: null }));
+  const sheet = await openSheet(page);
+  await page.waitForTimeout(400);
+  const h0 = (await sheet.boundingBox())!.height;
+  const edge = (await sheet.getByRole("separator", { name: "拖曳調整高度" }).boundingBox())!;
+  await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(edge.x + edge.width / 2, edge.y + 100, { steps: 6 });
+  await page.mouse.up();
+  const h1 = (await sheet.boundingBox())!.height;
+  expect(h1).toBeLessThan(h0 - 60);
+  await page.reload();
+  await openRoom(page);
+  await openSheet(page);
+  await page.waitForTimeout(400);
+  expect(Math.abs((await page.locator("#nook-companion").boundingBox())!.height - h1)).toBeLessThan(4);
+});

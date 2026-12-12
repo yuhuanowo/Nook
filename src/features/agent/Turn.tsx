@@ -4,7 +4,7 @@ import { useState } from "react";
 import { GitBranch, Info, RotateCcw, Undo2 } from "lucide-react";
 import { Badge, Button, IconButton, toast } from "@yuhuanowo/yunui";
 import { ChatMessage, StreamingText, type StreamingAction } from "@yuhuanowo/yunui/chat";
-import { AgentLoading, AgentTimeline, ApprovalQuestion, type AgentTimelineEntry, type ApprovalQuestionAnswers } from "@yuhuanowo/yunui/ai";
+import { AgentLoading, AgentTimeline, ApprovalQuestion, ModelAvatar, getModelDeveloperId, type AgentTimelineEntry, type ApprovalQuestionAnswers } from "@yuhuanowo/yunui/ai";
 import { MarkdownRenderer } from "@yuhuanowo/yunui/content";
 import type { AgentModel, Approval, Step } from "@/lib/agent/protocol";
 import { AGENT_LABEL_UI, describeStep, stepIcon, stepVerb } from "./steps";
@@ -32,11 +32,14 @@ function secs(ms?: number) {
   return Math.max(1, Math.round((ms ?? 0) / 1000));
 }
 
-export function AssistantTurn({ m, last, models, signedIn }: { m: ChatMsg; last: boolean; models: AgentModel[]; signedIn: boolean }) {
+export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: ChatMsg; last: boolean; models: AgentModel[]; signedIn: boolean; fastLabel?: string }) {
   const busy = useChat((s) => s.busy);
   const live = !!m.live;
   const steps = m.data.steps ?? [];
   const acts = steps.filter((s) => !s.parent);
+  const model = models.find((x) => x.id === m.data.model);
+  // 記憶整理 runs on the fast model; the others on the conversation's model
+  const subagentModel = (s: Step) => ((s.input as { subagent_type?: string })?.subagent_type === "curator" ? (fastLabel ?? "快速模型") : (model?.label ?? m.data.model ?? ""));
   const thinkingLive = live && !!m.data.thinking && !m.text && !acts.some((s) => s.status !== "running");
   const runningStep = acts.findLast((s) => s.status === "running");
 
@@ -46,7 +49,7 @@ export function AssistantTurn({ m, last, models, signedIn }: { m: ChatMsg; last:
     if (m.data.thinking || (live && !m.text && !acts.length))
       out.push({ kind: "reasoning", id: "thinking", label: m.data.thinking ? "思考過程" : "正在想", content: m.data.thinking ?? "", active: thinkingLive });
     for (const s of acts) {
-      out.push(stepBlock(m.id, s));
+      out.push(stepBlock(m.id, s, s.kind === "subagent" ? subagentModel(s) : undefined));
       for (const c of steps.filter((x) => x.parent === s.id)) out.push({ ...(stepBlock(m.id, c) as Extract<AgentTimelineEntry, { kind: "tool" }>), indent: true });
     }
     return out;
@@ -60,7 +63,6 @@ export function AssistantTurn({ m, last, models, signedIn }: { m: ChatMsg; last:
         : "正在想…"
     : [m.data.thinking ? `想了 ${secs(m.data.thinkingMs)} 秒` : null, acts.length ? `做了 ${acts.length} 件事` : null].filter(Boolean).join(" · ") || "過程";
 
-  const model = models.find((x) => x.id === m.data.model);
   const stats = m.data.stats;
   const details = [
     model?.label ?? m.data.model,
@@ -88,7 +90,13 @@ export function AssistantTurn({ m, last, models, signedIn }: { m: ChatMsg; last:
   };
 
   return (
-    <ChatMessage role="assistant" name="夥伴" density="compact">
+    <ChatMessage
+      role="assistant"
+      density="compact"
+      // who answered: the model's own mark in YunUI's rounded tile, and its name
+      avatar={<ModelAvatar developer={getModelDeveloperId(m.data.model, model?.label)} provider={getModelDeveloperId(m.data.model, model?.label)} size={28} />}
+      name={model?.label ?? (m.data.model ? m.data.model : "夥伴")}
+    >
       {waiting && <AgentLoading label={m.retry ? `連線不穩，重試第 ${m.retry} 次` : (m.notice ?? "正在想")} startedAt={m.startedAt} formatElapsed={(s) => `${s.toFixed(1)} 秒`} />}
       {blocks.length > 0 && (
         <AgentTimeline blocks={blocks} active={live && !m.text} defaultOpen={false} labels={{ ...TIMELINE_LABELS, summary: () => summary }} renderContent={md} className="-ml-1.5 mb-1" />
@@ -143,8 +151,10 @@ export function AssistantTurn({ m, last, models, signedIn }: { m: ChatMsg; last:
   );
 }
 
-function stepBlock(msgId: string, s: Step): Extract<AgentTimelineEntry, { kind: "tool" }> {
+function stepBlock(msgId: string, s: Step, modelName?: string): Extract<AgentTimelineEntry, { kind: "tool" }> {
   const d = describeStep(s);
+  // a helper's row says who it is and which model did the work: "家教 · Qwen4 35B A3B · 講解導數"
+  if (modelName) d.summary = [modelName, (s.input as { description?: string })?.description].filter(Boolean).join(" · ");
   const canUndo = !!s.undo && s.status === "done";
   return {
     kind: "tool",

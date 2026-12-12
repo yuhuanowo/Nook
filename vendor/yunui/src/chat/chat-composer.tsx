@@ -238,7 +238,7 @@ export function ChatComposer({
   }, [modelItemsResolved]);
   const [activeModelId, setActiveModelId] = useState<string | null>(null);
   const { shift: modelMenuShift, maxHeight: modelMenuMaxHeight, maxWidth: modelMenuMaxWidth, placement: modelMenuPlacement } =
-    useAnchoredPosition(menu === "models", modelMenuRef, { gutter: 8, minHeight: 160, maxWidth: 256 });
+    useAnchoredPosition(menu === "models", modelMenuRef, { gutter: 8, minHeight: 160, maxWidth: 256, boundary: rootRef });
   const menuLabels = {
     prompt: labels?.prompt ?? DEFAULT_MENU_LABELS.prompt,
     sources: labels?.sources ?? DEFAULT_MENU_LABELS.sources,
@@ -548,7 +548,7 @@ export function ChatComposer({
                 <div ref={modelMenuRef} id={modelListId} role={modelItems.length ? "listbox" : "status"} aria-label={menuLabels.model} onKeyDown={onModelMenuKeyDown} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) { setExplicitMenu(null); setDismissed(true); } }} style={{ marginLeft: modelMenuShift, maxHeight: Math.min(modelMenuMaxHeight ?? 288, 288), maxWidth: modelMenuMaxWidth }} className={cn("absolute left-0 z-50 w-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-xl border border-border bg-popover p-1.5 shadow-lg", modelMenuPlacement === "top" ? "bottom-full mb-2 origin-bottom" : "top-full mt-2 origin-top")}>
                   {modelItems.length === 0 ? <div className="px-3 py-2 text-xs text-muted-foreground">{menuLabels.noModels}</div> : groupedModels.map((group) => (
                     <div key={group.key || "ungrouped"} role="group" aria-label={group.label || menuLabels.model}>
-                      {group.label && <div className="px-2.5 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{group.label}</div>}
+                      {group.label && <div className="px-2.5 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">{group.label}</div>}
                       {group.items.map(renderModelOption)}
                     </div>
                   ))}

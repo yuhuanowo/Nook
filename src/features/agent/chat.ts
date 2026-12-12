@@ -53,6 +53,7 @@ export interface CompanionStatus {
   used: number | null;
   models?: AgentModel[];
   model?: string;
+  fastModel?: string;
   search?: string | null;
 }
 
@@ -87,6 +88,8 @@ interface ChatState {
   share: ShareId[];
   permission: Permission;
   nudgeLevel: NudgeLevel;
+  /** the panel's height the student dragged to (px), null = the default */
+  panelH: number | null;
   /** the turn in flight on this device */
   run: { runId: string; token: string } | null;
   /** a nudge waiting by the dock icon */
@@ -109,6 +112,7 @@ export const useChat = create<ChatState>()(
       share: ["tasks", "exams", "sessions", "room"],
       permission: "ask",
       nudgeLevel: "sometimes",
+      panelH: null,
       run: null,
       bubble: null,
       set: (p) => set(p),
@@ -116,7 +120,17 @@ export const useChat = create<ChatState>()(
     {
       name: "nook.companion.v2",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ threadId: s.threadId, threads: s.threads, local: trimLocal(s.local), model: s.model, deep: s.deep, share: s.share, permission: s.permission, nudgeLevel: s.nudgeLevel }),
+      partialize: (s) => ({
+        threadId: s.threadId,
+        threads: s.threads,
+        local: trimLocal(s.local),
+        model: s.model,
+        deep: s.deep,
+        share: s.share,
+        permission: s.permission,
+        nudgeLevel: s.nudgeLevel,
+        panelH: s.panelH,
+      }),
       onRehydrateStorage: () => (s) => {
         if (s) s.msgs = s.local[s.threadId]?.messages ?? [];
       },

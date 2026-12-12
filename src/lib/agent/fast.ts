@@ -1,4 +1,4 @@
-import { defaultModel } from "./models";
+import { discover, fastModelId } from "./models";
 import { agentKey } from "./usage";
 
 /*
@@ -6,7 +6,7 @@ import { agentKey } from "./usage";
  * Messages API request through the same gateway, no agent loop, JSON out.
  */
 
-export const fastModel = () => process.env.NOOK_AGENT_FAST_MODEL?.trim() || defaultModel();
+export const fastModel = () => fastModelId();
 
 export async function fastText(system: string, user: string, { maxTokens = 600, timeoutMs = 25_000 } = {}): Promise<string> {
   const base = (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "");
@@ -69,7 +69,7 @@ export async function fastJson<T>(system: string, user: string, opts?: { maxToke
  * answered in prose instead.
  */
 export async function structured<T>(prompt: string, schema: Record<string, unknown>, opts: { system: string; model?: string; timeoutMs?: number }): Promise<{ value: T | null; costUsd: number }> {
-  const [{ query }, { agentDirs, agentEnv }] = await Promise.all([import("@anthropic-ai/claude-agent-sdk"), import("./env")]);
+  const [{ query }, { agentDirs, agentEnv }] = await Promise.all([import("@anthropic-ai/claude-agent-sdk"), import("./env"), discover()]);
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), opts.timeoutMs ?? 40_000);
   let value: T | null = null;

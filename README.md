@@ -52,6 +52,8 @@ The interface is built only from YunUI components; no hand-rolled buttons or inp
 3. When it's ready, `pnpm yunui:push` copies the changed files back to the YunUI repo (it must be checked out locally; point `YUNUI_DIR` at it). Check them against YunUI's design rules there, then commit.
 4. When YunUI has new work: `pnpm yunui:pull`. A file changed on both sides stops the pull so you merge it by hand; nothing is overwritten.
 
+Model and provider marks are served from `public/yunui-icons` (`YunUIProvider` in `src/app/Providers.tsx` sets `iconBasePath`), never from a CDN; after YunUI adds icons, run `pnpm yunui:icons` to copy them.
+
 `vendor/yunui/.upstream.json` records which YunUI version this copy matches and the fingerprint of every file at the last sync.
 
 ## Deployment

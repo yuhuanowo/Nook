@@ -67,3 +67,38 @@ describe("StreamingText action reveal", () => {
     expect(row).toContainElement(screen.getByRole("button", { name: "Details" }));
   });
 });
+
+describe("model marks", () => {
+  it("resolves every family on a gateway to its own tile, from the host's icon path", async () => {
+    const { ModelAvatar, getModelDeveloperId } = await import("../ai/provider-icons");
+    const { YunUIProvider } = await import("../adapters/context");
+    const cases: [string, string][] = [
+      ["claude-fable-5", "claude.webp"],
+      ["anthropic/claude-opus-5-5", "claude.webp"],
+      ["gemini-3.5-flash", "gemini.webp"],
+      ["gemma-4-31b-it", "gemma.webp"],
+      ["gpt-6-luna", "openai.webp"],
+      ["qwen4-35b-a3b", "qwen.webp"],
+    ];
+    for (const [id, file] of cases) {
+      const { container, unmount } = render(
+        <YunUIProvider adapters={{ iconBasePath: "/yunui-icons" }}>
+          <ModelAvatar developer={getModelDeveloperId(id)} provider={getModelDeveloperId(id)} size={18} />
+        </YunUIProvider>,
+      );
+      expect(container.querySelector("img")?.getAttribute("src"), id).toBe(`/yunui-icons/models/${file}`);
+      unmount();
+    }
+  });
+});
+
+describe("unknown model marks", () => {
+  it("fall back to a visible rounded-square initial tile", async () => {
+    const { ModelAvatar } = await import("../ai/provider-icons");
+    const { container } = render(<ModelAvatar developer={null} provider="tidepool" size={24} />);
+    const tile = container.firstElementChild as HTMLElement;
+    expect(tile.className).toMatch(/rounded-/);
+    expect(tile.className).toMatch(/ring-1/);
+    expect(tile.textContent).toBe("T");
+  });
+});

@@ -18,7 +18,7 @@ export async function GET() {
     needsLogin: db && REQUIRE_LOGIN && !user,
     limit: user ? DAILY_LIMIT : null,
     used: u?.turns ?? null,
-    models: enabled ? await listModels() : [],
+    models: enabled ? await listModels() : [], // also warms the cache the fast model is picked from
     model: defaultModel(),
     fastModel: fastModel(),
     search: searchBackend(),

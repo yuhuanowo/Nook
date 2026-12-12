@@ -50,7 +50,7 @@ import {
 } from "./chat";
 import { runCommand } from "./local-router";
 import { typing } from "./observer";
-import { ModelAvatar, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
+import { ModelAvatar, getModelDeveloperId, getProviderName } from "@yuhuanowo/yunui/ai";
 
 /*
  * The companion's sheet: the full height of the room on the right (the clock steps aside),
@@ -108,6 +108,9 @@ export function CompanionSheet() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // a conversation has a fixed height the student can drag; the signed-out card stays compact
+  const talking = !!status?.enabled && !status.needsLogin;
+  const height = usePanelHeight(ref, talking);
   return (
     <section
       ref={ref}
@@ -115,8 +118,10 @@ export function CompanionSheet() {
       role="region"
       aria-label="讀書夥伴"
       className="nook-companion nook-ui flex flex-col rounded-2xl border border-border bg-popover/85 p-4 text-sm text-popover-foreground shadow-lg shadow-black/5 backdrop-blur-2xl"
+      style={talking && height ? { height } : undefined}
       data-state="open"
     >
+      {talking && <ResizeEdge panel={ref} height={height} />}
       {!status ? (
         <div aria-busy aria-label="載入讀書夥伴">
           <PanelHeader title="讀書夥伴" />
@@ -133,6 +138,73 @@ export function CompanionSheet() {
         <Conversation status={status} />
       )}
     </section>
+  );
+}
+
+const DEFAULT_H = 640;
+const MIN_H = 320;
+
+/** The most the panel may take: its CSS max-height (the space above the dock). */
+function maxHeight(el: HTMLElement | null) {
+  const v = el ? parseFloat(getComputedStyle(el).maxHeight) : NaN;
+  return Number.isFinite(v) ? v : innerHeight - 160;
+}
+
+/** The panel's height: the student's (persisted), else the default; always inside the window. */
+function usePanelHeight(ref: React.RefObject<HTMLElement | null>, on: boolean) {
+  const saved = useChat((s) => s.panelH);
+  const [max, setMax] = useState(() => (typeof window === "undefined" ? DEFAULT_H : innerHeight - 160));
+  useLayoutEffect(() => {
+    if (!on) return;
+    const read = () => setMax(maxHeight(ref.current));
+    read();
+    addEventListener("resize", read);
+    return () => removeEventListener("resize", read);
+  }, [ref, on]);
+  return Math.round(Math.max(Math.min(MIN_H, max), Math.min(saved ?? DEFAULT_H, max)));
+}
+
+/** The top edge: drag to make the panel taller or shorter (arrow keys too; double-click resets). */
+function ResizeEdge({ panel, height }: { panel: React.RefObject<HTMLElement | null>; height: number }) {
+  const set = (h: number) => {
+    const max = maxHeight(panel.current);
+    useChat.getState().set({ panelH: Math.round(Math.max(Math.min(MIN_H, max), Math.min(h, max))) });
+  };
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="拖曳調整高度"
+      aria-valuenow={height}
+      aria-valuemin={MIN_H}
+      tabIndex={0}
+      className="group/edge absolute inset-x-6 -top-1 z-10 flex h-3 cursor-ns-resize touch-none items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        const startY = e.clientY;
+        const startH = panel.current?.offsetHeight ?? height;
+        const el = e.currentTarget;
+        el.setPointerCapture(e.pointerId);
+        const move = (ev: PointerEvent) => set(startH + (startY - ev.clientY));
+        const up = () => {
+          el.removeEventListener("pointermove", move);
+          el.removeEventListener("pointerup", up);
+          el.removeEventListener("pointercancel", up);
+        };
+        el.addEventListener("pointermove", move);
+        el.addEventListener("pointerup", up);
+        el.addEventListener("pointercancel", up);
+      }}
+      onDoubleClick={() => useChat.getState().set({ panelH: null })}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowUp") set(height + 24);
+        else if (e.key === "ArrowDown") set(height - 24);
+        else return;
+        e.preventDefault();
+      }}
+    >
+      <span aria-hidden className="h-1 w-10 rounded-full bg-border transition-colors group-hover/edge:bg-muted-foreground/60 group-focus-visible/edge:bg-muted-foreground/60" />
+    </div>
   );
 }
 
@@ -293,7 +365,14 @@ function Conversation({ status }: { status: CompanionStatus }) {
               m.role === "user" ? (
                 <UserBubble key={m.id} m={m} />
               ) : m.role === "assistant" ? (
-                <AssistantTurn key={m.id} m={m} last={m.id === lastAssistant} models={models} signedIn={signedIn} />
+                <AssistantTurn
+                  key={m.id}
+                  m={m}
+                  last={m.id === lastAssistant}
+                  models={models}
+                  signedIn={signedIn}
+                  fastLabel={models.find((x) => x.id === status.fastModel)?.label ?? status.fastModel}
+                />
               ) : m.role === "nudge" ? (
                 <NudgeRow key={m.id} m={m} />
               ) : (
@@ -354,6 +433,9 @@ function LocalRow({ m }: { m: ChatMsg }) {
 }
 
 /* ---------------- composer ---------------- */
+
+/** Model makers, for grouping the model menu: YunUI's own display names ("Anthropic", "Google"…). */
+const providerName = (p?: string) => (!p || p === "other" ? "其他" : getProviderName(p) || p);
 
 const COMMANDS = [
   { id: "plan", label: "/計畫", description: "排今天或考前的讀書計畫", insertText: "/nook:plan " },
@@ -483,13 +565,17 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
         commandItems={COMMANDS}
         modelItems={
           models.length > 1
-            ? models.map((x) => ({
-                id: x.id,
-                label: x.label,
-                // each model wears its maker's mark in YunUI's rounded square tile (ModelAvatar: Qwen, Gemini, GPT, Claude…)
-                icon: <ModelAvatar developer={getModelDeveloperId(x.id, x.label)} provider={getModelDeveloperId(x.id, x.label)} size={18} />,
-                description: [!x.thinking && "不顯示思考", !x.images && "看不到圖"].filter(Boolean).join(" · ") || undefined,
-              }))
+            ? [...models]
+                .sort((a, b) => (a.id === models[0].id ? -1 : b.id === models[0].id ? 1 : providerName(a.provider).localeCompare(providerName(b.provider))))
+                .map((x) => ({
+                  id: x.id,
+                  label: x.label,
+                  group: x.id === models[0].id ? "default" : (x.provider ?? "other"),
+                  groupLabel: x.id === models[0].id ? "預設" : providerName(x.provider),
+                  // each model wears its maker's mark in YunUI's rounded square tile (ModelAvatar: Qwen, Gemini, GPT, Claude…)
+                  icon: <ModelAvatar developer={getModelDeveloperId(x.id, x.label)} provider={getModelDeveloperId(x.id, x.label)} size={18} />,
+                  description: [!x.thinking && "不顯示思考", !x.images && "看不到圖"].filter(Boolean).join(" · ") || undefined,
+                }))
             : undefined
         }
         selectedModelId={current?.id}

@@ -92,6 +92,10 @@ export interface AgentModel {
   thinking: boolean;
   /** can read pictures */
   images: boolean;
+  /** answers in a JSON schema (structured outputs) */
+  structured?: boolean;
+  /** for grouping and its icon: anthropic, google, openai, qwen… */
+  provider?: string;
 }
 
 export type AgentErrorCode = "quota" | "unavailable" | "model" | "failed";
