@@ -207,6 +207,12 @@ body {
   }
   /* the clock steps aside for an open panel: half the panel's width to the right on
      desktop (so it stays centred in the free space), out of the way on phones */
+  /* a page with widgets: the clock or timer shrinks (set by the widget layer) so a column stays
+     free on each side; the panel step-aside below scales the stage on top of this */
+  .nook-stage > .nook-swap {
+    scale: var(--stage-fit, 1);
+    transition: scale 420ms var(--nook-ease);
+  }
   .nook-stage {
     transition:
       translate 420ms var(--nook-ease),
@@ -225,6 +231,13 @@ body {
     html[data-page-widgets="true"]:is([data-panel="open"], [data-player="open"]) .nook-stage {
       translate: calc((min(420px, 100vw - 32px) + var(--edge)) / 4) 0;
       scale: 0.85;
+    }
+  }
+  /* a narrower window has only a strip between the panel and the widgets: the clock shrinks
+     to fit it instead of sliding under the right-hand widgets (1024 px: "21:09:4" was cut) */
+  @media (min-width: 640px) and (max-width: 1279px) {
+    html[data-page-widgets="true"]:is([data-panel="open"], [data-player="open"]) .nook-stage {
+      scale: 0.55;
     }
   }
   @media (max-width: 639px) {

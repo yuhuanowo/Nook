@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, useDraggable, useSensor, useSensors, type DragEndEvent, type DragMoveEvent, type KeyboardCoordinateGetter } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { GripHorizontal, Minus } from "lucide-react";
@@ -74,7 +74,36 @@ const byCell: KeyboardCoordinateGetter = (e, { currentCoordinates: p }) => {
 const reservedCache = new Map<string, string[]>();
 const gridKey = (page: Page, g: Grid) => `${page}:${g.cols}x${g.rows}@${g.cell},${g.x0},${g.y0}`;
 
-function useReserved(page: Page, grid: Grid | null): string[] {
+/** "知道了" on the doesn't-fit bar: remembered per page, kind of screen and set of widgets */
+const OK_KEY = "nook.widgets.hidden-ok";
+const okListeners = new Set<() => void>();
+const okList = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(OK_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+};
+function okHidden(sig: string) {
+  try {
+    localStorage.setItem(OK_KEY, JSON.stringify([...okList().filter((x) => !x.startsWith(sig.split(":").slice(0, 2).join(":") + ":")), sig].slice(-20)));
+  } catch {}
+  okListeners.forEach((f) => f());
+}
+const subscribeOk = (f: () => void) => {
+  okListeners.add(f);
+  return () => void okListeners.delete(f);
+};
+
+/** how much the clock is shrunk to leave a column free on each side (1 = full size) */
+const FIT_MIN = 0.62;
+function setStageFit(fit: number) {
+  const root = document.documentElement;
+  if (fit >= 0.999) root.style.removeProperty("--stage-fit");
+  else root.style.setProperty("--stage-fit", fit.toFixed(3));
+}
+
+function useReserved(page: Page, grid: Grid | null, hasWidgets: boolean): string[] {
   const [state, setState] = useState<{ key: string; keys: string[] }>({
     key: "",
     keys: [],
@@ -116,6 +145,21 @@ function useReserved(page: Page, grid: Grid | null): string[] {
             }
           : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
       }
+      // a page with widgets keeps a column free on each side of the clock: at some window sizes
+      // (1060×680, 1100×720) the clock grew wider than the middle columns and took every cell,
+      // so the widgets vanished; shrink it to fit instead (measured as if unscaled, about the centre)
+      if (rect && grid.cols >= 3 && (page === "home" || page === "focus")) {
+        const prev = parseFloat(document.documentElement.style.getPropertyValue("--stage-fit")) || 1;
+        const cx = vw / 2;
+        const cy = window.innerHeight / 2;
+        const un = (v: number, c: number) => c + (v - c) / prev;
+        const natural = { left: un(rect.left, cx), right: un(rect.right, cx), top: un(rect.top, cy), bottom: un(rect.bottom, cy) };
+        const room = (grid.cols - 2) * stepOf(grid) - GAP - 2 * 12;
+        const fit = hasWidgets ? Math.max(FIT_MIN, Math.min(1, room / (natural.right - natural.left))) : 1;
+        if (Math.abs(fit - prev) > 0.005) setStageFit(fit);
+        const at = (v: number, c: number) => c + (v - c) * fit;
+        rect = { left: at(natural.left, cx), right: at(natural.right, cx), top: at(natural.top, cy), bottom: at(natural.bottom, cy) };
+      } else if (page !== "home" && page !== "focus") setStageFit(1);
       const next = rect ? cellsUnder(rect, grid, 12) : [];
       const k = next.join("|");
       if (k !== last || !reservedCache.has(key)) {
@@ -132,7 +176,7 @@ function useReserved(page: Page, grid: Grid | null): string[] {
       window.clearTimeout(t1);
       window.clearInterval(id);
     };
-  }, [page, grid, key]);
+  }, [page, grid, key, hasWidgets]);
   if (page === "desk") return [];
   return state.key === key ? state.keys : (reservedCache.get(key) ?? []);
 }
@@ -233,7 +277,7 @@ export function WidgetLayer() {
     [board, base],
   );
   // the clock / timer's cells are off-limits; the widget you last resized keeps its spot
-  const reserved = useReserved(page, base);
+  const reserved = useReserved(page, base, wanted.length > 0);
   const [prio, setPrio] = useState<WidgetKey | null>(null);
   // a widget with no room at its size beside the clock steps down (中 → 小) until it fits,
   // the way StandBy shows a smaller face; only one that fits at no size is left out
@@ -286,6 +330,15 @@ export function WidgetLayer() {
   const shown = useMemo(() => visible.filter((v) => cells?.has(v.key)), [visible, cells]);
   // and those: listed in edit mode, so they can always be moved or removed
   const hidden = useMemo(() => (cells ? visible.filter((v) => !cells.has(v.key)) : []), [visible, cells]);
+  const hiddenSig = `${page}:${grid && grid.cols <= 2 ? "phone" : "wide"}:${hidden
+    .map((v) => v.key)
+    .sort()
+    .join(",")}`;
+  const hiddenOk = useSyncExternalStore(
+    subscribeOk,
+    () => okList().includes(hiddenSig),
+    () => false,
+  );
   useEffect(() => setKeyStep(grid ? stepOf(grid) : STEP), [grid]);
   // the gallery asks whether a size has room here
   useEffect(() => useGridInfo.getState().set(grid, reserved), [grid, reserved]);
@@ -426,12 +479,15 @@ export function WidgetLayer() {
             />
           ))}
         </div>
-        {/* not editing: say so when some widgets don't fit here, instead of hiding them silently */}
-        {!editing && hidden.length > 0 && (
+        {/* not editing: say so when some widgets don't fit here, instead of hiding them silently;
+            知道了 quiets it on this device until a different set no longer fits (a phone's clock
+            page has no room beside the clock: the bar must not stay there forever) */}
+        {!editing && hidden.length > 0 && !hiddenOk && (
           <Toolbar label="放不下的小工具" className="nook-ui nook-widget-hidden pointer-events-auto fixed top-[calc(var(--edge)-6px)] left-1/2 -translate-x-1/2 max-sm:top-16">
             <span className="pl-3 text-xs whitespace-nowrap text-muted-foreground">{hidden.length === 1 ? `「${hidden[0].def.name}」` : `${hidden.length} 個小工具`}這頁放不下</span>
             <ToolbarItem label="移到主畫面" showLabel onClick={() => hidden.forEach((v) => useWidgets.getState().move(page, "desk", v.key))} />
             <ToolbarItem label="調整" showLabel onClick={() => useWidgets.getState().setEditing(true)} />
+            <ToolbarItem label="知道了" showLabel onClick={() => okHidden(hiddenSig)} />
           </Toolbar>
         )}
         {editing && (
