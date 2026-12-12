@@ -50,9 +50,12 @@ function Lobby() {
     setBusy(true);
     try {
       const r = await fetch("/api/rooms", { method: "POST" });
-      const { code } = (await r.json()) as { code?: string };
+      const { code, message } = (await r.json().catch(() => ({}))) as { code?: string; message?: string };
       if (code) router.push(`/r/${code}`);
-      else toast.error("開房間失敗，請再試一次");
+      else toast.error("開房間失敗", message ?? "請再試一次。");
+    } catch {
+      // offline or the server didn't answer: say so instead of leaving the button spinning
+      toast.error("開房間失敗", navigator.onLine ? "伺服器沒有回應，請再試一次。" : "目前離線，連上網路再開。");
     } finally {
       setBusy(false);
     }

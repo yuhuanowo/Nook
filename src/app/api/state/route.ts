@@ -21,14 +21,18 @@ async function all(userId: string) {
   return Object.fromEntries(rows.map((r) => [r.key, { at: r.at, value: r.value }]));
 }
 
+const disabled = () => Response.json({ error: "disabled" }, { status: 503 });
+
 export async function GET() {
   await connection();
+  if (!process.env.DATABASE_URL) return disabled();
   const user = await getUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
   return Response.json({ state: await all(user.id) });
 }
 
 export async function POST(req: Request) {
+  if (!process.env.DATABASE_URL) return disabled();
   const user = await getUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
   const text = await req.text();
@@ -42,8 +46,11 @@ export async function POST(req: Request) {
   const parsed = Push.safeParse(body);
   if (!parsed.success) return Response.json({ error: "bad-request" }, { status: 400 });
   const db = getServerDb();
-  for (const [key, e] of Object.entries(parsed.data.changes)) {
-    if (!e || e.value === undefined) continue;
+  // a device whose clock runs ahead would otherwise win every later edit from the others
+  const latest = Date.now() + 60_000;
+  for (const [key, raw] of Object.entries(parsed.data.changes)) {
+    if (!raw || raw.value === undefined) continue;
+    const e = { ...raw, at: Math.min(raw.at, latest) };
     await db
       .insert(userState)
       .values({ userId: user.id, key, at: e.at, value: e.value as object })

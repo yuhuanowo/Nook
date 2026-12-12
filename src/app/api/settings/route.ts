@@ -30,6 +30,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
+  if (!process.env.DATABASE_URL) return Response.json({ error: "disabled" }, { status: 503 });
   const user = await getUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
   const body = Patch.safeParse(await req.json().catch(() => null));

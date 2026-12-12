@@ -48,22 +48,28 @@ export async function POST(req: Request) {
       const incoming = (changes[name] ?? []) as unknown as Record<string, unknown>[];
       if (!incoming.length) continue;
       const table = TABLES[name];
-      const cols = getTableColumns(table) as Record<string, unknown>;
+      const cols = getTableColumns(table) as Record<string, { name: string }>;
       const keys = Object.keys(cols).filter((k) => k !== "serverSeq");
+      // one row per id (the newest), so a single statement never touches a row twice
+      const byId = new Map<string, Record<string, unknown>>();
       for (const row of incoming) {
         const values: Record<string, unknown> = { userId: user.id };
         for (const k of keys) if (k !== "userId" && k in row) values[k] = row[k];
-        const { id: _id, userId: _u, ...updateSet } = values; // eslint-disable-line @typescript-eslint/no-unused-vars
-        await tx
-          .insert(table)
-          .values(values as never)
-          .onConflictDoUpdate({
-            target: table.id,
-            set: { ...updateSet, serverSeq: sql`nextval('sync_seq')` } as never,
-            // LWW + never touch another user's row
-            setWhere: and(eq(table.userId, user.id), sql`${table.updatedAt} < excluded.updated_at`),
-          });
+        const had = byId.get(values.id as string);
+        if (!had || (had.updatedAt as number) < (values.updatedAt as number)) byId.set(values.id as string, values);
       }
+      // the whole batch in one statement (a first sync can be a thousand rows: no query per row)
+      const set: Record<string, unknown> = { serverSeq: sql`nextval('sync_seq')` };
+      for (const k of keys) if (k !== "id" && k !== "userId") set[k] = sql.raw(`excluded."${cols[k].name}"`);
+      await tx
+        .insert(table)
+        .values([...byId.values()] as never)
+        .onConflictDoUpdate({
+          target: table.id,
+          set: set as never,
+          // LWW + never touch another user's row
+          setWhere: and(eq(table.userId, user.id), sql`${table.updatedAt} < excluded.updated_at`),
+        });
     }
 
     const out: SyncPull["changes"] = {};

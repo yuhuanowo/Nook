@@ -1,10 +1,18 @@
-import { apply, subscribe } from "@/lib/rooms/hub";
+import { apply, getRoom, subscribe } from "@/lib/rooms/hub";
 import { RoomAction, RoomCode, type RoomEvent } from "@/lib/rooms/protocol";
 
 /** GET → Server-Sent Events: a snapshot on connect, then every change. */
 export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) {
   const { code } = await ctx.params;
   if (!RoomCode.safeParse(code).success) return new Response("bad code", { status: 400 });
+  // joining a room that doesn't exist yet makes it; a full server says so instead of a broken stream
+  if (!getRoom(code)) {
+    try {
+      subscribe(code, () => {})();
+    } catch {
+      return Response.json({ error: "rooms-full", message: "現在開著的讀書房太多了，請稍後再試。" }, { status: 503 });
+    }
+  }
 
   const enc = new TextEncoder();
   let off = () => {};
@@ -45,6 +53,11 @@ export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">)
   if (!RoomCode.safeParse(code).success) return Response.json({ error: "bad-code" }, { status: 400 });
   const body = RoomAction.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "bad-action" }, { status: 400 });
-  const r = apply(code, body.data);
+  let r: ReturnType<typeof apply>;
+  try {
+    r = apply(code, body.data);
+  } catch {
+    return Response.json({ error: "rooms-full", message: "現在開著的讀書房太多了，請稍後再試。" }, { status: 503 });
+  }
   return Response.json(r, { status: r.ok ? 200 : 409 });
 }

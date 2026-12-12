@@ -23,6 +23,9 @@ function chrome(): string | undefined {
   return undefined;
 }
 
+// another dev server (a second worktree on its own port): NOOK_E2E_URL=http://localhost:3002
+const BASE = process.env.NOOK_E2E_URL ?? "http://localhost:3000";
+
 const launchOptions = { executablePath: chrome(), args: ["--autoplay-policy=no-user-gesture-required"] };
 
 export default defineConfig({
@@ -32,10 +35,10 @@ export default defineConfig({
   fullyParallel: false,
   workers: 2,
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:3000", trace: "retain-on-failure", screenshot: "only-on-failure" },
+  use: { baseURL: BASE, trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 }, launchOptions }, grepInvert: /@phone/ },
     { name: "phone", use: { ...devices["iPhone 13"], browserName: "chromium", launchOptions }, grep: /@phone/ },
   ],
-  webServer: { command: "pnpm dev", url: "http://localhost:3000", reuseExistingServer: true, timeout: 120_000 },
+  webServer: { command: "pnpm dev", url: BASE, reuseExistingServer: true, timeout: 120_000 },
 });
