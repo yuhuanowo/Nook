@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Link2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import { Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { Button, ChoiceCard, IconButton, Input, SegmentedSelect, Slider, cn, toast } from "@yuhuanowo/yunui";
 import { loadManifest } from "@/engines/music/sources/library";
 import { PLATFORM_NAME, parseMusicLink, type LinkPlatform } from "@/engines/music/sources/links";
 import { PanelHeader } from "./PanelHeader";
+import { BrandTile } from "@yuhuanowo/yunui/patterns";
+import { LINK_BRAND } from "@/features/music/brand";
 import { useSpotifyAuth } from "@/features/music/spotify-auth";
 import { useRoomPrefs, useRoomUi } from "../store";
 import { PLAYER_SHAPES } from "../RoomMenu";
@@ -268,12 +270,12 @@ function RecentLink({ r, on, onPlay }: { r: { url: string; platform: LinkPlatfor
   return (
     <li className="group flex items-center gap-2.5 rounded-xl pr-1 pl-1.5 hover:bg-foreground/5">
       <Button variant="ghost" onClick={onPlay} className="h-auto min-w-0 flex-1 justify-start gap-2.5 px-0 py-1.5 text-left font-normal hover:bg-transparent">
-        <span
-          className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-foreground/10 bg-cover bg-center"
-          style={meta?.thumbnail ? { backgroundImage: `url(${meta.thumbnail})` } : undefined}
-        >
-          {!meta?.thumbnail && <Link2 className="size-4 text-muted-foreground" />}
-        </span>
+        {meta?.thumbnail ? (
+          <span className="size-9 shrink-0 rounded-xl bg-muted bg-cover bg-center" style={{ backgroundImage: `url(${meta.thumbnail})` }} />
+        ) : (
+          // no cover yet: the service's mark in YunUI's tile
+          <BrandTile brand={LINK_BRAND[r.platform]} size={36} />
+        )}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm">{title}</span>
           <span className="block text-xs text-muted-foreground">

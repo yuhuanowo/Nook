@@ -8,6 +8,7 @@ import { typeOf, useWidgets, type Page, type SizeKey } from "./store";
 import { CATEGORIES, SIZES, WIDGETS, type WidgetDef } from "./widgets";
 import { px } from "./grid";
 import { fits, useGridInfo } from "./fit";
+import { IconTile } from "@yuhuanowo/yunui/patterns";
 
 /** previews at half size (a large 2×2 is 160px); a little smaller on phones so every size fits the pane */
 const usePreviewScale = () =>
@@ -69,9 +70,9 @@ export function WidgetGallery() {
                     aria-current={w.id === sel ? "true" : undefined}
                     className="h-8 w-full justify-start gap-2.5 px-2 font-normal max-sm:w-auto max-sm:shrink-0"
                   >
-                    <span className="grid size-5 shrink-0 place-items-center rounded-md bg-[var(--nook-accent)]/85 text-white">
-                      <w.icon className="size-3" />
-                    </span>
+                    <IconTile size={20} className="bg-[var(--nook-accent)]/85 text-white">
+                      <w.icon />
+                    </IconTile>
                     <span className="truncate">{w.name}</span>
                     {countOf(w.id) > 0 && (
                       <span className="ml-auto text-xs text-muted-foreground tabular-nums max-sm:hidden" aria-hidden data-count={countOf(w.id)}>
