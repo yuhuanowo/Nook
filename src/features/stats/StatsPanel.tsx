@@ -242,6 +242,9 @@ export function StatsPanel({ className }: { className?: string }) {
                 ),
               )}
               formatValue={fmt}
+              // future days: YunUI's fallback read "Unavailable" in English
+              unavailableLabel="還沒到"
+              emptyLabel="還沒有紀錄"
               tone="success"
               density="compact"
               className="max-w-md"
