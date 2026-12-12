@@ -40,6 +40,7 @@ import { Caption, type BodyProps } from "./parts";
 import { Empty, Hero, Meta, TINT } from "./kit";
 import { useWidgets, type WidgetKey } from "./store";
 import { DateField } from "@/lib/DateField";
+import { openLogin } from "@/features/account/LoginDialog";
 
 /** This widget instance's own saved data (habits, cards, a date), with a setter. */
 function useOwn<T>(key: WidgetKey | undefined, initial: T, sample: T): [T, (v: T) => void] {
@@ -658,7 +659,15 @@ export function FriendsBody({ size }: BodyProps) {
     return (
       <div className="flex h-full flex-col">
         <Caption icon={Trophy}>好友這週</Caption>
-        <Empty icon={Trophy} detail={size === "s" ? undefined : "登入後加好友，看這週誰讀最久。"}>
+        <Empty
+          icon={Trophy}
+          detail={size === "s" ? undefined : "登入後加好友，看這週誰讀最久。"}
+          action={
+            <Button size="sm" variant="secondary" onClick={openLogin}>
+              登入
+            </Button>
+          }
+        >
           登入後才看得到
         </Empty>
       </div>
