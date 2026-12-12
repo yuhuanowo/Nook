@@ -8,6 +8,21 @@ import { SubjectPicker } from "@/features/tasks/subjects";
 import { createExam, getDb, softDelete, updateExam } from "@/lib/db/local";
 import type { Exam } from "@/lib/db/types";
 import { formatCountdown, toLocalInput } from "./countdown";
+import { DateField } from "@/lib/DateField";
+
+/**
+ * Start adding an exam from anywhere (a widget's 加考試): the exam list opens on a new entry.
+ * The room's pill handles it; with no pill on screen (氛圍) the tasks panel opens and its copy does.
+ */
+export function newExam() {
+  const ask = () => window.dispatchEvent(new Event("nook:new-exam", { cancelable: true }));
+  if (ask()) {
+    void import("@/features/room/store").then(({ useRoomUi }) => {
+      useRoomUi.getState().openPanel("tasks");
+      window.setTimeout(ask, 250);
+    });
+  }
+}
 
 function useNow(intervalMs = 30_000) {
   const [now, setNow] = useState(() => Date.now());
@@ -32,6 +47,7 @@ export function ExamCountdown({ className }: { className?: string }) {
   const next = exams.find((e) => e.at > now);
 
   const [editing, setEditing] = useState<Exam | "new" | null>(null);
+  const [shown, setShown] = useState(false);
   const [name, setName] = useState("");
   const [at, setAt] = useState("");
   const [subjectId, setSubjectId] = useState<string | null>(null);
@@ -42,6 +58,17 @@ export function ExamCountdown({ className }: { className?: string }) {
     setAt(toLocalInput(e === "new" ? defaultAt() : e.at));
     setSubjectId(e === "new" ? null : e.subjectId);
   };
+  // a widget asked to add one: the first pill that hears it opens on a new entry
+  useEffect(() => {
+    const on = (e: Event) => {
+      if (e.defaultPrevented) return;
+      e.preventDefault();
+      setShown(true);
+      open("new");
+    };
+    window.addEventListener("nook:new-exam", on);
+    return () => window.removeEventListener("nook:new-exam", on);
+  }, []);
   const save = async () => {
     const n = name.trim();
     const t = new Date(at).getTime();
@@ -56,7 +83,13 @@ export function ExamCountdown({ className }: { className?: string }) {
   };
 
   return (
-    <Popover onOpenChange={(o) => !o && setEditing(null)}>
+    <Popover
+      open={shown}
+      onOpenChange={(o) => {
+        setShown(o);
+        if (!o) setEditing(null);
+      }}
+    >
       <PopoverTrigger asChild>
         <ToolbarItem label={next ? `考試倒數：${next.name}，${formatCountdown(next.at, now)}` : "考試倒數"} icon={<CalendarClock />} className={cn("max-w-full", className)}>
           {next ? (
@@ -101,12 +134,18 @@ export function ExamCountdown({ className }: { className?: string }) {
               placeholder="例如：電路學期末"
               aria-label="考試名稱"
             />
-            <Input
-              type="datetime-local"
-              value={at}
-              onChange={(e) => setAt(e.target.value)}
-              aria-label="考試時間"
-            />
+            {/* YunUI's date picker and a time field (the browser's datetime-local ignored the theme) */}
+            <div className="flex gap-2">
+              <DateField size="sm" aria-label="考試日期" value={at.slice(0, 10)} onChange={(d) => d && setAt(`${d}T${at.slice(11, 16) || "09:00"}`)} className="min-w-0 flex-1" />
+              <Input
+                type="time"
+                step={300}
+                value={at.slice(11, 16)}
+                onChange={(e) => e.target.value && setAt(`${at.slice(0, 10)}T${e.target.value}`)}
+                aria-label="考試時間"
+                className="h-8 w-28 text-sm"
+              />
+            </div>
             <div className="flex items-center gap-1.5">
               <SubjectPicker value={subjectId} onChange={setSubjectId} />
               <div className="flex-1" />

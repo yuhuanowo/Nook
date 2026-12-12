@@ -9,6 +9,7 @@ import { timer } from "@/features/rooms/timer";
 import { PHASE_LABEL, formatClock, hhmm } from "@/features/room/copy";
 import { dateText, useClockFont } from "@/features/room/clock/BigClock";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
+import { newExam } from "@/features/exams";
 import { useAlarms } from "@/features/alarms/store";
 import { useCountdownLeft } from "@/features/alarms/useCountdown";
 import { describeNext, nextOccurrence } from "@/features/alarms/due";
@@ -605,6 +606,18 @@ export function CalendarBody({ size, opts }: BodyProps) {
             <AgendaRow key={x.key} item={x} today={today} />
           ))}
         </ul>
+        {/* nothing on the day and nothing coming: say so once, and offer the two ways to fill it */}
+        {!items.length && !rest.length && max > 1 && (
+          <div className="nook-widget-ctl mt-2 flex flex-wrap gap-1.5">
+            <Button size="sm" variant="secondary" onClick={newExam}>
+              <Plus className="size-4" />
+              加考試
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => useRoomUi.getState().openPanel("tasks")}>
+              排任務
+            </Button>
+          </div>
+        )}
         {rest.length > 0 && items.length < max && (
           <>
             {items.length > 0 && <p className="mt-1.5 mb-1 text-xs font-semibold">接下來</p>}

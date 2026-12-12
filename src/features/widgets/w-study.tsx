@@ -7,6 +7,7 @@ import { Button, Checkbox, Heatmap, IconButton, Input, Textarea, cn } from "@yuh
 import { useTimer } from "@/features/timer/store";
 import { useRoomUi } from "@/features/room/store";
 import { useAlarms } from "@/features/alarms/store";
+import { newExam } from "@/features/exams";
 import { SubjectDot, useSubjects } from "@/features/tasks/subjects";
 import { fmtMinutes, heatmap, lastNDays, minutesByDay, streak, todayStats } from "@/features/stats/aggregate";
 import { createTask, getDb, setTaskCompleted } from "@/lib/db/local";
@@ -425,7 +426,8 @@ export function ExamBody({ size }: BodyProps) {
   const next = (rows ?? []).filter((e) => e.deletedAt == null && e.at > now).sort((a, b) => a.at - b.at);
   const days = (at: number) => Math.max(0, Math.ceil((new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000));
   const when = (at: number) => new Date(at).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric", weekday: "short" });
-  const add = () => useRoomUi.getState().openPanel("tasks");
+  // straight to a new exam (it used to open the tasks panel and leave the rest to you)
+  const add = newExam;
   if (!next.length)
     return (
       <div className="flex h-full flex-col">
