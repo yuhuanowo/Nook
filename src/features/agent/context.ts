@@ -19,7 +19,10 @@ export async function gatherContext(): Promise<StudyContext> {
     db.tasks.where("day").equals(today).toArray(),
     db.subjects.toArray(),
     db.exams.where("at").above(now).toArray(),
-    db.sessions.where("startedAt").above(now - 60 * 86_400_000).toArray(),
+    db.sessions
+      .where("startedAt")
+      .above(now - 60 * 86_400_000)
+      .toArray(),
     db.tasks.toArray(),
   ]);
   const taskTitle = new Map(allTasks.map((x) => [x.id, x.title]));

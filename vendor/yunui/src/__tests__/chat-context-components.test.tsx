@@ -53,6 +53,22 @@ describe("StreamingText", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Generation cancelled.");
   });
 
+  it("hands the visible text to renderContent and keeps state, caret and actions", () => {
+    const content: StreamingToken[] = [{ text: "**Bold** " }, { text: "and more" }];
+    const renderContent = vi.fn((text: string) => <article data-testid="rendered">{text.toUpperCase()}</article>);
+    const { rerender, container } = render(<StreamingText content={content} state="streaming" visibleCount={1} renderContent={renderContent} onAction={vi.fn()} />);
+    expect(renderContent).toHaveBeenLastCalledWith("**Bold** ");
+    expect(screen.getByTestId("rendered")).toHaveTextContent("**BOLD**");
+    expect(container.querySelector("[data-yunui='streaming-caret']")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Answer is streaming");
+    rerender(<StreamingText content={content} state="complete" renderContent={renderContent} onAction={vi.fn()} />);
+    expect(renderContent).toHaveBeenLastCalledWith("**Bold** and more");
+    expect(container.querySelector("[data-yunui='streaming-caret']")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy answer" })).toBeEnabled();
+    rerender(<StreamingText content={content} state="error" renderContent={renderContent} />);
+    expect(screen.getByRole("status")).toHaveTextContent("This answer could not be completed.");
+  });
+
   it("disables unavailable actions and keeps a collapsed source list inert", async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(<StreamingText content={[{ text: "Done." }]} sources={sources} followUps={["Ask again"]} />);

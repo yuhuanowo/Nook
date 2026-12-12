@@ -559,6 +559,12 @@ body {
       opacity 600ms var(--nook-ease);
     animation: nook-widget-in 460ms cubic-bezier(0.34, 1.32, 0.5, 1) backwards;
   }
+  /* the "doesn't fit" note steps aside while a panel or the expanded player is open (it peeked
+     out behind the panel on phones) */
+  html:is([data-panel="open"], [data-player="open"]) .nook-widget-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
   /* opening the room: widgets arrive with the clock and the dock (same wait for the scene),
      not before them; switching pages later pops them in at once */
   html:not([data-booted]) .nook-widget {

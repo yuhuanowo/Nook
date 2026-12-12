@@ -62,6 +62,11 @@ export {
     type AgentRunState,
 } from "./agent-run-status";
 export {
+    AgentLoading,
+    type AgentLoadingProps,
+    type AgentLoadingVariant,
+} from "./agent-loading";
+export {
     DiffTable,
     type DiffTableProps,
     type DiffTableRow,

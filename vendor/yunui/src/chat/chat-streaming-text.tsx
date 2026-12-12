@@ -57,6 +57,13 @@ export interface StreamingTextProps {
   labels?: StreamingTextLabels;
   onAction?: (action: StreamingAction) => void;
   onFollowUp?: (text: string, index: number) => void;
+  /**
+   * Render the visible answer text yourself (e.g. with `MarkdownRenderer` from
+   * `@yuhuanowo/yunui/content`). Receives the visible tokens' text joined in
+   * order; citation chips are not drawn in this mode, so encode citations in
+   * the rendered content instead. Defaults to plain pre-wrapped text.
+   */
+  renderContent?: (text: string) => React.ReactNode;
   className?: string;
 }
 
@@ -100,6 +107,7 @@ export function StreamingText({
   labels,
   onAction,
   onFollowUp,
+  renderContent,
   className,
 }: StreamingTextProps) {
   const baseId = useId();
@@ -132,7 +140,13 @@ export function StreamingText({
 
   return (
     <div data-yunui="streaming-text" data-state={state} className={cn("w-full", className)}>
-      {isEmpty ? <p role="status" className="text-[13px] leading-relaxed text-muted-foreground">{label.empty}</p> : (
+      {isEmpty ? <p role="status" className="text-[13px] leading-relaxed text-muted-foreground">{label.empty}</p> : renderContent ? (
+        <div className="min-w-0 break-words text-[13px] leading-relaxed text-foreground">
+          {renderContent(visibleContent.map((token) => token.text).join(""))}
+          {state === "streaming" ? <span role="status" className="sr-only">{label.streaming}</span> : null}
+          {state === "streaming" ? <span aria-hidden="true" data-yunui="streaming-caret" className="ml-0.5 inline-block h-3 w-0.5 translate-y-0.5 rounded-full bg-foreground motion-safe:animate-pulse motion-reduce:animate-none" /> : null}
+        </div>
+      ) : (
         <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-foreground">
           {visibleContent.map((token, index) => {
             if (token.cite || token.sourceId) {
