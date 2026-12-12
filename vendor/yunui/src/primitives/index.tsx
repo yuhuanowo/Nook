@@ -1879,3 +1879,4 @@ export {
 } from "./breadcrumb";
 export { Pagination, type PaginationProps } from "./pagination";
 export { Calendar, calendarDay, type CalendarProps, type CalendarLabels, type CalendarDay } from "./calendar";
+export { DatePicker, type DatePickerProps, type DatePickerLabels } from "./date-picker";

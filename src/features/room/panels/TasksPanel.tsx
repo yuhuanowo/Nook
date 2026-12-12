@@ -12,6 +12,7 @@ import { SubjectDot, SubjectPicker, useSubjects } from "@/features/tasks/subject
 import { useTimer } from "@/features/timer/store";
 import { createTask, getDb, reorderTask, setTaskCompleted, softDelete, updateTask } from "@/lib/db/local";
 import { dayKey, type Task } from "@/lib/db/types";
+import { DateField } from "@/lib/DateField";
 import { hhmm } from "../copy";
 import { useRoomPrefs } from "../store";
 import { PanelHeader } from "./PanelHeader";
@@ -170,11 +171,11 @@ export function TasksPanel() {
       )}
 
       {view === "later" && (
-        <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
           排在
-          <Input type="date" aria-label="哪一天" value={laterDay} min={addDays(today, 1)} onChange={(e) => e.target.value && setLaterDay(e.target.value)} className="h-8 w-[9.5rem]" />
+          <DateField size="sm" aria-label="哪一天" value={laterDay} min={addDays(today, 1)} onChange={(d) => d && setLaterDay(d)} className="w-[11rem]" />
           <span>{dayLabel(laterDay, today)}</span>
-        </label>
+        </div>
       )}
       <form onSubmit={add} className={cn("flex items-center gap-2", view === "later" ? "mt-2" : "mt-3")}>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={view === "backlog" ? "新增待辦…" : "新增任務…"} aria-label="新增任務" className="min-w-0 flex-1" />
@@ -232,7 +233,7 @@ function DayMenu({ t, today }: { t: Task; today: string }) {
             </span>
           </Button>
         ))}
-        <Input type="date" aria-label="選日期" defaultValue={t.day ?? ""} onChange={(e) => e.target.value && move(e.target.value)} className="my-1 h-8" />
+        <DateField size="sm" aria-label="選日期" placeholder="選一天…" value={t.day ?? ""} onChange={(d) => d && move(d)} className="my-1" />
         <Button size="sm" variant="ghost" className="justify-start font-normal" onClick={() => move(null)} disabled={!t.day}>
           不排日期（移到待辦）
         </Button>

@@ -52,6 +52,8 @@ export interface CalendarProps {
   hideHeader?: boolean;
   /** `md` (default) has 32 px days; `sm` 28 px with smaller type, for cards and widgets. */
   size?: "sm" | "md";
+  /** Days that can't be picked (shown faded, skipped by Enter / click), e.g. before a minimum. */
+  disabled?: (day: CalendarDay) => boolean;
   /** Every string the control announces. */
   labels?: CalendarLabels;
   className?: string;
@@ -106,7 +108,7 @@ function gridDays(month: CalendarDay, view: "month" | "week", weekStartsOn: 0 | 
  * Space picks. One Tab stop (roving tabindex).
  */
 export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calendar(
-  { month, onMonthChange, selected, onSelect, today: todayProp, marks, weekStartsOn = 1, view = "month", weekdays, formatMonth, hideHeader = false, size = "md", labels, className },
+  { month, onMonthChange, selected, onSelect, today: todayProp, marks, weekStartsOn = 1, view = "month", weekdays, formatMonth, hideHeader = false, size = "md", disabled, labels, className },
   ref,
 ) {
   const today = todayProp ?? keyOf(new Date());
@@ -187,6 +189,7 @@ export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function
               const isSel = day === selected;
               const isToday = day === today;
               const out = !inMonth(day);
+              const off = disabled?.(day) ?? false;
               return (
                 <span key={day} role="gridcell" aria-selected={isSel} className="flex justify-center">
                   <button
@@ -198,14 +201,15 @@ export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function
                     tabIndex={day === roving ? 0 : -1}
                     aria-label={labels?.day ? labels.day(day, dots.length) : day}
                     aria-current={isToday ? "date" : undefined}
+                    aria-disabled={off || undefined}
                     onClick={() => {
                       setFocus(day);
-                      onSelect?.(day);
+                      if (!off) onSelect?.(day);
                     }}
                     onKeyDown={(e) => {
                       if ((e.key === "Enter" || e.key === " ") && onSelect) {
                         e.preventDefault();
-                        onSelect(day);
+                        if (!off) onSelect(day);
                         return;
                       }
                       onKey(e, day);
@@ -214,9 +218,10 @@ export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function
                       "relative flex flex-col items-center justify-center rounded-lg tabular-nums transition-colors",
                       sm ? "size-7 text-[11px]" : "size-8 text-xs",
                       " focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
-                      isSel ? "bg-primary font-semibold text-primary-foreground" : "hover:bg-(--bg-hover)",
+                      isSel ? "bg-primary font-semibold text-primary-foreground" : off ? "cursor-default" : "hover:bg-(--bg-hover)",
                       !isSel && isToday && "font-semibold text-primary ring-1 ring-primary/50 ring-inset",
-                      !isSel && out && "text-muted-foreground/50",
+                      !isSel && (out || off) && "text-muted-foreground/50",
+                      off && "line-through decoration-muted-foreground/40",
                     )}
                   >
                     {parse(day).getDate()}

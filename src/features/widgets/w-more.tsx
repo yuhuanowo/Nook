@@ -39,6 +39,7 @@ import { useNow } from "@/lib/useNow";
 import { Caption, type BodyProps } from "./parts";
 import { Empty, Hero, Meta, TINT } from "./kit";
 import { useWidgets, type WidgetKey } from "./store";
+import { DateField } from "@/lib/DateField";
 
 /** This widget instance's own saved data (habits, cards, a date), with a setter. */
 function useOwn<T>(key: WidgetKey | undefined, initial: T, sample: T): [T, (v: T) => void] {
@@ -344,8 +345,16 @@ export function DayCountBody({ size, wkey }: BodyProps) {
         }}
       >
         <Caption icon={CalendarHeart}>倒數日</Caption>
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="寒假、生日、比賽…" aria-label="倒數什麼" className="h-8 text-sm" maxLength={30} />
-        <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label="哪一天" className="h-8 text-sm" />
+        {/* short placeholder: the small widget is ~130 px wide ("寒假、生日、比" was cut) */}
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="例如：寒假" aria-label="倒數什麼" className="h-8 text-sm" maxLength={30} />
+        <DateField
+          size="sm"
+          value={day}
+          onChange={setDay}
+          placeholder="哪一天"
+          aria-label="哪一天"
+          formatValue={(d) => new Date(`${d}T00:00`).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric", weekday: "short" })}
+        />
         <Button type="submit" size="sm" variant="secondary" className="mt-auto self-start" disabled={!name.trim() || !day}>
           <Check className="size-4" />
           好了

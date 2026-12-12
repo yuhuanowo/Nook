@@ -11,6 +11,16 @@ patch = fixes, anything may change between 0.x releases).
 
 ## [Unreleased]
 
+### DatePicker (from Nook)
+- Added `DatePicker`: a field that looks like `Input` (same height, border,
+  radius and focus ring; `size="sm"` for cards and toolbars) and opens the
+  `Calendar` in a popover. The value is a `YYYY-MM-DD` string; `min` / `max`
+  fade and refuse days outside them, `clearable` adds a ✕, `formatValue`,
+  `weekdays`, `formatMonth` and `labels` localise it. Replaces the browser's own
+  date input, which ignored the theme.
+- `Calendar` gains `disabled(day)`: those days stay visible (faded, struck
+  through, `aria-disabled`) but a click or Enter never picks them.
+
 ### Calendar and compact empty states (from Nook)
 - Added `Calendar`: a controlled month (or single-week) grid to pick a day and see
   which days have something on them (up to three coloured marks). Previous / next,
