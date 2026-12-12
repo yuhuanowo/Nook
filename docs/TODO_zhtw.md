@@ -168,4 +168,5 @@
 - [x] S4 瀏覽器自己的日期欄（「年/月/日」，不跟主題）→ YunUI 新的 `DatePicker`（加上 `Calendar disabled(day)`），用在任務面板、倒數日小工具和考試表單（加時間欄）；倒數日的提示字被切掉（「寒假、生日、比」）。
 - [x] S5 連續紀錄小工具：中尺寸最下面一列被切掉，而且前四週永遠空白（畫 18 週、只讀 100 天）；大尺寸格子很小、下半空著，「12/」被切 → 依空間量出放得下的週數（正方格），只讀那幾天；YunUI `Heatmap readout={false}` 給矮的卡片，精簡模式最後兩欄不放標籤。
 - [x] S6 考試小工具的「加考試」只打開任務面板 → 直接開新考試；空的大月曆提供「加考試／排任務」；沒登入的好友小工具有「登入」按鈕；⌘K 底部寫 1 2 3 4（四頁）和 ?；音景面板每個聲音的滑桿和總音量對齊並顯示數值。`tests/e2e/exams.spec.ts`。
-- [ ] S7 還沒做：YunUI 的修改（DatePicker、Calendar disabled、Heatmap readout）只在 `vendor/yunui`，合併後要 `pnpm yunui:push`，並照 YunUI 規則補 WebKit／淺色截圖；鬧鐘和考試的時間欄仍是瀏覽器原生的。
+- [x] S8 同一輪的其他修正：登入視窗打開時焦點框落在 ✕（手機、表單還沒載入時）→ 桌面落在信箱欄，觸控裝置落在視窗本身；手機的科目選單只看到一個怪符號，看不到「科目」（YunUI Combobox 不管有沒有按鈕都留 80 px）；統計熱度圖未來的日子顯示英文「Unavailable」；/api/week-card 遇到離譜數字會畫出「Infinity 小時」。e2e：新日期欄用的 `pickDay`；API 測試確認別的帳號蓋不掉你的資料。
+- [ ] S7 還沒做：YunUI 的修改（DatePicker、Calendar disabled、Heatmap readout、Combobox 內距）只在 `vendor/yunui`，合併後要 `pnpm yunui:push`，並照 YunUI 規則補 WebKit／淺色截圖；鬧鐘和考試的時間欄仍是瀏覽器原生的。
