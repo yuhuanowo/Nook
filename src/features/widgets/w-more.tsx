@@ -23,7 +23,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage, Button, Checkbox, DonutChart, IconButton, Input, cn } from "@yuhuanowo/yunui";
+import { Avatar, AvatarFallback, AvatarImage, Button, Checkbox, DonutChart, IconButton, Input, Progress, cn } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import { defaultLocation } from "@/engines/bridge/derive";
 import { SPRITE_SCENES, allSceneIds, sceneName } from "@/engines/scene/sprite/scenes";
@@ -711,11 +711,7 @@ export function FriendsBody({ size }: BodyProps) {
               </Avatar>
             )}
             <span className={cn("min-w-0 flex-1 truncate", r.me && "font-medium")}>{r.name}</span>
-            {size === "l" && (
-              <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted" aria-hidden>
-                <span className="block h-full rounded-full" style={{ width: `${(r.weekMinutes / max) * 100}%`, background: TINT }} />
-              </span>
-            )}
+            {size === "l" && <Progress value={(r.weekMinutes / max) * 100} label={`${r.name} 這週`} className="h-1.5 w-16 shrink-0" />}
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{dur(r.weekMinutes)}</span>
           </li>
         ))}
