@@ -33,10 +33,18 @@ describe("generated backdrops (abstract colour fields)", () => {
     expect(gradientBrightness(getGradient("gradient:cotton").colors)).toBeGreaterThan(0.8);
     for (const g of GRADIENTS) {
       if (gradientBrightness(g.colors) > 0.75) expect(g.ink, g.id).toBeTruthy();
-      if (g.night) expect(g.night).toHaveLength(g.colors.length);
+      if (g.family === "soft" && g.night) expect(g.night).toHaveLength(g.colors.length);
       expect(g.colors.length).toBeGreaterThanOrEqual(4);
       expect(gradientCss(g.colors)).toMatch(/radial-gradient\(/);
     }
+  });
+
+  it("two families: 柔光 (Paper) and 流動 (v1's flow, four colours each)", () => {
+    expect(GRADIENTS.filter((g) => g.family === "soft")).toHaveLength(8);
+    const flow = GRADIENTS.filter((g) => g.family === "flow");
+    expect(flow.map((g) => g.id)).toEqual(["flow-thermal", "flow-cotton", "flow-deepsea", "flow-accent"]);
+    for (const g of flow) expect(g.colors).toHaveLength(4);
+    expect(new Set(GRADIENTS.map((g) => g.name)).size).toBe(GRADIENTS.length);
   });
 
   it("they join the scene list and have names", () => {

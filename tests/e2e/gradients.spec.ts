@@ -8,7 +8,7 @@ const OUT = process.env.NOOK_SHOTS;
 
 test("every generated backdrop draws, and tells the room how bright it is", async ({ page }) => {
   await openRoom(page);
-  for (const id of ["thermal", "lava", "dusk", "aurora", "cotton", "nightfog", "deepsea", "accent"]) {
+  for (const id of ["thermal", "lava", "dusk", "aurora", "cotton", "nightfog", "deepsea", "accent", "flow-thermal", "flow-cotton", "flow-deepsea", "flow-accent"]) {
     await setScene(page, `gradient:${id}`);
     const stage = page.getByRole("img", { name: /^場景：/ });
     await expect(stage).toBeVisible();
@@ -26,7 +26,8 @@ test("the scene panel lists them, 隨機 changes the scene, and 會動 off keeps
   await openRoom(page);
   await page.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { openPanel: (p: string) => void } } } }).__nook.ui.getState().openPanel("scenes"));
   const panel = page.getByRole("heading", { name: "場景" }).locator("xpath=ancestor::div[3]");
-  await expect(page.getByText("沒有圖：極簡和生成的背景")).toBeVisible();
+  await expect(page.getByText("柔光", { exact: true })).toBeVisible();
+  await expect(page.getByText("流動", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /熔岩燈/ }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as N).__nook.bridge.getState().sceneId)).toBe("gradient:lava");
   if (OUT) await page.screenshot({ path: `${OUT}/gradient-panel.png` });

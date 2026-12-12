@@ -8,7 +8,7 @@ import { useRoomUi } from "../store";
 import { useWeatherPlace, weatherLine } from "@/features/scene/WeatherSettings";
 import { useBridge } from "@/engines/bridge/store";
 import { MINIMAL_ID, SPRITE_SCENES, isMinimal } from "@/engines/scene/sprite/scenes";
-import { GRADIENTS, GRADIENT_PREFIX } from "@/engines/scene/gradient/presets";
+import { FLOW_GRADIENTS, GRADIENT_PREFIX, SOFT_GRADIENTS, type Backdrop } from "@/engines/scene/gradient/presets";
 import { GradientThumb } from "@/features/scene/GradientStage";
 import { shuffleScene } from "@/features/scene/scenePrefs";
 import { MinimalThumb } from "@/features/scene/MinimalThumb";
@@ -67,13 +67,23 @@ export function ScenesPanel() {
   );
 }
 
-/** Backdrops made live on the GPU: gradients that drift, blobs that rise, curtains of light. */
+/** Backdrops made live on the GPU, in two families: 柔光 (soft drifting masses) and 流動 (colours folding like ink). */
 function GeneratedScenes({ sceneId }: { sceneId: string }) {
   const moving = useBridge((s) => s.sceneMotion);
+  const card = (g: Backdrop) => (
+    <ChoiceCard
+      key={g.id}
+      selected={sceneId === GRADIENT_PREFIX + g.id}
+      onClick={() => useBridge.getState().setScene(GRADIENT_PREFIX + g.id)}
+      media={<GradientThumb preset={g} />}
+      title={g.name}
+      description={g.note}
+    />
+  );
   return (
     <>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">沒有圖：極簡和生成的背景</p>
+        <p className="text-xs text-muted-foreground">柔光</p>
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
           會動
           <Switch size="sm" checked={moving} onCheckedChange={(v) => useBridge.getState().setScenePrefs({ sceneMotion: v })} aria-label="生成的背景會動" />
@@ -81,17 +91,10 @@ function GeneratedScenes({ sceneId }: { sceneId: string }) {
       </div>
       <div className="grid grid-cols-2 gap-2">
         <ChoiceCard selected={isMinimal(sceneId)} onClick={() => useBridge.getState().setScene(MINIMAL_ID)} media={<MinimalThumb />} title="極簡" description="只有時鐘" />
-        {GRADIENTS.map((g) => (
-          <ChoiceCard
-            key={g.id}
-            selected={sceneId === GRADIENT_PREFIX + g.id}
-            onClick={() => useBridge.getState().setScene(GRADIENT_PREFIX + g.id)}
-            media={<GradientThumb preset={g} />}
-            title={g.name}
-            description={g.note}
-          />
-        ))}
+        {SOFT_GRADIENTS.map(card)}
       </div>
+      <p className="mt-4 mb-2 text-xs text-muted-foreground">流動</p>
+      <div className="grid grid-cols-2 gap-2">{FLOW_GRADIENTS.map(card)}</div>
     </>
   );
 }

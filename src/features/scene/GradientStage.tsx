@@ -5,7 +5,8 @@ import { MeshGradient } from "@paper-design/shaders-react";
 import type { PaperShaderElement } from "@paper-design/shaders";
 import { defaultLocation, effectiveTime, effectiveWeather, skyAt } from "@/engines/bridge/derive";
 import { useBridge } from "@/engines/bridge/store";
-import { getGradient, gradientBrightness, gradientCss, liftChroma, mixColors, type GradientPreset } from "@/engines/scene/gradient/presets";
+import { backdropCss, getGradient, gradientBrightness, gradientCss, liftChroma, mixColors, type Backdrop, type FlowPreset, type GradientPreset } from "@/engines/scene/gradient/presets";
+import { FlowRenderer, hexToVec, type Brightness } from "@/engines/scene/gradient/flow";
 import { useRoomPrefs } from "@/features/room/store";
 
 /**
@@ -63,22 +64,64 @@ function useSun() {
   return sun;
 }
 
+/** v1's 主色 flow: four steps of the accent scale, deep → bright, stopping short of the palest */
+function flowAccentColors(accent: string): string[] | null {
+  if (typeof document === "undefined") return null;
+  const s = getComputedStyle(document.documentElement);
+  const steps = [100, 300, 700, 900].map((k) => s.getPropertyValue(`--scheme-${accent}-${k}`).trim());
+  if (steps.some((x) => !x)) return null;
+  const hex = steps.map(toHex);
+  return hex.every(Boolean) ? (hex as string[]) : null;
+}
+
 /** The colours a preset paints with right now. */
-export function usePresetColors(preset: GradientPreset, sun = 0.5) {
+export function usePresetColors(preset: Backdrop, sun = 0.5) {
   const accent = useRoomPrefs((s) => s.accent);
   const [fromAccent, setFromAccent] = useState<string[] | null>(null);
-  const isAccent = preset.id === "accent";
+  const isAccent = preset.id === "accent" || preset.id === "flow-accent";
   // read a frame later, once the theme for this accent has been applied
   useEffect(() => {
     if (!isAccent) return;
-    const id = requestAnimationFrame(() => setFromAccent(accentColors(accent)));
+    const id = requestAnimationFrame(() => setFromAccent(preset.family === "flow" ? flowAccentColors(accent) : accentColors(accent)));
     return () => cancelAnimationFrame(id);
-  }, [isAccent, accent]);
-  const night = preset.night ? Math.round(nightness(sun) * 20) / 20 : 0;
+  }, [isAccent, accent, preset.family]);
+  const nightColors = preset.family === "soft" ? preset.night : undefined;
+  const night = nightColors ? Math.round(nightness(sun) * 20) / 20 : 0;
   return useMemo(() => {
     if (isAccent && fromAccent) return fromAccent;
-    return preset.night && night > 0 ? mixColors(preset.colors, preset.night, night) : preset.colors;
-  }, [isAccent, fromAccent, preset, night]);
+    return nightColors && night > 0 ? mixColors(preset.colors, nightColors, night) : preset.colors;
+  }, [isAccent, fromAccent, preset, nightColors, night]);
+}
+
+/** a backdrop's ink: pale ones take dark type while the sun is up */
+function useInk(preset: Backdrop, sceneId: string, sun: number) {
+  useEffect(() => {
+    const root = document.documentElement;
+    if (preset.ink && sun > 0) {
+      root.dataset.ink = "dark";
+      root.dataset.inkScene = sceneId;
+      root.style.setProperty("--scene-ink", preset.ink.color);
+      root.style.setProperty("--scene-light", preset.ink.accent);
+    } else if (root.dataset.inkScene === sceneId) {
+      delete root.dataset.ink;
+      delete root.dataset.inkScene;
+    }
+    return () => {
+      if (root.dataset.inkScene === sceneId) {
+        delete root.dataset.ink;
+        delete root.dataset.inkScene;
+      }
+    };
+  }, [preset, sceneId, sun]);
+}
+
+/** set the room's light / brightness / shade from a backdrop (a guess, then measurements) */
+function setSceneLight(light: string, b: Brightness) {
+  const root = document.documentElement;
+  root.style.setProperty("--scene-light", light);
+  root.style.setProperty("--scene-bright", b.all.toFixed(2));
+  // pale behind the clock → a deeper shade there (0.1 on dark pictures, up to 0.34)
+  root.style.setProperty("--scene-scrim", Math.min(0.34, Math.max(0.1, (b.centre - 0.3) * 0.7)).toFixed(2));
 }
 
 /** pixel budgets, high to low: the field is soft, so fewer pixels stretched still look right */
@@ -97,8 +140,73 @@ function useReducedMotion() {
   );
 }
 
+/** A generated backdrop (gradient:<id>): a 柔光 field (Paper) or a 流動 field (v1). */
 export function GradientStage({ sceneId }: { sceneId: string }) {
   const preset = getGradient(sceneId);
+  return preset.family === "flow" ? <FlowStage key={preset.id} preset={preset} sceneId={sceneId} /> : <SoftStage key={preset.id} preset={preset} sceneId={sceneId} />;
+}
+
+/** 「流動」: v1's flow shader, exactly as it looked, with the room's backdrop duties around it. */
+function FlowStage({ preset, sceneId }: { preset: FlowPreset; sceneId: string }) {
+  const motionOn = useBridge((s) => s.sceneMotion);
+  const reduced = useReducedMotion();
+  const moving = motionOn && !reduced;
+  const sun = useSun();
+  const colors = usePresetColors(preset, sun);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [gl, setGl] = useState<boolean | null>(null);
+  const light = preset.id === "flow-accent" ? colors[3] : preset.light;
+  useInk(preset, sceneId, sun);
+
+  // a first guess from the colours until the picture is measured
+  useEffect(() => {
+    const g = gradientBrightness(colors);
+    setSceneLight(light, { all: g, centre: g });
+  }, [colors, light]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const r = FlowRenderer.create(canvas);
+    setGl(!!r);
+    if (!r) return;
+    r.onBrightness = (b) => setSceneLight(document.documentElement.dataset.inkScene === sceneId && preset.ink ? preset.ink.accent : light, b);
+    const push = () => {
+      const s = useBridge.getState();
+      const loc = s.location ?? defaultLocation();
+      const sunAlt = skyAt(effectiveTime(s), loc.lat, loc.lon).sunAltitude;
+      // v1: a little dimmer after dark; the shapes and colours stay the same
+      const dim = sunAlt > 0 ? 1 : sunAlt > -0.2 ? 1 - (-sunAlt / 0.2) * 0.15 : 0.85;
+      r.set({ colors: colors.map(hexToVec), speed: preset.speed, rain: effectiveWeather(s).rain, dim, moving });
+    };
+    const resize = () => r.resize(window.innerWidth, window.innerHeight);
+    const onVis = () => (document.visibilityState === "visible" ? r.start() : r.stop());
+    push();
+    resize();
+    const unsub = useBridge.subscribe(push);
+    const timer = window.setInterval(push, 60_000);
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      unsub();
+      window.clearInterval(timer);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVis);
+      r.dispose();
+    };
+  }, [colors, preset, moving, light, sceneId]);
+
+  return (
+    <div className="fixed inset-0 z-0 overflow-hidden" style={{ background: backdropCss(preset, colors) }} role="img" aria-label={`場景：${preset.name}`}>
+      {/* the still CSS picture shows first and stays when WebGL isn't there */}
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full transition-opacity duration-700 ease-out" style={{ opacity: gl ? 1 : 0 }} aria-hidden />
+      <div className="nook-scrim pointer-events-none absolute inset-0" />
+    </div>
+  );
+}
+
+/** 「柔光」: Paper Shaders' MeshGradient. */
+function SoftStage({ preset, sceneId }: { preset: GradientPreset; sceneId: string }) {
   const motionOn = useBridge((s) => s.sceneMotion);
   const reduced = useReducedMotion();
   const moving = motionOn && !reduced;
@@ -157,24 +265,7 @@ export function GradientStage({ sceneId }: { sceneId: string }) {
   }, [colors]);
 
   // pale presets take dark type while it's light out (like the pale pixel scenes)
-  useEffect(() => {
-    const root = document.documentElement;
-    if (preset.ink && sun > 0) {
-      root.dataset.ink = "dark";
-      root.dataset.inkScene = sceneId;
-      root.style.setProperty("--scene-ink", preset.ink.color);
-      root.style.setProperty("--scene-light", preset.ink.accent);
-    } else if (root.dataset.inkScene === sceneId) {
-      delete root.dataset.ink;
-      delete root.dataset.inkScene;
-    }
-    return () => {
-      if (root.dataset.inkScene === sceneId) {
-        delete root.dataset.ink;
-        delete root.dataset.inkScene;
-      }
-    };
-  }, [preset, sceneId, sun]);
+  useInk(preset, sceneId, sun);
 
   // the machine can't keep up (two slow 2-second windows after a warm-up): draw fewer pixels
   useEffect(() => {
@@ -233,7 +324,7 @@ export function GradientStage({ sceneId }: { sceneId: string }) {
 }
 
 /** Preview tile: a still CSS picture of the preset's colours. */
-export function GradientThumb({ preset }: { preset: GradientPreset }) {
+export function GradientThumb({ preset }: { preset: Backdrop }) {
   const colors = usePresetColors(preset);
-  return <span className="block aspect-video" style={{ background: gradientCss(colors) }} aria-hidden />;
+  return <span className="block aspect-video" style={{ background: backdropCss(preset, colors) }} aria-hidden />;
 }

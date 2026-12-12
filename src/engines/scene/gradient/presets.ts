@@ -1,8 +1,11 @@
 /**
- * Generated backdrops: abstract colour fields, nothing depicted — large soft masses of
- * colour that drift and fold into each other, with fine grain. Drawn by Paper Shaders'
- * MeshGradient (@paper-design/shaders, Apache-2.0; see THIRD_PARTY_NOTICES.md); each
- * preset is a mood: a curated palette and how it moves.
+ * Generated backdrops: abstract colour fields, nothing depicted. Two families:
+ * - 「柔光」 (family "soft"): large soft masses of colour that drift and fold into each
+ *   other, with fine grain — Paper Shaders' MeshGradient (@paper-design/shaders,
+ *   Apache-2.0; see THIRD_PARTY_NOTICES.md);
+ * - 「流動」 (family "flow"): the first generated gradients (v1), colours folding like heat
+ *   haze or ink in water — our own small shader (flow.ts), kept exactly as they looked.
+ * Each preset is a mood: a curated palette and how it moves.
  *
  * Scene ids are "gradient:<id>".
  */
@@ -23,6 +26,7 @@ export interface MeshMotion {
 }
 
 export interface GradientPreset {
+  family: "soft";
   id: string;
   name: string;
   note: string;
@@ -41,7 +45,7 @@ export const GRADIENT_PREFIX = "gradient:";
 
 const m = (o: Partial<MeshMotion> & Pick<MeshMotion, "frame" | "rotation">): MeshMotion => ({ distortion: 0.8, swirl: 0.2, speed: 0.18, grainMixer: 0.12, grainOverlay: 0.1, ...o });
 
-export const GRADIENTS: GradientPreset[] = [
+export const SOFT_GRADIENTS: GradientPreset[] = ([
   {
     id: "thermal",
     name: "熱感",
@@ -109,7 +113,32 @@ export const GRADIENTS: GradientPreset[] = [
     motion: m({ distortion: 0.8, swirl: 0.2, speed: 0.18, frame: 5000, rotation: 160 }),
     light: "#9d8cff",
   },
+] as Omit<GradientPreset, "family">[]).map((g) => ({ ...g, family: "soft" as const }));
+
+/** 「流動」: v1's flow presets, colours and pace exactly as in the first version */
+export interface FlowPreset {
+  family: "flow";
+  id: string;
+  name: string;
+  note: string;
+  /** four colours, deep → bright. For "flow-accent" these are only stand-ins until the 主色 is read. */
+  colors: [string, string, string, string];
+  speed: number;
+  light: string;
+  ink?: { color: string; accent: string };
+}
+
+export const FLOW_GRADIENTS: FlowPreset[] = [
+  { family: "flow", id: "flow-thermal", name: "流金", note: "熱成像那樣流動", colors: ["#12002b", "#7a0f6b", "#f2542d", "#ffd23f"], speed: 1, light: "#ff9a4d" },
+  { family: "flow", id: "flow-cotton", name: "粉雲", note: "淡淡的粉藍", colors: ["#9bb7e6", "#c9b6f2", "#f6c6dd", "#fff1e6"], speed: 0.6, light: "#f6a6c8", ink: { color: "#2b2440", accent: "#8a5cc2" } },
+  { family: "flow", id: "flow-deepsea", name: "潮汐", note: "很深很靜的藍", colors: ["#01040d", "#04183a", "#0d4f8b", "#4fb3d9"], speed: 0.5, light: "#5fb8e6" },
+  { family: "flow", id: "flow-accent", name: "流色", note: "用你選的主色流動", colors: ["#0b0a14", "#2a2360", "#5b4bd6", "#b9b0ff"], speed: 0.7, light: "#9d8cff" },
 ];
+
+export type Backdrop = GradientPreset | FlowPreset;
+
+/** every generated backdrop: 柔光 first, then 流動 */
+export const GRADIENTS: Backdrop[] = [...SOFT_GRADIENTS, ...FLOW_GRADIENTS];
 
 /** Presets that no longer exist, and the mood closest to each (a saved choice moves there). */
 export const GRADIENT_ALIASES: Record<string, string> = { silk: "aurora", matcha: "aurora", rainglass: "nightfog" };
@@ -122,9 +151,18 @@ export const migrateSceneId = (sceneId: string) => {
 };
 
 export const isGradient = (sceneId: string) => sceneId.startsWith(GRADIENT_PREFIX);
-export const getGradient = (sceneId: string) => GRADIENTS.find((g) => GRADIENT_PREFIX + g.id === migrateSceneId(sceneId)) ?? GRADIENTS[0];
+export const getGradient = (sceneId: string): Backdrop => GRADIENTS.find((g) => GRADIENT_PREFIX + g.id === migrateSceneId(sceneId)) ?? GRADIENTS[0];
 
-/** A still CSS picture of the colours (first paint, thumbnails, and without WebGL). */
+/** A still CSS picture of a backdrop (first paint, thumbnails, and without WebGL). */
+export const backdropCss = (b: Backdrop, colors: readonly string[] = b.colors) => (b.family === "flow" ? flowCssOf(colors) : gradientCss(colors));
+
+/** v1's still picture of a flow preset */
+const flowCssOf = (colors: readonly string[]) => {
+  const [a, b, c, d] = colors;
+  return `radial-gradient(70% 70% at 20% 25%, ${d}, transparent 65%), radial-gradient(80% 80% at 85% 30%, ${c}, transparent 60%), radial-gradient(90% 90% at 50% 100%, ${b}, transparent 70%), ${a}`;
+};
+
+/** A still CSS picture of the colours of a 柔光 preset. */
 export function gradientCss(colors: readonly string[]): string {
   const [a, b, c, d, e = d] = colors;
   return `radial-gradient(70% 80% at 78% 22%, ${e}, transparent 62%), radial-gradient(60% 70% at 85% 80%, ${c}, transparent 65%), radial-gradient(70% 70% at 18% 70%, ${b}, transparent 70%), radial-gradient(50% 60% at 40% 30%, ${d}99, transparent 70%), ${a}`;
