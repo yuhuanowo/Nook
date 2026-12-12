@@ -112,9 +112,10 @@ export function Palette() {
       footer={
         <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span><Kbd>空白鍵</Kbd> 開始/暫停</span>
-          <span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd> 切模式</span>
+          <span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd><Kbd>4</Kbd> 換頁</span>
           <span><Kbd>G</Kbd><Kbd>R</Kbd><Kbd>A</Kbd><Kbd>T</Kbd><Kbd>S</Kbd><Kbd>M</Kbd> 面板</span>
           <span><Kbd>F</Kbd> 全螢幕</span>
+          <span><Kbd>?</Kbd> 全部快捷鍵</span>
         </span>
       }
       labels={{ placeholder: "想做什麼？", title: "指令", close: "關閉" }}
