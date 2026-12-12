@@ -8,6 +8,7 @@ import { BigClock, Roll, Secs, dateText, useClockFont } from "./clock/BigClock";
 import { FocusTaskPicker } from "./FocusTaskPicker";
 import { timer } from "@/features/rooms/timer";
 import { useRoomPrefs } from "./store";
+import { TALLY_ICONS } from "./tally";
 import { usePip } from "./usePip";
 import { useNow } from "@/lib/useNow";
 import { CountdownLine, PinnedNotes } from "@/features/alarms/HomeTools";
@@ -38,6 +39,7 @@ export function Hero() {
 /** Optional greeting, and a quiet line while a session runs in the background. */
 function HomeExtras() {
   const showGreeting = useRoomPrefs((s) => s.showGreeting);
+  const greetingText = useRoomPrefs((s) => s.greetingText.trim());
   const status = useTimer((s) => s.status);
   const phase = useTimer((s) => s.phase);
   const state = status !== "running" ? "idle" : phase === "focus" ? "focus" : "break";
@@ -47,7 +49,7 @@ function HomeExtras() {
       <div className="on-scene pointer-events-none absolute inset-x-0 bottom-[calc(50%+var(--face-half)+1.25rem)] flex flex-col items-center gap-3 px-4 text-center">
         <PinnedNotes />
         {/* the greeting (if on) goes quiet when idle; the date stays, a little brighter when idle */}
-        {showGreeting && <p className="nook-greet text-lg font-medium text-white/85 max-sm:text-base">{greeting(new Date(now).getHours(), state)}</p>}
+        {showGreeting && <p className="nook-greet text-lg font-medium text-white/85 max-sm:text-base">{greetingText || greeting(new Date(now).getHours(), state)}</p>}
         <p className="nook-dateline text-base font-medium text-white/80" suppressHydrationWarning>
           {dateText(new Date(now))}
         </p>
@@ -81,6 +83,7 @@ function FocusTimer() {
   const status = useTimer((s) => s.status);
   const round = useTimer((s) => s.round);
   const rounds = useTimer((s) => s.roundsBeforeLong);
+  const tally = useRoomPrefs((s) => s.tally);
   const pip = usePip();
   const remaining = useRemainingMs();
   const hour12 = useRoomPrefs((s) => s.hour12);
@@ -118,7 +121,10 @@ function FocusTimer() {
             // a long break comes after the last round: all of them are done
             const past = phase === "long" || i < round;
             const current = phase === "focus" && i === round;
-            return <span key={i} className={cn("size-1.5 rounded-full transition-colors", past ? "bg-[var(--accent-solid-strong)]" : current ? "bg-white" : "bg-white/25")} />;
+            const tone = past ? "var(--accent-solid-strong)" : current ? "rgb(255 255 255)" : "rgb(255 255 255 / 0.25)";
+            if (tally === "dot") return <span key={i} className="size-1.5 rounded-full transition-colors" style={{ background: tone }} />;
+            const Mark = TALLY_ICONS[tally];
+            return <Mark key={i} className="size-3 transition-colors" style={{ color: tone }} fill={past ? "currentColor" : "none"} strokeWidth={2.25} aria-hidden />;
           })}
         </div>
         <p className="text-sm text-white/70">

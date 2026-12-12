@@ -1,4 +1,5 @@
 import { AgentRequest, type AgentEvent } from "@/lib/agent/protocol";
+import { explainFailure } from "@/lib/agent/errors";
 import { runCompanion } from "@/lib/agent/run";
 import { getUser } from "@/lib/auth/session";
 import { DAILY_LIMIT, REQUIRE_LOGIN, agentEnabled, takeTurn } from "@/lib/agent/usage";
@@ -45,8 +46,8 @@ export async function POST(req: Request) {
         await runCompanion(body.data, emit, req.signal, user?.id);
       } catch (e) {
         if (!req.signal.aborted) {
-          console.error("[agent]", e);
-          emit({ type: "error", message: "夥伴暫時連不上，等一下再試。" });
+          console.error("[agent]", e instanceof Error ? e.message : e);
+          emit({ type: "error", ...explainFailure(e) });
         }
       }
       emit({ type: "done" });

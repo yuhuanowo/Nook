@@ -27,6 +27,18 @@ patch = fixes, anything may change between 0.x releases).
 - `Combobox` pads its field only for the buttons it shows (it always kept
   80 px on the right): a narrow empty field keeps its placeholder readable.
 
+### Agent loading and rendered streaming answers (from Nook)
+- Added `AgentLoading` to `/ai`: a pixel-grid loader (`drive`, `dots`, `orbit`)
+  with a shimmering label and an elapsed clock, for the wait before an agent's
+  first token or a long tool call. Adapted from Beautiful UI's `LoadingState`
+  (MIT, pinned commit); the Surfer video variant is left out. The clock counts
+  from the host's `startedAt`, and reduced motion keeps the grid still.
+- `StreamingText` gains `renderContent`: hand the visible text to your own
+  renderer (e.g. `MarkdownRenderer`) while keeping the streaming caret, state
+  messages, actions, sources and follow-ups.
+- `GenerationStats` gains `formatLatency`, so the latency chip can read `8.8 秒`
+  instead of a raw millisecond count.
+
 ### Calendar and compact empty states (from Nook)
 - Added `Calendar`: a controlled month (or single-week) grid to pick a day and see
   which days have something on them (up to three coloured marks). Previous / next,

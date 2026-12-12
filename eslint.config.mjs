@@ -9,6 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // the embedded YunUI has its own lint and tests (vendor/yunui)
     "vendor/**",
+    // agent worktrees (parallel work in progress)
+    ".claude/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

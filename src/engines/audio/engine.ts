@@ -130,7 +130,7 @@ export function startAudioEngine(): () => void {
     if (kind !== "alarm" && now - lastChime < 1500) return; // timer + bridge event for the same completion
     lastChime = now;
     const g = getAudioGraph();
-    if (g) playChime(g, kind);
+    if (g) playChime(g, kind, useBridge.getState().chimeVoice);
   };
 
   const offGraph = onAudioGraph((g) => {

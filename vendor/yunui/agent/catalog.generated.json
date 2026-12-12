@@ -9692,6 +9692,139 @@
     },
     {
       "entry": "./ai",
+      "name": "AgentLoading",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/ai/agent-loading.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import { AgentLoading } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        },
+        "component": {
+          "path": "site/content/docs/ai/agent-loading.mdx",
+          "route": "/docs/ai/agent-loading"
+        }
+      },
+      "signature": "({ label, variant, startedAt, showElapsed, formatElapsed, className, ...props }: AgentLoadingProps): JSX.Element",
+      "props": "AgentLoadingProps",
+      "propsFields": [
+        {
+          "name": "formatElapsed",
+          "required": false,
+          "type": "((seconds: number) => string) | undefined",
+          "description": "Format the elapsed seconds. Defaults to `4.2s` / `1m 3.0s`.",
+          "source": "src/ai/agent-loading.tsx"
+        },
+        {
+          "name": "label",
+          "required": true,
+          "type": "string",
+          "description": "The single visible and accessible status text.",
+          "source": "src/ai/agent-loading.tsx"
+        },
+        {
+          "name": "showElapsed",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "Show the elapsed clock.",
+          "source": "src/ai/agent-loading.tsx",
+          "default": "true"
+        },
+        {
+          "name": "startedAt",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Epoch ms the work started. Without it the clock counts from mount.",
+          "source": "src/ai/agent-loading.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "AgentLoadingVariant | undefined",
+          "description": "",
+          "source": "src/ai/agent-loading.tsx"
+        }
+      ],
+      "inheritsExternalProps": true
+    },
+    {
+      "entry": "./ai",
+      "name": "AgentLoadingProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/agent-loading.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { AgentLoadingProps } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "formatElapsed",
+          "required": false,
+          "type": "((seconds: number) => string) | undefined",
+          "description": "Format the elapsed seconds. Defaults to `4.2s` / `1m 3.0s`.",
+          "source": "src/ai/agent-loading.tsx"
+        },
+        {
+          "name": "label",
+          "required": true,
+          "type": "string",
+          "description": "The single visible and accessible status text.",
+          "source": "src/ai/agent-loading.tsx"
+        },
+        {
+          "name": "showElapsed",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "Show the elapsed clock.",
+          "source": "src/ai/agent-loading.tsx",
+          "default": "true"
+        },
+        {
+          "name": "startedAt",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Epoch ms the work started. Without it the clock counts from mount.",
+          "source": "src/ai/agent-loading.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "AgentLoadingVariant | undefined",
+          "description": "",
+          "source": "src/ai/agent-loading.tsx"
+        }
+      ],
+      "inheritsExternalProps": true
+    },
+    {
+      "entry": "./ai",
+      "name": "AgentLoadingVariant",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/agent-loading.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { AgentLoadingVariant } from \"@yuhuanowo/yunui/ai\";",
+      "description": "AgentLoading — a pixel-grid loader with a shimmering label and an elapsed\nclock, for the wait before an agent's first token or a long tool call.\nAdapted from Beautiful UI's `components/primitives/LoadingState.tsx` at\ncommit 44a274e598395ab61e7c96c26fda2758780253b7 (MIT): the Drive / Dots /\nOrbit grids and the label + mono timer layout. The Surfer video variant is\nleft out. It sits in the same row geometry as `AgentRunStatus` (13px label,\n14px indicator box, primary-tinted activity, muted meta) so the two can\nreplace each other in place. Elapsed time counts from the host's\n`startedAt`, so remounting does not reset it.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "inheritsExternalProps": true
+    },
+    {
+      "entry": "./ai",
       "name": "AgentRunPhase",
       "kind": "type",
       "typeOnly": true,
@@ -16169,7 +16302,7 @@
           "route": "/docs/chat/generation-stats"
         }
       },
-      "signature": "({ tokens, tokensPerSecond, latencyMs, labels, className, }: GenerationStatsProps): JSX.Element | null",
+      "signature": "({ tokens, tokensPerSecond, latencyMs, labels, formatLatency, className, }: GenerationStatsProps): JSX.Element | null",
       "props": "GenerationStatsProps",
       "propsFields": [
         {
@@ -16177,6 +16310,13 @@
           "required": false,
           "type": "string | undefined",
           "description": "",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "formatLatency",
+          "required": false,
+          "type": "((latencyMs: number) => string) | undefined",
+          "description": "Format the latency chip yourself (e.g. `8.8 s`). Replaces `${latencyMs} ${labels.latency}`.",
           "source": "src/chat/generation-stats.tsx"
         },
         {
@@ -16230,6 +16370,13 @@
           "required": false,
           "type": "string | undefined",
           "description": "",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "formatLatency",
+          "required": false,
+          "type": "((latencyMs: number) => string) | undefined",
+          "description": "Format the latency chip yourself (e.g. `8.8 s`). Replaces `${latencyMs} ${labels.latency}`.",
           "source": "src/chat/generation-stats.tsx"
         },
         {
@@ -16351,7 +16498,7 @@
           "route": "/docs/chat/streaming-text"
         }
       },
-      "signature": "({ content, sources, followUps, state, visibleCount, sourcesOpen, defaultSourcesOpen, onSourcesOpenChange, labels, onAction, onFollowUp, className, }: StreamingTextProps): React.JSX.Element",
+      "signature": "({ content, sources, followUps, state, visibleCount, sourcesOpen, defaultSourcesOpen, onSourcesOpenChange, labels, onAction, onFollowUp, renderContent, className, }: StreamingTextProps): React.JSX.Element",
       "props": "StreamingTextProps",
       "propsFields": [
         {
@@ -16408,6 +16555,13 @@
           "required": false,
           "type": "((open: boolean) => void) | undefined",
           "description": "",
+          "source": "src/chat/chat-streaming-text.tsx"
+        },
+        {
+          "name": "renderContent",
+          "required": false,
+          "type": "((text: string) => React.ReactNode) | undefined",
+          "description": "Render the visible answer text yourself (e.g. with `MarkdownRenderer` from\n`@yuhuanowo/yunui/content`). Receives the visible tokens' text joined in\norder; citation chips are not drawn in this mode, so encode citations in\nthe rendered content instead. Defaults to plain pre-wrapped text.",
           "source": "src/chat/chat-streaming-text.tsx"
         },
         {
@@ -16605,6 +16759,13 @@
           "required": false,
           "type": "((open: boolean) => void) | undefined",
           "description": "",
+          "source": "src/chat/chat-streaming-text.tsx"
+        },
+        {
+          "name": "renderContent",
+          "required": false,
+          "type": "((text: string) => React.ReactNode) | undefined",
+          "description": "Render the visible answer text yourself (e.g. with `MarkdownRenderer` from\n`@yuhuanowo/yunui/content`). Receives the visible tokens' text joined in\norder; citation chips are not drawn in this mode, so encode citations in\nthe rendered content instead. Defaults to plain pre-wrapped text.",
           "source": "src/chat/chat-streaming-text.tsx"
         },
         {

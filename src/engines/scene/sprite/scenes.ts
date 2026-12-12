@@ -1,3 +1,4 @@
+import { GRADIENTS, GRADIENT_PREFIX, getGradient, isGradient } from "../gradient/presets";
 import type { SpriteScene } from "./types";
 import { SCENES_1041 } from "./scenes-1041";
 
@@ -184,5 +185,8 @@ export const getSpriteScene = (id: string) => SPRITE_SCENES.find((s) => s.id ===
 
 /** No art: a charcoal backdrop with drawn contour lines, where the clock is the whole picture. */
 export const MINIMAL_ID = "minimal";
+/** every scene that can be picked (not local pictures): for 隨機 and the like */
+export const allSceneIds = () => [MINIMAL_ID, ...SPRITE_SCENES.map((s) => s.id), ...GRADIENTS.map((g) => GRADIENT_PREFIX + g.id)];
 export const isMinimal = (id: string) => id === MINIMAL_ID;
-export const sceneName = (id: string) => (isMinimal(id) ? "極簡" : id.startsWith("local:") ? id.slice(6).replace(/^_Gallery_/, "").replace(/\.[a-z0-9]+$/i, "") : getSpriteScene(id).name);
+export const sceneName = (id: string) =>
+  isMinimal(id) ? "極簡" : isGradient(id) ? getGradient(id).name : id.startsWith("local:") ? id.slice(6).replace(/^_Gallery_/, "").replace(/\.[a-z0-9]+$/i, "") : getSpriteScene(id).name;

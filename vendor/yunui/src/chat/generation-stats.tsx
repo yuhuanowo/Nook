@@ -13,6 +13,8 @@ export interface GenerationStatsProps {
   latencyMs?: number;
   /** Localized unit labels — components carry no copy of their own. */
   labels?: { tokens?: string; speed?: string; latency?: string };
+  /** Format the latency chip yourself (e.g. `8.8 s`). Replaces `${latencyMs} ${labels.latency}`. */
+  formatLatency?: (latencyMs: number) => string;
   className?: string;
 }
 
@@ -34,6 +36,7 @@ export function GenerationStats({
   tokensPerSecond,
   latencyMs,
   labels,
+  formatLatency,
   className,
 }: GenerationStatsProps) {
   const speed =
@@ -58,7 +61,7 @@ export function GenerationStats({
       )}
       {latencyMs != null && (
         <Badge>
-          {latencyMs} {labels?.latency ?? "ms"}
+          {formatLatency ? formatLatency(latencyMs) : `${latencyMs} ${labels?.latency ?? "ms"}`}
         </Badge>
       )}
     </div>

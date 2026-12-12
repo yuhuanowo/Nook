@@ -23,10 +23,10 @@ function chrome(): string | undefined {
   return undefined;
 }
 
-// another dev server (a second worktree on its own port): NOOK_E2E_URL=http://localhost:3002
-const BASE = process.env.NOOK_E2E_URL ?? "http://localhost:3000";
-
 const launchOptions = { executablePath: chrome(), args: ["--autoplay-policy=no-user-gesture-required"] };
+
+// another checkout (a worktree) can run its own dev server: PLAYWRIGHT_BASE_URL=http://localhost:3001
+const BASE = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 
 export default defineConfig({
   testDir: "tests/e2e",
