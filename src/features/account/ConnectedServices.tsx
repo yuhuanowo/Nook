@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, Input, Label, toast } from "@yuhuanowo/yunui";
-import { ConnectedAccountRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
+import { BRAND_ICONS, BrandTile, ConnectedAccountRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import {
   clearOwnClientId,
   redirectUri,
@@ -19,18 +19,6 @@ import {
 } from "@/features/music/spotify-auth";
 import { disconnectSpotify, useSpotifySdk } from "@/features/music/spotify-sdk";
 import { clearCache, useCacheValue, useCached } from "@/lib/cache";
-
-const SpotifyMark = ({ className = "size-5" }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" className={className} fill="#1DB954" aria-hidden>
-    <path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24Zm5.5 17.3a.75.75 0 0 1-1 .25c-2.8-1.7-6.4-2.1-10.6-1.2a.75.75 0 1 1-.33-1.46c4.6-1 8.6-.6 11.7 1.4.36.2.47.67.25 1.02Zm1.47-3.27a.94.94 0 0 1-1.29.31c-3.2-2-8.1-2.55-11.9-1.4a.94.94 0 0 1-.54-1.8c4.3-1.3 9.7-.67 13.4 1.6.44.27.58.85.31 1.29Zm.13-3.4C15.3 8.4 8.9 8.2 5.2 9.3a1.13 1.13 0 1 1-.66-2.16c4.3-1.3 11.3-1.05 15.7 1.6a1.13 1.13 0 0 1-1.15 1.94Z" />
-  </svg>
-);
-
-const AppleMark = () => (
-  <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>
-    <path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.15-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.6-.75 3-.75s1.79.75 3.01.72c1.25-.02 2.04-1.13 2.8-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.47-3.71ZM14.1 5.86c.64-.78 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28Z" />
-  </svg>
-);
 
 interface Profile {
   display_name?: string;
@@ -61,7 +49,7 @@ export function ConnectedServices() {
     <SettingsGroup title="連結的服務" footer="只存在這台裝置，不會上傳到 Nook。">
       <div className="divide-y divide-border">
         <SpotifyService />
-        <ConnectedAccountRow className={ROW} icon={<AppleMark />} name="Apple Music" detail="貼連結用官方播放器播；在 Nook 裡直接控制要 Apple 開發者帳號" />
+        <ConnectedAccountRow className={ROW} icon={BRAND_ICONS.appleMusic.mark} name="Apple Music" detail="貼連結用官方播放器播；在 Nook 裡直接控制要 Apple 開發者帳號" />
       </div>
     </SettingsGroup>
   );
@@ -89,8 +77,8 @@ function SpotifyService() {
       <div className="space-y-2 py-1">
         <ConnectedAccountRow
           className={ROW}
-          icon={<SpotifyMark />}
-          badge={<SpotifyMark className="size-3" />}
+          icon={BRAND_ICONS.spotify.mark}
+          badge={BRAND_ICONS.spotify.mark}
           avatarUrl={profile?.images?.[0]?.url}
           name={profile?.display_name ?? "Spotify"}
           subname="Spotify"
@@ -126,9 +114,7 @@ function SpotifyService() {
   return (
     <div className="py-3">
       <div className="flex items-center gap-3">
-        <span className="grid size-9 place-items-center rounded-full bg-muted ring-2 ring-border">
-          <SpotifyMark />
-        </span>
+        <BrandTile brand="spotify" size={36} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Spotify</p>
           <p className="text-xs text-muted-foreground">沒連結：只有 30 秒試聽。連結後（Premium）在 Nook 裡完整播放、調音量、按讚。</p>

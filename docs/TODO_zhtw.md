@@ -180,3 +180,10 @@
 - [x] T6 分流與額度：明顯的指令在本機直接做（不呼叫模型、不算次數），記到對話與 session；每日次數與花費（SDK 回報的費用）；提醒額度；每個 session 的 `maxBudgetUsd`；`fallbackModel`。
 - [x] T7 建立在 SDK 本身的能力上（對照表在 COMPANION）：子代理（規劃師、家教、記憶整理）、hooks、`canUseTool` 同意、AskUserQuestion、清單工具、WebFetch、模型有 provider 搜尋就用，否則 `search_web`（tavily／brave／searxng）、讀書技能做成 SDK plugin（/計畫 /拆任務 /考我 /解釋 /回顧）、prompt suggestions、權限模式。
 - [ ] T8 需要真的帳號或設定：閘道的 provider 網路搜尋（yuhuanstudio provider 目前不支援）、搜尋服務金鑰、閘道上的 Claude 模型（2027-01-01 前被限流）。
+
+## U. YunUI 慣例全面檢查（2026-12-12）
+- [x] U1 品牌與供應商標誌原本是自己畫的 SVG 或裸圖示（登入方式、Google／iCloud 行事曆、Spotify、Apple Music）。YunUI 新增 `BRAND_ICONS`（Spotify、Apple Music、YouTube、YouTube Music、SoundCloud、Bandcamp、網易雲音樂、iCloud、Apple、Google 日曆；來自 Simple Icons，CC0）與 `IconTile`／`BrandTile`（YunUI 的方形圓角底板）；Nook 清單裡的標誌全部改用它們。
+- [x] U2 YunUI `ConnectedAccountRow` 的供應商圖示原本放在加框的圓形裡：改成方形圓角底板（人的大頭貼仍是圓的）。
+- [x] U3 我的連結和正在播放小工具的「最近播過」顯示各服務的標誌底板（原本是通用的連結圖示）；小工具的開始按鈕、小工具庫的圖示也改成同樣的方形圓角。
+- [x] U4 自己刻的進度條（好友排行、卡片播放器）和閃動佔位（Spotify 播放器）→ YunUI `Progress`／`Skeleton`。
+- [ ] U5 刻意不改：人的大頭貼維持圓形（YunUI `Avatar`）；圓形登入按鈕是 YunUI `OAuthButtons` 本身的設計；專注頁場景上的進度線、唱片播放器角落的按鈕跟著圓形、在場景上的語境。夥伴步驟遇到未知工具會顯示原始工具名稱，留給夥伴那條（src/features/agent）處理。

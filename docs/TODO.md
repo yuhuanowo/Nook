@@ -171,3 +171,10 @@ Last updated: 2026-12-11. Done items are ticked.
 - [x] T6 Routing and budgets: obvious commands run locally (no model, no quota) and are recorded in the thread and session; daily turns and spend from the SDK's cost reports; nudge budget; per-session `maxBudgetUsd`; `fallbackModel`.
 - [x] T7 Built on the SDK's own capabilities (matrix in COMPANION.md): subagents (規劃師、家教、記憶整理), hooks, `canUseTool` approvals, AskUserQuestion, task list, WebFetch, provider web search when the model has it, else `search_web` (tavily / brave / searxng), study skills as an SDK plugin (/計畫 /拆任務 /考我 /解釋 /回顧), prompt suggestions, permission modes.
 - [ ] T8 Needs a real account or setting: provider web_search on the gateway (the yuhuanstudio provider says no today), a search backend key, Claude models on the gateway (rate-limited until 2027-01-01).
+
+## U. YunUI conventions audit (2026-12-12)
+- [x] U1 Brand and provider marks were hand-drawn SVGs or bare glyphs (sign-in methods, Google/iCloud calendars, Spotify, Apple Music). YunUI gained `BRAND_ICONS` (Spotify, Apple Music, YouTube, YouTube Music, SoundCloud, Bandcamp, 網易雲音樂, iCloud, Apple, Google Calendar; Simple Icons, CC0) plus `IconTile` / `BrandTile`, YunUI's rounded-square tile; Nook uses them everywhere a mark sits in a list.
+- [x] U2 YunUI `ConnectedAccountRow` showed a provider glyph in a ringed circle: now the rounded-square tile (photos stay round).
+- [x] U3 Saved music links and the music widget's recent links show the service's mark in a tile (a generic link glyph before); the widget's start chips and the gallery's widget icons use the same rounded-square shape.
+- [x] U4 Hand-rolled progress bars (friends ranking, the card player) and pulse placeholders (Spotify player) → YunUI `Progress` / `Skeleton`.
+- [ ] U5 Not changed, on purpose: avatars of people stay round (YunUI `Avatar`); the round sign-in buttons are YunUI `OAuthButtons`' own design; the on-scene progress line on the focus page and the disc player's corner buttons follow their round, on-scene context. The companion's step labels showing raw tool ids for unknown tools is left to the companion worker (src/features/agent).

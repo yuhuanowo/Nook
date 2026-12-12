@@ -8,7 +8,7 @@ import { useFoldOnPanel, usePlayerOpen } from "./usePlayerOpen";
 import { CardCover } from "./CoverBackdrop";
 import { MiniPlayer } from "./MiniPlayer";
 import { useRoomPrefs } from "@/features/room/store";
-import { Button, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
+import { Button, Skeleton, Slider, Toolbar, ToolbarItem, cn, toast } from "@yuhuanowo/yunui";
 import { loadSiteClientId, spotifyClientId, spotifySignOut, startSpotifyLogin, useSpotifyAuth } from "./spotify-auth";
 import { connectSpotify, disconnectSpotify, playOnNook, readCurrentPlayback, remote$, sdk$, useSpotifySdk } from "./spotify-sdk";
 import { useMusic } from "@/engines/music";
@@ -176,7 +176,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
               // eslint-disable-next-line @next/next/no-img-element
               <img src={cover} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
             ) : (
-              <span className="size-16 shrink-0 animate-pulse rounded-xl bg-muted" />
+              <Skeleton className="size-16 shrink-0 rounded-xl" />
             )}
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{title}</p>
@@ -277,7 +277,7 @@ function SdkPlayer({ kind, id, url }: { kind: string; id: string; url: string })
             // eslint-disable-next-line @next/next/no-img-element
             <img src={cover} alt="" className={cn("size-9 shrink-0 rounded-full object-cover", playing && "animate-[spin_12s_linear_infinite]")} />
           ) : (
-            <span className="size-9 shrink-0 animate-pulse rounded-full bg-muted" />
+            <Skeleton className="size-9 shrink-0 rounded-full" />
           )}
           <span className="mr-1 ml-2.5 max-w-40 truncate text-sm font-medium">{title}</span>
           {playItem}

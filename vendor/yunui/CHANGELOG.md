@@ -11,6 +11,13 @@ patch = fixes, anything may change between 0.x releases).
 
 ## [Unreleased]
 
+### Brand icons and the icon tile (from Nook)
+
+- `BRAND_ICONS` (patterns): marks for Spotify, Apple Music, YouTube, YouTube Music, SoundCloud, Bandcamp, 網易雲音樂, iCloud, Apple and Google Calendar (Simple Icons, CC0-1.0), plus the sign-in marks from `OAUTH_ICONS`; each has a display name.
+- `IconTile` and `BrandTile`: YunUI's rounded-square muted tile for any glyph or brand mark, with the same radius steps as `ProviderIcon` / `ModelIcon` rounded tiles.
+- `ConnectedAccountRow`: a provider glyph now sits in the rounded-square tile (it was a ringed circle), and the badge is a small rounded square; avatar photos stay round.
+- `ChatComposer` test fix: the model-trigger test used a non-existent `onSubmit` prop.
+
 ### Agent chat for a full-height companion (from Nook)
 - `ChatComposer` gains `minRows` (a one-line prompt that grows), `sourceChips={false}`
   (the host summarises the selected sources in one control instead of chips) and

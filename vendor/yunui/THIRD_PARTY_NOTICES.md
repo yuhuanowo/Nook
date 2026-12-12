@@ -12,3 +12,7 @@ The original MIT notice is retained in [licenses/beautiful-ui-MIT.txt](licenses/
 
 This notice covers the referenced MIT code, not separate commercial icon assets.
 YunUI uses its existing licensed icon dependencies and assets for the integration.
+
+## Simple Icons
+
+The brand paths in `src/patterns/brand-icons.tsx` come from [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0-1.0). Brand marks remain trademarks of their owners; they identify the services an app connects to.

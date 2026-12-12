@@ -22,7 +22,7 @@ import {
   Switch,
   toast,
 } from "@yuhuanowo/yunui";
-import { ConnectedAccountRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
+import { BRAND_ICONS, ConnectedAccountRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { linkSocial } from "@/lib/auth/client";
 import { runCalendarSync } from "@/lib/calendar/client";
 import { refreshCache, useCacheValue } from "@/lib/cache";
@@ -53,15 +53,6 @@ interface State {
   google: { configured: boolean; linked: boolean; calendarScope: boolean };
   links: LinkInfo[];
 }
-
-const GoogleMark = () => (
-  <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-    <path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-1.9 3.2-4.8 3.2-8.1Z" />
-    <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9A11 11 0 0 0 12 23Z" />
-    <path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7H2.1a11 11 0 0 0 0 10l3.7-2.9Z" />
-    <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4Z" />
-  </svg>
-);
 
 const ago = (t: number) => {
   const m = Math.round((Date.now() - t) / 60_000);
@@ -182,7 +173,7 @@ export function CalendarServices({ userId }: { userId: string }) {
             <div key={l.id} className="border-b border-border">
               <ConnectedAccountRow
                 className="rounded-none border-0 bg-transparent px-0"
-                icon={l.provider === "google" ? <GoogleMark /> : <CalendarDays className="size-5" />}
+                icon={l.provider === "google" ? BRAND_ICONS.googleCalendar.mark : l.label.startsWith("iCloud") ? BRAND_ICONS.icloud.mark : <CalendarDays />}
                 name={l.label}
                 detail={l.lastError ? <span className="text-destructive">{l.lastError}</span> : l.lastSyncAt ? `上次同步 ${ago(l.lastSyncAt)}` : "還沒同步"}
                 onUnlink={async () => {
@@ -220,12 +211,12 @@ export function CalendarServices({ userId }: { userId: string }) {
         <div className="flex flex-wrap gap-2 py-3">
           {!st.links.some((l) => l.provider === "google") && (
             <Button variant="secondary" onClick={connectGoogle} disabled={!st.google.configured || busy === "google"} title={st.google.configured ? undefined : "這個網站還沒設定 Google 登入"}>
-              <GoogleMark />
+              {BRAND_ICONS.googleCalendar.mark}
               連結 Google 行事曆
             </Button>
           )}
           <Button variant="secondary" onClick={() => setCaldav("icloud")}>
-            <CalendarDays className="size-4" />
+            {BRAND_ICONS.icloud.mark}
             連結 iCloud 行事曆
           </Button>
           <Button variant="ghost" onClick={() => setCaldav("other")}>

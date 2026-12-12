@@ -8,7 +8,7 @@
  */
 import { useState } from "react";
 import { Maximize2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
-import { IconButton, Slider, cn } from "@yuhuanowo/yunui";
+import { IconButton, Progress, Slider, cn } from "@yuhuanowo/yunui";
 import { useNow } from "@/lib/useNow";
 import type { PlayerStyle } from "@/features/room/store";
 import { CardCover } from "./CoverBackdrop";
@@ -129,9 +129,7 @@ export function MiniPlayer({ style, onExpand, onClose, expandLabel = "展開" }:
               }}
             />
           ) : (
-            <span className="mx-1.5 block h-1 overflow-hidden rounded-full bg-border" aria-hidden>
-              <span className="block h-full bg-[var(--accent-solid-strong)]" style={{ width: `${pct}%` }} />
-            </span>
+            <Progress value={pct} label="播放進度" className="mx-1.5 h-1 w-auto bg-border" />
           )}
           <div className="mt-0.5 flex justify-between px-1.5 text-[10px] text-muted-foreground tabular-nums">
             <span>{mmss(at)}</span>

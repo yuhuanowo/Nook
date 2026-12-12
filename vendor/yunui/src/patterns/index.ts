@@ -130,6 +130,7 @@ export {
 // App shells — extracted from Yunxin's auth flows and dashboard pages.
 export { AuthShell, type AuthShellProps } from "./auth-shell";
 export { OAuthButtons, OAUTH_ICONS, type OAuthButtonsProps, type OAuthProvider } from "./oauth-buttons";
+export { BRAND_ICONS, BrandTile, IconTile, type BrandIcon, type BrandId, type IconTileProps } from "./brand-icons";
 export {
   TableState,
   StatGrid,
