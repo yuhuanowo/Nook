@@ -88,7 +88,8 @@ export function SoundsPanel() {
                 const meta = SOUND_META[id];
                 const level = mix[id] ?? 0;
                 return (
-                  <li key={id} className="grid grid-cols-[5rem_1fr] items-center gap-3 text-xs text-muted-foreground">
+                  // same columns as 總音量 below (name · slider · number), so the sliders line up
+                  <li key={id} className="grid grid-cols-[5rem_1fr_2rem] items-center gap-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5">
                       <meta.icon className="size-3.5" />
                       {meta.name}
@@ -100,6 +101,7 @@ export function SoundsPanel() {
                       max={100}
                       onValueChange={([v]) => useBridge.getState().setVolume(id, v / 100)}
                     />
+                    <span className="text-right tabular-nums">{Math.round(level * 100)}</span>
                   </li>
                 );
               })}
