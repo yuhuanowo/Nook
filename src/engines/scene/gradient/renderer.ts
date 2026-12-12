@@ -1,95 +1,65 @@
-import type { GradientMotion } from "./presets";
+import type { GradientShader } from "./presets";
+import { fragmentFor } from "./shaders";
 
 /**
- * One full-screen triangle and one small fragment shader (WebGL 1, so it runs nearly
- * everywhere). Cheap by design:
- * - drawn at a fraction of the screen's resolution and stretched (gradients have no
- *   detail to lose), at most ~30 frames a second;
- * - stops when the tab is hidden; with motion off (or reduced motion) it draws one
- *   frame and only redraws when something changes.
+ * Draws one generated backdrop with WebGL 1 (one full-screen triangle, the preset's
+ * fragment shader).
+ *
+ * - Full resolution in CSS pixels. If the GPU can't keep up (under ~40 fps over two
+ *   seconds), it steps down to 75 %, 55 %, then 40 % and is stretched smoothly; the shaders
+ *   dither and add grain, so even a scaled picture doesn't band or stripe.
+ * - At most ~30 frames a second (the motion is slow), stopped when the tab is hidden.
+ *   With motion off it draws a single frame and only redraws when something changes.
+ * - It measures how bright the picture really is (a few pixels read back every few
+ *   seconds), so StandBy's glass and the shade behind the clock follow what's on screen.
  */
 const VERT = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
-
-const FRAG = `precision mediump float;
-uniform vec2 r;uniform float t;uniform vec3 c0;uniform vec3 c1;uniform vec3 c2;uniform vec3 c3;
-uniform float mode;uniform float rain;uniform float dim;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*f*(f*(f*6.-15.)+10.);
- return mix(mix(h(i),h(i+vec2(1.,0.)),u.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),u.x),u.y);}
-// octaves turned against each other so the noise grid never lines up into squares
-float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(.8,.6,-.6,.8);for(int i=0;i<4;i++){v+=a*n(p);p=m*p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
-vec3 pal(float x){x=clamp(x,0.,1.);
- if(x<.3333)return mix(c0,c1,x*3.);if(x<.6667)return mix(c1,c2,(x-.3333)*3.);return mix(c2,c3,(x-.6667)*3.);}
-void main(){
- vec2 uv=gl_FragCoord.xy/r;float asp=r.x/r.y;vec2 p=vec2(uv.x*asp,uv.y);
- vec3 col;
- if(mode<.5){
-  vec2 q=vec2(fbm(p*1.3+vec2(0.,t*.05)),fbm(p*1.3+vec2(5.2,1.3)-t*.04));
-  float v=fbm(p*1.1+q*1.9+vec2(t*.015,0.));
-  v=smoothstep(.18,.86,v*.9+uv.y*.22);
-  // the brightest colour only in the crests: the clock sits on the middle tones
-  col=pal(v*.88);
- }else if(mode<1.5){
-  float s=0.;
-  for(int i=0;i<7;i++){float fi=float(i);
-   float hx=h(vec2(fi,3.1)),hy=h(vec2(7.7,fi)),hs=h(vec2(fi,fi*1.3+2.));
-   float x=(.1+.8*hx)*asp+.08*sin(t*(.13+.1*hs)+fi*1.7);
-   float y=fract(t*(.01+.012*hs)+hy)*1.6-.3;
-   float rad=.07+.07*hs;vec2 d=(p-vec2(x,y))*vec2(1.,.82);s+=rad*rad/max(dot(d,d),1e-4);}
-  float blob=smoothstep(.9,1.15,s);
-  vec3 bg=mix(c0,c1,smoothstep(0.,1.,uv.y*.9+.05*sin(t*.1)));
-  vec3 lava=mix(c2,c3,clamp((s-1.)*.45,0.,1.));
-  col=mix(bg,lava,blob);
-  col+=c2*.18*smoothstep(.3,.75,s)*(1.-blob);
- }else if(mode<2.5){
-  float base=uv.y;
-  vec3 sky=mix(c0,c1,smoothstep(.0,1.,1.-base*.9));
-  float w=fbm(vec2(p.x*1.4+t*.03,t*.02));
-  float y=.62+.12*sin(p.x*1.6+t*.07)+.18*(w-.5);
-  float band=exp(-pow((uv.y-y)*5.5,2.));
-  float y2=.45+.1*sin(p.x*2.3-t*.05+1.)+.15*(fbm(vec2(p.x*2.1-t*.02,3.))-.5);
-  float band2=exp(-pow((uv.y-y2)*8.,2.))*.6;
-  float rays=.55+.45*fbm(vec2(p.x*9.,t*.08));
-  col=sky+pal(.55+.45*w)*band*rays*.9+c2*band2*rays*.7;
- }else{
-  float v=uv.y*.75+.25*fbm(p*.8+vec2(t*.01,0.));
-  col=pal(v);
- }
- // rain outside: a cooler, darker, softly veiled version of the same colours
- float l=dot(col,vec3(.299,.587,.114));
- col=mix(col,vec3(l)*vec3(.92,.97,1.05)*.8,rain*.35);
- col*=dim;
- col+=(h(gl_FragCoord.xy+fract(t))-.5)/128.;
- gl_FragColor=vec4(col,1.);
-}`;
-
-const MODES: Record<GradientMotion, number> = { flow: 0, lava: 1, bands: 2, still: 3 };
+const UNIFORMS = ["R", "T", "RAIN", "DIM", "P0", "P1", "P2", "P3", "P4", "P5"] as const;
 
 export interface GradientInput {
-  colors: [number, number, number][];
-  motion: GradientMotion;
+  shader: GradientShader;
+  /** six OKLab stops */
+  palette: [number, number, number][];
   speed: number;
   /** 0..1 rain outside */
   rain: number;
-  /** overall multiplier (night) */
+  /** overall multiplier (a little dimmer at night) */
   dim: number;
   /** animate (false: one still frame) */
   moving: boolean;
 }
 
+export interface Brightness {
+  /** mean perceived brightness 0..1 of the whole picture */
+  all: number;
+  /** behind the clock (the middle of the screen) */
+  centre: number;
+}
+
+const SCALES = [1, 0.75, 0.55, 0.4];
+
 export class GradientRenderer {
   private gl: WebGLRenderingContext;
-  private prog: WebGLProgram;
-  private loc: Record<string, WebGLUniformLocation | null> = {};
+  private programs = new Map<GradientShader, { prog: WebGLProgram; loc: Record<string, WebGLUniformLocation | null> }>();
   private raf = 0;
   private last = 0;
-  private time = Math.random() * 400;
+  private time = 0;
   private input: GradientInput | null = null;
-  private scale = 0.5;
+  private cssW = 0;
+  private cssH = 0;
+  private level = 0;
+  private frames: number[] = [];
+  /** measuring starts after this (a start or a new preset: compiling and the switch itself are slow) */
+  private warmUntil = 0;
+  private slowWindows = 0;
+  private measureAt = 0;
+  /** frames drawn per second, measured (shown as data-fps on the canvas) */
+  fps = 0;
+  onBrightness: ((b: Brightness) => void) | null = null;
 
-  /** null when WebGL isn't available (the caller shows the CSS picture instead) */
-  static create(canvas: HTMLCanvasElement): GradientRenderer | null {
-    const gl = canvas.getContext("webgl", { antialias: false, depth: false, stencil: false, alpha: false, powerPreference: "low-power", preserveDrawingBuffer: false });
+  /** null when WebGL isn't available (the caller keeps the CSS picture) */
+  static create(canvas: HTMLCanvasElement, opts: { preserve?: boolean } = {}): GradientRenderer | null {
+    const gl = canvas.getContext("webgl", { antialias: false, depth: false, stencil: false, alpha: false, powerPreference: "low-power", preserveDrawingBuffer: !!opts.preserve });
     if (!gl) return null;
     try {
       return new GradientRenderer(canvas, gl);
@@ -104,42 +74,62 @@ export class GradientRenderer {
     gl: WebGLRenderingContext,
   ) {
     this.gl = gl;
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    // a stable start per page load, so a still frame is always the same picture
+    this.time = 40;
+  }
+
+  private program(shader: GradientShader) {
+    const have = this.programs.get(shader);
+    if (have) return have;
+    const gl = this.gl;
     const sh = (type: number, src: string) => {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(`${shader}: ${gl.getShaderInfoLog(s) ?? "compile"}`);
       return s;
     };
     const prog = gl.createProgram()!;
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fragmentFor(shader)));
+    gl.bindAttribLocation(prog, 0, "a");
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? "link");
-    gl.useProgram(prog);
-    this.prog = prog;
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const a = gl.getAttribLocation(prog, "a");
-    gl.enableVertexAttribArray(a);
-    gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const u of ["r", "t", "c0", "c1", "c2", "c3", "mode", "rain", "dim"]) this.loc[u] = gl.getUniformLocation(prog, u);
+    const loc: Record<string, WebGLUniformLocation | null> = {};
+    for (const u of UNIFORMS) loc[u] = gl.getUniformLocation(prog, u);
+    const entry = { prog, loc };
+    this.programs.set(shader, entry);
+    return entry;
   }
 
-  /** CSS size of the screen; the drawing buffer is a fraction of it (capped) */
+  /** compile now (throws if this GPU can't run it) */
+  prepare(shader: GradientShader) {
+    this.program(shader);
+  }
+
+  /** CSS size of the area to fill */
   resize(width: number, height: number) {
-    // about half the CSS pixels, never more than ~900 across: a soft gradient doesn't need more
-    this.scale = Math.min(0.5, 900 / Math.max(1, width));
-    this.canvas.width = Math.max(2, Math.round(width * this.scale));
-    this.canvas.height = Math.max(2, Math.round(height * this.scale));
-    this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    this.cssW = width;
+    this.cssH = height;
+    this.applySize();
     this.draw();
+  }
+
+  private applySize() {
+    const s = SCALES[this.level];
+    this.canvas.width = Math.max(2, Math.round(this.cssW * s));
+    this.canvas.height = Math.max(2, Math.round(this.cssH * s));
+    this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
   }
 
   set(input: GradientInput) {
     const wasMoving = this.input?.moving;
+    if (input.shader !== this.input?.shader) this.warmUntil = performance.now() + 2500;
     this.input = input;
+    this.measureAt = 0;
     if (input.moving && !wasMoving) this.start();
     if (!input.moving) {
       this.stop();
@@ -150,15 +140,43 @@ export class GradientRenderer {
   start() {
     if (this.raf || !this.input?.moving) return;
     this.last = performance.now();
+    this.frames = [];
+    this.warmUntil = Math.max(this.warmUntil, this.last + 2500);
     const tick = (now: number) => {
       this.raf = requestAnimationFrame(tick);
       const dt = now - this.last;
-      if (dt < 33) return; // ~30 fps is plenty for something this slow
+      if (dt < 32) return; // ~30 fps is plenty for something this slow
       this.last = now;
       this.time += Math.min(dt, 100) / 1000;
+      const t0 = performance.now();
       this.draw();
+      this.track(now, performance.now() - t0);
     };
     this.raf = requestAnimationFrame(tick);
+  }
+
+  /** count frames; step the resolution down when the GPU can't keep ~30 fps */
+  private track(now: number, _cost: number) {
+    if (now < this.warmUntil) return;
+    this.frames.push(now);
+    while (this.frames.length && now - this.frames[0] > 2000) this.frames.shift();
+    if (this.frames.length >= 2) {
+      this.fps = Math.round(((this.frames.length - 1) * 1000) / (now - this.frames[0]));
+      this.canvas.dataset.fps = String(this.fps);
+      this.canvas.dataset.scale = String(SCALES[this.level]);
+    }
+    // two full windows in a row under 24 fps (we ask for ~30): the GPU is the limit, draw fewer pixels
+    if (now - (this.frames[0] ?? now) > 1900) {
+      this.slowWindows = this.fps < 24 ? this.slowWindows + 1 : 0;
+      this.frames = [];
+      if (this.slowWindows >= 2 && this.level < SCALES.length - 1) {
+        this.level++;
+        this.slowWindows = 0;
+        this.applySize();
+        // resizing clears the canvas: paint again now, never show a black frame
+        this.draw();
+      }
+    }
   }
 
   stop() {
@@ -168,28 +186,79 @@ export class GradientRenderer {
 
   draw() {
     const i = this.input;
-    if (!i) return;
+    if (!i || !this.cssW) return;
     const gl = this.gl;
-    const L = this.loc;
-    gl.useProgram(this.prog);
-    gl.uniform2f(L.r, this.canvas.width, this.canvas.height);
-    gl.uniform1f(L.t, this.time * i.speed);
-    i.colors.forEach((c, k) => gl.uniform3f(L[`c${k}`], c[0], c[1], c[2]));
-    gl.uniform1f(L.mode, MODES[i.motion]);
-    gl.uniform1f(L.rain, i.rain);
-    gl.uniform1f(L.dim, i.dim);
+    const { prog, loc } = this.program(i.shader);
+    gl.useProgram(prog);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(loc.R, this.canvas.width, this.canvas.height);
+    gl.uniform1f(loc.T, this.time * i.speed);
+    gl.uniform1f(loc.RAIN, i.rain);
+    gl.uniform1f(loc.DIM, i.dim);
+    i.palette.forEach((c, k) => gl.uniform3f(loc[`P${k}`], c[0], c[1], c[2]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const now = performance.now();
+    if (this.onBrightness && now > this.measureAt) {
+      this.measureAt = now + 4000;
+      this.onBrightness(this.measure());
+    }
   }
 
-  /** stop drawing; the context goes with the canvas (forcing loseContext would break a remount on the same canvas) */
+  /** read a 9×6 grid of pixels (right after drawing, before the buffer is cleared) */
+  private measure(): Brightness {
+    const gl = this.gl;
+    const px = new Uint8Array(4);
+    let all = 0;
+    let n = 0;
+    let centre = 0;
+    let m = 0;
+    for (let gy = 0; gy < 6; gy++)
+      for (let gx = 0; gx < 9; gx++) {
+        const x = Math.floor(((gx + 0.5) / 9) * this.canvas.width);
+        const y = Math.floor(((gy + 0.5) / 6) * this.canvas.height);
+        gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        const l = (0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]) / 255;
+        all += l;
+        n++;
+        if (gx >= 2 && gx <= 6 && gy >= 2 && gy <= 3) {
+          centre += l;
+          m++;
+        }
+      }
+    return { all: all / n, centre: centre / m };
+  }
+
   dispose() {
     this.stop();
     this.input = null;
+    this.onBrightness = null;
   }
 }
 
-/** "#rrggbb" → linear-ish 0..1 floats for the shader (it blends in sRGB, which reads softer) */
-export function hexToVec(hex: string): [number, number, number] {
-  const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+/* ---------- thumbnails: the real shader, one still frame each, drawn once ---------- */
+
+const thumbs = new Map<string, string>();
+let thumbCanvas: HTMLCanvasElement | null = null;
+let thumbRenderer: GradientRenderer | null | undefined;
+
+/** A data URL of the preset as it really looks (null without WebGL). Cached per palette. */
+export function renderThumb(key: string, input: Omit<GradientInput, "moving" | "rain" | "dim">): string | null {
+  const have = thumbs.get(key);
+  if (have) return have;
+  if (typeof document === "undefined") return null;
+  if (thumbRenderer === undefined) {
+    thumbCanvas = document.createElement("canvas");
+    thumbRenderer = GradientRenderer.create(thumbCanvas, { preserve: true });
+  }
+  if (!thumbRenderer || !thumbCanvas) return null;
+  try {
+    thumbRenderer.set({ ...input, moving: false, rain: 0, dim: 1 });
+    thumbRenderer.resize(384, 216);
+    const url = thumbCanvas.toDataURL("image/jpeg", 0.86);
+    thumbs.set(key, url);
+    return url;
+  } catch {
+    return null;
+  }
 }

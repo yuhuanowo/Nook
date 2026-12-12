@@ -8,7 +8,7 @@ const OUT = process.env.NOOK_SHOTS;
 
 test("every generated backdrop draws, and tells the room how bright it is", async ({ page }) => {
   await openRoom(page);
-  for (const id of ["thermal", "cotton", "lava", "aurora", "deepsea", "dusk", "matcha", "accent"]) {
+  for (const id of ["thermal", "lava", "dusk", "aurora", "cotton", "rainglass", "deepsea", "accent"]) {
     await setScene(page, `gradient:${id}`);
     const stage = page.getByRole("img", { name: /^場景：/ });
     await expect(stage).toBeVisible();
