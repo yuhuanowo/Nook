@@ -18804,6 +18804,22 @@
     },
     {
       "entry": "./patterns",
+      "name": "BRAND_ICONS",
+      "kind": "constant",
+      "typeOnly": false,
+      "source": "src/patterns/brand-icons.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import { BRAND_ICONS } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      }
+    },
+    {
+      "entry": "./patterns",
       "name": "BackLink",
       "kind": "component",
       "typeOnly": false,
@@ -19317,6 +19333,103 @@
     },
     {
       "entry": "./patterns",
+      "name": "BrandIcon",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/patterns/brand-icons.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import type { BrandIcon } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "mark",
+          "required": true,
+          "type": "ReactNode",
+          "description": "The mark, ~20px, in the brand colour (Apple follows currentColor).",
+          "source": "src/patterns/brand-icons.tsx"
+        },
+        {
+          "name": "name",
+          "required": true,
+          "type": "string",
+          "description": "Display name of the service.",
+          "source": "src/patterns/brand-icons.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./patterns",
+      "name": "BrandId",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/patterns/brand-icons.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import type { BrandId } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "inheritsExternalProps": true
+    },
+    {
+      "entry": "./patterns",
+      "name": "BrandTile",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/patterns/brand-icons.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import { BrandTile } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "A service's mark in an IconTile (`<BrandTile brand=\"spotify\" />`).",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ brand, size, className, labelled }: { brand: BrandId; size?: number; className?: string; labelled?: boolean; }): JSX.Element",
+      "props": "{ brand: BrandId; size?: number; className?: string; labelled?: boolean; }",
+      "propsFields": [
+        {
+          "name": "brand",
+          "required": true,
+          "type": "\"spotify\" | \"appleMusic\" | \"youtube\" | \"youtubeMusic\" | \"soundcloud\" | \"bandcamp\" | \"netease\" | \"icloud\" | \"apple\" | \"googleCalendar\" | \"google\" | \"github\" | \"discord\"",
+          "description": "",
+          "source": "src/patterns/brand-icons.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/patterns/brand-icons.tsx"
+        },
+        {
+          "name": "labelled",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "",
+          "source": "src/patterns/brand-icons.tsx"
+        },
+        {
+          "name": "size",
+          "required": false,
+          "type": "number | undefined",
+          "description": "",
+          "source": "src/patterns/brand-icons.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./patterns",
       "name": "CTASection",
       "kind": "component",
       "typeOnly": false,
@@ -19693,7 +19806,7 @@
           "name": "icon",
           "required": false,
           "type": "ReactNode",
-          "description": "Provider glyph, shown in a ring when there's no avatar image.",
+          "description": "Provider glyph, shown in YunUI's rounded-square tile when there's no avatar image.",
           "source": "src/patterns/connected-account-row.tsx"
         },
         {
@@ -19788,7 +19901,7 @@
           "name": "icon",
           "required": false,
           "type": "ReactNode",
-          "description": "Provider glyph, shown in a ring when there's no avatar image.",
+          "description": "Provider glyph, shown in YunUI's rounded-square tile when there's no avatar image.",
           "source": "src/patterns/connected-account-row.tsx"
         },
         {
@@ -20808,6 +20921,102 @@
           "type": "ReactNode",
           "description": "",
           "source": "src/patterns/marketing-hero.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./patterns",
+      "name": "IconTile",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/patterns/brand-icons.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import { IconTile } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "YunUI's rounded-square icon tile: a muted square that holds a glyph or a brand mark,\nsized so the icon sits at about half the tile.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ children, size, className, label }: IconTileProps): JSX.Element",
+      "props": "IconTileProps",
+      "propsFields": [
+        {
+          "name": "children",
+          "required": true,
+          "type": "ReactNode",
+          "description": "Any icon: a BRAND_ICONS mark, a lucide glyph, an <img>.",
+          "source": "src/patterns/brand-icons.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/patterns/brand-icons.tsx"
+        },
+        {
+          "name": "label",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name; omit when the tile sits next to a visible label.",
+          "source": "src/patterns/brand-icons.tsx"
+        },
+        {
+          "name": "size",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Tile edge in px.",
+          "source": "src/patterns/brand-icons.tsx",
+          "default": "36"
+        }
+      ]
+    },
+    {
+      "entry": "./patterns",
+      "name": "IconTileProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/patterns/brand-icons.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import type { IconTileProps } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "children",
+          "required": true,
+          "type": "ReactNode",
+          "description": "Any icon: a BRAND_ICONS mark, a lucide glyph, an <img>.",
+          "source": "src/patterns/brand-icons.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/patterns/brand-icons.tsx"
+        },
+        {
+          "name": "label",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name; omit when the tile sits next to a visible label.",
+          "source": "src/patterns/brand-icons.tsx"
+        },
+        {
+          "name": "size",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Tile edge in px.",
+          "source": "src/patterns/brand-icons.tsx",
+          "default": "36"
         }
       ]
     },

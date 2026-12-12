@@ -31,7 +31,7 @@ describe("ChatComposer model trigger", () => {
       <ChatComposer
         value=""
         onChange={() => {}}
-        onSubmit={() => {}}
+        onSend={() => {}}
         modelItems={[
           { id: "a", label: "Qwen", icon: <svg data-testid="qwen-icon" /> },
           { id: "b", label: "Gemini", icon: <svg data-testid="gemini-icon" /> },
