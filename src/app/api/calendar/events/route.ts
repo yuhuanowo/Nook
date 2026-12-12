@@ -47,7 +47,7 @@ export async function GET(req: Request) {
         }
       } else {
         // CalDAV: the connected calendar's own events in the window
-        const all = await (await adapterFor(l)).list();
+        const all = await (await adapterFor(l)).list({ from, to });
         for (const r of all) {
           const ev = r.event;
           if (ev.nookId) continue;

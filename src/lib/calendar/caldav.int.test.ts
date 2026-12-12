@@ -59,4 +59,18 @@ describe.skipIf(!url)("CalDAV (real server)", () => {
     expect(p.adopt.map((r) => r.event.summary)).toEqual(["社團開會"]);
     void examEvent;
   });
+
+  it("list(range) asks the server for a window: an event outside it isn't downloaded", async () => {
+    const calendarUrl = await makeNookCalendar(cfg);
+    const a = await calDavAdapter({ ...cfg, calendarUrl: calendarUrl! });
+    const inside = Date.UTC(2027, 0, 15, 1);
+    const outside = Date.UTC(2027, 5, 15, 1);
+    await a.create(examEvent({ id: "in", name: "範圍內", at: inside, updatedAt: 1, deletedAt: null }));
+    await a.create(examEvent({ id: "out", name: "範圍外", at: outside, updatedAt: 1, deletedAt: null }));
+    const all = (await a.list()).map((r) => r.event.summary);
+    expect(all).toEqual(expect.arrayContaining([expect.stringContaining("範圍內"), expect.stringContaining("範圍外")]));
+    const jan = (await a.list({ from: Date.UTC(2027, 0, 1), to: Date.UTC(2027, 1, 1) })).map((r) => r.event.summary);
+    expect(jan.some((x) => x.includes("範圍內"))).toBe(true);
+    expect(jan.some((x) => x.includes("範圍外"))).toBe(false);
+  });
 });

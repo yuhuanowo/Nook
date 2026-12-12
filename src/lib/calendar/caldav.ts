@@ -67,8 +67,10 @@ export async function calDavAdapter(cfg: CalDavConfig): Promise<Adapter> {
     if (!r.ok && r.status !== 404) throw new Error(`${what}失敗（${r.status}）`);
   };
   return {
-    async list(): Promise<RemoteItem[]> {
-      const objs = await c.fetchCalendarObjects({ calendar });
+    async list(range) {
+      // the room shows a month at a time: ask the server for that window, not every event ever
+      // (an iCloud calendar can hold years); the two-way sync still reads everything
+      const objs = await c.fetchCalendarObjects(range ? { calendar, timeRange: { start: new Date(range.from).toISOString(), end: new Date(range.to).toISOString() } } : { calendar });
       const out: RemoteItem[] = [];
       for (const o of objs) {
         const ev = typeof o.data === "string" ? parseICS(o.data)[0] : undefined;
