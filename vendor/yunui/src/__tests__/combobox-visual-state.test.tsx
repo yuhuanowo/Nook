@@ -70,4 +70,13 @@ describe("Combobox visual state", () => {
 
         expect(screen.getByRole("combobox")).toHaveClass("truncate");
     });
+
+    it("pads the field only for the buttons it shows (an empty narrow field keeps its placeholder readable)", () => {
+        const { rerender } = render(<Combobox options={options} value="" onChange={() => {}} placeholder="Subject" />);
+        const input = screen.getByRole("combobox");
+        expect(input.className).toMatch(/\bpr-8\b/);
+        expect(input.className).not.toMatch(/\bpr-20\b/);
+        rerender(<Combobox options={options} value="qwen" onChange={() => {}} placeholder="Subject" />);
+        expect(screen.getByRole("combobox").className).toMatch(/\bpr-14\b/);
+    });
 });

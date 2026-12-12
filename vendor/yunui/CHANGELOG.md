@@ -24,6 +24,8 @@ patch = fixes, anything may change between 0.x releases).
   compact grid for short cards, and each cell then carries its value as a
   tooltip. Compact column labels skip the last two columns, where they ran
   off the right edge.
+- `Combobox` pads its field only for the buttons it shows (it always kept
+  80 px on the right): a narrow empty field keeps its placeholder readable.
 
 ### Calendar and compact empty states (from Nook)
 - Added `Calendar`: a controlled month (or single-week) grid to pick a day and see

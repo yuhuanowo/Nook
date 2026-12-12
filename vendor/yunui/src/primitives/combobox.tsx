@@ -221,7 +221,8 @@ export function Combobox({
                         truncate transition-all duration-200
                         text-base md:text-sm
                         ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
-                        ${selectedIconPath ? "pl-10 pr-20" : "px-3 pr-20"}
+                        ${selectedIconPath ? "pl-10" : "pl-3"}
+                        ${clearable && inputValue && !disabled ? "pr-14" : "pr-8"}
                     `}
                 />
                 {/* Clear button */}

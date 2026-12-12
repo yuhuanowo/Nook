@@ -64,7 +64,8 @@ export function SubjectPicker({
       placeholder="科目"
       creatableText="新增科目「{value}」"
       labels={{ clear: "清除科目", toggle: "選擇科目" }}
-      className={cn("w-32 shrink-0 max-sm:w-24", className)}
+      // phones type at 16 px (no iOS zoom): 7rem leaves room for "科目" beside the two buttons (6rem showed a stray glyph)
+      className={cn("w-32 shrink-0 max-sm:w-28", className)}
     />
   );
 }
