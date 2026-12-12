@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlarmClock, LayoutDashboard, LayoutGrid, CircleUserRound, Clock3, Keyboard, Image as ImageIcon, Sparkles, Users, AudioLines, Cloud, House, ListChecks, Maximize, Music2, Pause, Play, SkipForward, SlidersHorizontal, Timer, Volume2 } from "lucide-react";
+import { AlarmClock, LayoutDashboard, LayoutGrid, CircleUserRound, Clock3, Keyboard, Image as ImageIcon, Sparkles, Users, AudioLines, Cloud, House, ListChecks, Maximize, Music2, Pause, Play, Shuffle, SkipForward, SlidersHorizontal, Timer, Volume2 } from "lucide-react";
 import { CommandPalette, Kbd, type CommandPaletteItem } from "@yuhuanowo/yunui";
 import { applyPreset, toggleSound } from "@/features/mixer/actions";
 import { BUILTIN_PRESETS } from "@/features/mixer/sounds";
@@ -10,6 +10,8 @@ import { timer } from "@/features/rooms/timer";
 import { useMusic } from "@/engines/music";
 import { useBridge } from "@/engines/bridge/store";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
+import { GRADIENTS, GRADIENT_PREFIX } from "@/engines/scene/gradient/presets";
+import { shuffleScene } from "@/features/scene/scenePrefs";
 import { useWidgets } from "@/features/widgets/store";
 import { useRoomPrefs, useRoomUi } from "./store";
 import { askCompanion } from "@/features/agent/chat";
@@ -59,6 +61,8 @@ export function Palette() {
       ...BUILTIN_PRESETS.map((p) => ({ id: `preset-${p.id}`, group: "音景組合", title: p.name, icon: <AudioLines />, onSelect: () => applyPreset(p) })),
       { id: "scene-minimal", group: "場景", title: "極簡", description: "只有時鐘", icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene("minimal") },
       ...SPRITE_SCENES.map((sc) => ({ id: `scene-${sc.id}`, group: "場景", title: sc.name, icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene(sc.id) })),
+      ...GRADIENTS.map((g) => ({ id: `scene-gradient-${g.id}`, group: "場景", title: g.name, description: `生成的背景 · ${g.note}`, icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene(GRADIENT_PREFIX + g.id) })),
+      { id: "scene-shuffle", group: "場景", title: "隨機場景", description: "換一個不一樣的", icon: <Shuffle />, onSelect: shuffleScene },
       ...[5, 10, 15, 25, 45, 60].map((m) => ({
         id: `cd-${m}`,
         group: "倒數",

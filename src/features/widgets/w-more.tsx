@@ -26,7 +26,9 @@ import {
 import { Avatar, AvatarFallback, AvatarImage, Button, Checkbox, DonutChart, IconButton, Input, cn } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import { defaultLocation } from "@/engines/bridge/derive";
-import { SPRITE_SCENES, sceneName } from "@/engines/scene/sprite/scenes";
+import { SPRITE_SCENES, allSceneIds, sceneName } from "@/engines/scene/sprite/scenes";
+import { GRADIENTS, GRADIENT_PREFIX } from "@/engines/scene/gradient/presets";
+import { sceneThumbStyle } from "@/features/scene/SceneThumb";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
 import { hhmm } from "@/features/room/copy";
 import { useSubjects } from "@/features/tasks/subjects";
@@ -180,13 +182,10 @@ export function SubjectsBody({ size, opts }: BodyProps) {
 
 export function SceneBody({ size }: BodyProps) {
   const current = useBridge((s) => s.sceneId);
-  const list = SPRITE_SCENES;
-  const i = Math.max(
-    0,
-    list.findIndex((x) => x.id === current),
-  );
-  const go = (n: number) => useBridge.getState().setScene(list[(i + n + list.length) % list.length].id);
-  const scene = list[i];
+  // every scene in the order of the scene panel: 極簡, the pictures, the generated backdrops
+  const list = allSceneIds();
+  const i = Math.max(0, list.indexOf(current));
+  const go = (n: number) => useBridge.getState().setScene(list[(i + n + list.length) % list.length]);
   if (size !== "l")
     return (
       <div className="flex h-full flex-col">
@@ -197,10 +196,12 @@ export function SceneBody({ size }: BodyProps) {
             <IconButton label="下一個場景" icon={<ChevronRight />} onClick={() => go(1)} className="size-7 [&_svg]:size-4" />
           </div>
         </div>
-        <div className="mt-2 min-h-0 flex-1 overflow-hidden rounded-xl bg-muted bg-cover bg-center" style={{ backgroundImage: `url(${scene?.thumb})` }} role="img" aria-label={sceneName(current)} />
+        <div className="mt-2 min-h-0 flex-1 overflow-hidden rounded-xl bg-muted" style={sceneThumbStyle(current)} role="img" aria-label={sceneName(current)} />
         <p className="mt-1.5 truncate text-sm font-medium">{sceneName(current)}</p>
       </div>
     );
+  // a few pictures and a few generated ones
+  const picks = [...SPRITE_SCENES.slice(0, 8).map((x) => x.id), ...GRADIENTS.slice(0, 4).map((g) => GRADIENT_PREFIX + g.id)];
   return (
     <div className="flex h-full flex-col gap-2">
       <div className="flex items-center justify-between">
@@ -209,17 +210,17 @@ export function SceneBody({ size }: BodyProps) {
           全部
         </Button>
       </div>
-      <ul className="grid min-h-0 flex-1 grid-cols-3 content-start gap-1.5 overflow-hidden">
-        {list.slice(0, 12).map((x) => (
-          <li key={x.id}>
+      <ul className="grid min-h-0 flex-1 grid-cols-4 content-start gap-1.5 overflow-hidden">
+        {picks.map((id) => (
+          <li key={id}>
             <Button
               variant="ghost"
-              aria-pressed={x.id === current}
-              aria-label={x.name}
-              title={x.name}
-              onClick={() => useBridge.getState().setScene(x.id)}
-              className={cn("aspect-video h-auto w-full rounded-lg bg-muted bg-cover bg-center p-0 ring-offset-0 hover:opacity-90", x.id === current && "ring-2 ring-primary")}
-              style={{ backgroundImage: `url(${x.thumb})` }}
+              aria-pressed={id === current}
+              aria-label={sceneName(id)}
+              title={sceneName(id)}
+              onClick={() => useBridge.getState().setScene(id)}
+              className={cn("aspect-video h-auto w-full rounded-lg bg-muted p-0 ring-offset-0 hover:opacity-90", id === current && "ring-2 ring-primary")}
+              style={sceneThumbStyle(id)}
             />
           </li>
         ))}
