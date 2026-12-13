@@ -132,3 +132,4 @@ export {
     type AccountMenuUser,
     type AccountMenuItem,
 } from "./account-menu";
+export { ArtifactCard, QuizCard, type ArtifactCardProps, type QuizAnswer, type QuizCardLabels, type QuizCardProps, type QuizQuestionView, type QuizResultItem } from "./quiz-card";

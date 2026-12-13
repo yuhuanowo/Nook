@@ -35,6 +35,7 @@ import { useFullscreen } from "./useFullscreen";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { openLogin } from "@/features/account/LoginDialog";
 import { NudgeBubble } from "@/features/agent/NudgeBubble";
+import { useStudyDoc } from "@/features/library/doc-store";
 
 // rarely opened panels (chat UI, rooms) load on first open, not with the room
 const loadCompanion = () => import("@/features/agent/CompanionSheet");
@@ -46,6 +47,19 @@ const CompanionSheet = lazy(() => loadCompanion().then((m) => ({ default: m.Comp
 const TasksPanel = lazy(() => loadTasks().then((m) => ({ default: m.TasksPanel })));
 const TogetherPanel = lazy(() => loadTogether().then((m) => ({ default: m.TogetherPanel })));
 const LibraryPanel = lazy(() => loadLibrary().then((m) => ({ default: m.LibraryPanel })));
+const StudyDocViewer = lazy(() => import("@/features/library/StudyDoc").then((m) => ({ default: m.StudyDocViewer })));
+
+/** The note / pack / quiz viewer, loaded the first time something is opened. */
+function StudyDocMount() {
+  const open = useStudyDoc((s) => !!s.id);
+  const [seen, setSeen] = useState(false);
+  if (open && !seen) setSeen(true);
+  return seen ? (
+    <Suspense fallback={null}>
+      <StudyDocViewer />
+    </Suspense>
+  ) : null;
+}
 
 /** Fetch the lazy panels once the room is idle, so the first open never shows an empty box. */
 function usePreloadPanels() {
@@ -134,6 +148,7 @@ function ToolBar() {
         ))}
       </Toolbar>
       <PanelCard barRef={barRef} />
+      <StudyDocMount />
       {panel === "companion" && (
         <Suspense fallback={null}>
           <CompanionSheet />

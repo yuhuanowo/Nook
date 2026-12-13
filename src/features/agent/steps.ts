@@ -4,12 +4,15 @@ import {
   Armchair,
   AudioLines,
   BookOpen,
+  BookMarked,
   Bookmark,
   Brain,
   CalendarClock,
   CalendarDays,
   CircleCheck,
   CircleStop,
+  CircleX,
+  ClipboardCheck,
   Eraser,
   FilePen,
   FileSearch,
@@ -22,11 +25,14 @@ import {
   History,
   Hourglass,
   Image,
+  Layers,
+  Library,
   ListChecks,
   ListPlus,
   ListTodo,
   Map as MapIcon,
   MessageCircleQuestion,
+  NotebookPen,
   Pause,
   PencilLine,
   Pin,
@@ -84,6 +90,14 @@ const TOOLS: Record<string, { verb: string; icon: Glyph; kind: Kind }> = {
   list_materials: { verb: "看資料夾", icon: FolderOpen, kind: "read" },
   read_material: { verb: "讀資料", icon: BookOpen, kind: "read" },
   search_materials: { verb: "翻資料", icon: FileSearch, kind: "search" },
+  // what the student keeps
+  save_note: { verb: "存筆記", icon: NotebookPen, kind: "write" },
+  save_pack: { verb: "做複習包", icon: BookMarked, kind: "write" },
+  make_quiz: { verb: "出測驗", icon: ClipboardCheck, kind: "write" },
+  list_study_items: { verb: "看筆記和測驗", icon: Library, kind: "read" },
+  read_study_item: { verb: "讀筆記", icon: BookOpen, kind: "read" },
+  get_mistakes: { verb: "看錯題本", icon: CircleX, kind: "read" },
+  add_flashcards: { verb: "加單字卡", icon: Layers, kind: "write" },
   // the web
   search_web: { verb: "上網搜尋", icon: Search, kind: "search" },
   WebSearch: { verb: "上網搜尋", icon: Search, kind: "search" },
@@ -157,6 +171,10 @@ const SOUND: Record<string, string> = {
 export function describeStep(s: Step): { summary?: string; details: string[] } {
   const a = (s.input ?? {}) as In;
   switch (toolName(s.name)) {
+    case "add_flashcards": {
+      const cards = Array.isArray(a.cards) ? (a.cards as { front?: string; back?: string }[]) : [];
+      return { summary: s.summary ?? `${cards.length} 張`, details: cards.slice(0, 20).map((c) => `${c.front ?? ""} — ${c.back ?? ""}`) };
+    }
     case "add_tasks": {
       const tasks = Array.isArray(a.tasks) ? (a.tasks as { title?: string; estimate?: number; day?: string | null }[]) : [];
       return { summary: s.summary ?? `${tasks.length} 項`, details: tasks.map((t) => `${t.title ?? ""}${t.estimate ? ` · ${t.estimate} 個番茄` : ""}${t.day ? ` · ${t.day}` : ""}`) };

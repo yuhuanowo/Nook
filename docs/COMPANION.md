@@ -143,6 +143,14 @@ On the current gateway: vision = qwen4-35b-a3b (the chat model reads the probe),
 - **Empty state:** a greeting that uses what it knows ("早，離微積分期中還有 6 天"), and 3 to 4 suggestions built from your real day, not generic ones.
 - **Nudges in the thread:** a slim row with the moment chip and the suggested action.
 
+### 5d. What the student keeps (B2)
+
+- **Notes and study packs** (讀書指南 / 複習包): the companion's `save_note` / `save_pack` write Markdown (headings, LaTeX, tables, sources) to `study_items`, indexed into `study_chunks` like the files (searchable, embedded when there is a model). The turn shows a YunUI `ArtifactCard` (open, export); the viewer renders them with YunUI's `MarkdownRenderer` (KaTeX); export as Markdown (`/api/study/items/[id]/export`) or print / save as PDF (`/study/print/[id]`, a light paper layout that opens the print dialog).
+- **Quizzes**: `make_quiz` (single, multi, true/false, short; each with an explanation and a source) appears in the thread as YunUI's `QuizCard`. The page never gets the answer key before handing in; grading is on the server (exact for closed questions; short answers by the fast model, with a one-line reason; without one, a non-exact answer is marked to check). Attempts go to `quiz_attempts`.
+- **錯題本**: every wrong answer goes to `study_mistakes` (counted again when missed again) and graduates after two right answers in a row. 資料夾 → 錯題 shows what was answered and the answer, 用錯題出一份測驗 (no model needed) and 請夥伴講解; the companion reads it with `get_mistakes`.
+- **Flashcards**: the page tool `add_flashcards` fills the 單字卡 widget (skipping fronts it already has; a widget is put on 主畫面 when there is none), with 復原. The card reads aloud (speech model, else the browser's voice).
+- 資料夾 has tabs 資料 / 筆記 / 測驗 / 錯題; `list_study_items` / `read_study_item` let the companion find and build on what was saved.
+
 ### 5c. Keys, admin and usage
 
 - **Two modes side by side.** By default the companion runs on Nook's key (`ANTHROPIC_BASE_URL` + key) within the free quota. A student can instead bring their own key: 設定 → 帳號 → 用自己的金鑰 (an Anthropic-compatible key + gateway URL, 測試連線 calls its `/v1/models`).

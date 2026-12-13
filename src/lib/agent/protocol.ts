@@ -101,6 +101,16 @@ export interface AgentModel {
 /** own_key: the student's own key failed (offer to switch back to Nook's) */
 export type AgentErrorCode = "quota" | "unavailable" | "model" | "failed" | "own_key";
 
+/** A note, study pack or quiz the companion made in a turn (opened, exported, taken from the thread). */
+export interface Artifact {
+  kind: "note" | "pack" | "quiz";
+  id: string;
+  title: string;
+  /** quiz: how many questions */
+  count?: number;
+  subject?: string | null;
+}
+
 /** One thing the companion did (or looked at) in a turn. */
 export interface Step {
   id: string;
@@ -154,6 +164,7 @@ export interface StoredMessage {
     approvals?: (Approval & { decision?: "once" | "always" | "deny" })[];
     todos?: Todo[];
     sources?: Source[];
+    artifacts?: Artifact[];
     suggestions?: string[];
     stats?: TurnStats;
     model?: string;
@@ -193,6 +204,8 @@ export type AgentEvent =
   | { type: "approval"; approval: Approval }
   | { type: "todos"; todos: Todo[] }
   | { type: "sources"; sources: Source[] }
+  /** something the student keeps, made this turn (a note, a study pack, a quiz) */
+  | { type: "artifact"; artifact: Artifact }
   /** the gateway failed and is being retried */
   | { type: "retry"; attempt: number; max: number }
   | { type: "notice"; text: string }

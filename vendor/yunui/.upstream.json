@@ -105,7 +105,7 @@
     "src/ai/fumadocs-button.tsx": "7173f45068450659e377315675664e0ba4e15869158d5537114b7f038cdb9355",
     "src/ai/icon-slugs.generated.ts": "12a94cfeb0f76328686d776f3996888260c939ff3a1d4dccaa0f9ade8024b45c",
     "src/ai/id-badge.tsx": "7b7d8a4d4832222078a2ddc4b417be4e50849a83d6c412f100dc6c53d82d9b28",
-    "src/ai/index.ts": "3f2bc03477e92b2181f48887cff64e6a29dbc040e108ba6ee613935ffbff533e",
+    "src/ai/index.ts": "023347fef1bc3000e773186486bb2bf3ec706266229b04f046c99505f71d5e51",
     "src/ai/language-switcher.tsx": "0a0755e5360aafffae3988cbf91deed58d94ebb8c1dc4a9c161e90a21e0e3ed1",
     "src/ai/model-card.tsx": "e8b3f57682b91db5514b35a58f69d01babc462c3ae85750c10b206e132f4753c",
     "src/ai/model-icons.tsx": "f87ef463b5ad3a2f6375a54fead495dde3d5ce69c8eb465a8b39b87c033f3871",
@@ -830,7 +830,7 @@
     "icons/search/searxng.svg": "6fbbfd91f66bf610e0858bf6050bb209d2e0e7267142f7a55f0df6eff457cc37",
     "icons/search/tavily.png": "ee12a37171e61e550dfb19c29476bc1969fc16d14e90331feb6545bab2b2027c",
     "icons/search/tavily.svg": "db143730094dbfdeb08c203eaf43b9b68b603ac1bd789cf78586e8c5f2858bdf",
-    "agent/catalog.generated.json": "528ede13e16f2693e740ad226c45538b30f6869339032330d28d9db7dda22d21",
+    "agent/catalog.generated.json": "5d5cbc1741ccfe1b965399f0fc2f8f796b861c0b25bb88f541ed92c0543d11c7",
     "agent/recipes/analytics.tsx": "d4f262bc3f3ead78db88a4574b825e0a4bbb12fce5e9250c13c260f3a5a6cc43",
     "agent/recipes/chat.tsx": "60a9e9e4fa776a764be9f2fe0e9df0c9d9c753d0634b3aad4fd8f6a5914e2cd7",
     "agent/recipes/conversation-units.tsx": "f8ee007ce095f83192a8d9bbcb31d6cf64ec70a5f24840dcc17bc65bd13da9d7",
@@ -873,6 +873,8 @@
     "src/__tests__/brand-icons.test.tsx": "06d5185c23b5251981dcb6f17a7551967787ff666232f5dfa17f99686e72b87f",
     "src/patterns/brand-icons.tsx": "4dbe25e17eae41bc68a9b86946b07a60714dd80843c85fe1a0023a5792226057",
     "src/__tests__/sheet-classname.test.tsx": "9d902c31aaa8a2fd05a7fcfe28394c1ebce2205a30338fddb68428dc6547cc1e",
-    "src/__tests__/sheet-focus.test.tsx": "7ff4b6c171bb0cf8bde25e642f26b0b80ca8e4d5af01e2caff55c30f809f206d"
+    "src/__tests__/sheet-focus.test.tsx": "7ff4b6c171bb0cf8bde25e642f26b0b80ca8e4d5af01e2caff55c30f809f206d",
+    "src/__tests__/quiz-card.test.tsx": "dfe228369bafdd9b3bf1ade2ac517aa399b17baf2ca5f7e422979461d3649161",
+    "src/ai/quiz-card.tsx": "23889e8829735a47537b4d22a43cd2299cf5fac98ba57878d6fa1a35c46f4c18"
   }
 }

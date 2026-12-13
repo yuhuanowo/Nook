@@ -52,6 +52,10 @@ import { SubjectDot, useSubjects } from "@/features/tasks/subjects";
 import { askCompanion } from "@/features/agent/chat";
 import { openLogin } from "@/features/account/LoginDialog";
 import { useSessionUser } from "@/lib/auth/session-client";
+import { Kept } from "./Kept";
+import { plain } from "./plain";
+
+export { plain };
 import { cancelJob, fmtSize, moveFile, removeFile, searchLibrary, uploadFile, useLibrary, type Hit, type LibFile, type LibJob } from "./api";
 
 /*
@@ -94,6 +98,7 @@ export function LibraryPanel() {
 }
 
 function Folders() {
+  const [tab, setTab] = useState<"files" | "notes" | "quizzes" | "mistakes">("files");
   const { lib, jobs, error, refresh } = useLibrary(true);
   const { active, byId } = useSubjects();
   const [subject, setSubject] = useState<string>(ALL);
@@ -135,6 +140,16 @@ function Folders() {
     <div className="flex flex-col">
       <PanelHeader
         title="資料夾"
+        tabs={{
+          options: [
+            { value: "files", label: "資料" },
+            { value: "notes", label: "筆記" },
+            { value: "quizzes", label: "測驗" },
+            { value: "mistakes", label: "錯題" },
+          ],
+          value: tab,
+          onChange: setTab,
+        }}
         action={
           <Select value={subject} onValueChange={setSubject}>
             <SelectTrigger className="h-8 w-36" aria-label="科目">
@@ -156,99 +171,104 @@ function Folders() {
           </Select>
         }
       />
+      {tab !== "files" ? (
+        <Kept tab={tab} subject={subject === ALL ? undefined : subject === NONE ? null : subject} />
+      ) : (
+        <>
+          <FileDropzone
+            multiple
+            accept={accept}
+            onFiles={(f) => void onFiles(f)}
+            icon={<Upload className="size-5" />}
+            label={target ? `放進「${byId.get(target)?.name ?? ""}」` : "拖進講義、投影片、筆記照片"}
+            hint={`PDF · PPTX · DOCX · 圖片${lib?.can.transcribe ? " · 錄音" : ""} · 每個 ${lib ? Math.round(lib.limits.file / 1024 / 1024) : 25} MB 內`}
+            className="py-5"
+          />
 
-      <FileDropzone
-        multiple
-        accept={accept}
-        onFiles={(f) => void onFiles(f)}
-        icon={<Upload className="size-5" />}
-        label={target ? `放進「${byId.get(target)?.name ?? ""}」` : "拖進講義、投影片、筆記照片"}
-        hint={`PDF · PPTX · DOCX · 圖片${lib?.can.transcribe ? " · 錄音" : ""} · 每個 ${lib ? Math.round(lib.limits.file / 1024 / 1024) : 25} MB 內`}
-        className="py-5"
-      />
-
-      {lib && (lib.files.length > 0 || hits) && (
-        <form
-          className="relative mt-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void search();
-          }}
-        >
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="在資料裡找…（例如：連鎖律）" aria-label="搜尋資料" className="h-9 pr-9 pl-8" />
-          {(query || hits) && (
-            <IconButton
-              type="button"
-              label="清除搜尋"
-              icon={<X className="size-4" />}
-              className="absolute top-1/2 right-1 -translate-y-1/2 p-1.5"
-              onClick={() => {
-                setQuery("");
-                setHits(null);
+          {lib && (lib.files.length > 0 || hits) && (
+            <form
+              className="relative mt-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void search();
               }}
-            />
+            >
+              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="在資料裡找…（例如：連鎖律）" aria-label="搜尋資料" className="h-9 pr-9 pl-8" />
+              {(query || hits) && (
+                <IconButton
+                  type="button"
+                  label="清除搜尋"
+                  icon={<X className="size-4" />}
+                  className="absolute top-1/2 right-1 -translate-y-1/2 p-1.5"
+                  onClick={() => {
+                    setQuery("");
+                    setHits(null);
+                  }}
+                />
+              )}
+            </form>
           )}
-        </form>
-      )}
 
-      <div className="-mx-1 mt-3 max-h-[min(44vh,380px)] overflow-y-auto px-1">
-        {error && !lib ? (
-          <p className="py-6 text-center text-xs text-muted-foreground">讀不到資料夾（{error}）</p>
-        ) : !lib ? (
-          <div className="flex justify-center py-8">
-            <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="載入中" />
+          <div className="-mx-1 mt-3 max-h-[min(44vh,380px)] overflow-y-auto px-1">
+            {error && !lib ? (
+              <p className="py-6 text-center text-xs text-muted-foreground">讀不到資料夾（{error}）</p>
+            ) : !lib ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="載入中" />
+              </div>
+            ) : hits ? (
+              <Results hits={hits} searching={searching} />
+            ) : files.length === 0 && uploading.length === 0 ? (
+              <p className="py-6 text-center text-xs text-muted-foreground">{subject === ALL ? "還沒有資料。上傳之後，讀書夥伴就能照你的講義回答和出題。" : "這個科目還沒有資料。"}</p>
+            ) : (
+              <ul className="flex flex-col gap-1" aria-label="檔案">
+                {uploading.map((u) => (
+                  <li key={`up-${u.name}`} className="flex items-center gap-3 rounded-xl px-2 py-2">
+                    <IconTile size={36}>
+                      <Upload />
+                    </IconTile>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{u.name}</p>
+                      <p className="text-xs text-muted-foreground">上傳中 · {fmtSize(u.size)}</p>
+                    </div>
+                    <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />
+                  </li>
+                ))}
+                {files.map((f) => (
+                  <FileRow
+                    key={f.id}
+                    f={f}
+                    job={f.jobId ? jobs[f.jobId] : undefined}
+                    subjectName={f.subjectId ? byId.get(f.subjectId)?.name : undefined}
+                    showSubject={subject === ALL}
+                    onChange={refresh}
+                  />
+                ))}
+              </ul>
+            )}
           </div>
-        ) : hits ? (
-          <Results hits={hits} searching={searching} />
-        ) : files.length === 0 && uploading.length === 0 ? (
-          <p className="py-6 text-center text-xs text-muted-foreground">{subject === ALL ? "還沒有資料。上傳之後，讀書夥伴就能照你的講義回答和出題。" : "這個科目還沒有資料。"}</p>
-        ) : (
-          <ul className="flex flex-col gap-1" aria-label="檔案">
-            {uploading.map((u) => (
-              <li key={`up-${u.name}`} className="flex items-center gap-3 rounded-xl px-2 py-2">
-                <IconTile size={36}>
-                  <Upload />
-                </IconTile>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{u.name}</p>
-                  <p className="text-xs text-muted-foreground">上傳中 · {fmtSize(u.size)}</p>
-                </div>
-                <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />
-              </li>
-            ))}
-            {files.map((f) => (
-              <FileRow
-                key={f.id}
-                f={f}
-                job={f.jobId ? jobs[f.jobId] : undefined}
-                subjectName={f.subjectId ? byId.get(f.subjectId)?.name : undefined}
-                showSubject={subject === ALL}
-                onChange={refresh}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
 
-      {lib && (
-        <div className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
-          <div className="flex items-center justify-between gap-3">
-            <span>
-              {fmtSize(lib.used)} / {fmtSize(lib.limits.total)}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Badge variant="outline" className="text-[10.5px]">
-                {lib.can.semantic ? "語意搜尋" : "關鍵字搜尋"}
-              </Badge>
-              <Badge variant="outline" className="text-[10.5px]" title={lib.can.ocr === "model" ? `掃描檔和照片由 ${lib.can.ocrModel ?? "模型"} 辨識` : "掃描檔和照片在伺服器上用 Tesseract 辨識"}>
-                {lib.can.ocr === "model" ? "模型辨識" : "本機辨識"}
-              </Badge>
-            </span>
-          </div>
-          <Progress value={Math.max(1, usedPct)} className="h-1 bg-foreground/10" aria-label="資料夾用量" />
-          {!lib.can.transcribe && <p>錄音：閘道還沒有語音辨識模型，暫時不能上傳。</p>}
-        </div>
+          {lib && (
+            <div className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
+              <div className="flex items-center justify-between gap-3">
+                <span>
+                  {fmtSize(lib.used)} / {fmtSize(lib.limits.total)}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Badge variant="outline" className="text-[10.5px]">
+                    {lib.can.semantic ? "語意搜尋" : "關鍵字搜尋"}
+                  </Badge>
+                  <Badge variant="outline" className="text-[10.5px]" title={lib.can.ocr === "model" ? `掃描檔和照片由 ${lib.can.ocrModel ?? "模型"} 辨識` : "掃描檔和照片在伺服器上用 Tesseract 辨識"}>
+                    {lib.can.ocr === "model" ? "模型辨識" : "本機辨識"}
+                  </Badge>
+                </span>
+              </div>
+              <Progress value={Math.max(1, usedPct)} className="h-1 bg-foreground/10" aria-label="資料夾用量" />
+              {!lib.can.transcribe && <p>錄音：閘道還沒有語音辨識模型，暫時不能上傳。</p>}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -279,35 +299,6 @@ function Results({ hits, searching }: { hits: { q: string; hits: Hit[]; mode: st
       <li className="px-2 pt-1 text-[11px] text-muted-foreground">{hits.mode === "semantic" ? "按意思找（embedding）＋關鍵字" : "按關鍵字找"}</li>
     </ul>
   );
-}
-
-/** A snippet as plain reading text: no Markdown marks, LaTeX turned into symbols. */
-export function plain(md: string): string {
-  return md
-    .replace(/^#+\s*/gm, "")
-    .replace(/^\s*[-*]\s+/gm, "• ")
-    .replace(/^\|?\s*-{3,}.*$/gm, "")
-    .replace(/\|/g, " ")
-    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)")
-    .replace(/\\lim_\{([^}]*)\}/g, "lim[$1] ")
-    .replace(/\\(to|rightarrow)\b/g, "→")
-    .replace(/\\cdot\b/g, "·")
-    .replace(/\\times\b/g, "×")
-    .replace(/\\(leq?|le)\b/g, "≤")
-    .replace(/\\(geq?|ge)\b/g, "≥")
-    .replace(/\\infty\b/g, "∞")
-    .replace(/\\(sin|cos|tan|ln|log|exp)\b/g, "$1")
-    .replace(/\^\{([^}]*)\}/g, "^$1")
-    .replace(/_\{([^}]*)\}/g, "_$1")
-    .replace(/\\[a-zA-Z]+/g, "")
-    .replace(/\\[,;:! ]/g, " ")
-    .replace(/\$+/g, "")
-    .replace(/[{}]/g, "")
-    .replace(/[ \t]+/g, " ")
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join("\n");
 }
 
 function FileRow({ f, job, subjectName, showSubject, onChange }: { f: LibFile; job?: LibJob; subjectName?: string; showSubject: boolean; onChange: () => void }) {

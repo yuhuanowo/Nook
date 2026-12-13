@@ -98,6 +98,15 @@ export const PAGE_TOOLS = {
   add_exam: { description: "新增考試。", input: { name: z.string().min(1).max(80), day, time: hhmm.optional(), subject: z.string().max(40).optional() } },
   set_alarm: { description: "設一個提醒（今天或明天的 HH:MM，只響一次）。", input: { time: hhmm, label: z.string().min(1).max(60) } },
   pin_note: { description: "把一句話釘在畫面上（例如今天的目標）。", input: { text: z.string().min(1).max(80) } },
+  add_flashcards: {
+    description: "把單字卡加進學生的「單字卡」小工具（正面：詞、公式、問題；背面：意思、答案）。重複的正面會略過。沒有單字卡小工具時會放一個到主畫面。",
+    input: {
+      cards: z
+        .array(z.object({ front: z.string().min(1).max(120), back: z.string().min(1).max(300) }))
+        .min(1)
+        .max(60),
+    },
+  },
 } satisfies Record<string, PageToolSpec>;
 
 export type PageToolName = keyof typeof PAGE_TOOLS;
@@ -113,7 +122,8 @@ export type Undo =
   | { kind: "soundscape"; mix: Record<string, number> }
   | { kind: "scene"; sceneId: string }
   | { kind: "remove_alarm"; id: string }
-  | { kind: "remove_pin"; id: string };
+  | { kind: "remove_pin"; id: string }
+  | { kind: "flashcards"; key: string; before: unknown; created: boolean };
 
 /** What the page answers for one tool call. */
 export interface PageResult {

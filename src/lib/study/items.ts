@@ -92,7 +92,7 @@ export function cleanQuestions(qs: QuizQuestion[]): QuizQuestion[] {
   }
   // ids must be unique for answers to map back
   const seen = new Set<string>();
-  return out.map((q, i) => (seen.has(q.id) ? { ...q, id: `q${i + 1}-${i}` } : (seen.add(q.id), q))).slice(0, 40);
+  return out.map((q, i) => (seen.has(q.id) ? { ...q, id: `${q.id}-${i + 1}` } : (seen.add(q.id), q))).slice(0, 40);
 }
 
 export async function saveQuiz(

@@ -304,6 +304,8 @@ async function handle(id: string, e: AgentEvent) {
       return patch(id, (m) => ({ ...m, data: { ...m.data, todos: e.todos } }));
     case "sources":
       return patch(id, (m) => ({ ...m, data: { ...m.data, sources: e.sources } }));
+    case "artifact":
+      return patch(id, (m) => ({ ...m, data: { ...m.data, artifacts: [...(m.data.artifacts ?? []).filter((a) => a.id !== e.artifact.id), e.artifact] } }));
     case "retry":
       return patch(id, (m) => ({ ...m, retry: e.attempt }));
     case "notice":
@@ -361,8 +363,7 @@ export async function undo(msgId: string, step: Step) {
     patch(msgId, (m) => ({ ...m, data: { ...m.data, steps: (m.data.steps ?? []).map((s) => (s.id === step.id ? { ...s, undone: true } : s)) } }));
     toast.success("復原了", note);
     save();
-    if (signedIn())
-      void patchStored(st().threadId, msgId, { undone: step.id });
+    if (signedIn()) void patchStored(st().threadId, msgId, { undone: step.id });
   } catch {
     toast.error("沒辦法復原");
   }

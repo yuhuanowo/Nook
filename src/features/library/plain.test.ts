@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plain } from "./LibraryPanel";
+import { plain } from "./plain";
 
 describe("snippet text", () => {
   it("drops Markdown marks and reads LaTeX as symbols", () => {

@@ -1,0 +1,19 @@
+import { studyUser } from "../_auth";
+import { listMistakes, quizFromMistakes } from "@/lib/study/items";
+
+/** 錯題本: open mistakes (?subject=), most-missed first; ?resolved=1 for the ones already cleared. */
+export async function GET(req: Request) {
+  const user = await studyUser();
+  if (user instanceof Response) return user;
+  const s = new URL(req.url).searchParams;
+  return Response.json({ mistakes: await listMistakes(user.id, { subjectId: s.has("subject") ? s.get("subject") || null : undefined, resolved: s.get("resolved") === "1" }) });
+}
+
+/** A review quiz from the open mistakes ({ subjectId? }), without a model. */
+export async function POST(req: Request) {
+  const user = await studyUser();
+  if (user instanceof Response) return user;
+  const b = (await req.json().catch(() => ({}))) as { subjectId?: string | null };
+  const quiz = await quizFromMistakes(user.id, { subjectId: b.subjectId, n: 10 });
+  return quiz ? Response.json({ quiz: { id: quiz.id, title: quiz.title, count: quiz.questions?.length ?? 0 } }) : Response.json({ error: "錯題本是空的" }, { status: 404 });
+}

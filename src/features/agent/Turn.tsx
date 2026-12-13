@@ -1,15 +1,18 @@
 "use client";
 
 import { createElement, useState } from "react";
-import { GitBranch, Info, RotateCcw, Undo2 } from "lucide-react";
+import { BookMarked, Download, GitBranch, Info, NotebookPen, RotateCcw, Undo2 } from "lucide-react";
 import { Badge, Button, IconButton, toast } from "@yuhuanowo/yunui";
 import { ChatMessage, StreamingText, type StreamingAction } from "@yuhuanowo/yunui/chat";
-import { AgentLoading, AgentTimeline, ApprovalQuestion, ModelAvatar, getModelDeveloperId, type AgentTimelineEntry, type ApprovalQuestionAnswers } from "@yuhuanowo/yunui/ai";
+import { AgentLoading, AgentTimeline, ApprovalQuestion, ArtifactCard, ModelAvatar, getModelDeveloperId, type AgentTimelineEntry, type ApprovalQuestionAnswers } from "@yuhuanowo/yunui/ai";
 import { MarkdownRenderer } from "@yuhuanowo/yunui/content";
 import { IconTile } from "@yuhuanowo/yunui/patterns";
 import type { AgentModel, Approval, Step } from "@/lib/agent/protocol";
 import { AGENT_LABEL_UI, describeStep, stepGlyph, stepIcon, stepVerb } from "./steps";
 import { switchToNookKey } from "./byok";
+import { Quiz } from "@/features/library/Quiz";
+import { useStudyDoc } from "@/features/library/doc-store";
+import { exportUrl } from "@/features/library/items";
 import { answerAsk, askCompanion, branchFrom, decideApproval, regenerate, setFeedback, undo, useChat, type ChatMsg } from "./chat";
 
 /** One of the companion's turns: a single process row (thinking + what it did), the answer, its questions and approvals. */
@@ -151,6 +154,22 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
             </Button>
           )}
         </div>
+      )}
+      {(m.data.artifacts ?? []).map((a) =>
+        a.kind === "quiz" ? (
+          <Quiz key={a.id} id={a.id} className="mt-3" />
+        ) : (
+          <ArtifactCard
+            key={a.id}
+            className="mt-3"
+            icon={a.kind === "pack" ? <BookMarked /> : <NotebookPen />}
+            title={a.title}
+            meta={`${a.kind === "pack" ? "複習包" : "筆記"}${a.subject ? ` · ${a.subject}` : ""} · 存在資料夾`}
+            onOpen={() => useStudyDoc.getState().open(a.id)}
+            openLabel={`打開「${a.title}」`}
+            actions={<IconButton label="匯出成 Markdown" icon={<Download className="size-4" />} className="p-1.5" onClick={() => window.open(exportUrl(a.id), "_blank")} />}
+          />
+        ),
       )}
       {(m.data.approvals ?? []).map((a) => (
         <ApprovalCard key={a.id} msgId={m.id} a={a} live={live} />

@@ -11570,6 +11570,142 @@
     },
     {
       "entry": "./ai",
+      "name": "ArtifactCard",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import { ArtifactCard } from \"@yuhuanowo/yunui/ai\";",
+      "description": "A compact card for something an assistant produced: a note, a study guide, a report.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ title, meta, icon, actions, onOpen, openLabel, className }: ArtifactCardProps): React.JSX.Element",
+      "props": "ArtifactCardProps",
+      "propsFields": [
+        {
+          "name": "actions",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "host actions (open, export…)",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "icon",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "the leading mark (an icon); a document icon by default",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "meta",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "\"Study guide · 12 sections\"",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "onOpen",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "openLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "ArtifactCardProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { ArtifactCardProps } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "actions",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "host actions (open, export…)",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "icon",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "the leading mark (an icon); a document icon by default",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "meta",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "\"Study guide · 12 sections\"",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "onOpen",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "openLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
       "name": "ButtonProps",
       "kind": "type",
       "typeOnly": true,
@@ -13937,6 +14073,464 @@
           "route": "/docs"
         }
       }
+    },
+    {
+      "entry": "./ai",
+      "name": "QuizAnswer",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { QuizAnswer } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      }
+    },
+    {
+      "entry": "./ai",
+      "name": "QuizCard",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import { QuizCard } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ title, intro, questions, answers, onAnswersChange, results, onSubmit, onRetry, submitting, renderText, actions, labels, className }: QuizCardProps): React.JSX.Element",
+      "props": "QuizCardProps",
+      "propsFields": [
+        {
+          "name": "actions",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "extra controls in the header (export, open in a panel…)",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "answers",
+          "required": true,
+          "type": "Record<string, QuizAnswer>",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "intro",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "QuizCardLabels | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "onAnswersChange",
+          "required": true,
+          "type": "(answers: Record<string, QuizAnswer>) => void",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "onRetry",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "onSubmit",
+          "required": true,
+          "type": "() => void",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "questions",
+          "required": true,
+          "type": "QuizQuestionView[]",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "renderText",
+          "required": false,
+          "type": "((text: string) => React.ReactNode) | undefined",
+          "description": "render a prompt / choice / explanation (Markdown, math); plain text by default",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "results",
+          "required": false,
+          "type": "QuizResultItem[] | null | undefined",
+          "description": "set after grading: answers lock and each question shows right / wrong, the answer and the explanation",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "submitting",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "QuizCardLabels",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { QuizCardLabels } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "answerIs",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "correct",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "falseLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "multiHint",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "questions",
+          "required": false,
+          "type": "((n: number) => string) | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "retry",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "score",
+          "required": false,
+          "type": "((right: number, total: number) => string) | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "shortPlaceholder",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "submit",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "submitting",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "trueLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "unanswered",
+          "required": false,
+          "type": "((n: number) => string) | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "wrong",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "yourAnswer",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "QuizCardProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { QuizCardProps } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "actions",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "extra controls in the header (export, open in a panel…)",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "answers",
+          "required": true,
+          "type": "Record<string, QuizAnswer>",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "intro",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "QuizCardLabels | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "onAnswersChange",
+          "required": true,
+          "type": "(answers: Record<string, QuizAnswer>) => void",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "onRetry",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "onSubmit",
+          "required": true,
+          "type": "() => void",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "questions",
+          "required": true,
+          "type": "QuizQuestionView[]",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "renderText",
+          "required": false,
+          "type": "((text: string) => React.ReactNode) | undefined",
+          "description": "render a prompt / choice / explanation (Markdown, math); plain text by default",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "results",
+          "required": false,
+          "type": "QuizResultItem[] | null | undefined",
+          "description": "set after grading: answers lock and each question shows right / wrong, the answer and the explanation",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "submitting",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "QuizQuestionView",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { QuizQuestionView } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "choices",
+          "required": false,
+          "type": "string[] | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "prompt",
+          "required": true,
+          "type": "string",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "source",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "where it came from (\"講義.pdf p.3\"), shown small under the prompt",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "type",
+          "required": true,
+          "type": "\"single\" | \"short\" | \"multi\" | \"truefalse\"",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "QuizResultItem",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { QuizResultItem } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "answer",
+          "required": false,
+          "type": "QuizAnswer | undefined",
+          "description": "the correct answer, in the question's own terms (index / indexes / boolean / text)",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "correct",
+          "required": true,
+          "type": "boolean",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "explanation",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "feedback",
+          "required": false,
+          "type": "string | undefined",
+          "description": "a grader's note (short answers)",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        }
+      ]
     },
     {
       "entry": "./ai",

@@ -5,6 +5,7 @@ import { getSpriteScene, sceneName } from "@/engines/scene/sprite/scenes";
 import { useAlarms } from "@/features/alarms/store";
 import { applyMix } from "@/features/mixer/actions";
 import { useRoomPrefs, type Mode } from "@/features/room/store";
+import { typeOf, useWidgets } from "@/features/widgets/store";
 import { timer } from "@/features/rooms/timer";
 import { minutesByDay, streak, todayStats } from "@/features/stats/aggregate";
 import { useTimer, type Phase } from "@/features/timer/store";
@@ -241,6 +242,26 @@ const TOOLS: Record<keyof typeof PAGE_TOOLS, Run> = {
     const pin = useAlarms.getState().pins.at(-1)!;
     return { ok: true, result: { id: pin.id }, summary: `釘上「${input.text}」`, undo: { kind: "remove_pin", id: pin.id } };
   },
+  async add_flashcards(input: { cards: { front: string; back: string }[] }) {
+    const w = useWidgets.getState();
+    // the first 單字卡 widget on any page (主畫面 first); none yet → put one on 主畫面
+    const pages = ["desk", "home", "focus", "ambient"] as const;
+    let key = pages.flatMap((p) => w.boards[p].ids).find((k) => typeOf(k) === "cards");
+    const created = !key;
+    if (!key) key = w.add("desk", "cards", "m");
+    type Card = { id: string; front: string; back: string; known?: boolean };
+    const before = useWidgets.getState().data[key] as Card[] | undefined;
+    const have = new Set((before ?? []).map((c) => c.front.trim().toLowerCase()));
+    const fresh = input.cards.filter((c) => !have.has(c.front.trim().toLowerCase()));
+    const next = [...(before ?? []), ...fresh.map((c) => ({ id: Math.random().toString(36).slice(2, 9), front: c.front.trim(), back: c.back.trim() }))].slice(-200);
+    useWidgets.getState().setData(key, next);
+    return {
+      ok: true,
+      result: { added: fresh.length, skipped: input.cards.length - fresh.length, total: next.length, widgetCreated: created },
+      summary: `加了 ${fresh.length} 張單字卡${created ? "（放在主畫面）" : ""}`,
+      undo: { kind: "flashcards", key, before: before ?? null, created },
+    };
+  },
 };
 
 /** Run one tool the companion called (validated with the same schema the server described it with). */
@@ -292,5 +313,9 @@ export async function undoStep(u: Undo): Promise<string> {
     case "remove_pin":
       useAlarms.getState().removePin(u.id);
       return "拿掉了剛釘的話";
+    case "flashcards":
+      if (u.created) useWidgets.getState().remove("desk", u.key);
+      useWidgets.getState().setData(u.key, u.before ?? undefined);
+      return "單字卡改回原本的樣子";
   }
 }
