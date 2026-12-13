@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { emailLoginEnabled, listProviders, missingProviders } from "@/lib/auth/providers";
+import { getSiteSettings } from "@/lib/admin/site-settings";
 
 /** What sign-in this deployment offers (it needs a database; providers need their OAuth apps). */
 export async function GET() {
@@ -7,10 +8,13 @@ export async function GET() {
   // when there's no DATABASE_URL, and the live site says sign-in is closed forever
   await connection();
   const enabled = !!process.env.DATABASE_URL;
+  const site = enabled ? await getSiteSettings() : null;
   return Response.json({
     enabled,
     providers: enabled ? listProviders() : [],
-    email: enabled && emailLoginEnabled(),
+    email: enabled && emailLoginEnabled() && !!site?.emailLogin,
+    // /admin → 網站設定 can close new sign-ups
+    registration: enabled && !!site?.registrationOpen,
     // built-ins that aren't set up yet, so the page can say so instead of hiding them
     missing: enabled ? missingProviders() : [],
     // only while developing: where each provider must send people back to

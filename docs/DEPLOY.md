@@ -71,6 +71,16 @@ Note: the GHCR path is lowercased by CI. Use the lowercase form (for example `gh
 
    Web search: the companion first asks the provider whether the model supports the `web_search` tool (one tiny request per model, cached for a day). Through a gateway that is up to the gateway: on the yuhuanstudio gateway the provider has to have web_search enabled. Otherwise set `NOOK_SEARCH_PROVIDER`.
 
+   **Admin console** (`/admin`, see [ADMIN.md](ADMIN.md)):
+
+   | Variable | Default | What it does |
+   |---|---|---|
+   | `NOOK_ADMIN_EMAILS` | — | Comma list of emails that are admins. Without it, only people given the admin role in `/admin` are (so set it at least once). |
+   | `NOOK_REGISTRATION=0` | open | Initial value of 「開放註冊」; once changed in `/admin` the database wins. |
+   | `NOOK_ADMIN_TZ` | `Asia/Taipei` | The time zone `/admin` counts days in. |
+
+   The CI passes the commit as the build arg `NOOK_GIT_SHA`, shown in `/admin` → 系統.
+
 5. Music library (optional, for self-hosted tracks): add a Dokploy **Volume / Mount** of a named volume or host path at `/app/public/music/files`. This keeps the tracks out of the image.
 
 ## 3. Domain and HTTPS

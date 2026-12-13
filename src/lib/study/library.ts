@@ -343,3 +343,22 @@ export async function subjectNames(userId: string): Promise<Map<string, string>>
     .where(and(eq(subjects.userId, userId), isNull(subjects.deletedAt)));
   return new Map(rows.map((r) => [r.id, r.name]));
 }
+
+/** Read a stored file again from its bytes (a failed or stuck ingest); used by /admin → 內容與儲存. */
+export async function retryFile(userId: string, id: string): Promise<boolean> {
+  const got = await fileBytes(userId, id);
+  if (!got) return false;
+  const { file, bytes } = got;
+  const db = getServerDb();
+  await db.delete(studyChunks).where(eq(studyChunks.fileId, id));
+  await db.update(studyFiles).set({ status: "processing", error: null, updatedAt: Date.now() }).where(eq(studyFiles.id, id));
+  const jobId = await startJob(userId, { kind: "ingest", title: `重新讀取「${file.name}」`, steps: ["讀取文字"] }, (ctx) =>
+    ingest(userId, id, file.kind as Kind, bytes, file.mime, ctx).catch(async (e) => {
+      const msg = ctx.signal.aborted ? "停止了" : String(e instanceof Error ? e.message : e).slice(0, 120);
+      await db.update(studyFiles).set({ status: "failed", error: msg, updatedAt: Date.now() }).where(eq(studyFiles.id, id));
+      throw e;
+    }),
+  );
+  await db.update(studyFiles).set({ jobId }).where(eq(studyFiles.id, id));
+  return true;
+}

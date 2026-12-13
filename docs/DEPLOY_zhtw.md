@@ -71,6 +71,16 @@
 
    網路搜尋：夥伴會先問 provider 這個模型支不支援 `web_search` 工具（每個模型一個很小的請求，結果快取一天）。透過閘道時要看閘道：yuhuanstudio 閘道的 provider 需要開啟 web_search；不然就設 `NOOK_SEARCH_PROVIDER`。
 
+   **管理後台**（`/admin`，見 [ADMIN_zhtw.md](ADMIN_zhtw.md)）：
+
+   | 變數 | 預設 | 作用 |
+   |---|---|---|
+   | `NOOK_ADMIN_EMAILS` | — | 管理員的 Email，逗號分隔。沒設的話，只有在 `/admin` 被設成管理員的人才是（所以至少要設一次）。 |
+   | `NOOK_REGISTRATION=0` | 開放 | 「開放註冊」的初始值；在 `/admin` 改過之後以資料庫為準。 |
+   | `NOOK_ADMIN_TZ` | `Asia/Taipei` | `/admin` 計算「一天」用的時區。 |
+
+   CI 會把 commit 用 build arg `NOOK_GIT_SHA` 傳進去，顯示在 `/admin` → 系統。
+
 5. 曲庫（選用，放自己的音樂檔）：在 Dokploy 加一個 **Volume / Mount**，把 named volume 或主機路徑掛到 `/app/public/music/files`。這樣音樂檔不會進到映像檔裡。
 
 ## 3. 網域與 HTTPS

@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { audit } from "@/lib/admin/audit";
 import { requireAdmin } from "@/lib/auth/admin";
 import { discover, providerOf } from "@/lib/agent/models";
 import { loadSite, saveSite, type CompanionSite } from "@/lib/agent/site";
@@ -32,5 +33,12 @@ export async function PATCH(req: Request) {
     const def = patch.defaultModel ?? (await loadSite()).defaultModel;
     if (!patch.models.includes(def)) patch.models = [def, ...patch.models];
   }
-  return Response.json({ site: await saveSite(patch, admin.id) });
+  const site = await saveSite(patch, admin.id);
+  await audit(admin, {
+    action: "companion.settings",
+    targetType: "settings",
+    targetLabel: "讀書夥伴",
+    detail: { ...patch, models: patch.models === undefined ? undefined : patch.models === null ? "all" : patch.models.length },
+  });
+  return Response.json({ site });
 }

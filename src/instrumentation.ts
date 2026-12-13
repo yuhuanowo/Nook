@@ -5,6 +5,9 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  // keep the last warnings / errors for /admin → 系統
+  const { installLogBuffer } = await import("./lib/admin/log-buffer");
+  installLogBuffer();
   if (process.env.NODE_ENV !== "production") return;
   // what's set up, by name only (never a value), so the logs answer "why is X off?"
   const has = (k: string) => (process.env[k] ? "✓" : "–");

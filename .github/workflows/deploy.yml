@@ -61,6 +61,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'https://study.yuhuanstudio.com' }}
             NEXT_PUBLIC_SPOTIFY_CLIENT_ID=${{ vars.NEXT_PUBLIC_SPOTIFY_CLIENT_ID }}
+            NOOK_GIT_SHA=${{ github.sha }}
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ github.sha }}

@@ -21,11 +21,14 @@ interface SheetProps {
     /** Hide on large screens (`lg`+) — for mobile-only drawers (e.g. a sidebar
      *  that's permanent on desktop). @defaultValue false (shows on all sizes). */
     mobileOnly?: boolean;
+    /** Extra classes for the panel, e.g. a wider drawer:
+     *  `className="w-[min(480px,calc(100vw-1.5rem))] max-w-none"`. */
+    className?: string;
 }
 
 /** Slide-in panel from the right with a backdrop. By default it shows on every
  *  screen size; set `mobileOnly` to hide it on `lg`+ (a mobile-only drawer). */
-export function Sheet({ open, onClose, children, title, closeLabel, mobileOnly = false }: SheetProps) {
+export function Sheet({ open, onClose, children, title, closeLabel, mobileOnly = false, className }: SheetProps) {
     const [mounted, setMounted] = useState(false);
     const panelRef = useRef<HTMLDivElement>(null);
     const titleId = useId();
@@ -39,7 +42,7 @@ export function Sheet({ open, onClose, children, title, closeLabel, mobileOnly =
     // a11y: trap Tab inside the drawer and restore focus to the opener on close.
     // `mounted` is part of the flag so the effect (re-)runs after the portal
     // renders and the panel ref is actually attached.
-    useFocusTrap(panelRef, open && mounted);
+    useFocusTrap(panelRef, open && mounted, "container");
 
     if (!mounted) return null;
 
@@ -66,6 +69,7 @@ export function Sheet({ open, onClose, children, title, closeLabel, mobileOnly =
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby={title ? titleId : undefined}
+                        tabIndex={-1}
                         initial={{ x: "100%" }}
                         animate={{ x: 0 }}
                         exit={{ x: "100%" }}
@@ -73,7 +77,7 @@ export function Sheet({ open, onClose, children, title, closeLabel, mobileOnly =
                         /* A floating, glassy, fully-rounded drawer (inset from the
                            edges) — matches YunUI's navbar/modal surface treatment
                            instead of a flat edge-to-edge white slab. */
-                        className={cn("fixed inset-y-3 right-3 w-[85vw] min-w-72 max-w-sm bg-background/95 backdrop-blur-xl shadow-2xl flex flex-col overflow-hidden rounded-2xl border border-border", mobileOnly && "lg:hidden")}
+                        className={cn("fixed inset-y-3 right-3 w-[85vw] min-w-72 max-w-sm bg-background/95 backdrop-blur-xl shadow-2xl flex flex-col overflow-hidden rounded-2xl border border-border outline-none", mobileOnly && "lg:hidden", className)}
                         style={{ zIndex: 50 }}
                         onClick={(e) => e.stopPropagation()}
                     >

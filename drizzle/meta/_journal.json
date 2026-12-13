@@ -71,6 +71,13 @@
       "when": 1797093902364,
       "tag": "0009_byok_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797121859338,
+      "tag": "0010_admin",
+      "breakpoints": true
     }
   ]
 }

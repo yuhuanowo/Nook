@@ -164,7 +164,11 @@ const FOCUSABLE_SELECTOR =
 
 export function useFocusTrap(
     containerRef: RefObject<HTMLElement | null>,
-    enabled: boolean = true
+    enabled: boolean = true,
+    /** "first" focuses the first control (dialogs with a form); "container" focuses the
+     *  panel itself, so a drawer doesn't open with a focus ring on its close button. The
+     *  container needs tabIndex={-1}. */
+    initial: "first" | "container" = "first"
 ): void {
     // Bumped to re-run the effect when the container node arrives a commit late.
     const [tick, retry] = useReducer((n: number) => n + 1, 0);
@@ -191,8 +195,8 @@ export function useFocusTrap(
             Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
 
         // Move focus into the dialog so keyboard + screen-reader users start inside.
-        const initial = getFocusable();
-        (initial[0] ?? container).focus?.();
+        const first = initial === "container" ? null : getFocusable()[0];
+        (first ?? container).focus?.();
 
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key !== "Tab") return;
@@ -226,7 +230,7 @@ export function useFocusTrap(
             // Restore focus to where it was before the trap opened.
             previouslyFocused?.focus?.();
         };
-    }, [enabled, containerRef, tick]);
+    }, [enabled, containerRef, tick, initial]);
 }
 
 /**

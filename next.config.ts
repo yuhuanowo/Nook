@@ -1,8 +1,22 @@
 import type { NextConfig } from "next";
+import { execSync } from "node:child_process";
+
+// which build this is, for /admin → 系統: CI passes the commit (NOOK_GIT_SHA); locally git knows it
+const gitSha = (() => {
+  if (process.env.NOOK_GIT_SHA) return process.env.NOOK_GIT_SHA;
+  try {
+    return execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return "";
+  }
+})();
 
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  env: { NOOK_BUILD_SHA: gitSha, NOOK_BUILD_TIME: new Date().toISOString() },
   partialPrefetching: true,
   output: "standalone",
   devIndicators: false,

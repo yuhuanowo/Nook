@@ -11,8 +11,11 @@ export const adminEmails = () =>
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
 
-export function isAdmin(user: { email?: string | null } | null | undefined): boolean {
-  const e = user?.email?.trim().toLowerCase();
+/** An admin is listed in NOOK_ADMIN_EMAILS, or was given the "admin" role in /admin. Banned people never are. */
+export function isAdmin(user: { email?: string | null; role?: string | null; banned?: boolean | null } | null | undefined): boolean {
+  if (!user || user.banned) return false;
+  if (user.role === "admin") return true;
+  const e = user.email?.trim().toLowerCase();
   return !!e && adminEmails().includes(e);
 }
 

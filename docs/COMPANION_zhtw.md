@@ -159,7 +159,7 @@ CompanionSheet（介面）                           /api/agent          （SSE�
   - 金鑰用 AES-256-GCM 加密（金鑰由 `BETTER_AUTH_SECRET` 推導、用途 `nook-byok`，跟 CalDAV 同一套）存在 `user_ai_settings`，不會傳回瀏覽器（只顯示 ••••後四碼），可以更換和移除。網址套用 CalDAV 的 SSRF 防護（https、不能是內部位址；`NOOK_CALDAV_ALLOW_PRIVATE=1` 只限開發），也不跟隨轉址。
   - `src/lib/agent/creds.ts`：每個請求都在 `withCreds()`（AsyncLocalStorage）裡跑。SDK session 的 `env`、模型清單、模型分工、OCR、embedding、快速工作、網路搜尋探測、用量紀錄都讀 `creds()`，所以用自己金鑰的學生有自己的模型清單和分工（依閘道＋金鑰分開快取），替他啟動的工作（包括背景工作）都用他的金鑰。切換時會關掉正在跑的 session，下一輪就用對的金鑰。
   - 自己金鑰的用量不算 Nook 的額度。他的金鑰失敗時會直接說（`own_key`），並提供「改用 Nook 提供的」；不會悄悄換回 Nook 的。
-- **管理**（`NOOK_ADMIN_EMAILS`、`src/lib/auth/admin.ts`、路由 `/api/admin/companion/*`、元件 `src/features/admin/CompanionAdmin.tsx` 和 `AiUsage.tsx`，由 /admin 主控台掛上；開發時的預覽在 `/dev/companion-admin`）：
+- **管理**（`NOOK_ADMIN_EMAILS`、`src/lib/auth/admin.ts`、路由 `/api/admin/companion/*`、元件 `src/features/admin/CompanionAdmin.tsx` 和 `AiUsage.tsx`，掛在 /admin 主控台的「讀書夥伴」，改設定會記進操作紀錄）：
   - 開放哪些閘道模型（每個模型一個 ModelAvatar＋開關，或「全部開放」）、預設和快速模型、預設的每日額度、個人額度和暫停；存在 `site_settings`（環境變數是第一次的預設），讀取有 30 秒快取；
   - 所有人的用量：今天／7 天／30 天，依模型、tokens 和費用、Nook 的金鑰 vs 自己的金鑰、用最多的人、每天的圖表。
 - **學生看得到的用量**（設定 → 帳號 → 用量）：今天和這個月，依模型的次數／tokens／費用，分成「Nook 提供」和「你的金鑰」，還有今天剩下的免費額度。

@@ -2,6 +2,10 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { genericOAuth } from "better-auth/plugins/generic-oauth";
+import { admin } from "better-auth/plugins/admin";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { getSiteSettings } from "@/lib/admin/site-settings";
+import { adminEmails } from "@/app/admin/_auth";
 import { builtinProviders, emailLoginEnabled, oidcProvider } from "./providers";
 import { getServerDb } from "@/lib/db/server";
 import * as schema from "@/lib/db/schema";
@@ -37,7 +41,30 @@ function create() {
     },
     // people can leave: the account and everything synced under it go (rows cascade on user id)
     user: { deleteUser: { enabled: true } },
+    // /admin → 網站設定: closing registration or email sign-in takes effect without a redeploy
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        const p = ctx.path;
+        if (p !== "/sign-up/email" && p !== "/sign-in/email") return;
+        const s = await getSiteSettings();
+        if (!s.emailLogin) throw new APIError("FORBIDDEN", { message: "目前不開放用 Email 登入", code: "EMAIL_LOGIN_CLOSED" });
+        if (p === "/sign-up/email" && !s.registrationOpen) throw new APIError("FORBIDDEN", { message: "目前不開放註冊", code: "REGISTRATION_CLOSED" });
+      }),
+    },
+    // registration closed also stops a first sign-in with Google / GitHub… from creating an account (admins excepted)
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (u) => {
+            if (!(await getSiteSettings()).registrationOpen && !adminEmails().includes(String(u.email).toLowerCase()))
+              throw new APIError("FORBIDDEN", { message: "目前不開放註冊", code: "REGISTRATION_CLOSED" });
+          },
+        },
+      },
+    },
     plugins: [
+      // roles and bans (a banned account can't sign in; its sessions are revoked when banned in /admin)
+      admin({ bannedUserMessage: "這個帳號已被停用。如果覺得是誤會，請聯絡網站管理者。" }),
       ...(oidc ? [genericOAuth({ config: [oidc] })] : []),
       nextCookies(), // keep last
     ],

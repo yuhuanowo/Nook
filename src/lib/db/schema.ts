@@ -16,6 +16,11 @@ export const user = pgTable("user", {
   image: text("image"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  // Better Auth admin plugin: a role ("user" / "admin"), and a ban the plugin enforces at sign-in
+  role: text("role"),
+  banned: boolean("banned").default(false),
+  banReason: text("ban_reason"),
+  banExpires: timestamp("ban_expires"),
 });
 
 export const session = pgTable(
@@ -28,6 +33,8 @@ export const session = pgTable(
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    /** admin plugin: set when an admin is signed in as this user */
+    impersonatedBy: text("impersonated_by"),
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -636,7 +643,7 @@ export const studyMistakes = pgTable(
 /** Settings an admin changes in /admin (env values are only the first defaults). key → JSON value. */
 export const siteSettings = pgTable("site_settings", {
   key: text("key").primaryKey(),
-  value: jsonb("value").$type<Record<string, unknown>>().notNull(),
+  value: jsonb("value").$type<unknown>().notNull(),
   updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   updatedBy: text("updated_by"),
 });
@@ -681,4 +688,23 @@ export const aiUsage = pgTable(
     costMicros: bigint("cost_micros", { mode: "number" }),
   },
   (t) => [index("ai_usage_day_idx").on(t.day), index("ai_usage_user_idx").on(t.userId, t.day)],
+);
+
+/* ---------------------------------- Admin ---------------------------------- */
+
+/** Every action taken in /admin: who, when, what, on what. */
+export const adminAudit = pgTable(
+  "admin_audit",
+  {
+    id: text("id").primaryKey(),
+    at: bigint("at", { mode: "number" }).notNull(),
+    actorId: text("actor_id").notNull(),
+    actorEmail: text("actor_email").notNull(),
+    action: text("action").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id"),
+    targetLabel: text("target_label"),
+    detail: jsonb("detail").$type<Record<string, unknown>>(),
+  },
+  (t) => [index("admin_audit_at_idx").on(t.at)],
 );

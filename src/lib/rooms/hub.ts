@@ -192,3 +192,18 @@ function sweep() {
 // a finished phase rolls within a second even when nobody does anything
 if (g.__nookSweep) clearInterval(g.__nookSweep);
 g.__nookSweep = setInterval(sweep, 1_000);
+
+/** For /admin: every live room, as its members see it. */
+export function listRooms(): RoomSnapshot[] {
+  return [...rooms.values()].map((r) => snapshot(r));
+}
+
+/** /admin closes a room: members are told (`closed`) and it's gone. */
+export function closeRoom(code: string): boolean {
+  const r = rooms.get(code);
+  if (!r) return false;
+  emit(r, { type: "closed" });
+  r.listeners.clear();
+  rooms.delete(code);
+  return true;
+}

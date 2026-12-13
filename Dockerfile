@@ -24,6 +24,9 @@ ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
 # public (not a secret): the site's Spotify app; empty = each listener pastes their own Client ID
 ARG NEXT_PUBLIC_SPOTIFY_CLIENT_ID=
 ENV NEXT_PUBLIC_SPOTIFY_CLIENT_ID=${NEXT_PUBLIC_SPOTIFY_CLIENT_ID}
+# which commit this image is (shown in /admin → 系統); CI passes github.sha
+ARG NOOK_GIT_SHA=
+ENV NOOK_GIT_SHA=${NOOK_GIT_SHA}
 # everything install produced (root and vendor/yunui node_modules), then the source on top
 COPY --from=deps /app ./
 COPY . .

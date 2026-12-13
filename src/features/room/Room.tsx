@@ -43,6 +43,7 @@ import { SettingsSheet } from "./SettingsSheet";
 import { useCompanionObserver } from "@/features/agent/observer";
 import { useRoomPrefs, useRoomUi } from "./store";
 import { useRoomHotkeys } from "./useRoomHotkeys";
+import { SiteNotice } from "./SiteNotice";
 
 const subscribe = () => () => {};
 
@@ -159,6 +160,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
       <div className="nook-enter absolute inset-0 z-30 [&>*]:pointer-events-auto">
         <Dock />
       </div>
+      <SiteNotice />
       <RoomMenu />
       <SpotifyFloat />
       <MediaFloat />

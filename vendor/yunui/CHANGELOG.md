@@ -11,6 +11,18 @@ patch = fixes, anything may change between 0.x releases).
 
 ## [Unreleased]
 
+### Sheet opens without a focus ring on its close button (from Nook)
+
+- `useFocusTrap(ref, enabled, initial)` takes `initial: "first" | "container"` (default
+  `"first"`, unchanged). `Sheet` now focuses its panel (`tabIndex={-1}`, no outline), so
+  screen readers still start inside the drawer and Tab reaches the close button, but a
+  mouse-opened drawer no longer shows a ring on ×.
+
+### Sheet: panel `className` (from Nook)
+
+- `Sheet` accepts `className` for its panel, so a host can widen a detail drawer
+  (`w-[min(480px,calc(100vw-1.5rem))] max-w-none`); the body still scrolls inside.
+
 ### Icon tiles read on every surface (from Nook)
 
 - New `bg-tile` utility: a 7% foreground tint with a hairline. `bg-muted` resolves to the

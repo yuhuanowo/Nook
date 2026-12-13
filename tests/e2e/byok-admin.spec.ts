@@ -131,7 +131,7 @@ test("only admins reach the companion admin; an admin opens and closes a model",
   await page.context().clearCookies();
   await openRoom(page);
   await signInAdmin(page);
-  await page.goto("/dev/companion-admin");
+  await page.goto("/admin?s=companion");
   const list = page.getByRole("switch", { name: /^開放 / });
   await expect(list.first()).toBeVisible({ timeout: 30_000 });
   // pick a model that isn't the default and close it

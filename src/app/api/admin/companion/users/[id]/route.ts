@@ -1,7 +1,9 @@
 import { connection } from "next/server";
+import { audit } from "@/lib/admin/audit";
 import { requireAdmin } from "@/lib/auth/admin";
 import { getServerDb } from "@/lib/db/server";
-import { userAiSettings } from "@/lib/db/schema";
+import { user, userAiSettings } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 /** One person's overrides: { limitTurns, limitUsd } (null = the site default), { blocked }. */
 export async function PATCH(req: Request, { params }: RouteContext<"/api/admin/companion/users/[id]">) {
@@ -18,5 +20,7 @@ export async function PATCH(req: Request, { params }: RouteContext<"/api/admin/c
     .insert(userAiSettings)
     .values({ userId: id, ...set, updatedAt: Date.now() })
     .onConflictDoUpdate({ target: userAiSettings.userId, set });
+  const [who] = await getServerDb().select({ email: user.email }).from(user).where(eq(user.id, id));
+  await audit(admin, { action: "companion.limits", targetType: "quota", targetId: id, targetLabel: who?.email ?? null, detail: b as Record<string, unknown> });
   return Response.json({ ok: true });
 }

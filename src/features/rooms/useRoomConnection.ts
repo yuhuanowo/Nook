@@ -41,6 +41,14 @@ export function useRoomConnection(code: string | null) {
     es.onerror = () => useRoomLive.getState().set({ connected: false });
     es.onmessage = (m) => {
       const e = JSON.parse(m.data) as RoomEvent;
+      if (e.type === "closed") {
+        // the site's admin closed this room: stop listening and go back to your own room
+        es.close();
+        useTimer.getState().syncTo(null);
+        toast.info("這個讀書房已被關閉", "回到你自己的房間。");
+        window.location.assign("/");
+        return;
+      }
       if (e.type === "cheer") {
         if (e.from !== id) useRoomLive.getState().set({ cheers: { n: (useRoomLive.getState().cheers?.n ?? 0) + 1, name: e.name } });
         return;

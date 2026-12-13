@@ -1,0 +1,131 @@
+import { and, eq, or } from "drizzle-orm";
+import { z } from "zod";
+import { getServerDb } from "@/lib/db/server";
+import * as s from "@/lib/db/schema";
+import { closeRoom } from "@/lib/rooms/hub";
+import { deleteFile, retryFile } from "@/lib/study/library";
+import { audit } from "./audit";
+import type { AdminUser } from "@/app/admin/_auth";
+
+/*
+ * Everything an admin can change, validated and audited. Each returns { ok } or { ok: false, error }
+ * with a message the console shows as is.
+ */
+
+type Result = { ok: true } | { ok: false; error: string };
+const fail = (error: string): Result => ({ ok: false, error });
+
+export const UserAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("revokeSession"), sessionId: z.string().min(1) }),
+  z.object({ action: z.literal("revokeAll") }),
+  z.object({ action: z.literal("ban"), reason: z.string().trim().max(200).optional(), days: z.number().int().min(1).max(3650).optional() }),
+  z.object({ action: z.literal("unban") }),
+  z.object({ action: z.literal("setRole"), role: z.enum(["user", "admin"]) }),
+  z.object({ action: z.literal("resetQuota") }),
+  z.object({ action: z.literal("delete"), confirm: z.string() }),
+]);
+
+export async function userAction(actor: AdminUser, userId: string, a: z.infer<typeof UserAction>): Promise<Result> {
+  const db = getServerDb();
+  const [u] = await db.select({ id: s.user.id, email: s.user.email, name: s.user.name }).from(s.user).where(eq(s.user.id, userId));
+  if (!u) return fail("找不到這個使用者");
+  const self = u.id === actor.id;
+  const target = { targetType: "user" as const, targetId: u.id, targetLabel: u.email };
+  switch (a.action) {
+    case "revokeSession": {
+      await db.delete(s.session).where(and(eq(s.session.id, a.sessionId), eq(s.session.userId, u.id)));
+      await audit(actor, { action: "session.revoke", ...target, detail: { sessionId: a.sessionId } });
+      return { ok: true };
+    }
+    case "revokeAll": {
+      await db.delete(s.session).where(eq(s.session.userId, u.id));
+      await audit(actor, { action: "session.revokeAll", ...target });
+      return { ok: true };
+    }
+    case "ban": {
+      if (self) return fail("不能停用自己的帳號");
+      const banExpires = a.days ? new Date(Date.now() + a.days * 86_400_000) : null;
+      await db
+        .update(s.user)
+        .set({ banned: true, banReason: a.reason || null, banExpires })
+        .where(eq(s.user.id, u.id));
+      // signed out everywhere now; the admin plugin refuses new sign-ins while banned
+      await db.delete(s.session).where(eq(s.session.userId, u.id));
+      await audit(actor, { action: "user.ban", ...target, detail: { reason: a.reason ?? null, days: a.days ?? null } });
+      return { ok: true };
+    }
+    case "unban": {
+      await db.update(s.user).set({ banned: false, banReason: null, banExpires: null }).where(eq(s.user.id, u.id));
+      await audit(actor, { action: "user.unban", ...target });
+      return { ok: true };
+    }
+    case "setRole": {
+      if (self) return fail("不能改自己的角色");
+      await db.update(s.user).set({ role: a.role }).where(eq(s.user.id, u.id));
+      await audit(actor, { action: "user.setRole", ...target, detail: { role: a.role } });
+      return { ok: true };
+    }
+    case "resetQuota": {
+      const day = new Date().toISOString().slice(0, 10);
+      await db.delete(s.agentUsage).where(and(eq(s.agentUsage.userId, u.id), eq(s.agentUsage.day, day)));
+      await audit(actor, { action: "quota.reset", ...target, detail: { day } });
+      return { ok: true };
+    }
+    case "delete": {
+      if (self) return fail("不能在這裡刪除自己的帳號");
+      if (a.confirm.trim().toLowerCase() !== u.email.toLowerCase()) return fail("確認文字要跟這個帳號的 Email 一樣");
+      await db.delete(s.user).where(eq(s.user.id, u.id));
+      await audit(actor, { action: "user.delete", ...target, detail: { name: u.name } });
+      return { ok: true };
+    }
+  }
+}
+
+export const CommunityAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("closeRoom"), code: z.string().min(1).max(20) }),
+  z.object({ action: z.literal("deleteGroup"), id: z.string().min(1) }),
+  z.object({ action: z.literal("removeFriendship"), userId: z.string().min(1), friendId: z.string().min(1) }),
+]);
+
+export async function communityAction(actor: AdminUser, a: z.infer<typeof CommunityAction>): Promise<Result> {
+  const db = getServerDb();
+  switch (a.action) {
+    case "closeRoom": {
+      if (!closeRoom(a.code)) return fail("這個讀書房已經不在了");
+      await audit(actor, { action: "room.close", targetType: "room", targetId: a.code, targetLabel: a.code });
+      return { ok: true };
+    }
+    case "deleteGroup": {
+      const [g] = await db.select({ name: s.groups.name }).from(s.groups).where(eq(s.groups.id, a.id));
+      if (!g) return fail("找不到這個群組");
+      await db.delete(s.groups).where(eq(s.groups.id, a.id));
+      await audit(actor, { action: "group.delete", targetType: "group", targetId: a.id, targetLabel: g.name });
+      return { ok: true };
+    }
+    case "removeFriendship": {
+      const both = or(and(eq(s.friendships.userId, a.userId), eq(s.friendships.friendId, a.friendId)), and(eq(s.friendships.userId, a.friendId), eq(s.friendships.friendId, a.userId)));
+      await db.delete(s.friendships).where(both);
+      await audit(actor, { action: "friendship.remove", targetType: "friendship", targetId: `${a.userId}:${a.friendId}` });
+      return { ok: true };
+    }
+  }
+}
+
+export const StorageAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("retry"), fileId: z.string().min(1) }),
+  z.object({ action: z.literal("delete"), fileId: z.string().min(1) }),
+]);
+
+export async function storageAction(actor: AdminUser, a: z.infer<typeof StorageAction>): Promise<Result> {
+  const db = getServerDb();
+  const [f] = await db.select({ userId: s.studyFiles.userId, name: s.studyFiles.name }).from(s.studyFiles).where(eq(s.studyFiles.id, a.fileId));
+  if (!f) return fail("找不到這個檔案");
+  if (a.action === "retry") {
+    if (!(await retryFile(f.userId, a.fileId))) return fail("這個檔案的內容不見了，沒辦法重讀");
+    await audit(actor, { action: "file.retry", targetType: "file", targetId: a.fileId, targetLabel: f.name });
+  } else {
+    await deleteFile(f.userId, a.fileId);
+    await audit(actor, { action: "file.delete", targetType: "file", targetId: a.fileId, targetLabel: f.name });
+  }
+  return { ok: true };
+}

@@ -2,7 +2,7 @@
 
 import { openLogin } from "@/features/account/LoginDialog";
 import { useEffect, useState } from "react";
-import { KeyRound, LogIn, LogOut, Monitor, RefreshCw, Smartphone, UserRound } from "lucide-react";
+import { KeyRound, LogIn, LogOut, ShieldCheck, Monitor, RefreshCw, Smartphone, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage, Button, EmptyState, Input, toast, Skeleton } from "@yuhuanowo/yunui";
 import { deleteUser, linkSocial, listAccounts, listSessions, revokeOtherSessions, signOut, unlinkAccount, updateUser, useSession } from "@/lib/auth/client";
 import { forgetSyncState, syncNow, useSyncStatus } from "@/lib/db/sync-client";
@@ -268,11 +268,24 @@ function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => 
         />
         <p className="truncate text-xs text-muted-foreground">{user.email}</p>
       </form>
+      <AdminLink />
       <Button size="sm" variant="secondary" onClick={() => void onSignOut()}>
         <LogOut className="size-4" />
         登出
       </Button>
     </div>
+  );
+}
+
+/** The way into /admin, only for admins (the server decides). */
+function AdminLink() {
+  const { value } = useCached<{ admin: boolean }>("account.admin", () => fetch("/api/admin/whoami").then((r) => (r.ok ? (r.json() as Promise<{ admin: boolean }>) : undefined)));
+  if (!value?.admin) return null;
+  return (
+    <Button size="sm" variant="ghost" onClick={() => window.open("/admin", "_self")}>
+      <ShieldCheck className="size-4" />
+      管理後台
+    </Button>
   );
 }
 
