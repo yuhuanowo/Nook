@@ -24,6 +24,7 @@ export {
     type ThinkingBlockStep,
     type ThinkingStepStatus,
 } from "./thinking-block";
+export { AgentJobCard, type AgentJobCardProps, type AgentJobCardLabels, type AgentJobStatus } from "./agent-job-card";
 export {
     AgentTimeline,
     type AgentTimelineProps,

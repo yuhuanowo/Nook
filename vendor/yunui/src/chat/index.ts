@@ -61,3 +61,15 @@ export {
   type ContextCardsLabels,
   type ContextChunk,
 } from "./chat-context-cards";
+
+export {
+  ChatEmptyState,
+  type ChatEmptyStateProps,
+} from "./chat-empty-state";
+
+export {
+  ChatNudgeBubble,
+  type ChatNudgeBubbleProps,
+  type ChatNudgeAction,
+  type ChatNudgeAnchor,
+} from "./chat-nudge-bubble";

@@ -11,6 +11,12 @@ patch = fixes, anything may change between 0.x releases).
 
 ## [Unreleased]
 
+### AgentJobCard, ChatNudgeBubble, ChatEmptyState (from Nook)
+
+- `AgentJobCard` (`/ai`): a background job in a thread: tile + title, one `AgentRunStatus` line, progress bar, `AgentTimeline` task steps (open while running), `onCancel`, and a `result` slot; `compact` for placing it inside an existing row. English default labels, `labels` overrides (also takes the timeline's labels).
+- `ChatNudgeBubble` (`/chat`): the assistant speaking up on its own. `variant="bubble"` floats by an `anchor` (element, rect or point) with an arrow, auto-flipping `placement`, `autoDismissMs`, `onReply`/`onDismiss`; `variant="inline"` is the in-thread card (a `ChatMessage` `note`).
+- `ChatEmptyState` (`/chat`): avatar, greeting, subtitle and suggestions (`onSuggest`). Suggestions share one `SuggestionList` with `StreamingText` follow-ups, so the two look identical.
+
 ### Chat: stats, citations, inline notes (from Nook)
 
 - `GenerationStats`: optional `model`, `inputTokens`, `outputTokens`, `firstTokenMs`, `costUsd`, `formatCost`, more `labels` (`model`, `firstToken`, `cost`, `inputTokens`, `outputTokens`, `details`), `tokensPerSecond={null}` to hide the derived rate, and `compact` (one info button whose tooltip lists every metric).

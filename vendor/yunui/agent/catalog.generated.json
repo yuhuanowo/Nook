@@ -9800,6 +9800,345 @@
     },
     {
       "entry": "./ai",
+      "name": "AgentJobCard",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/ai/agent-job-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import { AgentJobCard } from \"@yuhuanowo/yunui/ai\";",
+      "description": "A background job in a conversation: what it is, one status line, a progress\nbar, the steps it takes and, when it lands, what it made. Presentational: the\nhost polls the job and maps it onto these props.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ title, icon, status, done, total, statusText, onCancel, steps, result, compact, labels, className }: AgentJobCardProps): React.JSX.Element",
+      "props": "AgentJobCardProps",
+      "propsFields": [
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "compact",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "Plain placement inside something that already is a row or card: no border, no tile, no title (the title stays as the accessible name).",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "done",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Steps finished and steps in all: drives the progress bar while running.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "icon",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "The leading mark; shown in a rounded-square tile. An hourglass while running and a check when done by default.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "AgentJobCardLabels | undefined",
+          "description": "",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "onCancel",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "Stop the job. The button shows only while running.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "result",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "What the job produced (a note, a quiz…): sits below the steps, inside the card.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "status",
+          "required": true,
+          "type": "AgentJobStatus",
+          "description": "",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "statusText",
+          "required": false,
+          "type": "string | undefined",
+          "description": "The one status line (\"Reading 2 of 5 · you can do something else\"), shown with `AgentRunStatus`.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "steps",
+          "required": false,
+          "type": "readonly AgentTimelineTaskBlock[] | undefined",
+          "description": "The job's steps, as timeline task blocks. Open while running, collapsed once finished.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "total",
+          "required": false,
+          "type": "number | undefined",
+          "description": "",
+          "source": "src/ai/agent-job-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "AgentJobCardLabels",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/agent-job-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { AgentJobCardLabels } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "cancel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "The stop button. Default \"Stop\".",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "cancelled",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "completed",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "error",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "failed",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "pending",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "process",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "progress",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name of the progress bar. Default \"Progress\".",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "running",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "showDiff",
+          "required": false,
+          "type": "((file: string) => string) | undefined",
+          "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "stepCount",
+          "required": false,
+          "type": "((count: number) => string) | undefined",
+          "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "summary",
+          "required": false,
+          "type": "((counts: AgentTimelineSummary) => string) | undefined",
+          "description": "Localize the summary from actual block counts; no message count is inferred.",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "toolOutput",
+          "required": false,
+          "type": "((verb: string) => string) | undefined",
+          "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "waitingForHost",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "AgentJobCardProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/agent-job-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { AgentJobCardProps } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "compact",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "Plain placement inside something that already is a row or card: no border, no tile, no title (the title stays as the accessible name).",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "done",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Steps finished and steps in all: drives the progress bar while running.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "icon",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "The leading mark; shown in a rounded-square tile. An hourglass while running and a check when done by default.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "AgentJobCardLabels | undefined",
+          "description": "",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "onCancel",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "Stop the job. The button shows only while running.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "result",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "What the job produced (a note, a quiz…): sits below the steps, inside the card.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "status",
+          "required": true,
+          "type": "AgentJobStatus",
+          "description": "",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "statusText",
+          "required": false,
+          "type": "string | undefined",
+          "description": "The one status line (\"Reading 2 of 5 · you can do something else\"), shown with `AgentRunStatus`.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "steps",
+          "required": false,
+          "type": "readonly AgentTimelineTaskBlock[] | undefined",
+          "description": "The job's steps, as timeline task blocks. Open while running, collapsed once finished.",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/agent-job-card.tsx"
+        },
+        {
+          "name": "total",
+          "required": false,
+          "type": "number | undefined",
+          "description": "",
+          "source": "src/ai/agent-job-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "AgentJobStatus",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/agent-job-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { AgentJobStatus } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "inheritsExternalProps": true
+    },
+    {
+      "entry": "./ai",
       "name": "AgentLoading",
       "kind": "component",
       "typeOnly": false,
@@ -16349,6 +16688,142 @@
     },
     {
       "entry": "./chat",
+      "name": "ChatEmptyState",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/chat/chat-empty-state.tsx",
+      "declarationFile": "dist/chat.d.ts",
+      "import": "import { ChatEmptyState } from \"@yuhuanowo/yunui/chat\";",
+      "description": "The first screen of a conversation: the assistant says hello and offers a few\nways to start. It lines up with the assistant rows below it (same avatar\ncolumn), so the first answer continues the same column.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ avatar, title, subtitle, suggestions, onSuggest, labels, className }: ChatEmptyStateProps): React.JSX.Element",
+      "props": "ChatEmptyStateProps",
+      "propsFields": [
+        {
+          "name": "avatar",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Who is speaking: the assistant's mark (e.g. a model avatar). A rounded-square sparkle tile by default, the same one `ChatMessage` uses.",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "{ suggestions?: string; } | undefined",
+          "description": "",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "onSuggest",
+          "required": false,
+          "type": "((text: string, index: number) => void) | undefined",
+          "description": "",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "subtitle",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "A line under it (what the assistant knows, what it can do).",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "suggestions",
+          "required": false,
+          "type": "readonly string[] | undefined",
+          "description": "Starter prompts; each is one tappable line, styled like `StreamingText` follow-ups.",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "The greeting.",
+          "source": "src/chat/chat-empty-state.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./chat",
+      "name": "ChatEmptyStateProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/chat/chat-empty-state.tsx",
+      "declarationFile": "dist/chat.d.ts",
+      "import": "import type { ChatEmptyStateProps } from \"@yuhuanowo/yunui/chat\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "avatar",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Who is speaking: the assistant's mark (e.g. a model avatar). A rounded-square sparkle tile by default, the same one `ChatMessage` uses.",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "{ suggestions?: string; } | undefined",
+          "description": "",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "onSuggest",
+          "required": false,
+          "type": "((text: string, index: number) => void) | undefined",
+          "description": "",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "subtitle",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "A line under it (what the assistant knows, what it can do).",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "suggestions",
+          "required": false,
+          "type": "readonly string[] | undefined",
+          "description": "Starter prompts; each is one tappable line, styled like `StreamingText` follow-ups.",
+          "source": "src/chat/chat-empty-state.tsx"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "The greeting.",
+          "source": "src/chat/chat-empty-state.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./chat",
       "name": "ChatHeader",
       "kind": "component",
       "typeOnly": false,
@@ -16758,6 +17233,252 @@
           "source": "src/chat/chat-message.tsx"
         }
       ]
+    },
+    {
+      "entry": "./chat",
+      "name": "ChatNudgeAction",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/chat/chat-nudge-bubble.tsx",
+      "declarationFile": "dist/chat.d.ts",
+      "import": "import type { ChatNudgeAction } from \"@yuhuanowo/yunui/chat\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "label",
+          "required": true,
+          "type": "string",
+          "description": "",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "onClick",
+          "required": true,
+          "type": "() => void",
+          "description": "",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./chat",
+      "name": "ChatNudgeAnchor",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/chat/chat-nudge-bubble.tsx",
+      "declarationFile": "dist/chat.d.ts",
+      "import": "import type { ChatNudgeAnchor } from \"@yuhuanowo/yunui/chat\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      }
+    },
+    {
+      "entry": "./chat",
+      "name": "ChatNudgeBubble",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/chat/chat-nudge-bubble.tsx",
+      "declarationFile": "dist/chat.d.ts",
+      "import": "import { ChatNudgeBubble } from \"@yuhuanowo/yunui/chat\";",
+      "description": "The assistant speaking up on its own. As a `bubble` it floats beside the thing it\nbelongs to (a dock icon) with an arrow, like someone next to you rather than a\nbanner; as an `inline` card it sits in the thread. Presentational: the host\ndecides when it shows, what the buttons do, and where the words are kept.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ label, text, action, onReply, onDismiss, variant, anchor, placement, autoDismissMs, labels, className, ...rest }: ChatNudgeBubbleProps): React.JSX.Element",
+      "props": "ChatNudgeBubbleProps",
+      "propsFields": [
+        {
+          "name": "action",
+          "required": false,
+          "type": "ChatNudgeAction | undefined",
+          "description": "One suggested action.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "anchor",
+          "required": false,
+          "type": "ChatNudgeAnchor",
+          "description": "What the bubble points at: an element, a rect, or a point. Without one it sits at the bottom-left of the window.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "autoDismissMs",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Call `onDismiss` after this many milliseconds (the words stay wherever the host keeps them).",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "label",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "What it noticed (\"Focus session ended\"): a small line above the words, or a badge inline.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "{ dismiss?: string; reply?: string; } | undefined",
+          "description": "",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "onDismiss",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "Close it. Shown as a close button on the bubble.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "onReply",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "Reply: shown as a button, and the text itself is tappable (bubble). Omit to hide both.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "placement",
+          "required": false,
+          "type": "\"top\" | \"bottom\" | \"auto\" | undefined",
+          "description": "Which side of the anchor. `auto` picks above unless there is no room.",
+          "source": "src/chat/chat-nudge-bubble.tsx",
+          "default": "\"auto\""
+        },
+        {
+          "name": "text",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "What the assistant says.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "\"inline\" | \"bubble\" | undefined",
+          "description": "`bubble` floats by `anchor` (a dock icon) with an arrow, over everything; `inline` is a\ncard inside the conversation thread.",
+          "source": "src/chat/chat-nudge-bubble.tsx",
+          "default": "\"bubble\""
+        }
+      ],
+      "inheritsExternalProps": true
+    },
+    {
+      "entry": "./chat",
+      "name": "ChatNudgeBubbleProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/chat/chat-nudge-bubble.tsx",
+      "declarationFile": "dist/chat.d.ts",
+      "import": "import type { ChatNudgeBubbleProps } from \"@yuhuanowo/yunui/chat\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "action",
+          "required": false,
+          "type": "ChatNudgeAction | undefined",
+          "description": "One suggested action.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "anchor",
+          "required": false,
+          "type": "ChatNudgeAnchor",
+          "description": "What the bubble points at: an element, a rect, or a point. Without one it sits at the bottom-left of the window.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "autoDismissMs",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Call `onDismiss` after this many milliseconds (the words stay wherever the host keeps them).",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "label",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "What it noticed (\"Focus session ended\"): a small line above the words, or a badge inline.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "{ dismiss?: string; reply?: string; } | undefined",
+          "description": "",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "onDismiss",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "Close it. Shown as a close button on the bubble.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "onReply",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "Reply: shown as a button, and the text itself is tappable (bubble). Omit to hide both.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "placement",
+          "required": false,
+          "type": "\"top\" | \"bottom\" | \"auto\" | undefined",
+          "description": "Which side of the anchor. `auto` picks above unless there is no room.",
+          "source": "src/chat/chat-nudge-bubble.tsx",
+          "default": "\"auto\""
+        },
+        {
+          "name": "text",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "What the assistant says.",
+          "source": "src/chat/chat-nudge-bubble.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "\"inline\" | \"bubble\" | undefined",
+          "description": "`bubble` floats by `anchor` (a dock icon) with an arrow, over everything; `inline` is a\ncard inside the conversation thread.",
+          "source": "src/chat/chat-nudge-bubble.tsx",
+          "default": "\"bubble\""
+        }
+      ],
+      "inheritsExternalProps": true
     },
     {
       "entry": "./chat",

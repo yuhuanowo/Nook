@@ -6,6 +6,7 @@ import { Globe } from "lucide-react";
 import { cn } from "../lib/cn";
 import { mergeLabels } from "../lib/merge-labels";
 import { useYunUI } from "../adapters/context";
+import { SuggestionList } from "./suggestion-list";
 import { encodeChatId, getSafeChatHref, getSafeChatImage } from "./chat-context-cards";
 
 /** A host-supplied piece of answer text. Text is rendered verbatim, including whitespace. */
@@ -233,9 +234,7 @@ export function StreamingText({
           {followUps.length > 0 ? (
             <div className="mt-2.5">
               <p className="text-[12px] font-medium text-muted-foreground">{label.followUps}</p>
-              <div className="mt-0.5 flex flex-col">
-                {followUps.map((text, index) => <button key={`${baseId}-follow-up-${index}`} type="button" disabled={!onFollowUp} onClick={() => onFollowUp?.(text, index)} className="-mx-1.5 flex min-h-8 items-center gap-2 rounded-md border-b border-border px-1.5 py-1.5 text-left text-[12.5px] text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted-foreground" aria-hidden="true"><path d="M9 10l-5 5 5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>{text}</button>)}
-              </div>
+              <SuggestionList className="mt-0.5" items={followUps} onPick={onFollowUp} idBase={`${baseId}-follow-up`} />
             </div>
           ) : null}
         </>

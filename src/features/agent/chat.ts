@@ -436,7 +436,8 @@ export async function refreshThread() {
   // what this device just added and the server doesn't have yet stays (a local command still being recorded)
   const known = new Set(j.messages.map((m) => m.id));
   const lastAt = j.messages.at(-1)?.createdAt ?? 0;
-  const pending = now.filter((m) => !known.has(m.id) && m.createdAt >= lastAt - 5_000 && Date.now() - m.createdAt < 60_000);
+  // (a reply that ended in an error the server never recorded stays too: a long turn must not quietly vanish from the thread)
+  const pending = now.filter((m) => !known.has(m.id) && m.createdAt >= lastAt - 5_000 && (Date.now() - m.createdAt < 60_000 || m.data.state === "error"));
   const next: ChatMsg[] = [...j.messages.map((m) => ({ ...m, previews: now.find((x) => x.id === m.id)?.previews })), ...pending];
   const same = now.length === next.length && now.every((m, i) => m.id === next[i].id && m.text === next[i].text && JSON.stringify(m.data) === JSON.stringify(next[i].data));
   if (!same) st().set({ msgs: next });

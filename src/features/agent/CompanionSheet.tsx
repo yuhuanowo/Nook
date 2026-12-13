@@ -3,9 +3,29 @@
 import "@yuhuanowo/yunui/content.css";
 import "katex/dist/katex.min.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Armchair, Brain, CalendarClock, ClipboardCheck, GraduationCap, History, ListChecks, ListTodo, Route, Timer, Check, ChevronDown, ImagePlus, Image as ImageIcon, LogIn, MessageCircleHeart, MessageSquarePlus, MoreHorizontal, Sparkles, Trash2, X } from "lucide-react";
 import {
-  Badge,
+  Armchair,
+  Brain,
+  CalendarClock,
+  ClipboardCheck,
+  GraduationCap,
+  History,
+  ListChecks,
+  ListTodo,
+  Route,
+  Timer,
+  Check,
+  ChevronDown,
+  ImagePlus,
+  Image as ImageIcon,
+  LogIn,
+  MessageCircleHeart,
+  MessageSquarePlus,
+  MoreHorizontal,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +40,7 @@ import {
   cn,
   toast,
 } from "@yuhuanowo/yunui";
-import { ChatAttachment, ChatComposer, ChatHeader, ChatMessage, ChatMessageList } from "@yuhuanowo/yunui/chat";
+import { ChatAttachment, ChatComposer, ChatHeader, ChatMessage, ChatMessageList, ChatNudgeBubble } from "@yuhuanowo/yunui/chat";
 import { Banner, IconTile } from "@yuhuanowo/yunui/patterns";
 import { openLogin } from "@/features/account/LoginDialog";
 import { useRoomUi } from "@/features/room/store";
@@ -343,6 +363,9 @@ function Conversation({ status }: { status: CompanionStatus }) {
   const busy = useChat((s) => s.busy);
   const signedIn = useSessionUser((s) => !!s.user);
   const models = useMemo(() => status.models ?? [], [status.models]);
+  const chosen = useChat((s) => s.model);
+  // who will answer: the model they picked (if it is still offered), else the default
+  const emptyModel = models.find((x) => x.id === chosen) ?? models.find((x) => x.id === status.model) ?? models[0];
   const lastAssistant = msgs.findLast((m) => m.role === "assistant")?.id;
 
   // another device may have added to this thread: check when the sheet opens and every 15 s
@@ -361,7 +384,7 @@ function Conversation({ status }: { status: CompanionStatus }) {
   return (
     <>
       <Header status={status} />
-      <ChatMessageList className="-mx-4 min-h-0 flex-1 px-4" empty={<CompanionEmpty />}>
+      <ChatMessageList className="-mx-4 min-h-0 flex-1 px-4" empty={<CompanionEmpty model={emptyModel} />}>
         {msgs.length > 0 ? (
           <div className="mx-auto max-w-[720px] pb-2">
             {msgs.map((m) =>
@@ -418,21 +441,12 @@ function NudgeRow({ m }: { m: ChatMsg }) {
   const action = m.data.action;
   return (
     <div data-role="nudge">
-      <ChatMessage
-        role="system"
-        variant="note"
-        avatar={<Sparkles className="size-3.5 text-primary" aria-hidden />}
-        badges={m.data.moment?.label ? <Badge variant="outline">{m.data.moment.label}</Badge> : undefined}
-        actions={
-          action ? (
-            <Button variant="secondary" size="sm" onClick={() => void runCommand(action.command).then((done) => done && toast.success(done))}>
-              {action.label}
-            </Button>
-          ) : undefined
-        }
-      >
-        {m.text}
-      </ChatMessage>
+      <ChatNudgeBubble
+        variant="inline"
+        label={m.data.moment?.label}
+        text={m.text}
+        action={action ? { label: action.label, onClick: () => void runCommand(action.command).then((done) => done && toast.success(done)) } : undefined}
+      />
     </div>
   );
 }

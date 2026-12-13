@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AudioLines,
   BookOpen,
@@ -46,7 +46,9 @@ import {
   cn,
   toast,
 } from "@yuhuanowo/yunui";
+import { AgentJobCard, type AgentTimelineTaskBlock } from "@yuhuanowo/yunui/ai";
 import { IconTile } from "@yuhuanowo/yunui/patterns";
+import { TIMELINE_LABELS } from "@/features/agent/steps";
 import { PanelHeader } from "@/features/room/panels/PanelHeader";
 import { useRoomUi } from "@/features/room/store";
 import { SubjectDot, useSubjects } from "@/features/tasks/subjects";
@@ -417,43 +419,33 @@ function FileRow({ f, job, subjectName, showSubject, onChange }: { f: LibFile; j
         )}
       </div>
       {running && job && (
-        <div className="px-2 pb-2 pl-[3.75rem]">
-          <Progress value={Math.max(4, Math.round(job.progress * 100))} className="h-1 bg-foreground/10" aria-label={`${f.name} 讀取進度`} />
-        </div>
+        <AgentJobCard
+          compact
+          className="mx-2 mb-2 ml-[3.75rem]"
+          title={f.name}
+          status="running"
+          done={job.steps.filter((x) => x.state === "done").length}
+          total={job.steps.length}
+          statusText={`正在讀 · ${Math.round(job.progress * 100)}%`}
+          onCancel={() => void cancelJob(job.id).then(onChange)}
+          steps={job.steps.length > 1 ? jobBlocks(job) : []}
+          labels={{ ...TIMELINE_LABELS, cancel: "停止", progress: `${f.name} 讀取進度`, summary: () => "讀取步驟" }}
+        />
       )}
-      {running && job && job.steps.length > 1 && <JobSteps job={job} />}
       {open && !running && f.pageInfo.length > 0 && <PageList f={f} />}
-      {running && job && (
-        <div className="flex justify-end px-2 pb-2">
-          <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => void cancelJob(job.id).then(onChange)}>
-            停止
-          </Button>
-        </div>
-      )}
     </li>
   );
 }
 
-/** What reading the file did, step by step (OCR pages with how sure the model was). */
-function JobSteps({ job }: { job: LibJob }) {
-  const ref = useRef<HTMLOListElement>(null);
-  return (
-    <ol ref={ref} className="mx-2 mb-2 ml-[3.75rem] flex max-h-40 flex-col gap-1 overflow-y-auto text-xs" aria-label="讀取步驟">
-      {job.steps.map((s, i) => (
-        <li key={i} className="flex items-center gap-2">
-          <span
-            className={cn(
-              "size-1.5 shrink-0 rounded-full",
-              s.state === "done" ? "bg-success" : s.state === "running" ? "animate-pulse bg-primary" : s.state === "failed" ? "bg-error" : "bg-muted-foreground/30",
-            )}
-            aria-hidden
-          />
-          <span className={cn(s.state === "pending" && "text-muted-foreground")}>{s.label}</span>
-          {s.detail && <span className="truncate text-muted-foreground">· {s.detail}</span>}
-        </li>
-      ))}
-    </ol>
-  );
+/** What reading the file did, step by step (OCR pages with how sure the model was), as timeline task rows. */
+function jobBlocks(job: LibJob): AgentTimelineTaskBlock[] {
+  return job.steps.map((s, i) => ({
+    kind: "task" as const,
+    id: `${job.id}-${i}`,
+    label: s.label,
+    status: s.state === "pending" ? ("pending" as const) : s.state === "running" ? ("running" as const) : s.state === "failed" ? ("failed" as const) : ("done" as const),
+    ...(s.detail ? { details: [{ id: `${job.id}-${i}-d`, label: s.detail }] } : {}),
+  }));
 }
 
 function PageList({ f }: { f: LibFile }) {

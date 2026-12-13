@@ -1,8 +1,8 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Sparkles } from "lucide-react";
-import { Button } from "@yuhuanowo/yunui";
+import { ChatEmptyState } from "@yuhuanowo/yunui/chat";
+import { ModelAvatar, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
 import { useRoomPrefs } from "@/features/room/store";
 import { minutesByDay, streak, todayStats } from "@/features/stats/aggregate";
 import { useSessionUser } from "@/lib/auth/session-client";
@@ -70,29 +70,21 @@ export function suggestionsFor(d: Day): string[] {
   return out.slice(0, 4);
 }
 
-export function CompanionEmpty() {
+/** The greeting wears the same mark as the answers below it: the model that will reply, in YunUI's rounded tile. */
+export function CompanionEmpty({ model }: { model?: { id: string; label?: string } }) {
   const d = useDay();
   const account = useSessionUser((s) => s.user?.name);
   const local = useRoomPrefs((s) => s.name);
   const name = (account || local || "").split(/\s/)[0];
+  const maker = model ? getModelDeveloperId(model.id, model.label) : undefined;
   return (
-    <div className="flex w-full flex-col gap-3 py-1">
-      <div className="flex items-start gap-2.5">
-        <div className="flex size-7 shrink-0 items-center justify-center rounded-[9px] bg-foreground text-background shadow-sm">
-          <Sparkles aria-hidden className="size-3.5" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-[15px] font-semibold leading-7">{hello(name || "同學")}</p>
-          <p className="text-[13px] text-muted-foreground">{d ? greetingLine(d) : " "}</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-1.5 pl-[38px]" aria-label="可以這樣開始">
-        {(d ? suggestionsFor(d) : []).map((s) => (
-          <Button key={s} variant="secondary" size="sm" className="h-auto min-h-7 whitespace-normal px-2.5 py-1 text-left text-xs" onClick={() => void askCompanion(s)}>
-            {s}
-          </Button>
-        ))}
-      </div>
-    </div>
+    <ChatEmptyState
+      avatar={maker ? <ModelAvatar developer={maker} provider={maker} size={28} /> : undefined}
+      title={hello(name || "同學")}
+      subtitle={d ? greetingLine(d) : " "}
+      suggestions={d ? suggestionsFor(d) : []}
+      onSuggest={(text) => void askCompanion(text)}
+      labels={{ suggestions: "可以這樣開始" }}
+    />
   );
 }

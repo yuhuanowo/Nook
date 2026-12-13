@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookMarked, ClipboardCheck, Hourglass, NotebookPen } from "lucide-react";
-import { Button, Progress, toast } from "@yuhuanowo/yunui";
-import { AgentTimeline, ArtifactCard, type AgentTimelineEntry } from "@yuhuanowo/yunui/ai";
-import { IconTile } from "@yuhuanowo/yunui/patterns";
+import { BookMarked, ClipboardCheck, NotebookPen } from "lucide-react";
+import { toast } from "@yuhuanowo/yunui";
+import { AgentJobCard, ArtifactCard, type AgentTimelineTaskBlock } from "@yuhuanowo/yunui/ai";
 import type { Artifact } from "@/lib/agent/protocol";
 import { refreshThread, useChat } from "@/features/agent/chat";
 import { TIMELINE_LABELS } from "@/features/agent/steps";
@@ -59,7 +58,7 @@ export function JobCard({ id, title, kind }: { id: string; title: string; kind: 
   const total = job?.steps.length ?? 0;
   const status = job?.status ?? "running";
   const a = job?.result?.artifact;
-  const blocks: AgentTimelineEntry[] = (job?.steps ?? []).map((s, i) => ({
+  const blocks: AgentTimelineTaskBlock[] = (job?.steps ?? []).map((s, i) => ({
     kind: "task",
     id: `${id}-${i}`,
     label: s.label,
@@ -67,62 +66,46 @@ export function JobCard({ id, title, kind }: { id: string; title: string; kind: 
     ...(s.detail ? { details: [{ id: `${id}-${i}-d`, label: s.detail }] } : {}),
   }));
   return (
-    <div className="mt-3 rounded-2xl border border-border bg-card" data-job={id} data-status={status}>
-      <div className="flex items-center gap-3 px-3 py-2.5">
-        <IconTile size={32}>{status === "running" ? <Hourglass /> : ICON[kind]}</IconTile>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{title}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {status === "running"
-              ? `在背景整理 · ${done}/${total || "…"} · 你可以先做別的，好了會跟你說`
-              : status === "done"
-                ? "整理好了"
-                : status === "cancelled"
-                  ? "停下來了"
-                  : `沒做完：${job?.error ?? ""}`}
-          </p>
-        </div>
-        {status === "running" && (
-          <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-xs" onClick={() => void cancelJob(id)}>
-            停止
-          </Button>
-        )}
-      </div>
-      {status === "running" && (
-        <div className="px-3 pb-2">
-          <Progress value={Math.max(4, Math.round(((done + 0.5) / Math.max(1, total)) * 100))} className="h-1 bg-foreground/10" aria-label={`${title} 進度`} />
-        </div>
-      )}
-      {blocks.length > 0 && (
-        <div className="border-t border-border px-2 py-1.5">
-          <AgentTimeline
-            blocks={blocks}
-            active={status === "running"}
-            defaultOpen={status === "running"}
-            labels={{
-              summary: () => (status === "running" ? `做到第 ${Math.min(done + 1, total)} 步，共 ${total} 步` : `${total} 個步驟`),
-              ...TIMELINE_LABELS,
-              cancelled: "停止",
-            }}
-          />
-        </div>
-      )}
-      {a && a.kind === "quiz" ? (
-        <div className="border-t border-border p-2">
-          <Quiz id={a.id} className="border-0" />
-        </div>
-      ) : a ? (
-        <div className="border-t border-border p-2">
-          <ArtifactCard
-            className="border-0 bg-transparent"
-            icon={ICON[a.kind]}
-            title={a.title}
-            meta={`${a.kind === "pack" ? "複習包" : "筆記"} · 存在資料夾`}
-            onOpen={() => useStudyDoc.getState().open(a.id)}
-            openLabel={`打開「${a.title}」`}
-          />
-        </div>
-      ) : null}
+    <div className="mt-3" data-job={id} data-status={status}>
+      <AgentJobCard
+        title={title}
+        icon={status === "running" ? undefined : ICON[kind]}
+        status={status}
+        done={done}
+        total={total}
+        statusText={
+          status === "running"
+            ? `在背景整理 · ${done}/${total || "…"} · 你可以先做別的，好了會跟你說`
+            : status === "done"
+              ? "整理好了"
+              : status === "cancelled"
+                ? "停下來了"
+                : `沒做完：${job?.error ?? ""}`
+        }
+        onCancel={() => void cancelJob(id)}
+        steps={blocks}
+        labels={{
+          ...TIMELINE_LABELS,
+          cancelled: "停止",
+          cancel: "停止",
+          progress: `${title} 進度`,
+          summary: () => (status === "running" ? `做到第 ${Math.min(done + 1, total)} 步，共 ${total} 步` : `${total} 個步驟`),
+        }}
+        result={
+          a && a.kind === "quiz" ? (
+            <Quiz id={a.id} className="border-0" />
+          ) : a ? (
+            <ArtifactCard
+              className="border-0 bg-transparent"
+              icon={ICON[a.kind]}
+              title={a.title}
+              meta={`${a.kind === "pack" ? "複習包" : "筆記"} · 存在資料夾`}
+              onOpen={() => useStudyDoc.getState().open(a.id)}
+              openLabel={`打開「${a.title}」`}
+            />
+          ) : undefined
+        }
+      />
     </div>
   );
 }
