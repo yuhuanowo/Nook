@@ -89,6 +89,30 @@ test.describe("every widget", () => {
     await expect(card).toHaveAttribute("data-look", "clear");
   });
 
+  test("weather: the temperature shows from the forecast before the live reading arrives, never a dash beside real data", async ({ page }) => {
+    // the live reading is slow (it often is, the first time); the forecast answers
+    await page.route("**/api/weather?**", async (route) => {
+      await new Promise((r) => setTimeout(r, 15_000));
+      await route.continue().catch(() => {});
+    });
+    await page.route("**/api/weather/forecast?**", (route) => {
+      const now = Date.now();
+      const hour = Math.floor(now / 3_600_000) * 3_600_000;
+      const d = new Date();
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return route.fulfill({
+        json: { hourly: Array.from({ length: 24 }, (_, i) => ({ t: hour + i * 3_600_000, temp: 21 + i * 0.1, code: 0, pop: 0, isDay: true })), daily: [{ day, max: 26, min: 18, code: 0, pop: 0 }] },
+      });
+    });
+    await openRoom(page);
+    await page.keyboard.press("4");
+    const [weather] = await put(page, [["weather", "s"]]);
+    const card = page.locator(`[data-key="${weather}"]`);
+    await expect(card).toContainText("高 26° 低 18°");
+    await expect(card).toContainText("21°");
+    await expect(card).not.toContainText("—");
+  });
+
   test("calendar: pick a day to see it, move months, today and what's next", async ({ page }) => {
     await openRoom(page);
     await page.evaluate(async () => {

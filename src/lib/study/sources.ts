@@ -5,6 +5,7 @@ import { parseHTML } from "linkedom";
 import { checkPublicUrl } from "@/lib/calendar/safe-url";
 import { getServerDb } from "@/lib/db/server";
 import { studyChunks, studySources } from "@/lib/db/schema";
+import { zhTwWikiTitles } from "@/lib/agent/search";
 import { embed } from "./embed";
 import { chunk } from "./extract";
 
@@ -102,6 +103,12 @@ export async function saveSource(userId: string, input: { url: string; subjectId
   const db = getServerDb();
   const now = Date.now();
   const domain = new URL(page.url).hostname.replace(/^www\./, "");
+  // Chinese Wikipedia: the title as Taiwan writes it (链式法则 → 鏈式法則), without the site's suffix
+  if (/^zh\.(m\.)?wikipedia\.org$/.test(domain)) {
+    const stored = decodeURIComponent(new URL(page.url).pathname.split("/").pop() ?? "").replace(/_/g, " ");
+    const tw = (await zhTwWikiTitles([stored])).get(stored);
+    page.title = (tw ?? page.title).replace(/\s*[-–—]\s*(維基百科|维基百科).*$/, "");
+  }
   const [existing] = await db
     .select({ id: studySources.id })
     .from(studySources)
@@ -124,23 +131,19 @@ export async function saveSource(userId: string, input: { url: string; subjectId
   const parts = chunk(`# ${page.title}\n\n${page.text}`);
   const vec = await embed(parts).catch(() => null);
   for (let i = 0; i < parts.length; i += 200)
-    await db
-      .insert(studyChunks)
-      .values(
-        parts
-          .slice(i, i + 200)
-          .map((text, j) => ({
-            id: randomUUID(),
-            userId,
-            sourceId: id,
-            subjectId: input.subjectId,
-            page: 1,
-            ord: i + j,
-            text,
-            embedding: vec?.vectors[i + j] ?? null,
-            embedModel: vec?.model ?? null,
-          })),
-      );
+    await db.insert(studyChunks).values(
+      parts.slice(i, i + 200).map((text, j) => ({
+        id: randomUUID(),
+        userId,
+        sourceId: id,
+        subjectId: input.subjectId,
+        page: 1,
+        ord: i + j,
+        text,
+        embedding: vec?.vectors[i + j] ?? null,
+        embedModel: vec?.model ?? null,
+      })),
+    );
   return (await getSource(userId, id))!;
 }
 

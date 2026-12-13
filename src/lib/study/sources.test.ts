@@ -54,6 +54,18 @@ describe("search without a configured provider", () => {
     expect(urls[0]).toMatch(/^https:\/\/zh\.wikipedia\.org\/w\/api\.php/);
     expect(hits[0]).toEqual({ title: "連鎖律（維基百科）", url: "https://zh.wikipedia.org/zh-tw/%E9%80%A3%E9%8E%96%E5%BE%8B", snippet: "連鎖律是微積分中的求導法則" });
   });
+  it("gives Chinese titles as Taiwan writes them (链式法则 → 鏈式法則)", async () => {
+    delete process.env.NOOK_SEARCH_PROVIDER;
+    vi.stubGlobal("fetch", async (u: string) =>
+      u.includes("varianttitles")
+        ? Response.json({ query: { pages: { "1": { title: "链式法则", varianttitles: { "zh-tw": "鏈式法則", "zh-cn": "链式法则" } } } } })
+        : Response.json({ query: { search: [{ title: "链式法则", snippet: "链式法则是…" }] } }),
+    );
+    const [h] = await searchWeb("連鎖律", 1);
+    expect(h.title).toBe("鏈式法則（維基百科）");
+    expect(h.url).toContain(encodeURIComponent("链式法则"));
+  });
+
   it("can be turned off", async () => {
     process.env.NOOK_SEARCH_PROVIDER = "none";
     await expect(searchWeb("x")).rejects.toThrow();

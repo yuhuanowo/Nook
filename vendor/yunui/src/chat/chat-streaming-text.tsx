@@ -191,7 +191,8 @@ export function StreamingText({
             {extraActions}
             {hasSourceDisclosure ? (
               <button id={sourceToggleId} type="button" aria-expanded={isSourcesOpen} aria-controls={sourceListId} aria-label={`${sources.length} ${label.sources}`} disabled={!canChangeSourcesOpen} onClick={() => setSourcesOpen(!isSourcesOpen)} className="ml-1 flex min-h-7 items-center gap-1.5 rounded-md px-1.5 text-left text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50">
-                <span className="flex -space-x-1">{sources.map((source) => <SourceImage key={source.id} Image={Image} source={source} compact/>)}</span>
+                {/* one rounded-square tile per site (a favicon, or the site's initial), up to three; the count says how many sources */}
+                <span className="flex -space-x-1">{sources.filter((s, i) => sources.findIndex((o) => (o.domain || o.name) === (s.domain || s.name)) === i).slice(0, 3).map((source) => <SourceImage key={source.id} Image={Image} source={source} compact/>)}</span>
                 <span>{sources.length} {label.sources}</span>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={cn("transition-transform", isSourcesOpen && "rotate-180")}><path d="m6 9 6 6 6-6"/></svg>
               </button>
@@ -227,7 +228,11 @@ export function StreamingText({
 function SourceImage({ Image, source, compact = false }: { Image: ReturnType<typeof useYunUI>["Image"]; source: StreamingSource; compact?: boolean }) {
   const [failedImage, setFailedImage] = useState<string>();
   const image = getSafeChatImage(source.image);
-  const className = cn("shrink-0 rounded-[4px] bg-muted", compact ? "size-4 rounded-full" : "size-4");
-  const size = compact ? 14 : 16;
-  return image && failedImage !== image ? <Image src={image} alt="" width={size} height={size} className={cn("source-avatar", className)} onError={() => setFailedImage(image)} /> : <span aria-hidden="true" className={cn("inline-flex items-center justify-center font-medium text-muted-foreground", className, compact ? "text-[7px]" : "text-[9px]")}>{(Array.from(source.name.trim())[0] ?? "").toUpperCase()}</span>;
+  // a rounded-square tile like every other mark in YunUI; in the stack each tile is ringed with the
+  // surface colour so overlapping tiles stay distinct
+  const className = cn("shrink-0 rounded-[4px] bg-tile", compact ? "size-[18px] ring-2 ring-background" : "size-4");
+  const size = compact ? 18 : 16;
+  // the initial of the site (its domain), not of the title: one readable Latin letter, or a CJK character at a size it can be read
+  const initial = Array.from((source.domain || source.name).replace(/^www\./, "").trim())[0] ?? "";
+  return image && failedImage !== image ? <Image src={image} alt="" width={size} height={size} className={cn("source-avatar object-cover", className)} onError={() => setFailedImage(image)} /> : <span aria-hidden="true" className={cn("inline-flex items-center justify-center font-semibold leading-none text-muted-foreground", className, compact ? "text-[10px]" : "text-[9px]")}>{initial.toUpperCase()}</span>;
 }

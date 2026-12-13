@@ -70,6 +70,26 @@ export const searchBackend = () => {
   return "wikipedia";
 };
 
+/**
+ * zh.wikipedia titles as Taiwan writes them: the search API answers in the page's stored script
+ * (often simplified, 链式法则); its varianttitles give zh-tw (鏈式法則). One request for many titles.
+ */
+export async function zhTwWikiTitles(titles: string[], signal?: AbortSignal): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!titles.length) return out;
+  try {
+    const u = `https://zh.wikipedia.org/w/api.php?action=query&prop=info&inprop=varianttitles&format=json&titles=${encodeURIComponent(titles.slice(0, 50).join("|"))}`;
+    const r = await fetch(u, { headers: { accept: "application/json", "user-agent": "NookStudyReader/1.0" }, signal: signal ?? AbortSignal.timeout(8000) });
+    if (!r.ok) return out;
+    const j = (await r.json()) as { query?: { pages?: Record<string, { title: string; varianttitles?: Record<string, string> }>; normalized?: { from: string; to: string }[] } };
+    for (const p of Object.values(j.query?.pages ?? {})) if (p.varianttitles?.["zh-tw"]) out.set(p.title, p.varianttitles["zh-tw"]);
+    for (const n of j.query?.normalized ?? []) if (out.has(n.to)) out.set(n.from, out.get(n.to)!);
+  } catch {
+    /* keep the stored titles */
+  }
+  return out;
+}
+
 /** Wikipedia (zh first when the query has Chinese, else en): titles, page URLs and plain-text snippets. */
 async function searchWikipedia(query: string, n: number, signal: AbortSignal): Promise<SearchHit[]> {
   const langs = /\p{Script=Han}/u.test(query) ? ["zh", "en"] : ["en", "zh"];
@@ -88,6 +108,16 @@ async function searchWikipedia(query: string, n: number, signal: AbortSignal): P
         .replace(/&amp;/g, "&")
         .slice(0, 400),
     }));
+    if (lang === "zh" && hits.length) {
+      const tw = await zhTwWikiTitles(
+        (j.query?.search ?? []).map((x) => x.title),
+        signal,
+      );
+      return hits.map((h, i) => {
+        const t = j.query!.search![i].title;
+        return tw.has(t) ? { ...h, title: `${tw.get(t)}（維基百科）` } : h;
+      });
+    }
     if (hits.length) return hits;
   }
   return [];

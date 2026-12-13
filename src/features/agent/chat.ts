@@ -21,6 +21,10 @@ export interface ChatMsg extends StoredMessage {
   live?: LiveState;
   startedAt?: number;
   retry?: number;
+  /** the gateway's error status on the retry ("524") */
+  retryStatus?: number;
+  /** when the last event of this live reply arrived (a long silence = the gateway is slow) */
+  lastEventAt?: number;
   notice?: string;
   /** picture previews sent with a user message (this device only) */
   previews?: string[];
@@ -211,7 +215,7 @@ async function turn(text: string, pics: Pic[] = []) {
   const userMsg: ChatMsg = { id: newId(), role: "user", text, createdAt: Date.now(), data: pics.length ? { pics: pics.length } : {}, previews: pics.map((p) => p.preview) };
   const replyId = `pending-${newId()}`;
   const history = s.msgs.filter((m) => (m.role === "user" || m.role === "assistant") && m.text).slice(-24);
-  s.set({ msgs: [...s.msgs, userMsg, { id: replyId, role: "assistant", text: "", createdAt: Date.now(), data: {}, live: "waiting", startedAt: Date.now() }], busy: true });
+  s.set({ msgs: [...s.msgs, userMsg, { id: replyId, role: "assistant", text: "", createdAt: Date.now(), data: {}, live: "waiting", startedAt: Date.now(), lastEventAt: Date.now() }], busy: true });
   const ac = new AbortController();
   abort = ac;
   let id = replyId;
@@ -283,6 +287,8 @@ async function turn(text: string, pics: Pic[] = []) {
 }
 
 async function handle(id: string, e: AgentEvent) {
+  // every event shows the gateway is answering; a long gap is shown as "slow", not as thinking
+  patch(id, (m) => (m.live ? { ...m, lastEventAt: Date.now() } : m));
   switch (e.type) {
     case "thinking":
       return patch(id, (m) => ({ ...m, live: "streaming", retry: undefined, data: { ...m.data, thinking: (m.data.thinking ?? "") + e.delta, thinkingMs: undefined } }));
@@ -310,7 +316,7 @@ async function handle(id: string, e: AgentEvent) {
     case "artifact":
       return patch(id, (m) => ({ ...m, data: { ...m.data, artifacts: [...(m.data.artifacts ?? []).filter((a) => a.id !== e.artifact.id), e.artifact] } }));
     case "retry":
-      return patch(id, (m) => ({ ...m, retry: e.attempt }));
+      return patch(id, (m) => ({ ...m, retry: e.attempt, retryStatus: e.status }));
     case "notice":
       return patch(id, (m) => ({ ...m, notice: e.text }));
     case "stats":

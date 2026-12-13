@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useState } from "react";
+import { createElement, useEffect, useState } from "react";
 import { BookMarked, Download, GitBranch, Info, NotebookPen, RotateCcw, Undo2 } from "lucide-react";
 import { Badge, Button, IconButton, toast } from "@yuhuanowo/yunui";
 import { ChatMessage, StreamingText, type StreamingAction } from "@yuhuanowo/yunui/chat";
@@ -52,8 +52,8 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
   // one row: "想了 3 秒 · 做了 2 件事", opening to the reasoning and every step (subagents with theirs nested)
   const blocks: AgentTimelineEntry[] = (() => {
     const out: AgentTimelineEntry[] = [];
-    if (m.data.thinking || (live && !m.text && !acts.length))
-      out.push({ kind: "reasoning", id: "thinking", label: m.data.thinking ? "思考過程" : "正在想", content: m.data.thinking ?? "", active: thinkingLive });
+    // only real reasoning gets a row; before anything arrives the reply shows AgentLoading (with the gateway's state when it's slow)
+    if (m.data.thinking) out.push({ kind: "reasoning", id: "thinking", label: "思考過程", content: m.data.thinking, active: thinkingLive });
     for (const s of acts) {
       out.push(stepBlock(m.id, s, s.kind === "subagent" ? subagentModel(s) : undefined));
       for (const c of steps.filter((x) => x.parent === s.id)) out.push({ ...(stepBlock(m.id, c) as Extract<AgentTimelineEntry, { kind: "tool" }>), indent: true });
@@ -61,12 +61,18 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
     return out;
   })();
 
+  // the gateway gone quiet (slow, or timing out and being retried): say that, not "thinking"
+  const stalled = useStalled(live ? (m.lastEventAt ?? m.startedAt) : undefined, !!runningStep);
+  const slow = m.retry ? `閘道沒有回應${m.retryStatus ? `（${m.retryStatus}）` : ""}，正在重試第 ${m.retry} 次…` : stalled ? "閘道回應很慢，還在等…" : null;
+
   const summary = live
-    ? runningStep
-      ? `正在${stepVerb(runningStep)}…`
-      : m.data.thinking && !m.text
-        ? "思考中…"
-        : "正在想…"
+    ? slow
+      ? slow
+      : runningStep
+        ? `正在${stepVerb(runningStep)}…`
+        : m.data.thinking && !m.text
+          ? "思考中…"
+          : "正在想…"
     : [m.data.thinking ? `想了 ${secs(m.data.thinkingMs)} 秒` : null, acts.length ? `做了 ${acts.length} 件事` : null].filter(Boolean).join(" · ") || "過程";
 
   const stats = m.data.stats;
@@ -103,7 +109,7 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
       avatar={<ModelAvatar developer={getModelDeveloperId(m.data.model, model?.label)} provider={getModelDeveloperId(m.data.model, model?.label)} size={28} />}
       name={model?.label ?? (m.data.model ? m.data.model : "夥伴")}
     >
-      {waiting && <AgentLoading label={m.retry ? `連線不穩，重試第 ${m.retry} 次` : (m.notice ?? "正在想")} startedAt={m.startedAt} formatElapsed={(s) => `${s.toFixed(1)} 秒`} />}
+      {waiting && <AgentLoading label={slow ?? m.notice ?? "正在想"} startedAt={m.startedAt} formatElapsed={(s) => `${s.toFixed(1)} 秒`} />}
       {blocks.length > 0 && (
         <AgentTimeline blocks={blocks} active={live && !m.text} defaultOpen={false} labels={{ ...TIMELINE_LABELS, summary: () => summary }} renderContent={md} className="-ml-1.5 mb-1" />
       )}
@@ -322,4 +328,18 @@ function AskCard({ m, live }: { m: ChatMsg; live: boolean }) {
 /** The tool's own icon in YunUI's rounded-square tile. */
 function StepTile({ step }: { step: Step }) {
   return <IconTile size={20}>{createElement(stepGlyph(step))}</IconTile>;
+}
+
+/**
+ * True once a live reply has had no event for 25 s (no token, no step) — a tool can legitimately
+ * take that long, so a running step doesn't count. Re-checked every few seconds.
+ */
+function useStalled(lastEventAt: number | undefined, busyStep: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (lastEventAt === undefined) return;
+    const t = setInterval(() => setNow(Date.now()), 3000);
+    return () => clearInterval(t);
+  }, [lastEventAt]);
+  return lastEventAt !== undefined && !busyStep && now - lastEventAt > 25_000;
 }

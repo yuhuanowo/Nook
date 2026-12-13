@@ -65,6 +65,8 @@ export interface GatewayOpts {
   seen?: { method: string; path: string; key: string }[];
   /** wait before answering a /v1/messages request (ms), to watch work in progress */
   delayMs?: (req: { messages: { role: string; content: unknown }[]; system?: unknown }) => number;
+  /** answer with this HTTP error instead (e.g. 529, to see the SDK retry); undefined = answer normally */
+  failWith?: (req: { messages: { role: string; content: unknown }[]; system?: unknown }) => number | undefined;
 }
 
 export function startScriptedModel(port: number, script: Script, opts: GatewayOpts = {}): Promise<Server> {
@@ -94,7 +96,13 @@ export function startScriptedModel(port: number, script: Script, opts: GatewayOp
       }
       if (req.method === "POST" && req.url?.startsWith("/v1/messages")) {
         const j = JSON.parse(body || "{}");
+        const fail = opts.failWith?.({ messages: j.messages ?? [], system: j.system });
         const wait = opts.delayMs?.({ messages: j.messages ?? [], system: j.system }) ?? 0;
+        if (fail) {
+          // a failure can take its time too (a gateway timing out), so the retry can be seen
+          setTimeout(() => res.writeHead(fail, { "content-type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: "overloaded_error", message: "Overloaded" } })), wait);
+          return;
+        }
         if (wait > 0) {
           setTimeout(() => answer(j), wait);
           return;

@@ -121,7 +121,7 @@
     "src/chat/chat-header.tsx": "ff3ca64c82ddcdeb9df6b0034a69fbdde58ea5c8c14f6424f09368dc7d0f71e3",
     "src/chat/chat-message-list.tsx": "ac038ece1e9c1eb17cabc8ec176d7bb0e58809ac7193f22819c4d55a004a8e48",
     "src/chat/chat-message.tsx": "af28819a69cb02ea13ad79016bca39abc2c2fa9f4fe058949df8631ae5a0bc8e",
-    "src/chat/chat-streaming-text.tsx": "de0cfd3cc038cc1951cae9329471c1c371689bc4f9b85a74ecbdeb1e0c22e971",
+    "src/chat/chat-streaming-text.tsx": "4e2ffec2b31b2bc8b8e8131297fce8768da9316e54ea86c8bc519780882c42c9",
     "src/chat/generation-stats.tsx": "45e8eddf876b84faf46d3c63cf10f5f17b116d00d9b151a0badeb50e1ea29569",
     "src/chat/index.ts": "e348609554ad4565db4d8217dd5b8dc77f45601c041a643b00c06a33c1d215d5",
     "src/content/callout-block.tsx": "7742603d66a244fc04d83eca96486bec3876c6458355bee6afcb3f8a9224d042",
@@ -130,7 +130,7 @@
     "src/content/image-lightbox.tsx": "1a330fa8c7edcc8983db7dca667a8100b8aea69675d0a7aef45168ff0d6a6fe2",
     "src/content/index.ts": "8ed43821d86a4d911600054e789de32ca3ca979c9a78b23e26aa1fa619febb6f",
     "src/content/inline-citation.tsx": "1db68996fd73edf7ab3e71ccc09e7b7ec23c1a8b833b6379f88ca5e1f23dc240",
-    "src/content/markdown-renderer.tsx": "40a7039d3933b08e149d51992af2d80927b20680d4fef8bbc8e7d65ac7692e15",
+    "src/content/markdown-renderer.tsx": "012ff4afb58a3bfe469957654ed920a7ac7656c85ab8d6e68cd236b179c1cd53",
     "src/content/math-renderer.tsx": "51970c33d59b1acf0657e83ae8023c70790de5a89ed95009ccb61b280a199262",
     "src/content/mermaid-diagram.tsx": "15c1d940ac58a8d38373b28ecd246d99b73db7430366c17c39965eee3ae203bf",
     "src/content/remark-code-meta.ts": "cfa75eb11b9d5f0af9354ac77d2aeca007d73e4dba4f84eaf832316198eed593",
@@ -853,7 +853,7 @@
     "scripts/yunui-cli.mjs": "c7e4f0d8398a4944b5f6655ec774ac5630177ce14a32f6735e36db1520228b51",
     "scripts/yunui-init.mjs": "294671bbb44f3001d97eb070a36b7c1daa5a72751c0225664ec712073b175429",
     "licenses/beautiful-ui-MIT.txt": "dcd98784bcd83e727fad4612bfdd20d1363860149e2ca6829f546273b2f8d063",
-    "package.json": "2aeb7e4dfd402b4a64fde27765f135d946bff1d977965b06ee448a4fffd30a90",
+    "package.json": "0c7cbbcacc8b8109b96ff3bb5d75d187b0e91a4a87f69a1283dc5f8863e6654c",
     "tsup.config.ts": "063e78243444bafdd14675b19a105b1812235ed7f589becdfb64a355b2849a0b",
     "tsconfig.json": "42823a1dfc89962e568e7e20fed9f3fad2b2005982b66f8c9216bc9c6835b9ee",
     "vitest.config.ts": "28d12f3e4d2038746c63f18069b84ce76868c41513fc87a5314f972ef7684bdd",
@@ -875,6 +875,8 @@
     "src/__tests__/sheet-classname.test.tsx": "9d902c31aaa8a2fd05a7fcfe28394c1ebce2205a30338fddb68428dc6547cc1e",
     "src/__tests__/sheet-focus.test.tsx": "7ff4b6c171bb0cf8bde25e642f26b0b80ca8e4d5af01e2caff55c30f809f206d",
     "src/__tests__/quiz-card.test.tsx": "dfe228369bafdd9b3bf1ade2ac517aa399b17baf2ca5f7e422979461d3649161",
-    "src/ai/quiz-card.tsx": "23889e8829735a47537b4d22a43cd2299cf5fac98ba57878d6fa1a35c46f4c18"
+    "src/ai/quiz-card.tsx": "23889e8829735a47537b4d22a43cd2299cf5fac98ba57878d6fa1a35c46f4c18",
+    "src/__tests__/markdown-cjk.test.tsx": "8e3488bee86f1ed170978afbe3ccfde91382fe14d8f52be7efc38b6b69efc1a3",
+    "src/__tests__/streaming-sources.test.tsx": "2a22db7eff4a349a9d123d803244d4573eabd8bfe22a38e5c9b3bf1f740d6b27"
   }
 }

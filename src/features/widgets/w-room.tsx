@@ -93,6 +93,8 @@ export function WeatherBody({ size, opts }: BodyProps) {
   const isDay = w?.isDay ?? true;
   const { label, Icon } = wmo(code, isDay);
   const today = fc?.daily[0];
+  const thisHour = fc?.hourly.find((h) => h.t <= now && now < h.t + 3_600_000) ?? fc?.hourly[0];
+  const nowTemp = w ? w.tempC : thisHour ? thisHour.temp : null;
   const hour = Math.floor(now / 3_600_000);
   const sun = useMemo(() => SunCalc.getTimes(new Date(hour * 3_600_000), loc.lat, loc.lon), [hour, loc.lat, loc.lon]);
   const head = (
@@ -136,7 +138,12 @@ export function WeatherBody({ size, opts }: BodyProps) {
             </Button>
           ))}
       </p>
-      <Hero className={cn("mt-0.5 font-light", size === "l" ? "text-[46px]" : size === "m" ? "text-[38px]" : "text-[44px]")}>{w ? `${deg(w.tempC)}°` : "—"}</Hero>
+      {/* now: the live reading, else this hour's forecast (it often arrives first); with neither yet, a quiet placeholder, not a dash beside real data */}
+      {nowTemp != null ? (
+        <Hero className={cn("mt-0.5 font-light", size === "l" ? "text-[46px]" : size === "m" ? "text-[38px]" : "text-[44px]")}>{`${deg(nowTemp)}°`}</Hero>
+      ) : (
+        <span aria-label="氣溫載入中" className={cn("mt-2 block animate-pulse rounded-lg bg-tile", size === "m" ? "h-9 w-16" : "h-10 w-20")} />
+      )}
     </div>
   );
   const condition = (

@@ -75,6 +75,8 @@ interface Turn {
   text: string;
   thinking: string;
   thinkingFrom: number | null;
+  /** the last reasoning token: time waiting on a slow or failing gateway afterwards isn't "thinking" */
+  thinkingLast?: number;
   thinkingMs?: number;
   ask?: StoredMessage["data"]["ask"];
   approvals: NonNullable<StoredMessage["data"]["approvals"]>;
@@ -679,6 +681,7 @@ export class LiveSession {
           } else if (ev.delta.type === "thinking_delta") {
             turn.firstToken ??= Date.now() - turn.startedAt;
             turn.thinkingFrom ??= Date.now();
+            turn.thinkingLast = Date.now();
             turn.thinking += ev.delta.thinking;
             turn.emit({ type: "thinking", delta: ev.delta.thinking });
           }
@@ -717,7 +720,7 @@ export class LiveSession {
       }
       case "system": {
         if (m.subtype === "api_retry") {
-          turn.emit({ type: "retry", attempt: m.attempt, max: m.max_retries });
+          turn.emit({ type: "retry", attempt: m.attempt, max: m.max_retries, ...(m.error_status ? { status: m.error_status } : {}) });
           if (m.attempt >= 3 && !turn.text) {
             turn.failed = explainFailure(`${m.error_status ?? "network"}`);
             void this.interrupt();
@@ -756,7 +759,7 @@ export class LiveSession {
   }
 
   private stopThinking(turn: Turn) {
-    if (turn.thinkingFrom != null && turn.thinkingMs == null) turn.thinkingMs = Date.now() - turn.thinkingFrom;
+    if (turn.thinkingFrom != null && turn.thinkingMs == null) turn.thinkingMs = Math.max(1000, (turn.thinkingLast ?? Date.now()) - turn.thinkingFrom);
   }
 
   private lastSuggestion: ((text: string) => void) | null = null;

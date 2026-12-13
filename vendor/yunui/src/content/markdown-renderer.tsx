@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import remarkCjkFriendly from "remark-cjk-friendly";
 import rehypeRaw from "rehype-raw";
 import rehypeKatex from "rehype-katex";
 import rehypeSlug from "rehype-slug";
@@ -358,7 +359,8 @@ export function MarkdownRenderer({
       )}
     >
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath, remarkCodeMeta]}
+        // remarkCjkFriendly: **粗體（全形標點）**是… — CommonMark won't close emphasis before CJK text after full-width punctuation
+        remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkMath, remarkCodeMeta]}
         rehypePlugins={[rehypeRaw, rehypeSlug, rehypeSanitizeMarkdown, rehypeKatex]}
         urlTransform={(url) => defaultUrlTransform(urlTransform ? urlTransform(url) : url)}
         components={components}

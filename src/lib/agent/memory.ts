@@ -135,7 +135,7 @@ export async function recall(userId: string, query: string, limit = 5) {
     .limit(limit);
   // by meaning too, when episodes carry embeddings: "那次講微分的" finds "導數的練習"
   const { embed, cosine } = await import("@/lib/study/embed");
-  const q = await embed([query]).catch(() => null);
+  const q = await embed([query], { timeoutMs: 6000 }).catch(() => null);
   if (q) {
     const near = await db
       .select({ day: companionEpisodes.day, summary: companionEpisodes.summary, mood: companionEpisodes.mood, embedding: companionEpisodes.embedding })

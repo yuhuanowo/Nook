@@ -306,7 +306,8 @@ export async function searchLibrary(
   let mode: "semantic" | "keyword" = "keyword";
   const model = await roleModel("embedding");
   if (model) {
-    const q = await embed([query], { model });
+    // a search shouldn't wait on a slow gateway: no vector in 6 s → keywords only
+    const q = await embed([query], { model, timeoutMs: 6000 });
     if (q) {
       const rows = await db
         .select({

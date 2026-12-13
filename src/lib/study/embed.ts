@@ -13,7 +13,7 @@ export const DIMS = 768;
 const g = globalThis as { __nookEmbedDims?: boolean };
 
 /** Vectors for these texts, or null when there is no embedding model (or it failed). */
-export async function embed(texts: string[], opts: { model?: string | null } = {}): Promise<{ model: string; vectors: number[][] } | null> {
+export async function embed(texts: string[], opts: { model?: string | null; timeoutMs?: number } = {}): Promise<{ model: string; vectors: number[][] } | null> {
   const model = opts.model === undefined ? await roleModel("embedding") : opts.model;
   if (!model || !texts.length) return null;
   const vectors: number[][] = [];
@@ -25,7 +25,7 @@ export async function embed(texts: string[], opts: { model?: string | null } = {
           method: "POST",
           headers: { ...gatewayHeaders(), "content-type": "application/json" },
           body: JSON.stringify({ model, input, ...(dims ? { dimensions: DIMS } : {}) }),
-          signal: AbortSignal.timeout(60_000),
+          signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
         });
       // not every model takes `dimensions`; remember when it doesn't
       let r = await call(g.__nookEmbedDims !== false);

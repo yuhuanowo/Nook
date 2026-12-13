@@ -229,7 +229,7 @@ export type AgentEvent =
   /** a background job this turn started (its progress is polled; it lands in the thread when done) */
   | { type: "job"; job: JobRef }
   /** the gateway failed and is being retried */
-  | { type: "retry"; attempt: number; max: number }
+  | { type: "retry"; attempt: number; max: number; status?: number }
   | { type: "notice"; text: string }
   | { type: "stats"; stats: TurnStats; costUsd?: number }
   /** the answer is finished (suggestions may still follow) */
