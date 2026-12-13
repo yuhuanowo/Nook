@@ -5,6 +5,7 @@ import { Button } from "@yuhuanowo/yunui";
 import { hhmm } from "@/features/room/copy";
 import { useRoomPrefs } from "@/features/room/store";
 import { useAlarms } from "./store";
+import { useTranslations } from "next-intl";
 
 /**
  * When an alarm or the countdown goes off, the room fills with slow moving
@@ -12,6 +13,7 @@ import { useAlarms } from "./store";
  * more minutes. Alarms missed while the page was closed say so, quietly.
  */
 export function AlarmOverlay() {
+  const tt = useTranslations("alarms");
   const all = useAlarms((s) => s.ringing);
   const ringing = all.filter((r) => r.kind !== "reminder");
   const hour12 = useRoomPrefs((s) => s.hour12);
@@ -28,12 +30,12 @@ export function AlarmOverlay() {
         <h2 id="nook-alarm-title" className="mt-4 text-xl font-medium">
           {r.label}
         </h2>
-        {r.missed && <p className="mt-2 text-sm text-white/75">你不在的時候響過，現在才看到。</p>}
+        {r.missed && <p className="mt-2 text-sm text-white/75">{tt("overlay.missed")}</p>}
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           {r.kind === "alarm" && !r.missed && (
             <Button size="lg" variant="secondary" onClick={() => s.snooze(r.id, 5)}>
               <TimerReset className="size-4" />
-              再 5 分鐘
+              {tt("overlay.snooze")}
             </Button>
           )}
           <Button
@@ -48,10 +50,10 @@ export function AlarmOverlay() {
             }}
           >
             <BellOff className="size-4" />
-            {r.missed ? "知道了" : "關掉"}
+            {r.missed ? tt("overlay.gotIt") : tt("overlay.dismiss")}
           </Button>
         </div>
-        {ringing.length > 1 && <p className="mt-6 text-xs text-white/60">還有 {ringing.length - 1} 個</p>}
+        {ringing.length > 1 && <p className="mt-6 text-xs text-white/60">{tt("overlay.more", { n: ringing.length - 1 })}</p>}
       </div>
     </div>
   );

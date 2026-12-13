@@ -11,6 +11,13 @@ patch = fixes, anything may change between 0.x releases).
 
 ## [Unreleased]
 
+### Chat: stats, citations, inline notes (from Nook)
+
+- `GenerationStats`: optional `model`, `inputTokens`, `outputTokens`, `firstTokenMs`, `costUsd`, `formatCost`, more `labels` (`model`, `firstToken`, `cost`, `inputTokens`, `outputTokens`, `details`), `tokensPerSecond={null}` to hide the derived rate, and `compact` (one info button whose tooltip lists every metric).
+- `StreamingText`: in `renderContent` mode a resolved `cite`/`sourceId` token is written into the text as a fragment link (`citationHref` / `parseCitationHref`) so `MarkdownRenderer renderLink` can draw an `InlineCitation`; new `errorActions` slot under the error / cancelled message.
+- `ChatMessage`: `variant="inline"` (one quiet line, e.g. a local command's result) and `variant="note"` (bordered card with badges + actions, e.g. a nudge).
+- `Banner`: `role` prop. `AgentTimeline` approval block: `verb` is optional (the tool name is no longer forced into the UI).
+
 ### Sheet opens without a focus ring on its close button (from Nook)
 
 - `useFocusTrap(ref, enabled, initial)` takes `initial: "first" | "container"` (default

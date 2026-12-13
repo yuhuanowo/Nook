@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import { toast } from "@yuhuanowo/yunui";
+import { tr } from "@/i18n/translator";
 import { useBridge } from "@/engines/bridge/store";
 import { useMusic } from "@/engines/music";
 import { setSound } from "./actions";
@@ -15,7 +16,7 @@ export const useSleepTimer = create<{ endsAt: number | null; start: (min: number
   endsAt: null,
   start: (min) => {
     set({ endsAt: Date.now() + min * 60_000 });
-    toast.info(`${min} 分鐘後聲音會慢慢停下`);
+    toast.info(tr("mixer")("sleepIn", { n: min }));
   },
   cancel: () => set({ endsAt: null }),
 }));
@@ -28,26 +29,29 @@ export function useSleepTimerRunner() {
   useEffect(() => {
     if (!endsAt) return;
     let fade = 0;
-    const wait = window.setTimeout(() => {
-      const b = useBridge.getState();
-      const start = b.masterVolume;
-      const music = useMusic.getState();
-      const musicStart = music.volume;
-      const t0 = performance.now();
-      fade = window.setInterval(() => {
-        const k = Math.max(0, 1 - (performance.now() - t0) / FADE_MS);
-        useBridge.getState().setMasterVolume(start * k);
-        useMusic.getState().setVolume(musicStart * k);
-        if (k > 0) return;
-        window.clearInterval(fade);
-        setSound(false);
-        useMusic.getState().pause();
-        // restore levels so the next session doesn't start silent
-        useBridge.getState().setMasterVolume(start);
-        useMusic.getState().setVolume(musicStart);
-        useSleepTimer.getState().cancel();
-      }, 100);
-    }, Math.max(0, endsAt - Date.now()));
+    const wait = window.setTimeout(
+      () => {
+        const b = useBridge.getState();
+        const start = b.masterVolume;
+        const music = useMusic.getState();
+        const musicStart = music.volume;
+        const t0 = performance.now();
+        fade = window.setInterval(() => {
+          const k = Math.max(0, 1 - (performance.now() - t0) / FADE_MS);
+          useBridge.getState().setMasterVolume(start * k);
+          useMusic.getState().setVolume(musicStart * k);
+          if (k > 0) return;
+          window.clearInterval(fade);
+          setSound(false);
+          useMusic.getState().pause();
+          // restore levels so the next session doesn't start silent
+          useBridge.getState().setMasterVolume(start);
+          useMusic.getState().setVolume(musicStart);
+          useSleepTimer.getState().cancel();
+        }, 100);
+      },
+      Math.max(0, endsAt - Date.now()),
+    );
     return () => {
       window.clearTimeout(wait);
       window.clearInterval(fade);

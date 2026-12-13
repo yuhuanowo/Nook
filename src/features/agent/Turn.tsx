@@ -1,14 +1,26 @@
 "use client";
 
-import { createElement, useEffect, useState } from "react";
-import { BookMarked, Download, GitBranch, Info, NotebookPen, RotateCcw, Undo2 } from "lucide-react";
+import { createElement, useCallback, useEffect, useMemo, useState } from "react";
+import { BookMarked, Download, GitBranch, NotebookPen, RotateCcw, Undo2 } from "lucide-react";
 import { Badge, Button, IconButton, toast } from "@yuhuanowo/yunui";
-import { ChatMessage, StreamingText, type StreamingAction } from "@yuhuanowo/yunui/chat";
-import { AgentLoading, AgentTimeline, ApprovalQuestion, ArtifactCard, ModelAvatar, getModelDeveloperId, type AgentTimelineEntry, type ApprovalQuestionAnswers } from "@yuhuanowo/yunui/ai";
-import { MarkdownRenderer } from "@yuhuanowo/yunui/content";
+import { ChatMessage, GenerationStats, StreamingText, parseCitationHref, type StreamingAction } from "@yuhuanowo/yunui/chat";
+import {
+  AgentLoading,
+  AgentRunStatus,
+  AgentTimeline,
+  ApprovalQuestion,
+  ArtifactCard,
+  ModelAvatar,
+  getModelDeveloperId,
+  type AgentRunState,
+  type AgentTimelineEntry,
+  type ApprovalQuestionAnswers,
+} from "@yuhuanowo/yunui/ai";
+import { InlineCitation, MarkdownRenderer } from "@yuhuanowo/yunui/content";
 import { IconTile } from "@yuhuanowo/yunui/patterns";
 import type { AgentModel, Step } from "@/lib/agent/protocol";
-import { AGENT_LABEL_UI, describeStep, stepGlyph, stepIcon, stepVerb } from "./steps";
+import { AGENT_LABEL_UI, TIMELINE_LABELS, describeStep, manyTitle, stepGlyph, stepIcon, stepVerb } from "./steps";
+import { citeTokens } from "./citations";
 import { switchToNookKey } from "./byok";
 import { Quiz } from "@/features/library/Quiz";
 import { JobCard } from "@/features/library/Jobs";
@@ -20,20 +32,6 @@ import { answerAsk, askCompanion, branchFrom, decideApprovals, regenerate, setFe
 /** One of the companion's turns: a single process row (thinking + what it did), the answer, its questions and approvals. */
 
 export const md = (text: string) => <MarkdownRenderer content={text} className="nook-companion-md" />;
-
-const TIMELINE_LABELS = {
-  stepCount: (n: number) => `${n} 步`,
-  process: "過程",
-  completed: "完成",
-  failed: "失敗",
-  cancelled: "取消",
-  pending: "等待中",
-  running: "進行中",
-  error: "失敗",
-  waitingForHost: "等你決定",
-  toolOutput: (verb: string) => `${verb} 的結果`,
-  showDiff: (file: string) => `看 ${file} 的變動`,
-};
 
 function secs(ms?: number) {
   return Math.max(1, Math.round((ms ?? 0) / 1000));
@@ -67,9 +65,8 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
       if (g.kind === "done")
         out.push({
           kind: "approval",
-          id: g.a.id,
+          id: `ok-${g.a.id}`,
           title: g.a.title,
-          verb: g.a.tool,
           message: g.a.detail,
           allowLabel: "這次可以",
           denyLabel: "不要",
@@ -79,10 +76,10 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
       else
         out.push({
           kind: "approval",
-          id: g.list[0].id,
-          title: `可以${g.title}嗎？`,
-          verb: g.tool,
-          ...(g.list.length > 1 ? { message: `共 ${g.list.length} 次，一次回答全部`, argsText: g.list.map((x) => x.detail ?? x.title).join("\n") } : { message: g.list[0].detail }),
+          id: `ok-${g.list[0].id}`,
+          // the tool's own name is never shown; several at once read as plural and list what each is about
+          title: `可以${g.list.length > 1 ? manyTitle(g.title) : g.title}嗎？`,
+          ...(g.list.length > 1 ? { message: "一次回答全部", argsText: g.list.map((x) => x.detail ?? x.title).join("\n") } : { message: g.list[0].detail }),
           allowLabel: "這次可以",
           denyLabel: "不要",
           ...(g.canAlways ? { alwaysLabel: "這個對話都可以" } : {}),
@@ -92,7 +89,7 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
     return out;
   })();
   const decide = (id: string, d: "once" | "always" | "deny") => {
-    const g = approvalGroups.find((x) => x.kind === "pending" && x.list[0].id === id);
+    const g = approvalGroups.find((x) => x.kind === "pending" && `ok-${x.list[0].id}` === id);
     if (g?.kind === "pending") void decideApprovals(m.id, g.list, d);
   };
 
@@ -100,28 +97,27 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
   const stalled = useStalled(live ? (m.lastEventAt ?? m.startedAt) : undefined, !!runningStep);
   const slow = m.retry ? `閘道沒有回應${m.retryStatus ? `（${m.retryStatus}）` : ""}，正在重試第 ${m.retry} 次…` : stalled ? "閘道回應很慢，還在等…" : null;
 
-  const summary = live
-    ? slow
-      ? slow
-      : runningStep
-        ? `正在${stepVerb(runningStep)}…`
-        : m.data.thinking && !m.text
-          ? "思考中…"
-          : "正在想…"
-    : [m.data.thinking ? `想了 ${secs(m.data.thinkingMs)} 秒` : null, acts.length ? `做了 ${acts.length} 件事` : null].filter(Boolean).join(" · ") || "過程";
+  // the process row only says what is in it; what's happening right now is the run status above it
+  const summary = [m.data.thinking && m.data.thinkingMs ? `想了 ${secs(m.data.thinkingMs)} 秒` : null, acts.length ? `做了 ${acts.length} 件事` : null].filter(Boolean).join(" · ") || "過程";
+  const run: { label: string; phase: AgentRunState; active?: boolean } | null = !live
+    ? null
+    : slow
+      ? { label: slow, phase: "waiting", active: true }
+      : pendingOk
+        ? { label: "等你決定", phase: "waiting", active: false }
+        : runningStep
+          ? { label: `正在${stepVerb(runningStep)}…`, phase: "acting" }
+          : !m.text
+            ? { label: m.data.thinking ? "思考中…" : (m.notice ?? "正在想…"), phase: "thinking" }
+            : null;
 
   const stats = m.data.stats;
-  const details = [
-    model?.label ?? m.data.model,
-    stats ? `${stats.outputTokens} tokens` : null,
-    stats ? `${(stats.latencyMs / 1000).toFixed(1)} 秒` : null,
-    stats?.firstTokenMs ? `首字 ${(stats.firstTokenMs / 1000).toFixed(1)} 秒` : null,
-    m.data.costUsd ? `US$${m.data.costUsd.toFixed(4)}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const answerMd = useAnswerMarkdown(m.data.sources);
+  const sources = useMemo(() => (m.data.sources ?? []).map((s) => ({ id: s.id, name: s.name, domain: s.domain, href: s.href })), [m.data.sources]);
+  const content = useMemo(() => citeTokens(m.text, sources), [m.text, sources]);
 
-  const waiting = live && !m.text && !blocks.length;
+  // before anything has happened (and the gateway isn't slow) the loader with its clock; after that the run status
+  const loading = live && !m.text && !blocks.length && !slow;
   const showAnswer = !!m.text || m.data.state === "error" || m.data.state === "cancelled" || (!live && !acts.length && !m.data.ask);
   const onAction = (a: StreamingAction) => {
     if (a === "copy")
@@ -144,11 +140,14 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
       avatar={<ModelAvatar developer={getModelDeveloperId(m.data.model, model?.label)} provider={getModelDeveloperId(m.data.model, model?.label)} size={28} />}
       name={model?.label ?? (m.data.model ? m.data.model : "夥伴")}
     >
-      {waiting && <AgentLoading label={slow ?? m.notice ?? "正在想"} startedAt={m.startedAt} formatElapsed={(s) => `${s.toFixed(1)} 秒`} />}
+      {loading ? (
+        <AgentLoading label={m.notice ?? "正在想"} startedAt={m.startedAt} formatElapsed={(s) => `${s.toFixed(1)} 秒`} />
+      ) : (
+        run && <AgentRunStatus label={run.label} phase={run.phase} active={run.active} className="-ml-0.5" />
+      )}
       {blocks.length > 0 && (
         <AgentTimeline
           blocks={blocks}
-          active={live && !m.text}
           open={openTl || pendingOk}
           onOpenChange={setOpenTl}
           onApprove={(id) => decide(id, "once")}
@@ -162,10 +161,10 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
       {m.data.todos && m.data.todos.length > 0 && <Checklist todos={m.data.todos} />}
       {showAnswer && (
         <StreamingText
-          content={m.text ? [{ id: "answer", text: m.text }] : []}
+          content={content}
           state={live ? "streaming" : m.data.state === "error" ? "error" : m.data.state === "cancelled" ? "cancelled" : m.text ? "complete" : "empty"}
-          renderContent={md}
-          sources={(m.data.sources ?? []).map((s) => ({ id: s.id, name: s.name, domain: s.domain, href: s.href }))}
+          renderContent={answerMd}
+          sources={sources}
           followUps={last && !busy ? (m.data.suggestions ?? []) : []}
           onFollowUp={(text) => void askCompanion(text)}
           onAction={busy ? undefined : onAction}
@@ -173,9 +172,36 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
           extraActions={
             !live ? (
               <>
-                {details && <IconButton label={details} icon={<Info className="size-[15px]" />} className="p-1.5 text-muted-foreground" />}
+                <GenerationStats
+                  compact
+                  model={model?.label ?? m.data.model}
+                  inputTokens={stats?.inputTokens}
+                  outputTokens={stats?.outputTokens}
+                  tokensPerSecond={null}
+                  latencyMs={stats?.latencyMs}
+                  firstTokenMs={stats?.firstTokenMs ?? undefined}
+                  costUsd={m.data.costUsd || undefined}
+                  formatLatency={(ms) => `${(ms / 1000).toFixed(1)} 秒`}
+                  formatCost={(usd) => `US$${usd.toFixed(4)}`}
+                  labels={{ details: "這則的細節", model: "模型", inputTokens: "輸入", outputTokens: "輸出", tokens: "tokens", latency: "耗時", firstToken: "首字", cost: "費用" }}
+                />
                 {signedIn && m.data.sdkUuid && !busy && (
                   <IconButton label="從這裡分岔一個新對話" icon={<GitBranch className="size-[15px]" />} className="p-1.5 text-muted-foreground" onClick={() => void branchFrom(m.id)} />
+                )}
+              </>
+            ) : undefined
+          }
+          errorActions={
+            (m.data.state === "error" || m.data.state === "cancelled") && last && !busy ? (
+              <>
+                <Button variant="secondary" size="sm" onClick={() => void regenerate(m.id)}>
+                  <RotateCcw className="size-3.5" />
+                  再試一次
+                </Button>
+                {m.data.errorCode === "own_key" && (
+                  <Button variant="ghost" size="sm" onClick={() => void switchToNookKey().then(() => regenerate(m.id))}>
+                    改用 Nook 提供的
+                  </Button>
                 )}
               </>
             ) : undefined
@@ -194,19 +220,6 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
             empty: "夥伴這次沒有說話。",
           }}
         />
-      )}
-      {(m.data.state === "error" || m.data.state === "cancelled") && last && !busy && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" onClick={() => void regenerate(m.id)}>
-            <RotateCcw className="size-3.5" />
-            再試一次
-          </Button>
-          {m.data.errorCode === "own_key" && (
-            <Button variant="ghost" size="sm" onClick={() => void switchToNookKey().then(() => regenerate(m.id))}>
-              改用 Nook 提供的
-            </Button>
-          )}
-        </div>
       )}
       {(m.data.jobs ?? []).map((j) => (
         <JobCard key={j.id} id={j.id} title={j.title} kind={j.kind} />
@@ -230,6 +243,21 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
       {m.data.ask && <AskCard m={m} live={live} />}
     </ChatMessage>
   );
+}
+
+/** The answer's Markdown, where a citation token (a fragment link StreamingText writes) becomes YunUI's InlineCitation chip. */
+function useAnswerMarkdown(sources: ChatMsg["data"]["sources"]) {
+  const byId = useMemo(() => new Map((sources ?? []).map((s) => [s.id, s])), [sources]);
+  const renderLink = useCallback(
+    ({ href }: { href?: string }) => {
+      const id = parseCitationHref(href);
+      const src = id ? byId.get(id) : undefined;
+      if (!src) return undefined;
+      return <InlineCitation label={src.domain || src.name} title={src.name} meta={src.domain} onOpen={() => window.open(src.href, "_blank", "noopener,noreferrer")} />;
+    },
+    [byId],
+  );
+  return useCallback((text: string) => <MarkdownRenderer content={text} className="nook-companion-md" renderLink={renderLink} />, [renderLink]);
 }
 
 function stepBlock(msgId: string, s: Step, modelName?: string): Extract<AgentTimelineEntry, { kind: "tool" }> {

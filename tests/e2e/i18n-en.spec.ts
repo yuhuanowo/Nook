@@ -122,3 +122,33 @@ test("the language follows the account to a second device", async ({ browser }) 
   await expect(b.getByRole("button", { name: /^Settings/ })).toBeVisible({ timeout: 15_000 });
   await expect(b.locator("html")).toHaveAttribute("lang", "en");
 });
+
+test("English: widgets, the exam pill, the tool panels and the widget gallery show no Chinese", async ({ page }) => {
+  await openRoom(page);
+  await toEnglish(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // the widgets on the page and the exam countdown in the toolbar
+  expect(await chrome(page, ".nook-widgets")).not.toMatch(HAN);
+  await expect(page.getByRole("button", { name: /^Exam countdown/ }).first()).toBeVisible();
+  expect(await chrome(page, '[role=toolbar][aria-label="Exam countdown"], button[aria-label^="Exam countdown"]')).not.toMatch(HAN);
+
+  // each tool panel, in English
+  for (const key of ["t", "s", "m", "g", "r"]) {
+    await page.keyboard.press(key);
+    const panel = page.locator(".nook-panel");
+    await expect(panel).toHaveCount(1);
+    // (the default name a new room picks, 同學 + a number, is the visitor's own content: not translated)
+    expect((await chrome(page, ".nook-panel")).replace(/同學\d+/g, ""), `panel ${key}`).not.toMatch(HAN);
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+  }
+
+  // the widget gallery (edit mode, from a widget's menu)
+  await page.locator("[data-widget]").first().click({ button: "right" });
+  await page.getByRole("menuitem", { name: /^Edit widgets/ }).click();
+  const gallery = page.locator(".nook-gallery");
+  await expect(gallery).toBeVisible();
+  expect(await chrome(page, ".nook-gallery")).not.toMatch(HAN);
+});

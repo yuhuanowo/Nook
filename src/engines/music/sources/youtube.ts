@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/translator";
 /**
  * YouTube IFrame Player API source. The player is VISIBLE (YouTube's terms
  * forbid hidden players): it mounts into the media float's slot, which shows
@@ -223,7 +224,7 @@ export class YouTubeSource implements MusicSource {
       if (this.custom.listId) this.player?.nextVideo();
       else {
         this.playing$.emit(false);
-        this.track$.emit({ title: "這部影片無法在外部播放", artist: "可能已下架、是私人影片或禁止嵌入", url: this.custom.url });
+        this.track$.emit({ title: tr("music")("engine.videoBlocked"), artist: tr("music")("engine.videoBlockedHint"), url: this.custom.url });
       }
       return;
     }

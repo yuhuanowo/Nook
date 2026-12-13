@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/translator";
 /**
  * "Paste any music link": recognise the platform and how to play it with that
  * platform's own official player. Nothing is downloaded or re-routed — the
@@ -24,13 +25,8 @@ export interface MusicLink {
   height: number;
 }
 
-export const PLATFORM_NAME: Record<LinkPlatform, string> = {
-  youtube: "YouTube",
-  spotify: "Spotify",
-  soundcloud: "SoundCloud",
-  apple: "Apple Music",
-  netease: "網易雲音樂",
-};
+/** a platform's name in the room's language (YouTube, Spotify… and 網易雲音樂 in Chinese) */
+export const platformName = (p: LinkPlatform) => tr("music")(`platforms.${p}`);
 
 const ID = /^[A-Za-z0-9_-]{6,64}$/;
 

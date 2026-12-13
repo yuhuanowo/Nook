@@ -7,6 +7,7 @@ import { AgentTimeline, ArtifactCard, type AgentTimelineEntry } from "@yuhuanowo
 import { IconTile } from "@yuhuanowo/yunui/patterns";
 import type { Artifact } from "@/lib/agent/protocol";
 import { refreshThread, useChat } from "@/features/agent/chat";
+import { TIMELINE_LABELS } from "@/features/agent/steps";
 import { useRoomUi } from "@/features/room/store";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { typeOf, useWidgets } from "@/features/widgets/store";
@@ -100,11 +101,8 @@ export function JobCard({ id, title, kind }: { id: string; title: string; kind: 
             defaultOpen={status === "running"}
             labels={{
               summary: () => (status === "running" ? `做到第 ${Math.min(done + 1, total)} 步，共 ${total} 步` : `${total} 個步驟`),
-              completed: "完成",
-              failed: "失敗",
+              ...TIMELINE_LABELS,
               cancelled: "停止",
-              pending: "等待中",
-              running: "進行中",
             }}
           />
         </div>

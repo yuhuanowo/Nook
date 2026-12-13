@@ -1,29 +1,75 @@
 "use client";
 
+import type { useTranslations } from "next-intl";
 import { cn } from "@yuhuanowo/yunui";
 import type { SizeKey, WidgetId, WidgetKey, WidgetOpts } from "./store";
 import type { Size } from "./grid";
+import type { CityId } from "./w-time";
 
-export const SIZES: Record<SizeKey, Size & { label: string }> = {
-  s: { w: 1, h: 1, label: "小" },
-  m: { w: 2, h: 1, label: "中" },
-  l: { w: 2, h: 2, label: "大" },
+/** the widgets catalogue as a translator: inside a component, `useTranslations("widgets")`; a label function takes it */
+export type WT = ReturnType<typeof useTranslations<"widgets">>;
+
+export const SIZES: Record<SizeKey, Size> = {
+  s: { w: 1, h: 1 },
+  m: { w: 2, h: 1 },
+  l: { w: 2, h: 2 },
 };
+
+/** catalogue keys for the weekdays, by JS day number (0 = Sunday) */
+export const WEEK_KEYS = ["d0", "d1", "d2", "d3", "d4", "d5", "d6"] as const;
+
+// the guessed place (the bridge's time-zone table names it in Chinese) as a catalogue city, so English reads Taipei
+// i18n: keep-block
+const GUESSED_CITY: Record<string, CityId> = {
+  台北: "taipei",
+  東京: "tokyo",
+  首爾: "seoul",
+  上海: "shanghai",
+  香港: "hongkong",
+  澳門: "macau",
+  新加坡: "singapore",
+  吉隆坡: "kualalumpur",
+  曼谷: "bangkok",
+  馬尼拉: "manila",
+  新德里: "delhi",
+  倫敦: "london",
+  巴黎: "paris",
+  柏林: "berlin",
+  紐約: "newyork",
+  芝加哥: "chicago",
+  丹佛: "denver",
+  洛杉磯: "losangeles",
+  溫哥華: "vancouver",
+  多倫多: "toronto",
+  雪梨: "sydney",
+  墨爾本: "melbourne",
+  奧克蘭: "auckland",
+  中壢: "zhongli",
+};
+
+/** a place name for display: a guessed city is translated, anything else (a searched or located name) is shown as it is */
+export function placeText(t: WT, name: string, guessed: boolean): string {
+  const id = guessed ? GUESSED_CITY[name] : undefined;
+  return id ? t(`cities.${id}`) : name;
+}
+
+/** a duration in words: "45 分" · "2 小時" · "5 小時 20 分" (rounded to the minute) */
+export function durationText(t: WT, minutes: number): string {
+  const r = Math.round(minutes);
+  if (r < 60) return t("duration.min", { n: String(r) });
+  return r % 60 ? t("duration.hourMin", { h: String(Math.floor(r / 60)), m: String(r % 60) }) : t("duration.hour", { h: String(r / 60) });
+}
 
 /** A widget's own setting (iOS "Edit Widget"): pick one of a few values. */
 export interface WidgetOption {
   key: string;
-  label: string;
-  choices: { value: string; label: string }[];
+  label: (t: WT) => string;
+  choices: { value: string; label: (t: WT) => string }[];
   initial: string;
 }
 
 export type WidgetCategory = "time" | "study" | "room";
-export const CATEGORIES: { value: WidgetCategory; label: string }[] = [
-  { value: "time", label: "時間" },
-  { value: "study", label: "讀書" },
-  { value: "room", label: "房間" },
-];
+export const CATEGORIES: { value: WidgetCategory }[] = [{ value: "time" }, { value: "study" }, { value: "room" }];
 
 /** how a widget's card looks: its own design (auto), frosted glass, solid, tinted, or no card at all */
 export type Look = "auto" | "glass" | "solid" | "tint" | "clear";
@@ -40,12 +86,12 @@ export interface BodyProps {
 /** every widget has this option (added to its own) */
 export const LOOK_OPTION: WidgetOption = {
   key: "look",
-  label: "外觀",
+  label: (t) => t("options.look"),
   choices: [
-    { value: "auto", label: "預設" },
-    { value: "solid", label: "深色" },
-    { value: "tint", label: "主色" },
-    { value: "clear", label: "透明" },
+    { value: "auto", label: (t) => t("choices.auto") },
+    { value: "solid", label: (t) => t("choices.solid") },
+    { value: "tint", label: (t) => t("choices.tint") },
+    { value: "clear", label: (t) => t("choices.clear") },
   ],
   initial: "auto",
 };
@@ -85,6 +131,6 @@ export function Caption({ icon: Icon, children, className }: { icon?: React.Comp
 }
 
 export const ON_OFF = [
-  { value: "on", label: "開" },
-  { value: "off", label: "關" },
+  { value: "on", label: (t: WT) => t("choices.on") },
+  { value: "off", label: (t: WT) => t("choices.off") },
 ];

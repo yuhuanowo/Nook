@@ -14,6 +14,7 @@ import type { PlayerStyle } from "@/features/room/store";
 import { CardCover } from "./CoverBackdrop";
 import { MusicBars } from "./MusicBars";
 import { playback, playbackProgress, useNowPlayingInfo } from "./nowPlaying";
+import { useTranslations } from "next-intl";
 
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
 
@@ -26,7 +27,8 @@ function useProgress() {
 const surface = "relative isolate overflow-hidden border border-border bg-background/80 shadow-md backdrop-blur-xl";
 const ctl = "size-8 [&_svg]:size-4";
 
-export function MiniPlayer({ style, onExpand, onClose, expandLabel = "展開" }: { style: Exclude<PlayerStyle, "pill">; onExpand?: () => void; onClose: () => void; expandLabel?: string }) {
+export function MiniPlayer({ style, onExpand, onClose, expandLabel }: { style: Exclude<PlayerStyle, "pill">; onExpand?: () => void; onClose: () => void; expandLabel?: string }) {
+  const tt = useTranslations("music");
   const now = useNowPlayingInfo();
   const p = useProgress();
   const [drag, setDrag] = useState<number | null>(null);
@@ -56,7 +58,7 @@ export function MiniPlayer({ style, onExpand, onClose, expandLabel = "展開" }:
         </svg>
         <button
           type="button"
-          aria-label={`${now.playing ? "暫停" : "播放"}：${now.title}`}
+          aria-label={now.playing ? tt("pauseNamed", { title: now.title }) : tt("playNamed", { title: now.title })}
           title={`${now.title} · ${now.artist}`}
           onClick={() => playback.toggle()}
           className="absolute inset-[5px] overflow-hidden rounded-full shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -65,8 +67,8 @@ export function MiniPlayer({ style, onExpand, onClose, expandLabel = "展開" }:
           <span className="absolute inset-0 grid place-items-center bg-black/35 text-white opacity-0 transition-opacity group-hover/disc:opacity-100 [&_svg]:size-4">{playIcon}</span>
         </button>
         <span className="absolute -top-1 -right-1 flex gap-0.5 opacity-0 transition-opacity group-focus-within/disc:opacity-100 group-hover/disc:opacity-100">
-          {onExpand && <IconButton label={expandLabel} icon={<Maximize2 />} onClick={onExpand} className="size-6 rounded-full border border-border bg-background/90 [&_svg]:size-3" />}
-          <IconButton label="關閉" icon={<X />} onClick={onClose} className="size-6 rounded-full border border-border bg-background/90 [&_svg]:size-3" />
+          {onExpand && <IconButton label={expandLabel ?? tt("expand")} icon={<Maximize2 />} onClick={onExpand} className="size-6 rounded-full border border-border bg-background/90 [&_svg]:size-3" />}
+          <IconButton label={tt("close")} icon={<X />} onClick={onClose} className="size-6 rounded-full border border-border bg-background/90 [&_svg]:size-3" />
         </span>
       </div>
     );
@@ -82,11 +84,11 @@ export function MiniPlayer({ style, onExpand, onClose, expandLabel = "展開" }:
         </p>
         {p && <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums max-sm:hidden">{mmss(at)}</span>}
         <span className="flex shrink-0 items-center">
-          {now.can.prev && <IconButton label="上一首" icon={<SkipBack className="fill-current" />} onClick={() => playback.prev()} className={cn(ctl, "max-sm:hidden")} />}
-          <IconButton label={now.playing ? "暫停" : "播放"} icon={playIcon} onClick={() => playback.toggle()} className={ctl} />
-          {now.can.next && <IconButton label="下一首" icon={<SkipForward className="fill-current" />} onClick={() => playback.next()} className={ctl} />}
-          {onExpand && <IconButton label={expandLabel} icon={<Maximize2 />} onClick={onExpand} className={cn(ctl, "max-sm:hidden")} />}
-          <IconButton label="關閉" icon={<X />} onClick={onClose} className={ctl} />
+          {now.can.prev && <IconButton label={tt("previous")} icon={<SkipBack className="fill-current" />} onClick={() => playback.prev()} className={cn(ctl, "max-sm:hidden")} />}
+          <IconButton label={now.playing ? tt("pause") : tt("play")} icon={playIcon} onClick={() => playback.toggle()} className={ctl} />
+          {now.can.next && <IconButton label={tt("next")} icon={<SkipForward className="fill-current" />} onClick={() => playback.next()} className={ctl} />}
+          {onExpand && <IconButton label={expandLabel ?? tt("expand")} icon={<Maximize2 />} onClick={onExpand} className={cn(ctl, "max-sm:hidden")} />}
+          <IconButton label={tt("close")} icon={<X />} onClick={onClose} className={ctl} />
         </span>
         {/* how far in: a hairline along the bottom edge */}
         {p && (
@@ -110,7 +112,7 @@ export function MiniPlayer({ style, onExpand, onClose, expandLabel = "展開" }:
           <p className="truncate text-[11px] text-muted-foreground/80">{now.source}</p>
         </div>
         <span className="flex shrink-0 flex-col self-start">
-          <IconButton label="關閉" icon={<X />} onClick={onClose} className="-mt-1 -mr-1 size-7 [&_svg]:size-3.5" />
+          <IconButton label={tt("close")} icon={<X />} onClick={onClose} className="-mt-1 -mr-1 size-7 [&_svg]:size-3.5" />
         </span>
       </div>
       {p && (
@@ -118,7 +120,7 @@ export function MiniPlayer({ style, onExpand, onClose, expandLabel = "展開" }:
           {now.can.seek ? (
             <Slider
               size="sm"
-              label="播放位置"
+              label={tt("position")}
               value={[at]}
               max={Math.max(1, p.duration)}
               step={1}
@@ -129,7 +131,7 @@ export function MiniPlayer({ style, onExpand, onClose, expandLabel = "展開" }:
               }}
             />
           ) : (
-            <Progress value={pct} label="播放進度" className="mx-1.5 h-1 w-auto bg-border" />
+            <Progress value={pct} label={tt("progress")} className="mx-1.5 h-1 w-auto bg-border" />
           )}
           <div className="mt-0.5 flex justify-between px-1.5 text-[10px] text-muted-foreground tabular-nums">
             <span>{mmss(at)}</span>
@@ -138,10 +140,10 @@ export function MiniPlayer({ style, onExpand, onClose, expandLabel = "展開" }:
         </div>
       )}
       <div className="relative mt-1.5 flex items-center justify-center gap-1">
-        {now.can.prev && <IconButton label="上一首" icon={<SkipBack className="fill-current" />} onClick={() => playback.prev()} className="size-9 [&_svg]:size-4" />}
-        <IconButton label={now.playing ? "暫停" : "播放"} icon={playIcon} onClick={() => playback.toggle()} className="size-10 [&_svg]:size-5" />
-        {now.can.next && <IconButton label="下一首" icon={<SkipForward className="fill-current" />} onClick={() => playback.next()} className="size-9 [&_svg]:size-4" />}
-        {onExpand && <IconButton label={expandLabel} icon={<Maximize2 />} onClick={onExpand} className="absolute right-0 size-8 [&_svg]:size-4" />}
+        {now.can.prev && <IconButton label={tt("previous")} icon={<SkipBack className="fill-current" />} onClick={() => playback.prev()} className="size-9 [&_svg]:size-4" />}
+        <IconButton label={now.playing ? tt("pause") : tt("play")} icon={playIcon} onClick={() => playback.toggle()} className="size-10 [&_svg]:size-5" />
+        {now.can.next && <IconButton label={tt("next")} icon={<SkipForward className="fill-current" />} onClick={() => playback.next()} className="size-9 [&_svg]:size-4" />}
+        {onExpand && <IconButton label={expandLabel ?? tt("expand")} icon={<Maximize2 />} onClick={onExpand} className="absolute right-0 size-8 [&_svg]:size-4" />}
       </div>
     </div>
   );

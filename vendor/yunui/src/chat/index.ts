@@ -34,6 +34,7 @@ export {
 export {
   GenerationStats,
   type GenerationStatsProps,
+  type GenerationStatsLabels,
 } from "./generation-stats";
 
 export {
@@ -44,6 +45,8 @@ export {
 
 export {
   StreamingText,
+  citationHref,
+  parseCitationHref,
   type StreamingTextProps,
   type StreamingTextLabels,
   type StreamingTextState,

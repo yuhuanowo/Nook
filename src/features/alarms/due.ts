@@ -5,6 +5,8 @@
  * tab was closed (or the laptop asleep) is still found when the page returns.
  */
 
+import { tr } from "@/i18n/translator";
+
 export interface AlarmLike {
   id: string;
   /** "HH:MM", 24-hour */
@@ -62,7 +64,8 @@ export function describeNext(t: number, now: number, fmt: (d: Date) => string): 
     return d.getTime();
   };
   const diff = Math.round((day(t) - day(now)) / 86_400_000);
-  const W = ["日", "一", "二", "三", "四", "五", "六"];
-  const label = diff === 0 ? "今天" : diff === 1 ? "明天" : `週${W[new Date(t).getDay()]}`;
+  const tt = tr("alarms");
+  const WEEK = ["d0", "d1", "d2", "d3", "d4", "d5", "d6"] as const;
+  const label = diff === 0 ? tt("today") : diff === 1 ? tt("tomorrow") : tt("weekdayName", { w: tt(`week.${WEEK[new Date(t).getDay()]}`) });
   return `${label} ${fmt(new Date(t))}`;
 }

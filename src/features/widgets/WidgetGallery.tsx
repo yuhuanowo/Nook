@@ -9,6 +9,7 @@ import { CATEGORIES, SIZES, WIDGETS, type WidgetDef } from "./widgets";
 import { px } from "./grid";
 import { fits, useGridInfo } from "./fit";
 import { IconTile } from "@yuhuanowo/yunui/patterns";
+import { useTranslations } from "next-intl";
 
 /** previews at half size (a large 2×2 is 160px); a little smaller on phones so every size fits the pane */
 const usePreviewScale = () =>
@@ -30,6 +31,7 @@ const usePreviewScale = () =>
  * screen already, switches it to that size); ✓ marks the size that's showing.
  */
 export function WidgetGallery() {
+  const t = useTranslations("widgets");
   // the gallery adds to the page you're on (each mode is its own page)
   const page = useRoomPrefs((s) => s.mode) as Page;
   const board = useWidgets((s) => s.boards[page]);
@@ -49,10 +51,10 @@ export function WidgetGallery() {
   return (
     <Card className="nook-gallery pointer-events-auto fixed bottom-[calc(var(--edge)-8px)] left-1/2 flex h-[300px] w-[min(100vw-2rem,880px)] -translate-x-1/2 overflow-hidden rounded-[28px] border-border bg-background/85 p-0 shadow-2xl backdrop-blur-xl max-sm:bottom-3 max-sm:h-[340px] max-sm:flex-col">
       {/* the list, like the apps column */}
-      <nav aria-label="小工具清單" className="flex w-56 shrink-0 flex-col border-r border-border max-sm:w-full max-sm:border-r-0 max-sm:border-b">
+      <nav aria-label={t("gallery.list")} className="flex w-56 shrink-0 flex-col border-r border-border max-sm:w-full max-sm:border-r-0 max-sm:border-b">
         <div className="relative p-3 pb-2">
           <Search className="pointer-events-none absolute top-1/2 left-5 z-10 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋小工具" aria-label="搜尋小工具" className="h-8 pl-8 text-sm" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("gallery.search")} aria-label={t("gallery.search")} className="h-8 pl-8 text-sm" />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 max-sm:flex max-sm:gap-1 max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:pb-2">
           {CATEGORIES.map((c) => {
@@ -60,7 +62,7 @@ export function WidgetGallery() {
             if (!items.length) return null;
             return (
               <div key={c.value} className="max-sm:contents">
-                <p className="px-2 pt-2 pb-1 text-[11px] font-medium text-muted-foreground max-sm:hidden">{c.label}</p>
+                <p className="px-2 pt-2 pb-1 text-[11px] font-medium text-muted-foreground max-sm:hidden">{t(`categories.${c.value}`)}</p>
                 {items.map((w) => (
                   <Button
                     key={w.id}
@@ -73,7 +75,7 @@ export function WidgetGallery() {
                     <IconTile size={20} className="bg-[var(--nook-accent)]/85 text-white">
                       <w.icon />
                     </IconTile>
-                    <span className="truncate">{w.name}</span>
+                    <span className="truncate">{t(`defs.${w.id}.name`)}</span>
                     {countOf(w.id) > 0 && (
                       <span className="ml-auto text-xs text-muted-foreground tabular-nums max-sm:hidden" aria-hidden data-count={countOf(w.id)}>
                         {countOf(w.id)}
@@ -88,13 +90,13 @@ export function WidgetGallery() {
       </nav>
 
       {/* the chosen widget, every size */}
-      <section className="flex min-w-0 flex-1 flex-col p-5 max-sm:p-4" aria-label={def.name}>
+      <section className="flex min-w-0 flex-1 flex-col p-5 max-sm:p-4" aria-label={t(`defs.${def.id}.name`)}>
         <div className="flex items-baseline justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold">{def.name}</h2>
-            <p className="truncate text-xs text-muted-foreground">{def.desc}</p>
+            <h2 className="text-sm font-semibold">{t(`defs.${def.id}.name`)}</h2>
+            <p className="truncate text-xs text-muted-foreground">{t(`defs.${def.id}.desc`)}</p>
           </div>
-          <p className="shrink-0 text-xs text-muted-foreground max-sm:hidden">拖曳排列、拖右下角改大小；Esc 完成</p>
+          <p className="shrink-0 text-xs text-muted-foreground max-sm:hidden">{t("gallery.hint")}</p>
         </div>
         <ul className="mt-5 flex min-h-0 flex-1 items-start gap-6 overflow-x-auto pt-2 pl-2 max-sm:mt-3 max-sm:gap-4">
           {def.sizes.map((k) => {
@@ -128,14 +130,14 @@ export function WidgetGallery() {
                   {/* top-left, on the corner's curve, like macOS */}
                   {room && (
                     <IconButton
-                      label={`加入「${def.name}」（${s.label}）`}
+                      label={t("gallery.add", { name: t(`defs.${def.id}.name`), size: t(`sizes.${k}`) })}
                       icon={<Plus />}
                       onClick={() => add(k)}
                       className="absolute -top-2 -left-2 grid size-[22px] place-items-center rounded-full bg-white p-0 text-black shadow-[0_1px_4px_rgb(0_0_0/0.5)] hover:bg-white/90 hover:text-black [&_svg]:size-3 [&_svg]:stroke-[3]"
                     />
                   )}
                 </span>
-                <span className="text-xs text-muted-foreground">{room ? s.label : `${s.label} · 這頁放不下`}</span>
+                <span className="text-xs text-muted-foreground">{room ? t(`sizes.${k}`) : t("gallery.noRoom", { size: t(`sizes.${k}`) })}</span>
               </li>
             );
           })}

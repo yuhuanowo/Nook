@@ -1,13 +1,14 @@
 import { GRADIENTS, GRADIENT_PREFIX, getGradient, isGradient } from "../gradient/presets";
 import type { SpriteScene } from "./types";
 import { SCENES_1041 } from "./scenes-1041";
+import { sceneText } from "../text";
 
 const base = "/scenes/rainy-window/";
 const L = (n: string) => base + n + ".png";
 
 export const RAINY_WINDOW: SpriteScene = {
   id: "rainy-window",
-  name: "雨夜窗邊",
+  name: "雨夜窗邊", // i18n: keep
   width: 320,
   height: 180,
   frameMs: 100,
@@ -35,19 +36,27 @@ export const RAINY_WINDOW: SpriteScene = {
     { id: "thunder-scr", src: L("layer16_thunderVFX_Screen_BlendMode"), kind: "thunder", blend: "screen" },
   ],
   hotspots: [
-    { id: "window", x: 236, y: 118, label: "窗戶（開關，聲音變悶或變清楚）", action: "window" },
-    { id: "glass", x: 112, y: 42, label: "窗上的雨", action: "sound", sound: "rain" },
-    { id: "sky", x: 205, y: 30, label: "遠處的雷", action: "sound", sound: "thunder" },
-    { id: "lamp", x: 44, y: 84, label: "燭火（開關燈光）", action: "lamp" },
-    { id: "shelf", x: 20, y: 110, label: "書架（翻書聲）", action: "sound", sound: "pages" },
-    { id: "books", x: 20, y: 40, label: "今天的任務", action: "tasks" },
+    { id: "window", x: 236, y: 118, label: "窗戶（開關，聲音變悶或變清楚）", action: "window" } /* i18n: keep */,
+    { id: "glass", x: 112, y: 42, label: "窗上的雨", action: "sound", sound: "rain" } /* i18n: keep */,
+    { id: "sky", x: 205, y: 30, label: "遠處的雷", action: "sound", sound: "thunder" } /* i18n: keep */,
+    { id: "lamp", x: 44, y: 84, label: "燭火（開關燈光）", action: "lamp" } /* i18n: keep */,
+    { id: "shelf", x: 20, y: 110, label: "書架（翻書聲）", action: "sound", sound: "pages" } /* i18n: keep */,
+    { id: "books", x: 20, y: 40, label: "今天的任務", action: "tasks" } /* i18n: keep */,
   ],
   focus: { x: 160, y: 90 },
   focusPortrait: { x: 74, y: 90 }, // candle + left pane instead of the mullion
   // distant lit windows / lanterns in the forest beyond the glass
   presence: [
-    { x: 118, y: 118 }, { x: 205, y: 112 }, { x: 150, y: 126 }, { x: 240, y: 124 }, { x: 96, y: 104 },
-    { x: 178, y: 104 }, { x: 262, y: 108 }, { x: 132, y: 98 }, { x: 222, y: 96 }, { x: 160, y: 112 },
+    { x: 118, y: 118 },
+    { x: 205, y: 112 },
+    { x: 150, y: 126 },
+    { x: 240, y: 124 },
+    { x: 96, y: 104 },
+    { x: 178, y: 104 },
+    { x: 262, y: 108 },
+    { x: 132, y: 98 },
+    { x: 222, y: 96 },
+    { x: 160, y: 112 },
   ],
   glows: [
     { x: 44, y: 82, r: 46, color: "255,170,90", strength: 0.34 },
@@ -66,7 +75,7 @@ export const RAINY_WINDOW: SpriteScene = {
 
 export const SAKURA_RIVER: SpriteScene = {
   id: "sakura-river",
-  name: "櫻花河岸",
+  name: "櫻花河岸", // i18n: keep
   width: 256,
   height: 128,
   frameMs: 130,
@@ -75,15 +84,23 @@ export const SAKURA_RIVER: SpriteScene = {
   depicts: "day",
   layers: [{ id: "bg", src: "/scenes/sakura-river/sheet.png", kind: "loop" }],
   hotspots: [
-    { id: "people", x: 120, y: 80, label: "河邊的人（開始專注）", action: "timer" },
-    { id: "tree", x: 40, y: 34, label: "櫻花樹的風", action: "sound", sound: "wind" },
-    { id: "train", x: 226, y: 66, label: "電車與城市", action: "sound", sound: "cafe" },
-    { id: "river", x: 200, y: 98, label: "河水", action: "sound", sound: "stream" },
+    { id: "people", x: 120, y: 80, label: "河邊的人（開始專注）", action: "timer" } /* i18n: keep */,
+    { id: "tree", x: 40, y: 34, label: "櫻花樹的風", action: "sound", sound: "wind" } /* i18n: keep */,
+    { id: "train", x: 226, y: 66, label: "電車與城市", action: "sound", sound: "cafe" } /* i18n: keep */,
+    { id: "river", x: 200, y: 98, label: "河水", action: "sound", sound: "stream" } /* i18n: keep */,
   ],
   // lanterns along the riverside railing and on the far bank
   presence: [
-    { x: 150, y: 62 }, { x: 200, y: 62 }, { x: 100, y: 62 }, { x: 175, y: 74 }, { x: 228, y: 74 },
-    { x: 126, y: 74 }, { x: 70, y: 62 }, { x: 214, y: 50 }, { x: 160, y: 50 }, { x: 246, y: 62 },
+    { x: 150, y: 62 },
+    { x: 200, y: 62 },
+    { x: 100, y: 62 },
+    { x: 175, y: 74 },
+    { x: 228, y: 74 },
+    { x: 126, y: 74 },
+    { x: 70, y: 62 },
+    { x: 214, y: 50 },
+    { x: 160, y: 50 },
+    { x: 246, y: 62 },
   ],
   focus: { x: 128, y: 64 },
   focusPortrait: { x: 104, y: 64 },
@@ -100,15 +117,14 @@ export const SAKURA_RIVER: SpriteScene = {
 
 /* ---- scenes added 2026-12: licensed packs prepared under public/scenes/<id>/ (see CREDITS.md in each) ---- */
 
-const layers = (id: string, names: string[], depths: number[]) =>
-  names.map((n, i) => ({ id: n, src: `/scenes/${id}/${n}.png`, kind: "static" as const, depth: depths[i] }));
+const layers = (id: string, names: string[], depths: number[]) => names.map((n, i) => ({ id: n, src: `/scenes/${id}/${n}.png`, kind: "static" as const, depth: depths[i] }));
 
 /** a soft row of lights low in the frame for study-room presence when the art has no windows to use */
 const row = (w: number, y: number, n = 8) => Array.from({ length: n }, (_, i) => ({ x: Math.round(((i + 1) * w) / (n + 1)), y }));
 
 export const MOUNTAIN_DUSK: SpriteScene = {
   id: "mountain-dusk",
-  name: "山間黃昏",
+  name: "山間黃昏", // i18n: keep
   width: 272,
   height: 160,
   frameMs: 100,
@@ -117,8 +133,8 @@ export const MOUNTAIN_DUSK: SpriteScene = {
   depicts: "dusk",
   layers: [{ id: "bg", src: "/scenes/mountain-dusk/sheet.png", kind: "loop" }],
   hotspots: [
-    { id: "forest", x: 100, y: 140, label: "林子裡的蟲", action: "sound", sound: "crickets" },
-    { id: "clouds", x: 60, y: 30, label: "山風", action: "sound", sound: "wind" },
+    { id: "forest", x: 100, y: 140, label: "林子裡的蟲", action: "sound", sound: "crickets" } /* i18n: keep */,
+    { id: "clouds", x: 60, y: 30, label: "山風", action: "sound", sound: "wind" } /* i18n: keep */,
   ],
   presence: row(272, 142),
   focus: { x: 136, y: 80 },
@@ -131,24 +147,29 @@ export const MOUNTAIN_DUSK: SpriteScene = {
 
 export const DUSK_CITY: SpriteScene = {
   id: "dusk-city",
-  name: "暮色城市",
+  name: "暮色城市", // i18n: keep
   width: 250,
   height: 141,
   frameMs: 1000,
   frameCount: 1,
   loop: [0, 0],
   depicts: "dusk",
-  layers: layers(
-    "dusk-city",
-    ["0-sky", "1-skyline-far", "2-skyline-mid", "3-haze-far", "4-skyline-near", "5-haze-near", "6-skyline-front", "7-lights"],
-    [0, 1, 1, 2, 2, 3, 3, 4],
-  ),
+  layers: layers("dusk-city", ["0-sky", "1-skyline-far", "2-skyline-mid", "3-haze-far", "4-skyline-near", "5-haze-near", "6-skyline-front", "7-lights"], [0, 1, 1, 2, 2, 3, 3, 4]),
   hotspots: [
-    { id: "street", x: 30, y: 96, label: "街上（城市聲）", action: "sound", sound: "cafe" },
-    { id: "traffic", x: 125, y: 130, label: "車流", action: "sound", sound: "brown" },
-    { id: "sky", x: 60, y: 20, label: "高樓間的風", action: "sound", sound: "wind" },
+    { id: "street", x: 30, y: 96, label: "街上（城市聲）", action: "sound", sound: "cafe" } /* i18n: keep */,
+    { id: "traffic", x: 125, y: 130, label: "車流", action: "sound", sound: "brown" } /* i18n: keep */,
+    { id: "sky", x: 60, y: 20, label: "高樓間的風", action: "sound", sound: "wind" } /* i18n: keep */,
   ],
-  presence: [{ x: 18, y: 100 }, { x: 52, y: 110 }, { x: 96, y: 104 }, { x: 140, y: 112 }, { x: 188, y: 100 }, { x: 222, y: 108 }, { x: 120, y: 92 }, { x: 74, y: 94 }],
+  presence: [
+    { x: 18, y: 100 },
+    { x: 52, y: 110 },
+    { x: 96, y: 104 },
+    { x: 140, y: 112 },
+    { x: 188, y: 100 },
+    { x: 222, y: 108 },
+    { x: 120, y: 92 },
+    { x: 74, y: 94 },
+  ],
   focus: { x: 125, y: 60 },
   focusPortrait: { x: 150, y: 60 },
   light: "#ffc98a",
@@ -159,7 +180,7 @@ export const DUSK_CITY: SpriteScene = {
 
 export const RED_CLIFFS: SpriteScene = {
   id: "red-cliffs",
-  name: "紅岩月夜",
+  name: "紅岩月夜", // i18n: keep
   width: 320,
   height: 240,
   frameMs: 1000,
@@ -168,8 +189,8 @@ export const RED_CLIFFS: SpriteScene = {
   depicts: "dusk",
   layers: layers("red-cliffs", ["0-sky", "1-far-clouds", "2-far-mountains", "3-near-clouds", "4-mountains", "5-trees"], [0, 1, 1, 2, 2, 3]),
   hotspots: [
-    { id: "forest", x: 80, y: 200, label: "林子裡的蟲", action: "sound", sound: "crickets" },
-    { id: "clouds", x: 245, y: 130, label: "山谷的風", action: "sound", sound: "wind" },
+    { id: "forest", x: 80, y: 200, label: "林子裡的蟲", action: "sound", sound: "crickets" } /* i18n: keep */,
+    { id: "clouds", x: 245, y: 130, label: "山谷的風", action: "sound", sound: "wind" } /* i18n: keep */,
   ],
   presence: row(320, 212),
   focus: { x: 160, y: 110 },
@@ -189,4 +210,13 @@ export const MINIMAL_ID = "minimal";
 export const allSceneIds = () => [MINIMAL_ID, ...SPRITE_SCENES.map((s) => s.id), ...GRADIENTS.map((g) => GRADIENT_PREFIX + g.id)];
 export const isMinimal = (id: string) => id === MINIMAL_ID;
 export const sceneName = (id: string) =>
-  isMinimal(id) ? "極簡" : isGradient(id) ? getGradient(id).name : id.startsWith("local:") ? id.slice(6).replace(/^_Gallery_/, "").replace(/\.[a-z0-9]+$/i, "") : getSpriteScene(id).name;
+  isMinimal(id)
+    ? sceneText("minimal")
+    : isGradient(id)
+      ? sceneText(`gradients.${getGradient(id).id}.name`)
+      : id.startsWith("local:")
+        ? id
+            .slice(6)
+            .replace(/^_Gallery_/, "")
+            .replace(/\.[a-z0-9]+$/i, "")
+        : sceneText(`sprites.${getSpriteScene(id).id}`);

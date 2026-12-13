@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { CommandPalette, Kbd, type CommandPaletteItem } from "@yuhuanowo/yunui";
 import { applyPreset, toggleSound } from "@/features/mixer/actions";
-import { BUILTIN_PRESETS } from "@/features/mixer/sounds";
+import { BUILTIN_PRESETS, presetName } from "@/features/mixer/sounds";
 import { useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
 import { useMusic } from "@/engines/music";
@@ -76,7 +76,7 @@ export function Palette() {
       { id: "sound", group: t("groups.sound"), title: t("soundAll"), icon: <Volume2 />, onSelect: toggleSound },
       { id: "music", group: t("groups.sound"), title: t("musicToggle"), icon: <Music2 />, onSelect: () => void useMusic.getState().toggle() },
       { id: "music-next", group: t("groups.sound"), title: t("musicNext"), icon: <SkipForward />, onSelect: () => useMusic.getState().next() },
-      ...BUILTIN_PRESETS.map((p) => ({ id: `preset-${p.id}`, group: t("groups.presets"), title: p.name, icon: <AudioLines />, onSelect: () => applyPreset(p) })),
+      ...BUILTIN_PRESETS.map((p) => ({ id: `preset-${p.id}`, group: t("groups.presets"), title: presetName(p), icon: <AudioLines />, onSelect: () => applyPreset(p) })),
       { id: "scene-minimal", group: t("groups.scenes"), title: t("minimal"), description: t("minimalDesc"), icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene("minimal") },
       ...SPRITE_SCENES.map((sc) => ({ id: `scene-${sc.id}`, group: t("groups.scenes"), title: sc.name, icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene(sc.id) })),
       ...GRADIENTS.map((g) => ({

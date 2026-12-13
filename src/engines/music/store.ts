@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/i18n/translator";
+
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { getMusicBus } from "./audio";
@@ -96,22 +98,14 @@ function ensureSource(get: () => MusicState, set: (p: Partial<MusicState>) => vo
   const src = build(id, get, set);
   src.setVolume(get().volume);
   src.setMood?.(get().mood);
-  const off = [
-    src.onTrack((track) => set({ track })),
-    src.onPlaying((playing) => set({ playing })),
-  ];
+  const off = [src.onTrack((track) => set({ track })), src.onPlaying((playing) => set({ playing }))];
   current = { id, src, off };
   return src;
 }
 
-const ERR: Record<string, string> = {
-  "audio-locked": "瀏覽器尚未允許播放聲音，請再按一次播放",
-  "empty-library": "曲庫目前沒有曲目，已改用生成音樂",
-  "bad-spotify-url": "請先貼上有效的 Spotify 分享連結",
-  "youtube-api-blocked": "無法載入 YouTube 播放器（可能被擋或離線）",
-  "soundcloud-api-blocked": "無法載入 SoundCloud 播放器（可能被擋或離線）",
-  "bad-link": "請先貼上音樂連結",
-};
+/** the error codes the sources throw, shown as their catalogue text (errors.<code>) */
+const ERR_CODES: readonly string[] = ["audio-locked", "empty-library", "bad-spotify-url", "youtube-api-blocked", "soundcloud-api-blocked", "bad-link"];
+const errorText = (code: string) => (ERR_CODES.includes(code) ? tr("music")(`errors.${code}` as "errors.bad-link") : tr("music")("unplayable"));
 
 export const useMusic = create<MusicState>()(
   persist(
@@ -128,7 +122,7 @@ export const useMusic = create<MusicState>()(
           return null;
         } catch (e) {
           console.error("[nook] music play failed", e);
-          const msg = ERR[(e as Error).message] ?? "音樂無法播放";
+          const msg = errorText((e as Error).message);
           if ((e as Error).message === "empty-library") {
             await get().setSource("generative");
             return get().notice;
@@ -174,7 +168,7 @@ export const useMusic = create<MusicState>()(
             const tracks = await loadManifest();
             if (!tracks.length) {
               target = "generative";
-              message = ERR["empty-library"];
+              message = tr("music")("errors.empty-library");
             }
           }
           if (target === get().source && current?.id === target) {
@@ -184,7 +178,7 @@ export const useMusic = create<MusicState>()(
           disposeCurrent();
           set({
             source: target,
-            track: target === "spotify" ? { title: "Spotify 播放器", artist: "貼上連結後在嵌入視窗播放" } : null,
+            track: target === "spotify" ? { title: tr("music")("engine.spotifyPlayer"), artist: tr("music")("engine.pasteToPlay") } : null,
             playing: false,
             notice: message,
           });

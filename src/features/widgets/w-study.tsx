@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { useFormatter, useTranslations } from "next-intl";
 import { CalendarClock, ChartNoAxesColumn, Check, Flame, ListTodo, Pin, Plus, Target, X } from "lucide-react";
 import { Button, Checkbox, Heatmap, IconButton, Input, Textarea, cn } from "@yuhuanowo/yunui";
 import { useTimer } from "@/features/timer/store";
@@ -9,21 +10,15 @@ import { useRoomUi } from "@/features/room/store";
 import { useAlarms } from "@/features/alarms/store";
 import { newExam } from "@/features/exams";
 import { SubjectDot, useSubjects } from "@/features/tasks/subjects";
-import { fmtMinutes, heatmap, lastNDays, minutesByDay, streak, todayStats } from "@/features/stats/aggregate";
+import { heatmap, lastNDays, minutesByDay, streak, todayStats } from "@/features/stats/aggregate";
 import { createTask, getDb, setTaskCompleted } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
 import { useNow } from "@/lib/useNow";
-import { Caption, type BodyProps } from "./parts";
+import { Caption, WEEK_KEYS, durationText, type BodyProps, type WT } from "./parts";
 import { Bars, Empty, Hero, Meta, Meter, Ring, TINT } from "./kit";
 
-const WEEK = "日一二三四五六";
-/** "45 分" · "5 小時" · "5 小時 20 分" */
-const dur = (m: number) => {
-  const r = Math.round(m);
-  if (r < 60) return `${r} 分`;
-  return r % 60 ? `${Math.floor(r / 60)} 小時 ${r % 60} 分` : `${r / 60} 小時`;
-};
-const dow = (day: string) => WEEK[new Date(day + "T00:00").getDay()];
+/** the weekday key of a "YYYY-MM-DD" day (its name is in the catalogue) */
+const dow = (tt: WT, day: string) => tt(`week.${WEEK_KEYS[new Date(day + "T00:00").getDay()]}`);
 
 /** focus sessions of the last `days` days (not deleted), and today's key */
 function useSessions(days: number) {
@@ -38,6 +33,7 @@ function useSessions(days: number) {
 /* ================= today ================= */
 
 export function TodayBody({ size, opts }: BodyProps) {
+  const tt = useTranslations("widgets");
   const { rows, today, now } = useSessions(90);
   const d = useMemo(() => {
     const byDay = minutesByDay(rows);
@@ -46,26 +42,26 @@ export function TodayBody({ size, opts }: BodyProps) {
   const goal = Number(opts.goal ?? "120") || 120;
   const mins = Math.round(d.minutes);
   const ring = (px: number, stroke: number, big: string) => (
-    <Ring value={mins / goal} size={px} stroke={stroke} label={`今天 ${mins} / ${goal} 分鐘`}>
+    <Ring value={mins / goal} size={px} stroke={stroke} label={tt("today.ringLabel", { mins, goal })}>
       <Hero className={big}>{mins}</Hero>
-      <span className="text-[10px] text-muted-foreground">分鐘</span>
+      <span className="text-[10px] text-muted-foreground">{tt("today.minutes")}</span>
     </Ring>
   );
   const facts = (
     <ul className="flex flex-col gap-1 text-xs">
       <li className="flex items-center justify-between gap-2">
-        <span className="text-muted-foreground">番茄</span>
-        <span className="tabular-nums">{d.pomodoros} 顆</span>
+        <span className="text-muted-foreground">{tt("today.pomodoroLabel")}</span>
+        <span className="tabular-nums">{tt("today.pomodoroCount", { n: d.pomodoros })}</span>
       </li>
       <li className="flex items-center justify-between gap-2">
-        <span className="text-muted-foreground">目標</span>
+        <span className="text-muted-foreground">{tt("today.goal")}</span>
         <span className="tabular-nums">{Math.min(100, Math.round((mins / goal) * 100))}%</span>
       </li>
       <li className="flex items-center justify-between gap-2">
-        <span className="text-muted-foreground">連續</span>
+        <span className="text-muted-foreground">{tt("today.streakLabel")}</span>
         <span className="flex items-center gap-1 tabular-nums">
           {d.streak > 0 && <Flame className="size-3" style={{ color: TINT }} aria-hidden />}
-          {d.streak} 天
+          {tt("today.days", { n: d.streak })}
         </span>
       </li>
     </ul>
@@ -73,10 +69,11 @@ export function TodayBody({ size, opts }: BodyProps) {
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={Flame}>今天</Caption>
+        <Caption icon={Flame}>{tt("today.title")}</Caption>
         <div className="flex flex-1 items-center justify-center">{ring(84, 9, "text-[24px]")}</div>
         <Meta className="text-center">
-          {d.pomodoros} 顆番茄{d.streak > 1 ? ` · 連續 ${d.streak} 天` : ""}
+          {tt("today.sumPomodoros", { n: d.pomodoros })}
+          {d.streak > 1 ? tt("today.sumStreak", { n: d.streak }) : ""}
         </Meta>
       </div>
     );
@@ -85,7 +82,7 @@ export function TodayBody({ size, opts }: BodyProps) {
       <div className="flex h-full items-center gap-5">
         {ring(112, 11, "text-[30px]")}
         <div className="flex min-w-0 flex-1 flex-col gap-2 self-stretch justify-center">
-          <Caption icon={Flame}>今天 · 目標 {fmtMinutes(goal)}</Caption>
+          <Caption icon={Flame}>{tt("today.captionGoal", { goal: durationText(tt, goal) })}</Caption>
           {facts}
         </div>
       </div>
@@ -95,13 +92,13 @@ export function TodayBody({ size, opts }: BodyProps) {
   const blocks = rows.filter((s) => s.phase === "focus" && s.endedAt >= start);
   return (
     <div className="flex h-full flex-col gap-3">
-      <Caption icon={Flame}>今天 · 目標 {fmtMinutes(goal)}</Caption>
+      <Caption icon={Flame}>{tt("today.captionGoal", { goal: durationText(tt, goal) })}</Caption>
       <div className="flex items-center gap-5">
         {ring(112, 11, "text-[30px]")}
         <div className="min-w-0 flex-1">{facts}</div>
       </div>
       <div>
-        <div className="relative h-5 overflow-hidden rounded-md bg-foreground/10" aria-label={`今天專注了 ${blocks.length} 段`}>
+        <div className="relative h-5 overflow-hidden rounded-md bg-foreground/10" aria-label={tt("today.blocks", { n: blocks.length })}>
           {blocks.map((s) => (
             <span
               key={s.id}
@@ -119,7 +116,7 @@ export function TodayBody({ size, opts }: BodyProps) {
           <span>24</span>
         </div>
       </div>
-      <Bars className="mt-auto" values={d.week.map((x) => x.minutes)} labels={d.week.map((x) => dow(x.day))} highlight={6} height={44} />
+      <Bars className="mt-auto" values={d.week.map((x) => x.minutes)} labels={d.week.map((x) => dow(tt, x.day))} highlight={6} height={44} />
     </div>
   );
 }
@@ -127,6 +124,7 @@ export function TodayBody({ size, opts }: BodyProps) {
 /* ================= this week ================= */
 
 export function WeekBody({ size, opts }: BodyProps) {
+  const tt = useTranslations("widgets");
   const { rows, today } = useSessions(9);
   const week = useMemo(() => lastNDays(minutesByDay(rows), 7, today), [rows, today]);
   const total = Math.round(week.reduce((n, d) => n + d.minutes, 0));
@@ -134,32 +132,26 @@ export function WeekBody({ size, opts }: BodyProps) {
   const best = studied.length ? studied.reduce((a, b) => (b.minutes > a.minutes ? b : a)) : null;
   const goal = Number(opts.goal ?? "0") * 60;
   const values = week.map((x) => x.minutes);
-  const labels = week.map((x) => dow(x.day));
+  const labels = week.map((x) => dow(tt, x.day));
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={ChartNoAxesColumn}>這 7 天</Caption>
-        <Hero className="mt-1 text-[22px] whitespace-nowrap">{dur(total)}</Hero>
+        <Caption icon={ChartNoAxesColumn}>{tt("thisWeek.title")}</Caption>
+        <Hero className="mt-1 text-[22px] whitespace-nowrap">{durationText(tt, total)}</Hero>
         <Bars className="mt-auto" values={values} labels={labels} highlight={6} height={40} />
       </div>
     );
   return (
     <div className="grid h-full grid-cols-[1fr_1.45fr] gap-4">
       <div className="flex min-w-0 flex-col">
-        <Caption icon={ChartNoAxesColumn}>這 7 天</Caption>
-        <Hero className="mt-1 text-[24px] whitespace-nowrap">{dur(total)}</Hero>
-        <Meta className="mt-1.5">平均每天 {dur(total / 7)}</Meta>
-        {best && (
-          <Meta>
-            最多：週{dow(best.day)} {dur(best.minutes)}
-          </Meta>
-        )}
+        <Caption icon={ChartNoAxesColumn}>{tt("thisWeek.title")}</Caption>
+        <Hero className="mt-1 text-[24px] whitespace-nowrap">{durationText(tt, total)}</Hero>
+        <Meta className="mt-1.5">{tt("thisWeek.average", { dur: durationText(tt, total / 7) })}</Meta>
+        {best && <Meta>{tt("thisWeek.most", { w: dow(tt, best.day), dur: durationText(tt, best.minutes) })}</Meta>}
         {goal > 0 && (
           <div className="mt-auto">
-            <Meter value={total / goal} label="每週目標" />
-            <Meta className="mt-1">
-              目標 {goal / 60} 小時 · {Math.min(100, Math.round((total / goal) * 100))}%
-            </Meta>
+            <Meter value={total / goal} label={tt("thisWeek.goalLabel")} />
+            <Meta className="mt-1">{tt("thisWeek.goal", { goal: goal / 60, pct: Math.min(100, Math.round((total / goal) * 100)) })}</Meta>
           </div>
         )}
       </div>
@@ -200,6 +192,7 @@ function useHeatWeeks(fallback: number, max: number, readout: boolean) {
 }
 
 export function StreakBody({ size }: BodyProps) {
+  const tt = useTranslations("widgets");
   const { ref: heatRef, weeks } = useHeatWeeks(size === "l" ? 14 : 24, size === "l" ? 22 : 16, size === "l");
   // exactly the days drawn (the medium grid used to show 18 weeks of only 100 days loaded)
   const { rows, today } = useSessions(size === "s" ? 120 : weeks * 7 + 7);
@@ -221,13 +214,15 @@ export function StreakBody({ size }: BodyProps) {
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={Flame}>連續紀錄</Caption>
+        <Caption icon={Flame}>{tt("streak.title")}</Caption>
         <div className="mt-auto flex items-end gap-2">
           <Flame className="mb-1 size-8" style={{ color: d.now > 0 ? TINT : "var(--muted-foreground)" }} aria-hidden />
           <Hero className="text-[48px]">{d.now}</Hero>
-          <span className="mb-1 text-sm text-muted-foreground">天</span>
+          <span className="mb-1 text-sm text-muted-foreground">{tt("streak.unit")}</span>
         </div>
-        <Meta>最長 {d.best} 天</Meta>
+        <Meta>
+          {tt("streak.longest")} {d.best} {tt("streak.unit")}
+        </Meta>
       </div>
     );
   // as many weeks as fit as square cells (measured), then on large the totals
@@ -236,23 +231,23 @@ export function StreakBody({ size }: BodyProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-baseline justify-between">
-        <Caption icon={Flame}>連續紀錄</Caption>
+        <Caption icon={Flame}>{tt("streak.title")}</Caption>
         <Meta>
-          連續 <b className="text-foreground">{d.now}</b> 天 · 最長 {d.best} 天
+          {tt("streak.current")} <b className="text-foreground">{d.now}</b> {tt("streak.unit")} · {tt("streak.longest")} {d.best} {tt("streak.unit")}
         </Meta>
       </div>
       {/* YunUI's compact heatmap: rows are weekdays, columns are weeks; the box it may fill is measured */}
       <div ref={heatRef} className={cn("flex min-h-0 flex-1 items-center", size === "l" ? "mt-3" : "mt-2")}>
         <Heatmap
           density="compact"
-          ariaLabel={`最近 ${weeks} 週有 ${d.active} 天專注`}
-          rows={["日", "一", "二", "三", "四", "五", "六"]}
+          ariaLabel={tt("streak.heatLabel", { weeks, days: d.active })}
+          rows={WEEK_KEYS.map((k) => tt(`week.${k}`))}
           // medium is short: print every other weekday (一 三 五) so the labels never collide
           rowLabels={size === "l" ? "all" : "alternate"}
           columns={grid.map((w) => w[0].day.slice(5).replace("-", "/"))}
           data={Array.from({ length: 7 }, (_, r) => grid.map((w) => (w[r].future ? null : Math.round(w[r].minutes))))}
-          formatValue={(m) => `${m} 分鐘`}
-          unavailableLabel="還沒到"
+          formatValue={(m) => tt("streak.cellValue", { n: m })}
+          unavailableLabel={tt("streak.future")}
           tone="accent"
           // medium has no room for the readout line: each cell's value is its tooltip instead
           readout={size === "l"}
@@ -262,9 +257,9 @@ export function StreakBody({ size }: BodyProps) {
       {size === "l" && (
         <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
           {[
-            ["專注天數", `${d.active} 天`],
-            ["合計", dur(total)],
-            ["平均每週", dur(total / weeks)],
+            [tt("streak.activeDays"), tt("streak.count", { n: d.active })],
+            [tt("streak.total"), durationText(tt, total)],
+            [tt("streak.perWeek"), durationText(tt, total / weeks)],
           ].map(([k, v]) => (
             <div key={k} className="rounded-xl bg-muted px-2 py-2">
               <dt className="text-[11px] text-muted-foreground">{k}</dt>
@@ -280,6 +275,7 @@ export function StreakBody({ size }: BodyProps) {
 /* ================= current task ================= */
 
 export function TaskBody({ size }: BodyProps) {
+  const tt = useTranslations("widgets");
   const taskId = useTimer((s) => s.taskId);
   const today = dayKey(useNow(60_000));
   const tasks = useLiveQuery(() => getDb().tasks.where("day").equals(today).toArray(), [today]);
@@ -292,7 +288,7 @@ export function TaskBody({ size }: BodyProps) {
   const pick = () => useRoomUi.getState().openPanel("tasks");
 
   const pomodoros = cur && Math.max(cur.estimate, cur.done) > 0 && (
-    <span className="flex flex-wrap items-center gap-1" aria-label={`完成 ${cur.done} / ${Math.max(cur.estimate, cur.done)} 顆番茄`}>
+    <span className="flex flex-wrap items-center gap-1" aria-label={tt("task.pomodoroLabel", { done: cur.done, total: Math.max(cur.estimate, cur.done) })}>
       {Array.from({ length: Math.min(Math.max(cur.estimate, cur.done), 10) }, (_, i) => (
         <span key={i} className="size-2.5 rounded-full" style={{ background: i < cur.done ? TINT : "color-mix(in srgb, currentColor 20%, transparent)" }} />
       ))}
@@ -315,25 +311,21 @@ export function TaskBody({ size }: BodyProps) {
   if (size !== "l")
     return (
       <div className="flex h-full flex-col gap-2">
-        <Caption icon={Target}>現在讀的</Caption>
+        <Caption icon={Target}>{tt("task.title")}</Caption>
         {cur ? (
           <>
             {current}
             <div className="nook-widget-ctl mt-auto flex items-center justify-between">
-              {size === "m" && (
-                <Meta>
-                  今天完成 {done} / {all.length}
-                </Meta>
-              )}
+              {size === "m" && <Meta>{tt("task.todayDone", { done, total: all.length })}</Meta>}
               {size === "m" && (
                 <Button size="sm" variant="ghost" className="ml-auto h-8 px-2 text-xs font-normal" onClick={() => useTimer.getState().linkTask(undefined)}>
-                  換一項
+                  {tt("task.change")}
                 </Button>
               )}
               {!cur.completedAt && (
                 <Button size="sm" variant="secondary" onClick={() => void setTaskCompleted(cur.id, true)}>
                   <Check className="size-4" />
-                  做完了
+                  {tt("task.complete")}
                 </Button>
               )}
             </div>
@@ -341,7 +333,7 @@ export function TaskBody({ size }: BodyProps) {
         ) : size === "m" && open.length > 0 ? (
           // pick one right here: the first of today's open tasks
           <ul className="nook-widget-ctl -mx-1 flex min-h-0 flex-col">
-            <li className="px-1 pb-0.5 text-xs text-muted-foreground">這段讀哪一項？</li>
+            <li className="px-1 pb-0.5 text-xs text-muted-foreground">{tt("task.pickPrompt")}</li>
             {open.slice(0, 2).map((t) => (
               <li key={t.id}>
                 <Button size="sm" variant="ghost" className="h-8 w-full justify-start gap-2 px-1 font-normal" onClick={() => useTimer.getState().linkTask(t.id, t.subjectId ?? undefined)}>
@@ -353,7 +345,7 @@ export function TaskBody({ size }: BodyProps) {
             {open.length > 2 && (
               <li>
                 <Button size="sm" variant="ghost" className="h-7 px-1 text-xs font-normal text-muted-foreground" onClick={pick}>
-                  還有 {open.length - 2} 項…
+                  {tt("task.more", { n: open.length - 2 })}
                 </Button>
               </li>
             )}
@@ -365,11 +357,11 @@ export function TaskBody({ size }: BodyProps) {
             action={
               <Button size="sm" variant="secondary" onClick={pick}>
                 <ListTodo className="size-4" />
-                選一個
+                {tt("task.pick")}
               </Button>
             }
           >
-            {size === "s" ? "這段讀什麼？" : open.length ? `今天還有 ${open.length} 項，挑一個開始。` : "這段要讀什麼？"}
+            {size === "s" ? tt("task.emptyS") : open.length ? tt("task.emptyOpen", { n: open.length }) : tt("task.emptyNone")}
           </Empty>
         )}
       </div>
@@ -378,17 +370,15 @@ export function TaskBody({ size }: BodyProps) {
   return (
     <div className="flex h-full flex-col gap-2.5">
       <div className="flex items-center justify-between">
-        <Caption icon={Target}>現在讀的</Caption>
-        <Meta>
-          {done} / {all.length} 完成
-        </Meta>
+        <Caption icon={Target}>{tt("task.title")}</Caption>
+        <Meta>{tt("task.doneCount", { done, total: all.length })}</Meta>
       </div>
-      {current ?? <p className="text-sm text-muted-foreground">點下面一項，這段就讀它</p>}
-      <Meter value={all.length ? done / all.length : 0} label="今天的進度" />
+      {current ?? <p className="text-sm text-muted-foreground">{tt("task.pickBelow")}</p>}
+      <Meter value={all.length ? done / all.length : 0} label={tt("task.progress")} />
       <ul className="nook-widget-ctl -mx-1 flex min-h-0 flex-1 flex-col overflow-hidden">
         {open.slice(0, 5).map((t) => (
           <li key={t.id} className="flex items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-foreground/5">
-            <Checkbox aria-label={`完成「${t.title}」`} checked={false} onCheckedChange={() => void setTaskCompleted(t.id, true)} />
+            <Checkbox aria-label={tt("task.completeNamed", { title: t.title })} checked={false} onCheckedChange={() => void setTaskCompleted(t.id, true)} />
             <Button
               size="sm"
               variant="ghost"
@@ -399,7 +389,7 @@ export function TaskBody({ size }: BodyProps) {
             </Button>
           </li>
         ))}
-        {open.length === 0 && <li className="px-1 py-1 text-sm text-muted-foreground">今天的都做完了 🎉</li>}
+        {open.length === 0 && <li className="px-1 py-1 text-sm text-muted-foreground">{tt("task.allDone")}</li>}
       </ul>
       <form
         className="nook-widget-ctl flex gap-1.5"
@@ -411,8 +401,8 @@ export function TaskBody({ size }: BodyProps) {
           setDraft("");
         }}
       >
-        <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="加一項今天要做的" aria-label="新增今天的任務" className="h-8 text-sm" />
-        <IconButton type="submit" label="加入" icon={<Plus />} disabled={!draft.trim()} className="size-8 shrink-0" />
+        <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tt("task.addPlaceholder")} aria-label={tt("task.addLabel")} className="h-8 text-sm" />
+        <IconButton type="submit" label={tt("task.add")} icon={<Plus />} disabled={!draft.trim()} className="size-8 shrink-0" />
       </form>
     </div>
   );
@@ -421,28 +411,30 @@ export function TaskBody({ size }: BodyProps) {
 /* ================= exams ================= */
 
 export function ExamBody({ size }: BodyProps) {
+  const tt = useTranslations("widgets");
+  const format = useFormatter();
   const now = useNow(60_000);
   const rows = useLiveQuery(() => getDb().exams.toArray(), []);
   const next = (rows ?? []).filter((e) => e.deletedAt == null && e.at > now).sort((a, b) => a.at - b.at);
   const days = (at: number) => Math.max(0, Math.ceil((new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000));
-  const when = (at: number) => new Date(at).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric", weekday: "short" });
+  const when = (at: number) => format.dateTime(new Date(at), { month: "numeric", day: "numeric", weekday: "short" });
   // straight to a new exam (it used to open the tasks panel and leave the rest to you)
   const add = newExam;
   if (!next.length)
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={CalendarClock}>考試倒數</Caption>
+        <Caption icon={CalendarClock}>{tt("exam.title")}</Caption>
         <Empty
           icon={CalendarClock}
           compact={size === "s"}
           action={
             <Button size="sm" variant="secondary" onClick={add}>
               <Plus className="size-4" />
-              加考試
+              {tt("exam.add")}
             </Button>
           }
         >
-          {size === "s" ? "還沒有考試" : "加上考試日期，每天看到還剩幾天。"}
+          {size === "s" ? tt("exam.none") : tt("exam.noneHint")}
         </Empty>
       </div>
     );
@@ -451,15 +443,15 @@ export function ExamBody({ size }: BodyProps) {
   const big = (
     <div className="flex items-end gap-1.5">
       <Hero className={size === "s" ? "text-[56px]" : "text-[64px]"} style={{ color: n <= 3 ? TINT : undefined }}>
-        {n === 0 ? "今" : n}
+        {n === 0 ? tt("exam.todayBig") : n}
       </Hero>
-      <span className="mb-1.5 text-sm text-muted-foreground">{n === 0 ? "天考" : "天"}</span>
+      <span className="mb-1.5 text-sm text-muted-foreground">{n === 0 ? tt("exam.todayUnit") : tt("exam.unit")}</span>
     </div>
   );
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={CalendarClock}>考試倒數</Caption>
+        <Caption icon={CalendarClock}>{tt("exam.title")}</Caption>
         <div className="mt-auto">
           {big}
           <p className="mt-1 truncate text-sm font-medium">{e.name}</p>
@@ -470,7 +462,7 @@ export function ExamBody({ size }: BodyProps) {
   return (
     <div className="grid h-full grid-cols-[auto_1fr] gap-5">
       <div className="flex flex-col">
-        <Caption icon={CalendarClock}>考試倒數</Caption>
+        <Caption icon={CalendarClock}>{tt("exam.title")}</Caption>
         <div className="mt-auto">{big}</div>
       </div>
       <div className="flex min-w-0 flex-col justify-end gap-2">
@@ -483,7 +475,7 @@ export function ExamBody({ size }: BodyProps) {
         {next.slice(1, 3).map((x) => (
           <p key={x.id} className="flex items-baseline gap-2 text-xs">
             <span className="min-w-0 flex-1 truncate text-foreground/85">{x.name}</span>
-            <span className="shrink-0 text-muted-foreground tabular-nums">{days(x.at)} 天</span>
+            <span className="shrink-0 text-muted-foreground tabular-nums">{tt("exam.days", { n: days(x.at) })}</span>
           </p>
         ))}
       </div>
@@ -494,6 +486,7 @@ export function ExamBody({ size }: BodyProps) {
 /* ================= sticky notes ================= */
 
 export function NotesBody({ size }: BodyProps) {
+  const tt = useTranslations("widgets");
   const pins = useAlarms((s) => s.pins);
   const add = useAlarms((s) => s.addPin);
   const remove = useAlarms((s) => s.removePin);
@@ -511,7 +504,7 @@ export function NotesBody({ size }: BodyProps) {
         autoFocus
         value={editing.text}
         maxLength={140}
-        aria-label="修改便利貼"
+        aria-label={tt("notes.editLabel")}
         onChange={(e) => setEditing({ id: p.id, text: e.target.value })}
         onBlur={save}
         onKeyDown={(e) => {
@@ -524,7 +517,7 @@ export function NotesBody({ size }: BodyProps) {
         className={cn("nook-widget-ctl min-h-0 flex-1 resize-none px-1.5 py-1", cls)}
       />
     ) : (
-      <button type="button" title="點一下修改" className={cn("min-w-0 flex-1 cursor-text text-left break-words", cls)} onClick={() => setEditing({ id: p.id, text: p.text })}>
+      <button type="button" title={tt("notes.clickToEdit")} className={cn("min-w-0 flex-1 cursor-text text-left break-words", cls)} onClick={() => setEditing({ id: p.id, text: p.text })}>
         {p.text}
       </button>
     );
@@ -533,7 +526,7 @@ export function NotesBody({ size }: BodyProps) {
     <div className="flex h-full flex-col gap-2">
       <p className={cn("flex items-center gap-1.5 text-xs font-medium", muted)}>
         <Pin className="size-3.5" aria-hidden />
-        便利貼
+        {tt("notes.title")}
       </p>
       {pins.length === 0 && size === "s" ? (
         <form
@@ -545,7 +538,7 @@ export function NotesBody({ size }: BodyProps) {
             setDraft("");
           }}
         >
-          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="寫一句提醒自己…" aria-label="新增便利貼" maxLength={80} className="h-8 text-sm" />
+          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tt("notes.placeholder")} aria-label={tt("notes.add")} maxLength={80} className="h-8 text-sm" />
         </form>
       ) : size === "s" ? (
         <div className="flex min-h-0 flex-1">{text(shown[0], "line-clamp-4 text-[17px] leading-snug font-semibold")}</div>
@@ -556,14 +549,14 @@ export function NotesBody({ size }: BodyProps) {
               <span className={cn("mt-2 size-1.5 shrink-0 rounded-full", "bg-muted-foreground")} aria-hidden />
               {text(p, "")}
               <IconButton
-                label={`撕掉「${p.text}」`}
+                label={tt("notes.remove", { text: p.text })}
                 icon={<X />}
                 onClick={() => remove(p.id)}
                 className={cn("nook-widget-ctl -my-1 size-6 opacity-0 group-hover/pin:opacity-100 focus-visible:opacity-100 [&_svg]:size-3.5")}
               />
             </li>
           ))}
-          {pins.length === 0 && <li className={cn("text-sm", muted)}>寫幾句提醒自己的話：目標、不能忘的事。</li>}
+          {pins.length === 0 && <li className={cn("text-sm", muted)}>{tt("notes.empty")}</li>}
         </ul>
       )}
       {size !== "s" && pins.length < 5 && (
@@ -576,8 +569,8 @@ export function NotesBody({ size }: BodyProps) {
             setDraft("");
           }}
         >
-          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="寫一句…" aria-label="新增便利貼" maxLength={80} className={cn("h-8 text-sm")} />
-          <IconButton type="submit" label="貼上" icon={<Plus />} disabled={!draft.trim()} className={cn("size-8 shrink-0")} />
+          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tt("notes.placeholderShort")} aria-label={tt("notes.add")} maxLength={80} className={cn("h-8 text-sm")} />
+          <IconButton type="submit" label={tt("notes.paste")} icon={<Plus />} disabled={!draft.trim()} className={cn("size-8 shrink-0")} />
         </form>
       )}
     </div>

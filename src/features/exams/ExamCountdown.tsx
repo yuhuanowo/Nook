@@ -9,6 +9,7 @@ import { createExam, getDb, softDelete, updateExam } from "@/lib/db/local";
 import type { Exam } from "@/lib/db/types";
 import { formatCountdown, toLocalInput } from "./countdown";
 import { DateField } from "@/lib/DateField";
+import { useFormatter, useTranslations } from "next-intl";
 
 /**
  * Start adding an exam from anywhere (a widget's 加考試): the exam list opens on a new entry.
@@ -41,6 +42,8 @@ const defaultAt = () => {
 
 /** Compact pill showing the nearest upcoming exam; click opens the manage list. */
 export function ExamCountdown({ className }: { className?: string }) {
+  const tt = useTranslations("exams");
+  const format = useFormatter();
   const now = useNow();
   const rows = useLiveQuery(() => getDb().exams.toArray(), []);
   const exams = useMemo(() => (rows ?? []).filter((e) => e.deletedAt == null).sort((a, b) => a.at - b.at), [rows]);
@@ -79,7 +82,7 @@ export function ExamCountdown({ className }: { className?: string }) {
   };
   const remove = async (e: Exam) => {
     await softDelete("exams", e.id);
-    toast.info("已刪除考試", e.name);
+    toast.info(tt("deleted"), e.name);
   };
 
   return (
@@ -91,13 +94,13 @@ export function ExamCountdown({ className }: { className?: string }) {
       }}
     >
       <PopoverTrigger asChild>
-        <ToolbarItem label={next ? `考試倒數：${next.name}，${formatCountdown(next.at, now)}` : "考試倒數"} icon={<CalendarClock />} className={cn("max-w-full", className)}>
+        <ToolbarItem label={next ? tt("pillLabel", { name: next.name, left: formatCountdown(next.at, now) }) : tt("title")} icon={<CalendarClock />} className={cn("max-w-full", className)}>
           {next ? (
             <span className="truncate">
               {next.name} <span className="text-muted-foreground">{formatCountdown(next.at, now)}</span>
             </span>
           ) : (
-            <span>考試倒數</span>
+            <span>{tt("title")}</span>
           )}
         </ToolbarItem>
       </PopoverTrigger>
@@ -108,15 +111,16 @@ export function ExamCountdown({ className }: { className?: string }) {
               <div className="min-w-0 flex-1">
                 <p className={cn("truncate text-sm", e.at <= now && "text-muted-foreground line-through")}>{e.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {new Date(e.at).toLocaleString("zh-TW", { dateStyle: "medium", timeStyle: "short" })}，
+                  {format.dateTime(new Date(e.at), { dateStyle: "medium", timeStyle: "short" })}
+                  {tt("sep")}
                   <span className={e.at > now ? "text-foreground" : undefined}>{formatCountdown(e.at, now)}</span>
                 </p>
               </div>
-              <IconButton icon={<Pencil className="size-3.5" />} label="編輯" onClick={() => open(e)} />
-              <IconButton icon={<Trash2 className="size-3.5" />} label="刪除" onClick={() => void remove(e)} />
+              <IconButton icon={<Pencil className="size-3.5" />} label={tt("edit")} onClick={() => open(e)} />
+              <IconButton icon={<Trash2 className="size-3.5" />} label={tt("delete")} onClick={() => void remove(e)} />
             </li>
           ))}
-          {rows && exams.length === 0 && <li className="px-2 py-1 text-sm text-muted-foreground">還沒有考試。</li>}
+          {rows && exams.length === 0 && <li className="px-2 py-1 text-sm text-muted-foreground">{tt("none")}</li>}
         </ul>
 
         {editing ? (
@@ -127,22 +131,16 @@ export function ExamCountdown({ className }: { className?: string }) {
               void save();
             }}
           >
-            <Input
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="例如：電路學期末"
-              aria-label="考試名稱"
-            />
+            <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={tt("placeholder")} aria-label={tt("name")} />
             {/* YunUI's date picker and a time field (the browser's datetime-local ignored the theme) */}
             <div className="flex gap-2">
-              <DateField size="sm" aria-label="考試日期" value={at.slice(0, 10)} onChange={(d) => d && setAt(`${d}T${at.slice(11, 16) || "09:00"}`)} className="min-w-0 flex-1" />
+              <DateField size="sm" aria-label={tt("date")} value={at.slice(0, 10)} onChange={(d) => d && setAt(`${d}T${at.slice(11, 16) || "09:00"}`)} className="min-w-0 flex-1" />
               <Input
                 type="time"
                 step={300}
                 value={at.slice(11, 16)}
                 onChange={(e) => e.target.value && setAt(`${at.slice(0, 10)}T${e.target.value}`)}
-                aria-label="考試時間"
+                aria-label={tt("time")}
                 className="h-8 w-28 text-sm"
               />
             </div>
@@ -150,16 +148,16 @@ export function ExamCountdown({ className }: { className?: string }) {
               <SubjectPicker value={subjectId} onChange={setSubjectId} />
               <div className="flex-1" />
               <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(null)}>
-                取消
+                {tt("cancel")}
               </Button>
               <Button type="submit" variant="primary" size="sm" disabled={!name.trim() || Number.isNaN(new Date(at).getTime())}>
-                儲存
+                {tt("save")}
               </Button>
             </div>
           </form>
         ) : (
           <Button variant="ghost" size="sm" onClick={() => open("new")} className="justify-start">
-            <Plus className="size-4" /> 新增考試
+            <Plus className="size-4" /> {tt("add")}
           </Button>
         )}
       </PopoverContent>

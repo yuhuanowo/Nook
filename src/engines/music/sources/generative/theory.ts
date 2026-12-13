@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/translator";
 /**
  * Pure music-theory + style logic for the generative lo-fi source.
  * Ideas (degree-graph chord progressions, randomised voicings) adapted from
@@ -19,7 +20,7 @@ export function mulberry32(seed: number): Rng {
   };
 }
 
-const pick = <T,>(arr: readonly T[], rng: Rng): T => arr[Math.floor(rng() * arr.length)];
+const pick = <T>(arr: readonly T[], rng: Rng): T => arr[Math.floor(rng() * arr.length)];
 
 /* ------------------------------ style mapping ------------------------------ */
 
@@ -104,8 +105,17 @@ export const QUALITY_INTERVALS: Record<Quality, number[]> = {
 };
 
 const QUALITY_SUFFIX: Record<Quality, string> = {
-  maj7: "maj7", maj9: "maj9", m7: "m7", m9: "m9", m11: "m11", "7": "7", "9": "9",
-  "13": "13", m7b5: "m7b5", "7b9": "7b9", "6/9": "6/9",
+  maj7: "maj7",
+  maj9: "maj9",
+  m7: "m7",
+  m9: "m9",
+  m11: "m11",
+  "7": "7",
+  "9": "9",
+  "13": "13",
+  m7b5: "m7b5",
+  "7b9": "7b9",
+  "6/9": "6/9",
 };
 
 const NOTE_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
@@ -129,45 +139,180 @@ export function chordSymbol(root: number, q: Quality): string {
 type Step = readonly [number, Quality, number];
 
 const MAJOR_TEMPLATES: readonly (readonly Step[])[] = [
-  [[2, "m9", 2], [7, "13", 2], [0, "maj9", 2], [9, "m7", 2]], // ii–V–I–vi
-  [[0, "maj9", 2], [9, "m7", 2], [2, "m9", 2], [7, "9", 2]], // I–vi–ii–V
-  [[4, "m7", 2], [9, "m7", 2], [2, "m9", 2], [7, "13", 2]], // iii–vi–ii–V
-  [[5, "maj7", 2], [4, "m7", 2], [2, "m9", 2], [0, "maj9", 2]], // IV–iii–ii–I
-  [[2, "m7", 1], [7, "7", 1], [0, "maj7", 2], [5, "maj9", 2], [7, "13", 2]], // ii–V–I–IV–V
-  [[0, "6/9", 2], [5, "maj9", 2], [4, "m7", 2], [9, "m9", 2]],
+  [
+    [2, "m9", 2],
+    [7, "13", 2],
+    [0, "maj9", 2],
+    [9, "m7", 2],
+  ], // ii–V–I–vi
+  [
+    [0, "maj9", 2],
+    [9, "m7", 2],
+    [2, "m9", 2],
+    [7, "9", 2],
+  ], // I–vi–ii–V
+  [
+    [4, "m7", 2],
+    [9, "m7", 2],
+    [2, "m9", 2],
+    [7, "13", 2],
+  ], // iii–vi–ii–V
+  [
+    [5, "maj7", 2],
+    [4, "m7", 2],
+    [2, "m9", 2],
+    [0, "maj9", 2],
+  ], // IV–iii–ii–I
+  [
+    [2, "m7", 1],
+    [7, "7", 1],
+    [0, "maj7", 2],
+    [5, "maj9", 2],
+    [7, "13", 2],
+  ], // ii–V–I–IV–V
+  [
+    [0, "6/9", 2],
+    [5, "maj9", 2],
+    [4, "m7", 2],
+    [9, "m9", 2],
+  ],
   // more colours: borrowed chords, neo-soul moves, modal vamps
-  [[5, "maj9", 2], [5, "m9", 2], [0, "maj9", 2], [9, "m7", 2]], // IV–iv–I–vi (minor plagal)
-  [[0, "maj9", 2], [10, "9", 2], [5, "maj9", 2], [0, "maj9", 2]], // I–bVII–IV–I (mixolydian)
-  [[2, "m9", 4], [7, "13", 4]], // ii–V vamp
-  [[0, "maj9", 2], [2, "9", 2], [5, "maj9", 2], [5, "m9", 2]], // I–II7–IV–iv (lydian lift, borrowed iv)
-  [[9, "m9", 2], [2, "m9", 2], [7, "13", 2], [0, "maj9", 2]], // vi–ii–V–I
-  [[0, "maj7", 1], [4, "m7", 1], [5, "maj7", 1], [7, "9", 1], [9, "m7", 2], [2, "m9", 1], [7, "13", 1]], // walking-up line
-  [[3, "maj9", 2], [2, "m9", 2], [0, "maj9", 4]], // bIII–ii–I (back-door feel)
-  [[0, "6/9", 2], [4, "7b9", 2], [9, "m9", 2], [7, "13", 2]], // I–III7–vi–V (secondary dominant)
+  [
+    [5, "maj9", 2],
+    [5, "m9", 2],
+    [0, "maj9", 2],
+    [9, "m7", 2],
+  ], // IV–iv–I–vi (minor plagal)
+  [
+    [0, "maj9", 2],
+    [10, "9", 2],
+    [5, "maj9", 2],
+    [0, "maj9", 2],
+  ], // I–bVII–IV–I (mixolydian)
+  [
+    [2, "m9", 4],
+    [7, "13", 4],
+  ], // ii–V vamp
+  [
+    [0, "maj9", 2],
+    [2, "9", 2],
+    [5, "maj9", 2],
+    [5, "m9", 2],
+  ], // I–II7–IV–iv (lydian lift, borrowed iv)
+  [
+    [9, "m9", 2],
+    [2, "m9", 2],
+    [7, "13", 2],
+    [0, "maj9", 2],
+  ], // vi–ii–V–I
+  [
+    [0, "maj7", 1],
+    [4, "m7", 1],
+    [5, "maj7", 1],
+    [7, "9", 1],
+    [9, "m7", 2],
+    [2, "m9", 1],
+    [7, "13", 1],
+  ], // walking-up line
+  [
+    [3, "maj9", 2],
+    [2, "m9", 2],
+    [0, "maj9", 4],
+  ], // bIII–ii–I (back-door feel)
+  [
+    [0, "6/9", 2],
+    [4, "7b9", 2],
+    [9, "m9", 2],
+    [7, "13", 2],
+  ], // I–III7–vi–V (secondary dominant)
 ];
 
 const DARK_TEMPLATES: readonly (readonly Step[])[] = [
-  [[0, "m9", 2], [5, "m7", 2], [10, "9", 2], [3, "maj9", 2]], // i–iv–bVII–bIII
-  [[2, "m7b5", 2], [7, "7b9", 2], [0, "m9", 4]], // iiø–V7b9–i
-  [[0, "m7", 2], [8, "maj9", 2], [2, "m7b5", 2], [7, "7b9", 2]], // i–bVI–iiø–V
-  [[0, "m11", 2], [10, "13", 2], [8, "maj7", 2], [7, "7b9", 2]],
-  [[0, "m9", 2], [8, "maj7", 2], [3, "maj9", 2], [10, "9", 2]],
-  [[0, "m9", 4], [5, "9", 4]], // dorian vamp (i–IV7)
-  [[0, "m11", 2], [3, "maj9", 2], [5, "m9", 2], [7, "m7", 2]], // i–bIII–iv–v (aeolian)
-  [[0, "m9", 2], [10, "maj9", 2], [8, "maj9", 2], [10, "9", 2]], // i–bVII–bVI–bVII
-  [[5, "m9", 2], [10, "13", 2], [3, "maj9", 2], [8, "maj9", 2]], // iv–bVII–bIII–bVI
-  [[0, "m7", 2], [1, "maj7", 2], [0, "m7", 2], [10, "9", 2]], // phrygian shimmer
+  [
+    [0, "m9", 2],
+    [5, "m7", 2],
+    [10, "9", 2],
+    [3, "maj9", 2],
+  ], // i–iv–bVII–bIII
+  [
+    [2, "m7b5", 2],
+    [7, "7b9", 2],
+    [0, "m9", 4],
+  ], // iiø–V7b9–i
+  [
+    [0, "m7", 2],
+    [8, "maj9", 2],
+    [2, "m7b5", 2],
+    [7, "7b9", 2],
+  ], // i–bVI–iiø–V
+  [
+    [0, "m11", 2],
+    [10, "13", 2],
+    [8, "maj7", 2],
+    [7, "7b9", 2],
+  ],
+  [
+    [0, "m9", 2],
+    [8, "maj7", 2],
+    [3, "maj9", 2],
+    [10, "9", 2],
+  ],
+  [
+    [0, "m9", 4],
+    [5, "9", 4],
+  ], // dorian vamp (i–IV7)
+  [
+    [0, "m11", 2],
+    [3, "maj9", 2],
+    [5, "m9", 2],
+    [7, "m7", 2],
+  ], // i–bIII–iv–v (aeolian)
+  [
+    [0, "m9", 2],
+    [10, "maj9", 2],
+    [8, "maj9", 2],
+    [10, "9", 2],
+  ], // i–bVII–bVI–bVII
+  [
+    [5, "m9", 2],
+    [10, "13", 2],
+    [3, "maj9", 2],
+    [8, "maj9", 2],
+  ], // iv–bVII–bIII–bVI
+  [
+    [0, "m7", 2],
+    [1, "maj7", 2],
+    [0, "m7", 2],
+    [10, "9", 2],
+  ], // phrygian shimmer
 ];
 
 const SLEEPY_TEMPLATES: readonly (readonly Step[])[] = [
-  [[0, "maj9", 4], [5, "maj7", 4]],
-  [[0, "6/9", 2], [9, "m9", 2], [5, "maj9", 2], [0, "maj9", 2]],
-  [[9, "m9", 4], [5, "maj9", 4]],
+  [
+    [0, "maj9", 4],
+    [5, "maj7", 4],
+  ],
+  [
+    [0, "6/9", 2],
+    [9, "m9", 2],
+    [5, "maj9", 2],
+    [0, "maj9", 2],
+  ],
+  [
+    [9, "m9", 4],
+    [5, "maj9", 4],
+  ],
 ];
 
 const SLEEPY_DARK: readonly (readonly Step[])[] = [
-  [[0, "m9", 4], [8, "maj7", 4]],
-  [[0, "m11", 4], [3, "maj9", 4]],
+  [
+    [0, "m9", 4],
+    [8, "maj7", 4],
+  ],
+  [
+    [0, "m11", 4],
+    [3, "maj9", 4],
+  ],
 ];
 
 export const PROGRESSION_BARS = 8;
@@ -184,10 +329,7 @@ export interface Progression {
 }
 
 export function generateProgression(style: Style, mood: Mood, rng: Rng, prevKey?: number): Progression {
-  const pool =
-    mood === "sleepy" || mood === "ambient"
-      ? style.dark ? SLEEPY_DARK : SLEEPY_TEMPLATES
-      : style.dark ? DARK_TEMPLATES : MAJOR_TEMPLATES;
+  const pool = mood === "sleepy" || mood === "ambient" ? (style.dark ? SLEEPY_DARK : SLEEPY_TEMPLATES) : style.dark ? DARK_TEMPLATES : MAJOR_TEMPLATES;
   const tpl = pick(pool, rng);
   const key = prevKey !== undefined && rng() < 0.6 ? prevKey : pick(KEYS, rng);
   const chords: Chord[] = [];
@@ -486,18 +628,10 @@ export function arpNote(voicing: number[], step: number, sixteenths: boolean): n
 /** Each song is one pass through the form; its name stays for the whole song. */
 export const SONG_SECTIONS = 5;
 
-const SONG_NAMES: Record<Mood, readonly string[]> = {
-  chill: ["窗邊的午後", "慢慢來", "溫熱的茶", "週末的書桌", "晴天筆記", "散步回家", "半杯咖啡", "鉛筆屑", "雨天的便利商店", "陽台盆栽", "午睡醒來", "慢車窗外"],
-  jazzy: ["深夜電台", "轉角的店", "藍色和弦", "雨後的街燈", "小酒館", "周日早晨", "即興一段", "老唱片", "末班公車", "地下室樂團", "霓虹倒影", "咖啡續杯"],
-  sleepy: ["眼皮很重", "被窩", "月亮慢慢走", "安靜的走廊", "睡前一頁", "毛毯", "微光", "夜車", "鬧鐘關掉了", "棉被裡的燈", "下雨的凌晨", "數羊"],
-  piano: ["練習曲", "琴房", "白鍵與黑鍵", "下雨的音樂教室", "寫給自己的信", "回聲", "一盞燈", "慢板", "窗台上的貓", "舊鋼琴", "放學後", "灰色午後"],
-  ambient: ["雲層", "遠方", "潮汐", "霧裡", "呼吸", "極光", "無風的湖", "長夜", "深海", "星塵", "雪原", "黎明之前"],
-  bossa: ["海邊的風", "檸檬汽水", "午後陽台", "里約的雨", "藤椅", "沙灘拖鞋", "微醺", "夏天的尾巴", "椰子樹下", "冰咖啡", "藍色陽傘", "黃昏碼頭"],
-  chiptune: ["第一關", "存檔點", "像素森林", "隱藏關卡", "續關", "8 位元夜晚", "道具屋", "最終頭目前", "金幣", "跳躍", "迷宮", "通關音樂"],
-};
+/** the name list per mood: the catalogue holds the words (engine.songs.<mood>.n0..n11) */
+const SONG_INDEX = ["n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9", "n10", "n11"] as const;
 
 /** A song's name from its seed (same seed → same name), e.g. 「深夜電台」. */
 export function songName(mood: Mood, seed: number): string {
-  const names = SONG_NAMES[mood];
-  return names[seed % names.length];
+  return tr("music")(`engine.songs.${mood}.${SONG_INDEX[seed % SONG_INDEX.length]}`);
 }

@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/translator";
 /**
  * Official embeds for pasted SoundCloud / Apple Music / NetEase links. The
  * provider's player is shown in the media float and plays its own audio.
@@ -5,7 +6,7 @@
  * Apple Music and NetEase embeds can only be controlled inside their player.
  */
 import { Emitter, type MusicSource, type Track } from "../types";
-import { PLATFORM_NAME, type MusicLink } from "./links";
+import { platformName, type MusicLink } from "./links";
 import { mediaSlot } from "./youtube";
 
 interface SCWidget {
@@ -59,14 +60,15 @@ export class EmbedSource implements MusicSource {
     const f = document.createElement("iframe");
     f.className = "nook-media-frame";
     f.src = this.link.embedUrl;
-    f.title = `${PLATFORM_NAME[this.link.platform]} 播放器`;
+    f.title = tr("music")("engine.playerTitle", { platform: platformName(this.link.platform) });
     f.allow = "autoplay; encrypted-media; clipboard-write";
     f.setAttribute("loading", "eager");
     f.style.cssText = "border:0;width:100%;height:100%;display:block";
-    if (this.link.platform === "apple") f.setAttribute("sandbox", "allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation");
+    if (this.link.platform === "apple")
+      f.setAttribute("sandbox", "allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation");
     (await mediaSlot()).appendChild(f);
     this.frame = f;
-    this.track$.emit({ title: PLATFORM_NAME[this.link.platform], artist: "在播放器裡選歌與播放", url: this.link.url });
+    this.track$.emit({ title: platformName(this.link.platform), artist: tr("music")("engine.pickInPlayer"), url: this.link.url });
     if (this.link.platform !== "soundcloud") return;
     await loadSc();
     const SC = window.SC!;

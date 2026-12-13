@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { useRoomPrefs } from "@/features/room/store";
 import { GRADIENTS, GRADIENT_PREFIX, getGradient, gradientBrightness, gradientCss, hexToOklab, isGradient, migrateSceneId, mixColors, oklabToHex } from "./presets";
 import { allSceneIds, sceneName } from "../sprite/scenes";
 
 describe("generated backdrops (abstract colour fields)", () => {
+  // the names are read in the room's language; these cases are the Chinese ones
+  beforeAll(() => useRoomPrefs.setState({ lang: "zh-TW" }));
   it("ids are unique and resolve; unknown ids fall back to the first", () => {
     expect(new Set(GRADIENTS.map((g) => g.id)).size).toBe(GRADIENTS.length);
     for (const g of GRADIENTS) expect(getGradient(GRADIENT_PREFIX + g.id)).toBe(g);

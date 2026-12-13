@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useMountedTranslations, useSceneText } from "@/engines/scene/text";
 import { effectiveTime, effectiveWeather, skyAt, defaultLocation } from "@/engines/bridge/derive";
 import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { SpritePlayer, type Placement } from "@/engines/scene/sprite/player";
@@ -35,12 +36,13 @@ export function SceneStage() {
 
 /** A local-only animated picture (GIF/WebP/video), cropped to cover, kept pixel-crisp. */
 function LocalStage({ file }: { file: string }) {
+  const tt = useMountedTranslations("scene");
   const [ready, setReady] = useState(false);
   const src = localSrc(file);
   const video = /\.(mp4|webm)$/i.test(file);
   const cls = "absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out [image-rendering:pixelated]";
   return (
-    <div className="fixed inset-0 z-0 overflow-hidden bg-black" role="img" aria-label={`場景：${localName(file)}`}>
+    <div className="fixed inset-0 z-0 overflow-hidden bg-black" role="img" aria-label={tt("aria", { name: localName(file) })}>
       {video ? (
         <video className={cls} style={{ opacity: ready ? 1 : 0 }} src={src} autoPlay muted loop playsInline onCanPlay={() => setReady(true)} />
       ) : (
@@ -122,6 +124,8 @@ function applyInk(scene: SpriteScene, dl: number) {
 
 /** Full-bleed pixel scene + hotspots. Spec: docs/research/ui-study.md §3.1, §3.3. */
 function SpriteStage({ sceneId }: { sceneId: string }) {
+  const st = useSceneText();
+  const tt = useMountedTranslations("scene");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scene = getSpriteScene(sceneId);
   useEffect(() => {
@@ -216,7 +220,7 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
         className="absolute inset-0 h-full w-full transition-opacity duration-700 ease-out"
         style={{ opacity: ready ? 1 : 0, imageRendering: "pixelated" }}
         role="img"
-        aria-label={`場景：${scene.name}`}
+        aria-label={tt("aria", { name: st(`sprites.${scene.id}`) })}
       />
       <div className="nook-scrim pointer-events-none absolute inset-0" />
       {!ready && (
@@ -233,12 +237,12 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
           // only where the clock actually is (measured), not a fixed box in the middle
           if (clockRect && x > clockRect.left - 20 && x < clockRect.right + 20 && y > clockRect.top - 20 && y < clockRect.bottom + 20) return null;
           const icon = <Sparkle px={Math.max(2, Math.round(placement.scale * 0.75))} delay={-i * 1.3} />;
-          if (h.action === "sound" && h.sound) return <SoundSpot key={h.id} sound={h.sound as SoundId} label={h.label} x={x} y={y} icon={icon} />;
+          if (h.action === "sound" && h.sound) return <SoundSpot key={h.id} sound={h.sound as SoundId} label={st(`hotspots.${scene.id}.${h.id}`)} x={x} y={y} icon={icon} />;
           return (
             <IconButton
               key={h.id}
               data-nook-ui
-              label={h.label}
+              label={st(`hotspots.${scene.id}.${h.id}`)}
               onClick={() => runHotspot(h)}
               icon={icon}
               className="nook-ui nook-enter nook-spot absolute -translate-x-1/2 -translate-y-1/2 rounded-md p-2 hover:bg-transparent [animation-delay:900ms] [&:hover_.nook-sparkle]:opacity-100"
@@ -274,10 +278,10 @@ const LIGHT = {
   break: "bg-[#9fb8e8] shadow-[0_0_10px_3px_rgba(140,170,230,.45)] opacity-70",
   idle: "bg-white/70 shadow-[0_0_8px_2px_rgba(255,255,255,.3)] opacity-50",
 } as const;
-const LIGHT_LABEL = { focus: "專注中", break: "休息中", idle: "在房間" } as const;
 
 /** Other people in the study room, as small lights placed at the scene's anchors. */
 function Presence({ anchors, placement }: { anchors: { x: number; y: number }[]; placement: Placement }) {
+  const tt = useMountedTranslations("scene");
   const room = useRoomLive((s) => s.room);
   if (!room || !anchors.length) return null;
   const me = clientId();
@@ -292,7 +296,7 @@ function Presence({ anchors, placement }: { anchors: { x: number; y: number }[];
             key={m.id}
             className="nook-ui group absolute -translate-x-1/2 -translate-y-1/2 p-2"
             style={{ left: placement.offsetX + a.x * placement.scale, top: placement.offsetY + a.y * placement.scale }}
-            title={`${m.name}，${LIGHT_LABEL[m.state]}`}
+            title={tt("presence", { name: m.name, state: tt(`light.${m.state}`) })}
           >
             <span className={cn("block rounded-[1px] transition-all duration-1000", LIGHT[m.state])} style={{ width: px, height: px, animationDelay: `${-i * 0.7}s` }} />
           </span>

@@ -7,6 +7,8 @@ import { useMusic } from "@/engines/music";
 import { parseSpotifyUrl } from "@/engines/music/sources/spotify";
 import { spotifyApi, spotifyMissingScopes, startSpotifyLogin } from "./spotify-auth";
 import { refreshCache, useCacheValue } from "@/lib/cache";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
 
 /** Something you can start: a playlist, album, track… or your Liked Songs. */
 interface Item {
@@ -19,7 +21,7 @@ interface Item {
 
 const url = (i: Pick<Item, "kind" | "id">) => `https://open.spotify.com/${i.kind}/${i.id}`;
 const img = (images?: { url: string }[] | null) => images?.[images.length > 1 ? images.length - 2 : 0]?.url;
-const artists = (a?: { name: string }[]) => (a ?? []).map((x) => x.name).join("、");
+const artists = (a?: { name: string }[]) => (a ?? []).map((x) => x.name).join(tr("music")("media.artistJoiner"));
 
 type Playlist = { id: string; name: string; images?: { url: string }[] | null; owner?: { display_name?: string }; tracks?: { total?: number }; items?: { total?: number } } | null;
 type Album = { id: string; name: string; images?: { url: string }[]; artists?: { name: string }[] } | null;
@@ -32,7 +34,7 @@ async function get<T>(path: string): Promise<T | null> {
 
 const fromPlaylist = (p: NonNullable<Playlist>): Item => {
   const n = p.tracks?.total ?? p.items?.total;
-  return { kind: "playlist", id: p.id, name: p.name, sub: [p.owner?.display_name, n != null ? `${n} 首` : null].filter(Boolean).join(" · "), image: img(p.images) };
+  return { kind: "playlist", id: p.id, name: p.name, sub: [p.owner?.display_name, n != null ? tr("music")("media.tracksCount", { n }) : null].filter(Boolean).join(" · "), image: img(p.images) };
 };
 
 /**
@@ -40,6 +42,7 @@ const fromPlaylist = (p: NonNullable<Playlist>): Item => {
  * played lately, and search. A press plays it here, in Nook's own Spotify player.
  */
 export function SpotifyLibrary() {
+  const tt = useTranslations("music");
   // last time's library at once; a fresh copy replaces it when Spotify answers
   const lib = useCacheValue<{ liked: number; lists: Item[]; recent: Item[] }>("spotify.library") ?? null;
   const [q, setQ] = useState("");
@@ -62,7 +65,13 @@ export function SpotifyLibrary() {
         const ctx = r.context?.uri.split(":");
         const it: Item =
           ctx && (ctx[1] === "playlist" || ctx[1] === "album")
-            ? { kind: ctx[1], id: ctx[2], name: t.name, sub: `從${ctx[1] === "album" ? "專輯" : "歌單"}播放 · ${artists(t.artists)}`, image: img(t.album?.images) }
+            ? {
+                kind: ctx[1],
+                id: ctx[2],
+                name: t.name,
+                sub: ctx[1] === "album" ? tr("music")("media.fromAlbum", { artists: artists(t.artists) }) : tr("music")("media.fromPlaylist", { artists: artists(t.artists) }),
+                image: img(t.album?.images),
+              }
             : { kind: "track", id: t.id, name: t.name, sub: artists(t.artists), image: img(t.album?.images) };
         const k = `${it.kind}:${it.id}`;
         if (seen.has(k)) continue;
@@ -87,11 +96,11 @@ export function SpotifyLibrary() {
       setFound([
         ...(r?.tracks?.items ?? [])
           .filter((x): x is NonNullable<Track> => !!x)
-          .map((t): Item => ({ kind: "track", id: t.id, name: t.name, sub: `歌曲 · ${artists(t.artists)}`, image: img(t.album?.images) })),
+          .map((t): Item => ({ kind: "track", id: t.id, name: t.name, sub: tr("music")("media.track", { artists: artists(t.artists) }), image: img(t.album?.images) })),
         ...(r?.albums?.items ?? [])
           .filter((x): x is NonNullable<Album> => !!x)
-          .map((a): Item => ({ kind: "album", id: a.id, name: a.name, sub: `專輯 · ${artists(a.artists)}`, image: img(a.images) })),
-        ...(r?.playlists?.items ?? []).filter((x): x is NonNullable<Playlist> => !!x).map((p) => ({ ...fromPlaylist(p), sub: `歌單 · ${fromPlaylist(p).sub}` })),
+          .map((a): Item => ({ kind: "album", id: a.id, name: a.name, sub: tr("music")("media.albumLine", { artists: artists(a.artists) }), image: img(a.images) })),
+        ...(r?.playlists?.items ?? []).filter((x): x is NonNullable<Playlist> => !!x).map((p) => ({ ...fromPlaylist(p), sub: tr("music")("media.playlist", { sub: fromPlaylist(p).sub }) })),
       ]);
     }, 300);
     return () => {
@@ -111,35 +120,35 @@ export function SpotifyLibrary() {
             setQ(e.target.value);
             if (!e.target.value.trim()) setFound(null);
           }}
-          placeholder="搜尋歌曲、專輯、歌單"
-          aria-label="搜尋 Spotify"
+          placeholder={tt("media.searchPlaceholder")}
+          aria-label={tt("media.searchLabel")}
           className="pl-9"
         />
       </div>
 
       {missing.length > 0 && !searching && (
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-muted/40 p-3 text-xs text-muted-foreground">
-          <span className="flex-1">要看到你的歌單和最近播放，Spotify 需要再授權一次。</span>
+          <span className="flex-1">{tt("media.needScope")}</span>
           <Button size="sm" variant="secondary" onClick={() => void startSpotifyLogin(location.pathname)}>
-            重新連結
+            {tt("media.reconnect")}
           </Button>
         </div>
       )}
 
       {searching ? (
-        <Section title="搜尋結果">{found === null ? <Loading /> : found.length === 0 ? <Empty>找不到「{q.trim()}」</Empty> : <Rows items={found} />}</Section>
+        <Section title={tt("media.results")}>{found === null ? <Loading /> : found.length === 0 ? <Empty>{tt("media.notFound", { q: q.trim() })}</Empty> : <Rows items={found} />}</Section>
       ) : !lib ? (
         <Loading />
       ) : (
         <>
           {lib.recent.length > 0 && (
-            <Section title="最近播放">
+            <Section title={tt("media.recent")}>
               <Rows items={lib.recent} />
             </Section>
           )}
-          <Section title="你的音樂">
-            <Rows items={[{ kind: "collection", id: "tracks", name: "喜歡的歌曲", sub: lib.liked ? `${lib.liked} 首` : "在 Spotify 按 ♥ 的歌" }, ...lib.lists]} />
-            {lib.lists.length === 0 && missing.length === 0 && <Empty>你還沒有歌單。</Empty>}
+          <Section title={tt("media.yourMusic")}>
+            <Rows items={[{ kind: "collection", id: "tracks", name: tt("media.likedSongs"), sub: lib.liked ? tt("media.tracksCount", { n: lib.liked }) : tt("media.likeHint") }, ...lib.lists]} />
+            {lib.lists.length === 0 && missing.length === 0 && <Empty>{tt("media.noPlaylists")}</Empty>}
           </Section>
         </>
       )}
@@ -157,8 +166,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function Loading() {
+  const tt = useTranslations("music");
   return (
-    <div className="mt-3 space-y-2" aria-busy aria-label="載入中">
+    <div className="mt-3 space-y-2" aria-busy aria-label={tt("media.loading")}>
       {[0, 1, 2].map((i) => (
         <Skeleton key={i} className="h-11 rounded-xl" />
       ))}
@@ -169,6 +179,7 @@ function Loading() {
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="px-1.5 py-3 text-sm text-muted-foreground">{children}</p>;
 
 function Rows({ items }: { items: Item[] }) {
+  const tt = useTranslations("music");
   const playing = useMusic((s) => (s.source === "spotify" ? s.spotifyUrl : ""));
   const now = parseSpotifyUrl(playing);
   return (
@@ -193,7 +204,7 @@ function Rows({ items }: { items: Item[] }) {
                 <span className={cn("block truncate text-sm", on && "text-[var(--nook-accent)]")}>{i.name}</span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {i.sub}
-                  {on && " · 播放中"}
+                  {on && tt("media.nowTag")}
                 </span>
               </span>
             </Button>

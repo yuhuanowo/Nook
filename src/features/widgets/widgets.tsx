@@ -29,7 +29,8 @@ import {
   Zap,
 } from "lucide-react";
 import { useRoomPrefs, useRoomUi, type Panel, type SettingsTab } from "@/features/room/store";
-import { ON_OFF, type WidgetDef } from "./parts";
+import { tr } from "@/i18n/translator";
+import { ON_OFF, type WidgetDef, type WT } from "./parts";
 import { AlarmBody, CITY_CHOICES, CITY_DEFAULT_TZ, CalendarBody, ClockBody, CountdownBody, FocusBody, WorldClockBody } from "./w-time";
 import { ExamBody, NotesBody, StreakBody, TaskBody, TodayBody, WeekBody } from "./w-study";
 import { CardsBody, DayCountBody, DoneBody, FriendsBody, HabitsBody, SceneBody, SubjectsBody, SunMoonBody, TodoBody } from "./w-more";
@@ -40,16 +41,14 @@ export { SIZES, sizeOf, optOf, CATEGORIES, type WidgetDef, type WidgetOption, ty
 const panel = (p: Panel) => () => useRoomUi.getState().openPanel(p);
 const settingsAt = (t: SettingsTab) => () => useRoomUi.getState().setSettings(true, t);
 
-const GOALS = (unit: string, list: number[]) => list.map((n) => ({ value: String(n), label: `${n} ${unit}` }));
+const GOALS = (unit: "minutes" | "hours", list: number[]) => list.map((n) => ({ value: String(n), label: (t: WT) => t(`choices.${unit}`, { n }) }));
 
 /** Every widget, in the order the gallery lists them (grouped by category there). */
-export const WIDGETS: WidgetDef[] = [
+const RAW: Omit<WidgetDef, "name" | "desc">[] = [
   /* ---------- time ---------- */
   {
     id: "clock",
     open: () => useRoomPrefs.getState().set({ mode: "home" }),
-    name: "時鐘",
-    desc: "數字或指針；計時中顯示剩下的時間和控制",
     icon: Clock3,
     category: "time",
     sizes: ["s", "m", "l"],
@@ -57,23 +56,21 @@ export const WIDGETS: WidgetDef[] = [
     options: [
       {
         key: "style",
-        label: "樣式",
+        label: (t) => t("options.clock.style"),
         choices: [
-          { value: "digital", label: "數字" },
-          { value: "analog", label: "指針" },
+          { value: "digital", label: (t) => t("choices.digital") },
+          { value: "analog", label: (t) => t("choices.analog") },
         ],
         initial: "digital",
       },
-      { key: "seconds", label: "秒數", choices: ON_OFF, initial: "off" },
-      { key: "date", label: "日期", choices: ON_OFF, initial: "on" },
+      { key: "seconds", label: (t) => t("options.clock.seconds"), choices: ON_OFF, initial: "off" },
+      { key: "date", label: (t) => t("options.clock.date"), choices: ON_OFF, initial: "on" },
     ],
     Body: ClockBody,
   },
   {
     id: "focus",
     open: () => useRoomPrefs.getState().set({ mode: "focus" }),
-    name: "專注計時",
-    desc: "番茄鐘的進度環：在哪一頁都能開始、暫停",
     icon: Zap,
     category: "time",
     sizes: ["s", "m", "l"],
@@ -82,8 +79,6 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "countdown",
-    name: "倒數",
-    desc: "煮泡麵、洗衣服：跟番茄鐘分開的倒數",
     icon: Timer,
     category: "time",
     sizes: ["s", "m"],
@@ -93,8 +88,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     id: "alarm",
     open: settingsAt("alarms"),
-    name: "鬧鐘",
-    desc: "下一個鬧鐘；中的列出全部，直接開關",
     icon: AlarmClock,
     category: "time",
     sizes: ["s", "m"],
@@ -104,8 +97,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     id: "calendar",
     open: panel("tasks"),
-    name: "月曆",
-    desc: "今天、這週、整個月；考試、任務和你的行事曆",
     icon: CalendarDays,
     category: "time",
     sizes: ["s", "m", "l"],
@@ -113,10 +104,10 @@ export const WIDGETS: WidgetDef[] = [
     options: [
       {
         key: "first",
-        label: "一週從",
+        label: (t) => t("options.calendar.first"),
         choices: [
-          { value: "mon", label: "週一" },
-          { value: "sun", label: "週日" },
+          { value: "mon", label: (t) => t("choices.mon") },
+          { value: "sun", label: (t) => t("choices.sun") },
         ],
         initial: "mon",
       },
@@ -125,45 +116,37 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "worldclock",
-    name: "世界時鐘",
-    desc: "其他城市現在幾點",
     icon: Globe,
     category: "time",
     sizes: ["s", "m"],
     initial: "m",
-    options: [1, 2, 3, 4].map((i) => ({ key: `c${i}`, label: `城市 ${i}`, choices: CITY_CHOICES, initial: CITY_DEFAULT_TZ[i - 1] })),
+    options: (["c1", "c2", "c3", "c4"] as const).map((key, i) => ({ key, label: (t) => t(`options.worldclock.${key}`), choices: CITY_CHOICES, initial: CITY_DEFAULT_TZ[i] })),
     Body: WorldClockBody,
   },
   /* ---------- study ---------- */
   {
     id: "today",
     open: settingsAt("stats"),
-    name: "今天",
-    desc: "今天專注了多久，離目標還差多少",
     icon: Flame,
     category: "study",
     sizes: ["s", "m", "l"],
     initial: "s",
-    options: [{ key: "goal", label: "每日目標", choices: GOALS("分", [60, 90, 120, 180, 240, 300]), initial: "120" }],
+    options: [{ key: "goal", label: (t) => t("options.today.goal"), choices: GOALS("minutes", [60, 90, 120, 180, 240, 300]), initial: "120" }],
     Body: TodayBody,
   },
   {
     id: "week",
     open: settingsAt("stats"),
-    name: "本週",
-    desc: "這 7 天每天讀了多久",
     icon: ChartNoAxesColumn,
     category: "study",
     sizes: ["s", "m"],
     initial: "m",
-    options: [{ key: "goal", label: "每週目標", choices: [{ value: "0", label: "不設" }, ...GOALS("小時", [5, 10, 15, 20, 30])], initial: "0" }],
+    options: [{ key: "goal", label: (t) => t("options.week.goal"), choices: [{ value: "0", label: (t: WT) => t("choices.none") }, ...GOALS("hours", [5, 10, 15, 20, 30])], initial: "0" }],
     Body: WeekBody,
   },
   {
     id: "streak",
     open: settingsAt("stats"),
-    name: "連續紀錄",
-    desc: "連續讀了幾天，和每天的熱度格子",
     icon: Flame,
     category: "study",
     sizes: ["s", "m", "l"],
@@ -173,8 +156,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     id: "task",
     open: panel("tasks"),
-    name: "現在讀的",
-    desc: "這段讀的任務；大的列出今天的，還能直接新增",
     icon: Target,
     category: "study",
     sizes: ["s", "m", "l"],
@@ -184,8 +165,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     id: "exam",
     open: panel("tasks"),
-    name: "考試倒數",
-    desc: "最近的考試還有幾天",
     icon: CalendarClock,
     category: "study",
     sizes: ["s", "m"],
@@ -195,8 +174,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     id: "notes",
     open: settingsAt("alarms"),
-    name: "便利貼",
-    desc: "貼在畫面上提醒自己的話，直接寫",
     icon: Pin,
     category: "study",
     sizes: ["s", "m", "l"],
@@ -207,8 +184,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     id: "weather",
     open: settingsAt("scene"),
-    name: "天氣",
-    desc: "現在的天氣；中的看接下來幾小時，大的看一週",
     icon: CloudSun,
     category: "room",
     sizes: ["s", "m", "l"],
@@ -216,10 +191,10 @@ export const WIDGETS: WidgetDef[] = [
     options: [
       {
         key: "unit",
-        label: "溫度",
+        label: (t) => t("options.weather.unit"),
         choices: [
-          { value: "c", label: "°C" },
-          { value: "f", label: "°F" },
+          { value: "c", label: () => "°C" },
+          { value: "f", label: () => "°F" },
         ],
         initial: "c",
       },
@@ -229,8 +204,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     id: "music",
     open: panel("music"),
-    name: "正在播放",
-    desc: "現在的歌、封面和播放控制",
     icon: Music2,
     category: "room",
     sizes: ["s", "m", "l"],
@@ -240,8 +213,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     id: "sounds",
     open: panel("sounds"),
-    name: "音景",
-    desc: "一鍵開關雨聲、營火、咖啡廳…",
     icon: Waves,
     category: "room",
     sizes: ["s", "m", "l"],
@@ -251,8 +222,6 @@ export const WIDGETS: WidgetDef[] = [
   {
     id: "together",
     open: panel("together"),
-    name: "一起讀",
-    desc: "房間裡有誰、誰在專注",
     icon: Users,
     category: "room",
     sizes: ["s", "m"],
@@ -261,8 +230,6 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "quote",
-    name: "每日一句",
-    desc: "每天一句打氣的話，也能換一句",
     icon: Quote,
     category: "room",
     sizes: ["s", "m"],
@@ -271,22 +238,18 @@ export const WIDGETS: WidgetDef[] = [
   },
   {
     id: "breathe",
-    name: "呼吸練習",
-    desc: "讀累了，跟著圓圈呼吸一分鐘",
     icon: Wind,
     category: "room",
     sizes: ["s", "m", "l"],
     initial: "s",
-    options: [{ key: "pattern", label: "方式", choices: BREATH_CHOICES, initial: "box" }],
+    options: [{ key: "pattern", label: (t) => t("options.breathe.pattern"), choices: BREATH_CHOICES, initial: "box" }],
     Body: BreatheBody,
   },
   /* ---------- more ---------- */
-  { id: "todo", open: panel("tasks"), name: "待辦清單", desc: "今天和沒排日期的待辦，直接打勾、直接新增", icon: ListTodo, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: TodoBody },
+  { id: "todo", open: panel("tasks"), icon: ListTodo, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: TodoBody },
   {
     id: "subjects",
     open: settingsAt("stats"),
-    name: "科目分布",
-    desc: "這週或這個月，各科讀了多久",
     icon: PieChart,
     category: "study",
     sizes: ["s", "m", "l"],
@@ -294,21 +257,32 @@ export const WIDGETS: WidgetDef[] = [
     options: [
       {
         key: "range",
-        label: "範圍",
+        label: (t) => t("options.subjects.range"),
         choices: [
-          { value: "week", label: "7 天" },
-          { value: "month", label: "30 天" },
+          { value: "week", label: (t) => t("choices.days7") },
+          { value: "month", label: (t) => t("choices.days30") },
         ],
         initial: "week",
       },
     ],
     Body: SubjectsBody,
   },
-  { id: "habits", name: "習慣", desc: "每天打勾的小習慣，看得到連續幾天", icon: Repeat, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: HabitsBody },
-  { id: "cards", name: "單字卡", desc: "自己做的閃卡，翻面、記住了就收起來", icon: Layers, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: CardsBody },
-  { id: "done", name: "完成了什麼", desc: "每段專注結束時寫的那一句", icon: NotebookPen, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: DoneBody },
-  { id: "daycount", name: "倒數日", desc: "寒假、生日、比賽：還有幾天", icon: CalendarHeart, category: "time", sizes: ["s", "m"], initial: "s", Body: DayCountBody },
-  { id: "sunmoon", name: "日月", desc: "日出日落、白天多長、今晚的月相", icon: Sunrise, category: "time", sizes: ["s", "m", "l"], initial: "m", Body: SunMoonBody },
-  { id: "scene", open: panel("scenes"), name: "場景", desc: "現在的場景，一鍵換下一個", icon: ImageIcon, category: "room", sizes: ["s", "m", "l"], initial: "s", Body: SceneBody },
-  { id: "friends", open: panel("together"), name: "好友排行", desc: "這週你和好友各讀了多久", icon: Trophy, category: "room", sizes: ["s", "m", "l"], initial: "m", Body: FriendsBody },
+  { id: "habits", icon: Repeat, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: HabitsBody },
+  { id: "cards", icon: Layers, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: CardsBody },
+  { id: "done", icon: NotebookPen, category: "study", sizes: ["s", "m", "l"], initial: "m", Body: DoneBody },
+  { id: "daycount", icon: CalendarHeart, category: "time", sizes: ["s", "m"], initial: "s", Body: DayCountBody },
+  { id: "sunmoon", icon: Sunrise, category: "time", sizes: ["s", "m", "l"], initial: "m", Body: SunMoonBody },
+  { id: "scene", open: panel("scenes"), icon: ImageIcon, category: "room", sizes: ["s", "m", "l"], initial: "s", Body: SceneBody },
+  { id: "friends", open: panel("together"), icon: Trophy, category: "room", sizes: ["s", "m", "l"], initial: "m", Body: FriendsBody },
 ];
+
+/** Every widget, in the order the gallery lists them (grouped by category there). Names and descriptions come from the catalogue. */
+export const WIDGETS: WidgetDef[] = RAW.map((d) => ({
+  ...d,
+  get name() {
+    return tr("widgets")(`defs.${d.id}.name`);
+  },
+  get desc() {
+    return tr("widgets")(`defs.${d.id}.desc`);
+  },
+}));

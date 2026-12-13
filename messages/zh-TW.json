@@ -376,6 +376,156 @@
       "state_mismatch": "登入逾時或在別的分頁開始的，再按一次登入。",
       "invalid_code": "登入逾時了，再按一次登入。",
       "unable_to_link_account": "這個帳號已經連結到別人了。"
+    },
+    "panels": {
+      "music": {
+        "title": "音樂",
+        "tabs": {
+          "generative": "即時生成",
+          "library": "曲庫",
+          "youtube": "電台",
+          "spotify": "Spotify",
+          "links": "我的連結"
+        },
+        "meta": {
+          "generative": "即時生成，不會重複",
+          "library": "自架授權曲庫",
+          "youtube": "Lofi Girl 直播",
+          "spotify": "你的歌單、喜歡的歌",
+          "links": "YouTube、Spotify、SoundCloud…"
+        },
+        "moods": {
+          "chill": "放鬆",
+          "jazzy": "爵士",
+          "sleepy": "慵懶",
+          "piano": "鋼琴",
+          "ambient": "環境",
+          "bossa": "巴薩",
+          "chiptune": "8-bit"
+        },
+        "generated": "生成音樂",
+        "library": "曲庫",
+        "styles": "風格",
+        "pause": "暫停",
+        "play": "播放",
+        "prev": "上一首",
+        "next": "下一首",
+        "playing": "播放中",
+        "paused": "已暫停",
+        "pastePlaceholder": "貼上音樂連結",
+        "linkLabel": "音樂連結",
+        "playButton": "播放",
+        "unknownTitle": "認不得這個連結",
+        "unknownSupport": "支援 YouTube、YouTube Music、Spotify、SoundCloud、Apple Music、網易雲音樂。",
+        "unknownHint": "認不得這個連結（支援 {list}）",
+        "joiner": "、",
+        "now": " · 目前",
+        "removeFromList": "從清單移除",
+        "spotifyOn": "Spotify 已連結：完整播放",
+        "spotifyOff": "Spotify 沒連結：30 秒試聽",
+        "manage": "管理",
+        "connect": "連結 Spotify",
+        "volume": "音量",
+        "volumeLabel": "音樂音量",
+        "player": "播放器",
+        "playerStyle": "播放器樣式"
+      },
+      "scenes": {
+        "title": "場景",
+        "shuffle": "隨機",
+        "shuffleTitle": "隨機換一個場景（⌘K：隨機場景）",
+        "pixel": "像素場景",
+        "minimal": "極簡",
+        "minimalDesc": "只有時鐘",
+        "soft": "柔光",
+        "flow": "流動",
+        "motion": "會動",
+        "motionLabel": "生成的背景會動",
+        "yourPictures": "你的圖（只在這台電腦，不會上線）",
+        "weatherSettings": "天氣設定"
+      },
+      "sounds": {
+        "title": "音景",
+        "tabSounds": "聲音",
+        "tabPresets": "組合",
+        "shareLink": "複製這組聲音的分享連結",
+        "muteAll": "全部靜音",
+        "unmute": "打開聲音",
+        "sleepEndsIn": "{n} 分鐘後停止",
+        "sleep": "睡眠計時",
+        "sleepLeft": "還有 {n} 分鐘",
+        "sleepAsk": "多久後停止聲音",
+        "minutes": "{n} 分鐘",
+        "cancelTimer": "取消計時",
+        "levelLabel": "{name}音量",
+        "master": "總音量",
+        "copied": "已複製分享連結",
+        "copiedHint": "朋友打開就會聽到同一組聲音。",
+        "copyByHand": "請手動複製這個連結",
+        "joiner": "、"
+      },
+      "tasks": {
+        "title": "任務",
+        "done": "{n} / {total} 完成",
+        "tabToday": "今天",
+        "tabLater": "之後",
+        "tabBacklog": "待辦",
+        "todayCount": "今天 · {n}",
+        "laterCount": "之後 · {n}",
+        "backlogCount": "待辦 · {n}",
+        "overdue": "之前沒做完的",
+        "moveAllToday": "全部移到今天",
+        "emptyTodayTitle": "今天還沒有任務",
+        "emptyTodayHint": "寫下第一件要讀的，按 Enter 加入。",
+        "emptyLaterTitle": "之後還沒排任何事",
+        "emptyLaterHint": "選好日期，寫下要讀的；任務的日期按鈕也能改到之後。",
+        "emptyBacklogTitle": "待辦是空的",
+        "emptyBacklogHint": "還沒決定哪天做的放這裡，想做時再排進今天。",
+        "scheduled": "排在{day}",
+        "dayAria": "哪一天",
+        "newBacklog": "新增待辦…",
+        "newTask": "新增任務…",
+        "addTaskLabel": "新增任務",
+        "addTask": "加入任務",
+        "pace": "還有 {n} 個番茄，照這個步調 {time} 左右讀完",
+        "dragLabel": "拖曳排序（也可以按空白鍵後用方向鍵）",
+        "doneLabel": "完成：{title}",
+        "lastNote": "上次：{note}",
+        "overdueDay": "{day}的",
+        "estimateTitle": "已完成 / 預估番茄數",
+        "lessPomodoro": "少一個番茄",
+        "morePomodoro": "多一個番茄",
+        "unlink": "取消連結計時器",
+        "focusThis": "用計時器專注這項",
+        "delete": "刪除",
+        "dateLabel": "日期：{day}（更改）",
+        "setDate": "排日期",
+        "pickDate": "選日期",
+        "pickDayPlaceholder": "選一天…",
+        "noDate": "不排日期（移到待辦）",
+        "nextMonday": "下週一",
+        "movedTo": "「{title}」移到{day}",
+        "movedBacklog": "「{title}」移到待辦",
+        "deleted": "已刪除「{title}」",
+        "schedule": "排在"
+      },
+      "day": {
+        "today": "今天",
+        "tomorrow": "明天",
+        "dayAfter": "後天",
+        "yesterday": "昨天",
+        "weekday": "週{w}",
+        "date": "{m}月{d}日",
+        "week": {
+          "d0": "日",
+          "d1": "一",
+          "d2": "二",
+          "d3": "三",
+          "d4": "四",
+          "d5": "五",
+          "d6": "六"
+        }
+      }
     }
   },
   "services": {
@@ -787,6 +937,1393 @@
       "scrollHorizontally": "左右捲動",
       "showLess": "收合",
       "lineCount": "{count} 行"
+    }
+  },
+  "widgets": {
+    "defs": {
+      "clock": {
+        "name": "時鐘",
+        "desc": "數字或指針；計時中顯示剩下的時間和控制"
+      },
+      "focus": {
+        "name": "專注計時",
+        "desc": "番茄鐘的進度環：在哪一頁都能開始、暫停"
+      },
+      "countdown": {
+        "name": "倒數",
+        "desc": "煮泡麵、洗衣服：跟番茄鐘分開的倒數"
+      },
+      "alarm": {
+        "name": "鬧鐘",
+        "desc": "下一個鬧鐘；中的列出全部，直接開關"
+      },
+      "calendar": {
+        "name": "月曆",
+        "desc": "今天、這週、整個月；考試、任務和你的行事曆"
+      },
+      "worldclock": {
+        "name": "世界時鐘",
+        "desc": "其他城市現在幾點"
+      },
+      "today": {
+        "name": "今天",
+        "desc": "今天專注了多久，離目標還差多少"
+      },
+      "week": {
+        "name": "本週",
+        "desc": "這 7 天每天讀了多久"
+      },
+      "streak": {
+        "name": "連續紀錄",
+        "desc": "連續讀了幾天，和每天的熱度格子"
+      },
+      "task": {
+        "name": "現在讀的",
+        "desc": "這段讀的任務；大的列出今天的，還能直接新增"
+      },
+      "exam": {
+        "name": "考試倒數",
+        "desc": "最近的考試還有幾天"
+      },
+      "notes": {
+        "name": "便利貼",
+        "desc": "貼在畫面上提醒自己的話，直接寫"
+      },
+      "weather": {
+        "name": "天氣",
+        "desc": "現在的天氣；中的看接下來幾小時，大的看一週"
+      },
+      "music": {
+        "name": "正在播放",
+        "desc": "現在的歌、封面和播放控制"
+      },
+      "sounds": {
+        "name": "音景",
+        "desc": "一鍵開關雨聲、營火、咖啡廳…"
+      },
+      "together": {
+        "name": "一起讀",
+        "desc": "房間裡有誰、誰在專注"
+      },
+      "quote": {
+        "name": "每日一句",
+        "desc": "每天一句打氣的話，也能換一句"
+      },
+      "breathe": {
+        "name": "呼吸練習",
+        "desc": "讀累了，跟著圓圈呼吸一分鐘"
+      },
+      "todo": {
+        "name": "待辦清單",
+        "desc": "今天和沒排日期的待辦，直接打勾、直接新增"
+      },
+      "subjects": {
+        "name": "科目分布",
+        "desc": "這週或這個月，各科讀了多久"
+      },
+      "habits": {
+        "name": "習慣",
+        "desc": "每天打勾的小習慣，看得到連續幾天"
+      },
+      "cards": {
+        "name": "單字卡",
+        "desc": "自己做的閃卡，翻面、記住了就收起來"
+      },
+      "done": {
+        "name": "完成了什麼",
+        "desc": "每段專注結束時寫的那一句"
+      },
+      "daycount": {
+        "name": "倒數日",
+        "desc": "寒假、生日、比賽：還有幾天"
+      },
+      "sunmoon": {
+        "name": "日月",
+        "desc": "日出日落、白天多長、今晚的月相"
+      },
+      "scene": {
+        "name": "場景",
+        "desc": "現在的場景，一鍵換下一個"
+      },
+      "friends": {
+        "name": "好友排行",
+        "desc": "這週你和好友各讀了多久"
+      }
+    },
+    "options": {
+      "clock": {
+        "style": "樣式",
+        "seconds": "秒數",
+        "date": "日期"
+      },
+      "calendar": {
+        "first": "一週從"
+      },
+      "worldclock": {
+        "c1": "城市 1",
+        "c2": "城市 2",
+        "c3": "城市 3",
+        "c4": "城市 4"
+      },
+      "today": {
+        "goal": "每日目標"
+      },
+      "week": {
+        "goal": "每週目標"
+      },
+      "weather": {
+        "unit": "溫度"
+      },
+      "subjects": {
+        "range": "範圍"
+      },
+      "breathe": {
+        "pattern": "方式"
+      },
+      "look": "外觀"
+    },
+    "gallery": {
+      "list": "小工具清單",
+      "search": "搜尋小工具",
+      "hint": "拖曳排列、拖右下角改大小；Esc 完成",
+      "add": "加入「{name}」（{size}）",
+      "noRoom": "{size} · 這頁放不下"
+    },
+    "layer": {
+      "widget": "小工具",
+      "keyboard": "按空白鍵拿起，方向鍵一次移一格，再按空白鍵放下；Esc 取消。",
+      "pickUp": "拿起「{name}」",
+      "dropped": "「{name}」放好了",
+      "cancelMove": "取消移動「{name}」",
+      "hiddenLabel": "放不下的小工具",
+      "hiddenOne": "「{name}」這頁放不下",
+      "hiddenMany": "{count} 個小工具這頁放不下",
+      "hiddenNamed": "{names}這頁放不下",
+      "quote": "「{name}」",
+      "joiner": "",
+      "adjust": "調整",
+      "moveHome": "移到主畫面",
+      "gotIt": "知道了",
+      "editLabel": "編輯小工具",
+      "editWidgets": "編輯小工具…",
+      "done": "完成",
+      "remove": "移除",
+      "removeNamed": "移除「{name}」",
+      "moveNamed": "移動「{name}」",
+      "resize": "拖曳改大小",
+      "size": "大小"
+    },
+    "todo": {
+      "hideDone": "藏起做完的",
+      "doneCount": "做完 {n}",
+      "emptyHint": "在下面加一項，或到任務面板排日期。",
+      "allDone": "都做完了",
+      "none": "沒有待辦",
+      "undoNamed": "還沒做完「{title}」",
+      "doneNamed": "做完了「{title}」",
+      "before": "之前",
+      "more": "還有 {n} 項",
+      "placeholder": "加一項今天要做的",
+      "add": "新增待辦",
+      "addButton": "加入",
+      "title": "待辦"
+    },
+    "subjects": {
+      "title7": "這 7 天的科目",
+      "title30": "這 30 天的科目",
+      "emptyHint": "專注前選任務或科目，這裡會分出各科讀了多久。",
+      "empty": "還沒有紀錄",
+      "unfiled": "沒分科目",
+      "total": "合計 {dur}",
+      "count": "{n} 科"
+    },
+    "scenes": {
+      "title": "場景",
+      "prev": "上一個場景",
+      "next": "下一個場景",
+      "all": "全部",
+      "now": "現在：{name}"
+    },
+    "sun": {
+      "title": "日月",
+      "litLabel": "{phase}，{pct}% 被照亮",
+      "lit": "{pct}% 亮",
+      "litFull": "{pct}% 被照亮",
+      "daylight": "白天 {dur}",
+      "moon": {
+        "new": "新月",
+        "crescent": "眉月",
+        "firstQuarter": "上弦月",
+        "waxingGibbous": "盈凸月",
+        "full": "滿月",
+        "waningGibbous": "虧凸月",
+        "lastQuarter": "下弦月",
+        "waningCrescent": "殘月"
+      }
+    },
+    "dayCount": {
+      "title": "倒數日",
+      "past": "已經過了",
+      "sample": "寒假",
+      "placeholder": "例如：寒假",
+      "what": "倒數什麼",
+      "when": "哪一天",
+      "done": "好了",
+      "edit": "改",
+      "today": "今天",
+      "unit": "天",
+      "weeksOnly": "{w} 週",
+      "weeksDays": "{w} 週 {d} 天"
+    },
+    "habits": {
+      "title": "習慣",
+      "today": "今天 {done}/{total}",
+      "todayShort": "今天",
+      "empty": "加一個每天的小習慣",
+      "streak": "連續 {n} 天",
+      "streakShort": "{n}天",
+      "remove": "刪掉「{name}」",
+      "todayNamed": "今天「{name}」",
+      "dayDone": "{day}「{name}」做了",
+      "dayNotDone": "{day}「{name}」沒做",
+      "emptyList": "喝水、背單字、運動…每天打勾，看得到連續幾天。",
+      "placeholder": "新的習慣",
+      "add": "新增習慣",
+      "addButton": "加入",
+      "sampleWater": "喝 2000cc 水",
+      "sampleWords": "背 20 個單字",
+      "sampleExercise": "運動 20 分鐘"
+    },
+    "cards": {
+      "title": "單字卡",
+      "count": " · {n} 張",
+      "left": "還有 {n} 張",
+      "allKnown": "全部記住了",
+      "done": "完成",
+      "front": "正面：ephemeral",
+      "back": "背面：短暫的",
+      "frontLabel": "卡片正面",
+      "backLabel": "卡片背面",
+      "add": "加一張",
+      "addCard": "加卡片",
+      "frontText": "正面：{text}，點一下看背面",
+      "backText": "背面：{text}，點一下翻回正面",
+      "flipBack": "背面",
+      "tapFlip": "點一下翻面",
+      "speak": "唸出來：{text}",
+      "prev": "上一張",
+      "next": "下一張",
+      "unknown": "還不熟",
+      "known": "記住了",
+      "sampleBackA": "短暫的",
+      "sampleBackB": "導數"
+    },
+    "done": {
+      "title": "完成了什麼",
+      "none": "還沒寫過",
+      "hint": "每段專注結束時寫一句，這裡會留著。"
+    },
+    "friends": {
+      "title": "好友這週",
+      "signIn": "登入",
+      "signInHint": "登入後才看得到",
+      "signInDetail": "登入後加好友，看這週誰讀最久。",
+      "you": "{name}（你）",
+      "add": "加好友",
+      "addHint": "把好友碼給朋友，或輸入他們的。",
+      "none": "還沒有好友",
+      "progressLabel": "{name} 這週"
+    },
+    "cities": {
+      "taipei": "台北",
+      "macau": "澳門",
+      "kualalumpur": "吉隆坡",
+      "manila": "馬尼拉",
+      "denver": "丹佛",
+      "zhongli": "中壢",
+      "tokyo": "東京",
+      "seoul": "首爾",
+      "shanghai": "上海",
+      "hongkong": "香港",
+      "singapore": "新加坡",
+      "bangkok": "曼谷",
+      "delhi": "新德里",
+      "dubai": "杜拜",
+      "sydney": "雪梨",
+      "melbourne": "墨爾本",
+      "auckland": "奧克蘭",
+      "london": "倫敦",
+      "paris": "巴黎",
+      "berlin": "柏林",
+      "amsterdam": "阿姆斯特丹",
+      "moscow": "莫斯科",
+      "newyork": "紐約",
+      "toronto": "多倫多",
+      "chicago": "芝加哥",
+      "losangeles": "洛杉磯",
+      "vancouver": "溫哥華",
+      "saopaulo": "聖保羅",
+      "honolulu": "檀香山"
+    },
+    "weather": {
+      "gpsTitle": "定位到的位置",
+      "pickedTitle": "你選的城市",
+      "guessTitle": "依時區推測：點一下設定位置",
+      "guess": "推測",
+      "guessHint": "依時區推測的位置：點一下設定",
+      "denied": "沒允許定位",
+      "pickCity": "選城市",
+      "useLocation": "用我的位置",
+      "noLocation": "沒拿到你的位置",
+      "noLocationHint": "可以在設定 → 場景與天氣搜尋你的城市。",
+      "loading": "氣溫載入中",
+      "highLow": "高 {hi}° 低 {lo}°",
+      "precip": "，降雨機率 {pct}%",
+      "now": "現在",
+      "hour": "{n} 時",
+      "fetching": "取得預報中…",
+      "today": "今天"
+    },
+    "music": {
+      "position": "播放位置",
+      "styles": "音樂風格",
+      "stations": "電台",
+      "moods": {
+        "chill": "放鬆",
+        "jazzy": "爵士",
+        "piano": "鋼琴",
+        "sleepy": "慵懶",
+        "ambient": "環境",
+        "bossa": "巴薩",
+        "chiptune": "8-bit"
+      },
+      "generate": "即時生成",
+      "lofi": "Lofi 電台",
+      "yourSpotify": "你的 Spotify",
+      "connectSpotify": "連 Spotify",
+      "title": "正在播放",
+      "idle": "沒在播放",
+      "recent": "最近播過",
+      "startTitle": "放點音樂陪你讀",
+      "startHint": "生成音樂、Lofi Girl 電台，或你的 Spotify 歌單。",
+      "relink": "要重新連結 Spotify",
+      "relinkHint": "按讚需要讀寫收藏的權限，到音樂面板的 Spotify 分頁重新連結一次。",
+      "unshuffle": "關閉隨機播放",
+      "shuffle": "隨機播放",
+      "prev": "上一首",
+      "pause": "暫停",
+      "play": "播放",
+      "next": "下一首",
+      "repeatAll": "重複播放清單",
+      "repeatOne": "重複這首",
+      "repeatOff": "關閉重複",
+      "unlike": "從已按讚的歌曲移除",
+      "like": "加到已按讚的歌曲",
+      "mute": "靜音",
+      "unmute": "取消靜音",
+      "volume": "音樂音量",
+      "change": "換音樂"
+    },
+    "sounds": {
+      "title": "音景",
+      "count": "音景 · {n} 種",
+      "muteAll": "全部靜音",
+      "unmute": "打開聲音",
+      "levelLabel": "{name}音量",
+      "hint": "點下面的聲音疊在一起，這裡調各自的大小。",
+      "more": "還有 {n} 種，到音景面板調。"
+    },
+    "together": {
+      "title": "一起讀",
+      "open": "開一間",
+      "emptyS": "約朋友一起讀",
+      "emptyL": "開一間房間，朋友加入後看得到彼此在專注。",
+      "room": "房間 {code}",
+      "people": "{n} 人",
+      "focusing": "{n} 人專注中",
+      "focusingOf": "{n} / {total} 專注中",
+      "stateFocus": "專注中",
+      "stateBreak": "休息",
+      "stateOnline": "在線",
+      "minutes": "{n} 分"
+    },
+    "quote": {
+      "next": "換一句",
+      "title": "每日一句"
+    },
+    "breathe": {
+      "title": "呼吸練習",
+      "in": "吸氣",
+      "hold": "停住",
+      "out": "吐氣",
+      "ready": "準備",
+      "stop": "停止",
+      "start": "開始",
+      "following": "跟著圓圈，{step}",
+      "hint": "讀累了，花一分鐘讓心跳慢下來"
+    },
+    "sizes": {
+      "s": "小",
+      "m": "中",
+      "l": "大"
+    },
+    "categories": {
+      "time": "時間",
+      "study": "讀書",
+      "room": "房間"
+    },
+    "choices": {
+      "on": "開",
+      "off": "關",
+      "none": "不設",
+      "auto": "預設",
+      "solid": "深色",
+      "tint": "主色",
+      "clear": "透明",
+      "digital": "數字",
+      "analog": "指針",
+      "mon": "週一",
+      "sun": "週日",
+      "minutes": "{n} 分",
+      "hours": "{n} 小時",
+      "days7": "7 天",
+      "days30": "30 天"
+    },
+    "wmo": {
+      "thunder": "雷雨",
+      "snow": "下雪",
+      "rain": "下雨",
+      "drizzle": "毛毛雨",
+      "fog": "有霧",
+      "overcast": "陰",
+      "cloudy": "多雲",
+      "partly": "晴時多雲",
+      "clear": "晴"
+    },
+    "duration": {
+      "min": "{n} 分",
+      "hour": "{h} 小時",
+      "hourMin": "{h} 小時 {m} 分"
+    },
+    "week": {
+      "d0": "日",
+      "d1": "一",
+      "d2": "二",
+      "d3": "三",
+      "d4": "四",
+      "d5": "五",
+      "d6": "六"
+    },
+    "patterns": {
+      "box": "方塊呼吸 4-4-4-4",
+      "relax": "放鬆 4-7-8"
+    },
+    "today": {
+      "title": "今天",
+      "ringLabel": "今天 {mins} / {goal} 分鐘",
+      "minutes": "分鐘",
+      "pomodoroLabel": "番茄",
+      "pomodoroCount": "{n} 顆",
+      "goal": "目標",
+      "streakLabel": "連續",
+      "days": "{n} 天",
+      "captionGoal": "今天 · 目標 {goal}",
+      "blocks": "今天專注了 {n} 段",
+      "sumPomodoros": "{n} 顆番茄",
+      "sumStreak": " · 連續 {n} 天"
+    },
+    "thisWeek": {
+      "title": "這 7 天",
+      "average": "平均每天 {dur}",
+      "most": "最多：週{w} {dur}",
+      "goalLabel": "每週目標",
+      "goal": "目標 {goal} 小時 · {pct}%"
+    },
+    "streak": {
+      "title": "連續紀錄",
+      "current": "連續",
+      "longest": "最長",
+      "unit": "天",
+      "count": "{n} 天",
+      "heatLabel": "最近 {weeks} 週有 {days} 天專注",
+      "cellValue": "{n} 分鐘",
+      "future": "還沒到",
+      "activeDays": "專注天數",
+      "total": "合計",
+      "perWeek": "平均每週"
+    },
+    "task": {
+      "title": "現在讀的",
+      "pomodoroLabel": "完成 {done} / {total} 顆番茄",
+      "todayDone": "今天完成 {done} / {total}",
+      "change": "換一項",
+      "complete": "做完了",
+      "pickPrompt": "這段讀哪一項？",
+      "more": "還有 {n} 項…",
+      "pick": "選一個",
+      "emptyS": "這段讀什麼？",
+      "emptyOpen": "今天還有 {n} 項，挑一個開始。",
+      "emptyNone": "這段要讀什麼？",
+      "doneCount": "{done} / {total} 完成",
+      "pickBelow": "點下面一項，這段就讀它",
+      "progress": "今天的進度",
+      "completeNamed": "完成「{title}」",
+      "allDone": "今天的都做完了 🎉",
+      "addPlaceholder": "加一項今天要做的",
+      "addLabel": "新增今天的任務",
+      "add": "加入"
+    },
+    "exam": {
+      "title": "考試倒數",
+      "todayBig": "今",
+      "todayUnit": "天考",
+      "unit": "天",
+      "days": "{n} 天",
+      "add": "加考試",
+      "none": "還沒有考試",
+      "noneHint": "加上考試日期，每天看到還剩幾天。"
+    },
+    "notes": {
+      "title": "便利貼",
+      "editLabel": "修改便利貼",
+      "clickToEdit": "點一下修改",
+      "placeholder": "寫一句提醒自己…",
+      "placeholderShort": "寫一句…",
+      "add": "新增便利貼",
+      "remove": "撕掉「{text}」",
+      "empty": "寫幾句提醒自己的話：目標、不能忘的事。",
+      "paste": "貼上"
+    },
+    "timer": {
+      "toolbar": "計時",
+      "reset": "重設",
+      "skip": "跳過這段",
+      "pause": "暫停",
+      "start": "開始{phase}",
+      "resume": "繼續{phase}",
+      "progress": "這段的進度"
+    },
+    "clock": {
+      "running": "{phase}中",
+      "paused": "{phase}暫停中",
+      "next": "接下來{phase}",
+      "dayCaption": "週{w}",
+      "faceLabel": "{h} 點 {m} 分",
+      "endsAt": "{time} 結束",
+      "backAt": "{time} 回到書桌",
+      "shortDate": "{m} 月 {d} 日"
+    },
+    "focus": {
+      "title": "專注計時",
+      "titleRound": "專注計時 · 第 {round} 輪",
+      "rounds": "第 {round} / {per} 輪",
+      "noTask": "還沒選要讀什麼",
+      "rest": "休息一下"
+    },
+    "countdown": {
+      "title": "倒數",
+      "hint": "煮泡麵、小睡一下",
+      "custom": "自訂分鐘",
+      "customLabel": "自訂倒數分鐘",
+      "start": "開始",
+      "preset": "倒數 {m} 分鐘",
+      "minute": "分",
+      "plus": "+1 分",
+      "plusLabel": "多 1 分鐘",
+      "cancel": "取消倒數",
+      "running": "倒數中",
+      "paused": "倒數暫停",
+      "pause": "暫停倒數",
+      "resume": "繼續倒數",
+      "ringsAt": "{time} 響 · ",
+      "lengthOf": "{n} 分鐘的倒數",
+      "progress": "倒數進度"
+    },
+    "alarm": {
+      "title": "鬧鐘",
+      "nextAlarm": "下一個鬧鐘",
+      "nextReminder": "下一個提醒",
+      "set": "設定鬧鐘",
+      "none": "還沒有鬧鐘",
+      "noneHint": "設個鬧鐘，讀到時間就提醒你休息或出門。",
+      "alarmName": "鬧鐘",
+      "reminderName": "提醒",
+      "allOff": "鬧鐘都關著",
+      "switchOn": "{name} 開",
+      "switchOff": "{name} 關"
+    },
+    "world": {
+      "title": "世界時鐘",
+      "today": "今天",
+      "tomorrow": "明天",
+      "yesterday": "昨天",
+      "offset": "{off} 小時",
+      "cityDay": "{city} · {day}"
+    },
+    "calendar": {
+      "prevMonth": "上個月",
+      "nextMonth": "下個月",
+      "prevWeek": "上一週",
+      "nextWeek": "下一週",
+      "today": "今天",
+      "tomorrow": "明天",
+      "grid": "月曆",
+      "day": "{m} 月 {d} 日",
+      "dayCount": "{m} 月 {d} 日，有 {n} 件事",
+      "dateWeek": "{m}/{d} 週{w}",
+      "nothingNext": "接下來沒有安排",
+      "events": "{n} 件事",
+      "freeNext": "沒有安排，接下來：",
+      "free": "沒有安排",
+      "addExam": "加考試",
+      "planTask": "排任務",
+      "upcoming": "接下來",
+      "exam": "考試",
+      "allDay": "全天",
+      "month": "{m} 月",
+      "monthYear": "{y} 年 {m} 月"
+    }
+  },
+  "exams": {
+    "title": "考試倒數",
+    "pillLabel": "考試倒數：{name}，{left}",
+    "sep": "，",
+    "edit": "編輯",
+    "delete": "刪除",
+    "none": "還沒有考試。",
+    "deleted": "已刪除考試",
+    "placeholder": "例如：電路學期末",
+    "name": "考試名稱",
+    "date": "考試日期",
+    "time": "考試時間",
+    "cancel": "取消",
+    "save": "儲存",
+    "add": "新增考試",
+    "countdown": {
+      "ended": "已結束",
+      "days": "還有 {d} 天",
+      "daysHours": "還有 {d} 天 {h} 小時",
+      "hours": "還有 {h} 小時",
+      "hoursMinutes": "還有 {h} 小時 {m} 分",
+      "minutes": "還有 {m} 分"
+    }
+  },
+  "scene": {
+    "sprites": {
+      "rainy-window": "雨夜窗邊",
+      "sakura-river": "櫻花河岸",
+      "mountain-dusk": "山間黃昏",
+      "dusk-city": "暮色城市",
+      "red-cliffs": "紅岩月夜",
+      "night-highway": "高架橋夜景",
+      "sakura-cat": "櫻花堤防",
+      "spring-skytree": "新綠與晴空塔",
+      "koi-pond": "錦鯉池",
+      "snow-deer": "雪地小鹿",
+      "river-morning": "隅田川清晨",
+      "maple-egret": "紅葉與白鷺",
+      "stadium-path": "海邊小徑",
+      "oarai-lighthouse": "大洗燈塔"
+    },
+    "hotspots": {
+      "night-highway": {
+        "lamp": "路燈（開關燈光）",
+        "tower": "晴空塔下的街（城市聲）",
+        "river": "河面",
+        "highway": "高架橋的車流"
+      },
+      "sakura-cat": {
+        "cat": "貓咪（開始專注）",
+        "tree": "櫻花樹的風",
+        "train": "電車與城市",
+        "sky": "麻雀"
+      },
+      "spring-skytree": {
+        "branch": "樹梢的風",
+        "train": "電車與城市",
+        "leaves": "枝頭的鳥"
+      },
+      "koi-pond": {
+        "water": "池水",
+        "reeds": "草叢的蟲",
+        "surface": "落在池面的雨"
+      },
+      "snow-deer": {
+        "water": "雪融的溪",
+        "snow": "雪地的風"
+      },
+      "river-morning": {
+        "river": "隅田川",
+        "town": "街區（城市聲）",
+        "sky": "清晨的鳥"
+      },
+      "maple-egret": {
+        "water": "溪水",
+        "leaves": "落葉與風",
+        "egret": "白鷺"
+      },
+      "stadium-path": {
+        "grass": "芒草的風",
+        "bush": "草叢的蟲",
+        "sky": "遠處的鳥"
+      },
+      "oarai-lighthouse": {
+        "sea": "海浪",
+        "clouds": "海風",
+        "gull": "海鷗"
+      },
+      "mountain-dusk": {
+        "forest": "林子裡的蟲",
+        "clouds": "山風"
+      },
+      "dusk-city": {
+        "street": "街上（城市聲）",
+        "traffic": "車流",
+        "sky": "高樓間的風"
+      },
+      "rainy-window": {
+        "window": "窗戶（開關，聲音變悶或變清楚）",
+        "glass": "窗上的雨",
+        "sky": "遠處的雷",
+        "lamp": "燭火（開關燈光）",
+        "shelf": "書架（翻書聲）",
+        "books": "今天的任務"
+      },
+      "sakura-river": {
+        "people": "河邊的人（開始專注）",
+        "tree": "櫻花樹的風",
+        "train": "電車與城市",
+        "river": "河水"
+      },
+      "red-cliffs": {
+        "forest": "林子裡的蟲",
+        "clouds": "山谷的風"
+      }
+    },
+    "gradients": {
+      "thermal": {
+        "name": "熱感",
+        "note": "流動的暖色"
+      },
+      "cotton": {
+        "name": "棉花",
+        "note": "粉、淡紫和天空藍"
+      },
+      "lava": {
+        "name": "熔岩燈",
+        "note": "黏黏的暖色慢慢融在一起"
+      },
+      "aurora": {
+        "name": "極光",
+        "note": "綠和紫的光幕"
+      },
+      "deepsea": {
+        "name": "深海",
+        "note": "很深的藍綠"
+      },
+      "dusk": {
+        "name": "黃昏",
+        "note": "蜜桃、玫瑰和紫"
+      },
+      "nightfog": {
+        "name": "夜霧",
+        "note": "冷冷的深藍灰"
+      },
+      "accent": {
+        "name": "主色",
+        "note": "你的主色做成的漸層"
+      },
+      "flow-thermal": {
+        "name": "流金",
+        "note": "熱成像那樣流動"
+      },
+      "flow-cotton": {
+        "name": "粉雲",
+        "note": "淡淡的粉藍"
+      },
+      "flow-deepsea": {
+        "name": "潮汐",
+        "note": "很深很靜的藍"
+      },
+      "flow-accent": {
+        "name": "流色",
+        "note": "用你選的主色流動"
+      }
+    },
+    "credit": {
+      "license": "經作者同意使用（非商業、需標示作者）"
+    },
+    "minimal": "極簡",
+    "local": {
+      "numbered": "你的圖 {n}"
+    },
+    "aria": "場景：{name}",
+    "spot": {
+      "toggle": "{label}開關",
+      "level": "{label}音量"
+    },
+    "light": {
+      "focus": "專注中",
+      "break": "休息中",
+      "idle": "在房間"
+    },
+    "presence": "{name}，{state}",
+    "weather": {
+      "clear": "晴",
+      "cloudy": "陰",
+      "rain": "雨",
+      "storm": "大雨",
+      "located": "定位到的位置",
+      "lockedLine": "天氣與時間：自己選的",
+      "fetching": "正在取得{place}的天氣…",
+      "following": "跟著{place}的天氣：{temp}°C",
+      "raining": "，下著雨",
+      "howGps": "（定位到的位置）",
+      "howSearch": "（你選的城市）",
+      "howGuess": "（依你的時區推測，不一定準）",
+      "live": "跟著真實",
+      "locked": "自己選",
+      "title": "窗外的天氣",
+      "liveDesc": "跟著真實：外面下雨，場景也下雨；白天黑夜照當地時間。",
+      "lockedDesc": "自己選：固定一種天氣和時間。",
+      "group": "天氣與時間",
+      "time": "時間",
+      "sliderLabel": "場景時間",
+      "place": "地點",
+      "placeFooter": "位置只用來查天氣和日出日落，存在這台裝置。",
+      "sound": "聲音",
+      "rainSound": "下雨時自動加雨聲",
+      "rainSoundDesc": "外面真的下雨，音景裡的雨聲會跟著出現。",
+      "noGeo": "這個瀏覽器拿不到位置",
+      "denied": "沒拿到位置",
+      "deniedHint": "瀏覽器沒有允許，改用搜尋城市吧。",
+      "useLocation": "用我的位置",
+      "reset": "回到預設",
+      "searchCity": "搜尋城市",
+      "search": "搜尋",
+      "notFound": "找不到，換個寫法試試。",
+      "joiner": "，"
+    }
+  },
+  "mixer": {
+    "joiner": "、",
+    "sounds": {
+      "rain": "雨聲",
+      "thunder": "雷聲",
+      "fire": "營火",
+      "waves": "海浪",
+      "wind": "風聲",
+      "stream": "溪流",
+      "birds": "鳥鳴",
+      "crickets": "蟲鳴",
+      "cafe": "咖啡廳",
+      "keyboard": "鍵盤",
+      "pages": "翻書",
+      "white": "白噪音",
+      "pink": "粉紅噪音",
+      "brown": "棕噪音"
+    },
+    "presets": {
+      "rainy-study": "雨夜書房",
+      "cafe": "咖啡廳",
+      "beach": "海邊",
+      "campfire": "營火",
+      "noise": "純白噪"
+    },
+    "sleepIn": "{n} 分鐘後聲音會慢慢停下",
+    "shared": "分享的混音",
+    "applied": "已套用分享的混音",
+    "audioFail": "無法啟動音訊，請再點一次",
+    "switched": "已切換到「{name}」",
+    "copied": "已複製混音連結",
+    "copyFailed": "複製失敗，請手動複製"
+  },
+  "alarms": {
+    "overlay": {
+      "missed": "你不在的時候響過，現在才看到。",
+      "snooze": "再 5 分鐘",
+      "gotIt": "知道了",
+      "dismiss": "關掉",
+      "more": "還有 {n} 個"
+    },
+    "countdown": "倒數",
+    "pause": "暫停倒數",
+    "resume": "繼續倒數",
+    "cancel": "取消倒數",
+    "today": "今天",
+    "tomorrow": "明天",
+    "week": {
+      "d0": "日",
+      "d1": "一",
+      "d2": "二",
+      "d3": "三",
+      "d4": "四",
+      "d5": "五",
+      "d6": "六"
+    },
+    "weekdayName": "週{w}",
+    "once": "只響一次",
+    "everyday": "每天",
+    "weekdays": "平日",
+    "weekend": "週末",
+    "joiner": "、",
+    "alarmName": "鬧鐘",
+    "reminderName": "提醒",
+    "missedNote": "你不在的時候響過",
+    "timeUp": "時間到了",
+    "missedReminder": "錯過的提醒：{text}",
+    "wasAt": "原本在 {time}",
+    "countdownDone": "倒數結束",
+    "countdownFooter": "跟番茄鐘分開：煮泡麵、洗衣服、等人都可以。時間到會在畫面上響。",
+    "alarmsTitle": "鬧鐘與提醒",
+    "alarmsFooter": "鬧鐘會蓋滿畫面、輕輕響到你按掉，可以再睡 5 分鐘；提醒只跳一則通知、響一聲。關掉分頁時響過的，回來會告訴你。",
+    "notify": "通知",
+    "pinsTitle": "釘在畫面上",
+    "pinsFooter": "一直顯示在時鐘上方，最多 5 則。",
+    "countdownTotal": "共 {n} 分，會顯示在時鐘下方",
+    "minutes": "{n} 分",
+    "custom": "自訂",
+    "customLabel": "自訂倒數分鐘",
+    "minuteUnit": "分",
+    "start": "開始",
+    "empty": "還沒有。下面加一個：起床鬧鐘、或「17:00 去吃飯」這種提醒。",
+    "nextAt": "，下次 {when}",
+    "toggleLabel": "{name} 開關",
+    "deleteNamed": "刪除 {name}",
+    "addedAlarm": "已加鬧鐘",
+    "addedReminder": "已加提醒",
+    "addedDesc": "{time}，{days}",
+    "time": "時間",
+    "namePlaceholder": "名稱（起床、上課…）",
+    "remindPlaceholder": "要提醒什麼",
+    "name": "名稱",
+    "kindAlarm": "鬧鐘",
+    "kindReminder": "提醒",
+    "add": "加入",
+    "removePin": "拿掉「{text}」",
+    "pinPlaceholder": "寫一句話",
+    "pinLabel": "釘選的話",
+    "pin": "釘上"
+  },
+  "tasks": {
+    "subjects": {
+      "subject": "科目",
+      "createable": "新增科目「{value}」",
+      "clear": "清除科目",
+      "toggle": "選擇科目",
+      "colorOf": "更換 {name} 的顏色",
+      "name": "科目名稱",
+      "unarchive": "取消封存",
+      "archive": "封存",
+      "none": "還沒有科目。",
+      "newName": "新科目名稱",
+      "add": "新增科目"
+    }
+  },
+  "stats": {
+    "minutes": "{n} 分",
+    "hourMinutes": "{h} 小時 {m} 分",
+    "week": {
+      "d0": "日",
+      "d1": "一",
+      "d2": "二",
+      "d3": "三",
+      "d4": "四",
+      "d5": "五",
+      "d6": "六"
+    },
+    "range7": "7 天",
+    "range30": "30 天",
+    "aria": "統計",
+    "todayFocus": "今天專注",
+    "todayPomodoros": "今天番茄",
+    "pomodoros": "{n} 顆",
+    "streakDays": "連續天數",
+    "days": "{n} 天",
+    "daily": "每天專注",
+    "dailyAria": "近 {n} 天每天專注分鐘",
+    "dailyEmpty": "這段期間還沒有專注紀錄，開始一段吧。",
+    "subjects": "科目",
+    "subjectsHint": "專注時選個科目，這裡會分出各科的時間。",
+    "subjectsAria": "各科目專注時間",
+    "unfiled": "未分類",
+    "subjectsEmpty": "這段期間還沒有專注紀錄",
+    "notes": "最近寫下的",
+    "notesHint": "專注完成時寫一句「完成了什麼」，會出現在這裡。",
+    "weeks": "近 {n} 週",
+    "total": "全部 {dur}",
+    "bestHour": "，最常在 {h} 點專注",
+    "weeksAria": "近 {n} 週每天專注分鐘",
+    "notYet": "還沒到",
+    "noRecords": "還沒有紀錄",
+    "share": "分享",
+    "shareTitle": "這週的分享圖",
+    "shareDesc": "把這週畫成一張圖，配上你現在的場景。",
+    "download": "下載"
+  },
+  "music": {
+    "playing": "正在播放",
+    "play": "播放",
+    "pause": "暫停",
+    "next": "下一首",
+    "close": "關閉",
+    "panel": "音樂面板",
+    "mute": "靜音",
+    "unmute": "取消靜音",
+    "volume": "音樂音量",
+    "pauseNamed": "暫停：{title}",
+    "playNamed": "播放：{title}",
+    "position": "播放位置",
+    "progress": "播放進度",
+    "expand": "展開",
+    "brand": "窩 Nook",
+    "album": "Nook 即時生成",
+    "pausedTag": "（暫停）",
+    "brandPlace": "{brand} · {place}",
+    "spotifyOn": "Spotify · {device}",
+    "otherDevice": "其他裝置",
+    "spotifyPreview": "Spotify（30 秒試聽）",
+    "generated": "即時生成 · {mood}",
+    "library": "曲庫",
+    "lofi": "Lofi Girl 電台",
+    "link": "連結",
+    "previous": "上一首",
+    "media": {
+      "openIn": "在 {platform} 開啟",
+      "collapse": "縮小",
+      "expandPlayer": "展開播放器",
+      "nextStation": "下一台",
+      "prevStation": "上一台",
+      "unshuffle": "關閉隨機播放",
+      "shuffle": "隨機播放",
+      "loopOff": "關閉循環",
+      "loopList": "循環播放清單",
+      "playlistPos": "清單第 {n} / {total} 首",
+      "playNow": "播放中",
+      "loopTag": "循環",
+      "stationPlaceholder": "電台",
+      "tracksCount": "{n} 首",
+      "fromAlbum": "從專輯播放 · {artists}",
+      "fromPlaylist": "從歌單播放 · {artists}",
+      "track": "歌曲 · {artists}",
+      "playlist": "歌單 · {sub}",
+      "artistJoiner": "、",
+      "searchPlaceholder": "搜尋歌曲、專輯、歌單",
+      "searchLabel": "搜尋 Spotify",
+      "needScope": "要看到你的歌單和最近播放，Spotify 需要再授權一次。",
+      "reconnect": "重新連結",
+      "results": "搜尋結果",
+      "notFound": "找不到「{q}」",
+      "recent": "最近播放",
+      "yourMusic": "你的音樂",
+      "likedSongs": "喜歡的歌曲",
+      "likeHint": "在 Spotify 按 ♥ 的歌",
+      "noPlaylists": "你還沒有歌單。",
+      "loading": "載入中",
+      "nowTag": " · 播放中",
+      "albumLine": "專輯 · {artists}"
+    },
+    "notStarted": "Spotify 沒有開始播放",
+    "likeNeedsLogin": "要重新登入 Spotify",
+    "likeNeedsLoginHint": "按讚需要讀寫收藏的權限，舊的登入沒有。登出 Spotify 再登入一次就好。",
+    "remoteOn": "{artist} · 正在「{device}」",
+    "remoteStopped": "{artist} · 停在「{device}」",
+    "remoteLine": "Spotify 正在「{device}」播「{title}」",
+    "pressToStart": "按播放開始",
+    "connecting": "連線到 Spotify…",
+    "repeatAll": "重複播放清單",
+    "repeatOne": "只重複這首",
+    "repeatOff": "關閉重複",
+    "upNext": "接下來",
+    "openInSpotify": "在 Spotify 開啟",
+    "signOut": "登出 Spotify",
+    "closeSpotify": "關閉 Spotify",
+    "enlarge": "放大封面",
+    "premium": "這個 Spotify 帳號不是 Premium，只能用試聽。",
+    "preview": "這是嵌入播放器的試聽（30 秒）：瀏覽器擋了它讀取你的 Spotify 登入，不是你的問題。",
+    "signInFail": "沒辦法用 Spotify 登入",
+    "signInFull": "用 Spotify 登入，聽完整首",
+    "signInHint": "要聽完整首，請到「音樂 → 我的連結」設定 Spotify 登入。",
+    "spf": {
+      "notStarted": "Spotify 沒有開始播放",
+      "likeNeedsLogin": "要重新登入 Spotify",
+      "likeNeedsLoginHint": "按讚需要讀寫收藏的權限，舊的登入沒有。登出 Spotify 再登入一次就好。",
+      "remoteOn": "{artist} · 正在「{device}」",
+      "remoteStopped": "{artist} · 停在「{device}」",
+      "remoteLine": "Spotify 正在「{device}」播「{title}」",
+      "pressToStart": "按播放開始",
+      "connecting": "連線到 Spotify…",
+      "repeatAll": "重複播放清單",
+      "repeatOne": "只重複這首",
+      "repeatOff": "關閉重複",
+      "upNext": "接下來",
+      "openInSpotify": "在 Spotify 開啟",
+      "signOut": "登出 Spotify",
+      "closeSpotify": "關閉 Spotify",
+      "enlarge": "放大封面",
+      "premium": "完整播放需要 Spotify Premium；這個帳號只能用試聽。",
+      "preview": "這是嵌入播放器的試聽（30 秒）：瀏覽器擋了它讀取你的 Spotify 登入，不是你的問題。",
+      "signInFail": "沒辦法用 Spotify 登入",
+      "signInFull": "用 Spotify 登入，聽完整首",
+      "signInHint": "要聽完整首，請到「音樂 → 我的連結」設定 Spotify 登入。"
+    },
+    "like": "加到已按讚的歌曲",
+    "unlike": "從已按讚的歌曲移除",
+    "noSecure": "這個瀏覽器不支援安全登入（缺少 Web Crypto）。",
+    "badHost": "Spotify 只接受 HTTPS 網站或這台電腦的 127.0.0.1 登入，{host} 這個區網網址不行。正式網站（https）上就能登入；開發時請在跑 Nook 的電腦用 http://127.0.0.1:{port} 開。",
+    "noClientId": "請先貼上 Spotify Client ID。",
+    "loginLost": "Spotify 登入失效：{msg}",
+    "noBrowser": "這個瀏覽器無法用 Spotify 播放（{msg}）。",
+    "playError": "播放出錯：{msg}",
+    "autoplay": "瀏覽器擋了自動播放，請再按一次播放。",
+    "playerDown": "連不上 Spotify 播放器。",
+    "notReady": "Spotify 播放器還沒準備好。",
+    "auth": {
+      "noSecure": "這個瀏覽器不支援安全登入（缺少 Web Crypto）。",
+      "badHost": "Spotify 只接受 HTTPS 網站或這台電腦的 127.0.0.1 登入，{host} 這個區網網址不行。正式網站（https）上就能登入；開發時請在跑 Nook 的電腦用 http://127.0.0.1:{port} 開。",
+      "noClientId": "請先貼上 Spotify Client ID。"
+    },
+    "sdk": {
+      "premium": "這個 Spotify 帳號不是 Premium，只能用試聽。",
+      "loginLost": "Spotify 登入失效：{msg}",
+      "noBrowser": "這個瀏覽器無法用 Spotify 播放（{msg}）。",
+      "playError": "播放出錯：{msg}",
+      "autoplay": "瀏覽器擋了自動播放，請再按一次播放。",
+      "playerDown": "連不上 Spotify 播放器。",
+      "notReady": "Spotify 播放器還沒準備好。",
+      "sessionExpired": "Spotify 登入過期，請重新登入。",
+      "refused": "Spotify 拒絕了（403）：{msg}。開發模式的 App 要在 Dashboard → User Management 加入你的 Spotify email。",
+      "responded": "Spotify 回應 {status}：{msg}",
+      "noDevice": "Spotify 一直找不到 Nook 這個播放裝置。打開 Spotify App 的「裝置」看看有沒有「窩 Nook」。",
+      "noDetails": "沒有說明"
+    },
+    "engine": {
+      "playerTitle": "{platform} 播放器",
+      "pickInPlayer": "在播放器裡選歌與播放",
+      "generatedBy": "Nook 生成",
+      "spotifyPlayer": "Spotify 播放器",
+      "playInEmbed": "請在嵌入視窗中播放",
+      "pasteToPlay": "貼上連結後在嵌入視窗播放",
+      "videoBlocked": "這部影片無法在外部播放",
+      "videoBlockedHint": "可能已下架、是私人影片或禁止嵌入",
+      "keys": {
+        "rhodes": "電鋼琴",
+        "vibes": "顫音琴",
+        "piano": "鋼琴",
+        "nylon": "吉他",
+        "pad": "合成音墊",
+        "chip": "方波"
+      },
+      "groove": {
+        "boombap": "Boom bap",
+        "laidback": "慵懶拍",
+        "halftime": "半速",
+        "shuffle": "搖擺",
+        "sparse": "輕拍",
+        "broken": "碎拍"
+      },
+      "songs": {
+        "chill": {
+          "n0": "窗邊的午後",
+          "n1": "慢慢來",
+          "n2": "溫熱的茶",
+          "n3": "週末的書桌",
+          "n4": "晴天筆記",
+          "n5": "散步回家",
+          "n6": "半杯咖啡",
+          "n7": "鉛筆屑",
+          "n8": "雨天的便利商店",
+          "n9": "陽台盆栽",
+          "n10": "午睡醒來",
+          "n11": "慢車窗外"
+        },
+        "jazzy": {
+          "n0": "深夜電台",
+          "n1": "轉角的店",
+          "n2": "藍色和弦",
+          "n3": "雨後的街燈",
+          "n4": "小酒館",
+          "n5": "周日早晨",
+          "n6": "即興一段",
+          "n7": "老唱片",
+          "n8": "末班公車",
+          "n9": "地下室樂團",
+          "n10": "霓虹倒影",
+          "n11": "咖啡續杯"
+        },
+        "sleepy": {
+          "n0": "眼皮很重",
+          "n1": "被窩",
+          "n2": "月亮慢慢走",
+          "n3": "安靜的走廊",
+          "n4": "睡前一頁",
+          "n5": "毛毯",
+          "n6": "微光",
+          "n7": "夜車",
+          "n8": "鬧鐘關掉了",
+          "n9": "棉被裡的燈",
+          "n10": "下雨的凌晨",
+          "n11": "數羊"
+        },
+        "piano": {
+          "n0": "練習曲",
+          "n1": "琴房",
+          "n2": "白鍵與黑鍵",
+          "n3": "下雨的音樂教室",
+          "n4": "寫給自己的信",
+          "n5": "回聲",
+          "n6": "一盞燈",
+          "n7": "慢板",
+          "n8": "窗台上的貓",
+          "n9": "舊鋼琴",
+          "n10": "放學後",
+          "n11": "灰色午後"
+        },
+        "ambient": {
+          "n0": "雲層",
+          "n1": "遠方",
+          "n2": "潮汐",
+          "n3": "霧裡",
+          "n4": "呼吸",
+          "n5": "極光",
+          "n6": "無風的湖",
+          "n7": "長夜",
+          "n8": "深海",
+          "n9": "星塵",
+          "n10": "雪原",
+          "n11": "黎明之前"
+        },
+        "bossa": {
+          "n0": "海邊的風",
+          "n1": "檸檬汽水",
+          "n2": "午後陽台",
+          "n3": "里約的雨",
+          "n4": "藤椅",
+          "n5": "沙灘拖鞋",
+          "n6": "微醺",
+          "n7": "夏天的尾巴",
+          "n8": "椰子樹下",
+          "n9": "冰咖啡",
+          "n10": "藍色陽傘",
+          "n11": "黃昏碼頭"
+        },
+        "chiptune": {
+          "n0": "第一關",
+          "n1": "存檔點",
+          "n2": "像素森林",
+          "n3": "隱藏關卡",
+          "n4": "續關",
+          "n5": "8 位元夜晚",
+          "n6": "道具屋",
+          "n7": "最終頭目前",
+          "n8": "金幣",
+          "n9": "跳躍",
+          "n10": "迷宮",
+          "n11": "通關音樂"
+        }
+      }
+    },
+    "platforms": {
+      "youtube": "YouTube",
+      "spotify": "Spotify",
+      "soundcloud": "SoundCloud",
+      "apple": "Apple Music",
+      "netease": "網易雲音樂"
+    },
+    "errors": {
+      "audio-locked": "瀏覽器尚未允許播放聲音，請再按一次播放",
+      "empty-library": "曲庫目前沒有曲目，已改用生成音樂",
+      "bad-spotify-url": "請先貼上有效的 Spotify 分享連結",
+      "youtube-api-blocked": "無法載入 YouTube 播放器（可能被擋或離線）",
+      "soundcloud-api-blocked": "無法載入 SoundCloud 播放器（可能被擋或離線）",
+      "bad-link": "請先貼上音樂連結"
+    },
+    "unplayable": "音樂無法播放"
+  },
+  "social": {
+    "copied": "已複製{what}",
+    "signInFirst": "登入後就能{what}",
+    "signInDetail": "好友和群組需要帳號，才能在不同裝置看到彼此這週讀了多久。",
+    "signIn": "去登入",
+    "addFriendVerb": "加好友",
+    "joinGroupVerb": "加入讀書群組",
+    "loading": "載入中…",
+    "yourCode": "你的好友碼",
+    "friendCode": "好友碼",
+    "copyFriendCode": "複製好友碼",
+    "invited": "已送出邀請",
+    "friendCodeInput": "朋友的好友碼",
+    "addFriend": "加好友",
+    "wantsToAdd": "想加你好友",
+    "accept": "接受",
+    "decline": "拒絕",
+    "noFriends": "還沒有好友。把好友碼傳給同學，加了之後就能看到彼此這週讀了多久。",
+    "thisWeek": "這週專注",
+    "youParen": "（你）",
+    "deleteFriend": "刪除好友 {name}",
+    "pending": "等待回覆：{names}",
+    "joiner": "、",
+    "members": "{n} 人",
+    "goalLine": " · 每人每週 {goal} · {n} 人達標",
+    "copyInvite": "複製邀請碼",
+    "inviteCode": "邀請碼",
+    "newInvite": "換一組邀請碼",
+    "leaveGroup": "離開群組",
+    "owner": "建立者",
+    "noGroups": "和同學開一個群組，設定每週目標，看大家這週讀了多久。",
+    "createGroup": "建立群組",
+    "joinByCode": "用邀請碼加入",
+    "groupCreated": "已建立群組",
+    "groupJoined": "已加入群組",
+    "groupName": "群組名稱，例如：期末衝刺",
+    "groupNameLabel": "群組名稱",
+    "weeklyGoal": "每人每週目標（小時）",
+    "weeklyGoalLabel": "每週目標小時",
+    "cancel": "取消",
+    "create": "建立",
+    "codePlaceholder": "6 位邀請碼",
+    "codeLabel": "群組邀請碼",
+    "join": "加入",
+    "together": "一起讀",
+    "tabRoom": "房間",
+    "tabFriends": "朋友",
+    "tabFriendsCount": "朋友（{n}）",
+    "tabGroups": "群組",
+    "roomFailed": "開房間失敗",
+    "tryAgain": "請再試一次。",
+    "noServer": "伺服器沒有回應，請再試一次。",
+    "offline": "目前離線，連上網路再開。",
+    "codeLength": "房間碼是 6 個字",
+    "codeExample": "例如 k7m2qx，或直接貼上邀請連結",
+    "openHint": "開一間房，把連結傳給朋友，大家跟著同一個番茄鐘讀。",
+    "openRoom": "開一間房間",
+    "roomInput": "房間碼或邀請連結",
+    "roomCode": "房間碼",
+    "linkCopied": "已複製邀請連結",
+    "copyByHand": "請手動複製",
+    "peopleInRoom": "{n, plural, one {# person} other {# people}} in the room",
+    "connecting": "連線中…",
+    "you": "你",
+    "host": "房主",
+    "focusedMin": "專注 {n} 分鐘",
+    "cheer": "幫大家打氣",
+    "cheered": "已經幫大家打氣",
+    "leave": "離開",
+    "nameHint": "別人看到的你：",
+    "rename": "改名",
+    "stateFocus": "專注中",
+    "stateBreak": "休息中",
+    "stateIdle": "在房間",
+    "noSomething": "沒有成功，請再試一次。",
+    "roomClosed": "這個讀書房已被關閉",
+    "backOwn": "回到你自己的房間。",
+    "onlyYourView": "只換了你自己的畫面",
+    "sceneByHost": "房間的場景由開房的人決定；他換場景時你會跟著換。",
+    "copyLink": "複製連結",
+    "fmt": {
+      "hour": "{h} 小時",
+      "hourMin": "{h} 小時 {m} 分",
+      "min": "{n} 分"
     }
   }
 }

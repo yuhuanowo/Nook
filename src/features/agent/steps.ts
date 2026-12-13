@@ -198,3 +198,26 @@ export function describeStep(s: Step): { summary?: string; details: string[] } {
       return { summary: s.summary, details: s.status === "error" && s.summary ? [] : [] };
   }
 }
+
+/** The one set of timeline words (the companion's turn, a background job): the process row, step states and approvals. */
+export const TIMELINE_LABELS = {
+  stepCount: (n: number) => `${n} 步`,
+  process: "過程",
+  completed: "完成",
+  failed: "失敗",
+  cancelled: "取消",
+  pending: "等待中",
+  running: "進行中",
+  error: "失敗",
+  waitingForHost: "等你決定",
+  toolOutput: (verb: string) => `${verb} 的結果`,
+  showDiff: (file: string) => `看 ${file} 的變動`,
+};
+
+/** "讀一個網頁" asked three times at once: "讀這幾個網頁". Titles that carry their own count ("一次加 3 項任務") are left as they are. */
+const MANY: Record<string, string> = {
+  讀一個網頁: "讀這幾個網頁",
+  上網搜尋: "上網搜尋這幾次",
+  把網頁存成資料來源: "把這幾個網頁存成資料來源",
+};
+export const manyTitle = (title: string) => MANY[title] ?? title;

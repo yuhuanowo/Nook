@@ -3,11 +3,10 @@
 import "@yuhuanowo/yunui/content.css";
 import "katex/dist/katex.min.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Brain, CalendarClock, Check, ChevronDown, Eye, ImagePlus, LogIn, MessageCircleHeart, MessageSquarePlus, MoreHorizontal, Sparkles, Trash2, TriangleAlert, X } from "lucide-react";
+import { Armchair, Brain, CalendarClock, ClipboardCheck, GraduationCap, History, ListChecks, ListTodo, Route, Timer, Check, ChevronDown, ImagePlus, Image as ImageIcon, LogIn, MessageCircleHeart, MessageSquarePlus, MoreHorizontal, Sparkles, Trash2, X } from "lucide-react";
 import {
   Badge,
   Button,
-  Checkbox,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -17,14 +16,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   IconButton,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
   Skeleton,
   cn,
   toast,
 } from "@yuhuanowo/yunui";
-import { ChatAttachment, ChatComposer, ChatMessage, ChatMessageList } from "@yuhuanowo/yunui/chat";
+import { ChatAttachment, ChatComposer, ChatHeader, ChatMessage, ChatMessageList } from "@yuhuanowo/yunui/chat";
+import { Banner, IconTile } from "@yuhuanowo/yunui/patterns";
 import { openLogin } from "@/features/account/LoginDialog";
 import { useRoomUi } from "@/features/room/store";
 import { useSessionUser } from "@/lib/auth/session-client";
@@ -254,71 +251,80 @@ function Header({ status }: { status: CompanionStatus }) {
   const title = threads.find((t) => t.id === threadId)?.title || useChat.getState().local[threadId]?.title || "新對話";
   const left = status.limit != null && status.used != null ? Math.max(0, status.limit - status.used) : null;
   return (
-    <header className="mb-3 flex min-h-8 shrink-0 items-center gap-1">
-      <h2 className="shrink-0 pr-1 text-sm font-semibold">讀書夥伴</h2>
-      <DropdownMenu onOpenChange={(o) => o && void loadThreads()}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-7 min-w-0 gap-1 px-2 text-xs font-normal text-muted-foreground" disabled={busy} aria-label={`對話：${title}（切換）`}>
-            <span className="truncate">{title}</span>
-            <ChevronDown className="size-3 shrink-0" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-72">
-          <DropdownMenuItem onSelect={newConversation}>
-            <MessageSquarePlus className="size-4" />
-            新對話
-          </DropdownMenuItem>
-          {threads.length > 0 && <DropdownMenuSeparator />}
-          {threads.length > 0 && <DropdownMenuLabel className="text-xs text-muted-foreground">之前的對話</DropdownMenuLabel>}
-          <div className="max-h-72 overflow-y-auto">
-            {threads.slice(0, 30).map((t) => (
-              <DropdownMenuItem key={t.id} onSelect={() => void openThread(t.id)} className="group/thread justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-2">
-                  {t.id === threadId ? <Check className="size-3.5 shrink-0" /> : <span className="size-3.5 shrink-0" />}
-                  <span className="truncate">{t.title || "對話"}</span>
-                </span>
-                <span className="flex shrink-0 items-center gap-1">
-                  <span className="text-[11px] text-muted-foreground">{ago(t.updatedAt)}</span>
-                  <IconButton
-                    label={`刪掉「${t.title || "對話"}」`}
-                    icon={<Trash2 className="size-3.5" />}
-                    className="size-6 p-0 text-muted-foreground opacity-0 hover:text-foreground group-hover/thread:opacity-100 focus-visible:opacity-100"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      void deleteThread(t.id);
-                    }}
-                  />
-                </span>
+    <ChatHeader
+      // the panel's own chrome is the bar: no rule, no fill, no page-sized padding
+      className="mb-3 h-auto min-h-8 flex-nowrap gap-x-1 border-0 bg-transparent px-0 py-0 sm:h-auto sm:px-0 sm:py-0"
+      left={
+        <>
+          <h2 className="shrink-0 pr-1 text-sm font-semibold">讀書夥伴</h2>
+          <DropdownMenu onOpenChange={(o) => o && void loadThreads()}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-7 min-w-0 gap-1 px-2 text-xs font-normal text-muted-foreground" disabled={busy} aria-label={`對話：${title}（切換）`}>
+                <span className="truncate">{title}</span>
+                <ChevronDown className="size-3 shrink-0" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-72">
+              <DropdownMenuItem onSelect={newConversation}>
+                <MessageSquarePlus className="size-4" />
+                新對話
               </DropdownMenuItem>
-            ))}
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <span className="flex-1" />
-      <IconButton label="新對話" icon={<MessageSquarePlus className="size-4" />} className="p-1.5" onClick={newConversation} disabled={busy} />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="size-7 p-0" aria-label="夥伴的設定">
-            <MoreHorizontal className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">它可以動手到什麼程度</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={permission} onValueChange={(v) => set({ permission: v as Permission })}>
-            {PERMISSIONS.map((p) => (
-              <DropdownMenuRadioItem key={p.value} value={p.value} className="flex-col items-start gap-0">
-                <span>{p.label}</span>
-                <span className="text-xs text-muted-foreground">{p.hint}</span>
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => useRoomUi.getState().setSettings(true, "account")}>{signedIn ? "它記得的事、主動提醒…" : "主動提醒…"}</DropdownMenuItem>
-          {left != null && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">今天還能問 {left} 次</DropdownMenuLabel>}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </header>
+              {threads.length > 0 && <DropdownMenuSeparator />}
+              {threads.length > 0 && <DropdownMenuLabel className="text-xs text-muted-foreground">之前的對話</DropdownMenuLabel>}
+              <div className="max-h-72 overflow-y-auto">
+                {threads.slice(0, 30).map((t) => (
+                  <DropdownMenuItem key={t.id} onSelect={() => void openThread(t.id)} className="group/thread justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2">
+                      {t.id === threadId ? <Check className="size-3.5 shrink-0" /> : <span className="size-3.5 shrink-0" />}
+                      <span className="truncate">{t.title || "對話"}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1">
+                      <span className="text-[11px] text-muted-foreground">{ago(t.updatedAt)}</span>
+                      <IconButton
+                        label={`刪掉「${t.title || "對話"}」`}
+                        icon={<Trash2 className="size-3.5" />}
+                        className="size-6 p-0 text-muted-foreground opacity-0 hover:text-foreground group-hover/thread:opacity-100 focus-visible:opacity-100"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          void deleteThread(t.id);
+                        }}
+                      />
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
+      }
+      status={left != null && <span className={cn("shrink-0 whitespace-nowrap text-[11px] tabular-nums", left === 0 ? "text-warning" : "text-muted-foreground")}>今天還能問 {left} 次</span>}
+      actions={
+        <>
+          <IconButton label="新對話" icon={<MessageSquarePlus className="size-4" />} className="p-1.5" onClick={newConversation} disabled={busy} />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="size-7 p-0" aria-label="夥伴的設定">
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuLabel className="text-xs text-muted-foreground">它可以動手到什麼程度</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={permission} onValueChange={(v) => set({ permission: v as Permission })}>
+                {PERMISSIONS.map((p) => (
+                  <DropdownMenuRadioItem key={p.value} value={p.value} className="flex-col items-start gap-0">
+                    <span>{p.label}</span>
+                    <span className="text-xs text-muted-foreground">{p.hint}</span>
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => useRoomUi.getState().setSettings(true, "account")}>{signedIn ? "它記得的事、主動提醒…" : "主動提醒…"}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
+      }
+    />
   );
 }
 
@@ -385,17 +391,23 @@ function Conversation({ status }: { status: CompanionStatus }) {
 }
 
 function UserBubble({ m }: { m: ChatMsg }) {
+  // sent pictures are the same attachment chips the composer showed (a thread loaded from the server has the count, not the pixels)
+  const pics = m.previews?.length ? m.previews : Array.from({ length: m.data.pics ?? 0 }, () => undefined);
   return (
     <ChatMessage role="user" name={null} density="compact">
-      {m.previews && m.previews.length > 0 && (
+      {pics.length > 0 && (
         <div className="mb-1.5 flex flex-wrap justify-end gap-1.5">
-          {m.previews.map((src, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={i} src={src} alt="" className="h-20 rounded-lg object-cover" />
+          {pics.map((src, i) => (
+            <ChatAttachment
+              key={i}
+              name={`圖片 ${i + 1}`}
+              // eslint-disable-next-line @next/next/no-img-element
+              preview={src ? <img src={src} alt="" className="size-full object-cover" /> : undefined}
+              icon={<ImageIcon className="size-4" aria-hidden />}
+            />
           ))}
         </div>
       )}
-      {!m.previews?.length && m.data.pics ? <p className="mb-1 text-xs text-muted-foreground">（附了 {m.data.pics} 張圖）</p> : null}
       <p className="whitespace-pre-wrap">{m.text}</p>
     </ChatMessage>
   );
@@ -405,27 +417,33 @@ function UserBubble({ m }: { m: ChatMsg }) {
 function NudgeRow({ m }: { m: ChatMsg }) {
   const action = m.data.action;
   return (
-    <div className="my-2 flex flex-col gap-1.5 rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5 text-[13px]" data-role="nudge">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Sparkles className="size-3.5 text-primary" aria-hidden />
-        {m.data.moment?.label && <Badge variant="outline">{m.data.moment.label}</Badge>}
-      </div>
-      <p>{m.text}</p>
-      {action && (
-        <Button variant="secondary" size="sm" className="w-fit" onClick={() => void runCommand(action.command).then((done) => done && toast.success(done))}>
-          {action.label}
-        </Button>
-      )}
+    <div data-role="nudge">
+      <ChatMessage
+        role="system"
+        variant="note"
+        avatar={<Sparkles className="size-3.5 text-primary" aria-hidden />}
+        badges={m.data.moment?.label ? <Badge variant="outline">{m.data.moment.label}</Badge> : undefined}
+        actions={
+          action ? (
+            <Button variant="secondary" size="sm" onClick={() => void runCommand(action.command).then((done) => done && toast.success(done))}>
+              {action.label}
+            </Button>
+          ) : undefined
+        }
+      >
+        {m.text}
+      </ChatMessage>
     </div>
   );
 }
 
 function LocalRow({ m }: { m: ChatMsg }) {
   return (
-    <p className="my-1 flex items-center gap-1.5 pl-9 text-xs text-muted-foreground" data-role="local">
-      <Check className="size-3.5 text-(--success)" aria-hidden />
-      {m.text}
-    </p>
+    <div data-role="local">
+      <ChatMessage role="system" variant="inline" avatar={<Check className="size-3.5 text-(--success)" aria-hidden />}>
+        {m.text}
+      </ChatMessage>
+    </div>
   );
 }
 
@@ -434,12 +452,17 @@ function LocalRow({ m }: { m: ChatMsg }) {
 /** Model makers, for grouping the model menu: YunUI's own display names ("Anthropic", "Google"…). */
 const providerName = (p?: string) => (!p || p === "other" ? "其他" : getProviderName(p) || p);
 
+/** every menu entry wears a rounded-square tile, like the rest of the panel */
+const tile = (icon: React.ReactNode) => <IconTile size={20}>{icon}</IconTile>;
+
+const SHARE_ICON = { tasks: <ListTodo />, exams: <CalendarClock />, sessions: <Timer />, room: <Armchair /> } as const;
+
 const COMMANDS = [
-  { id: "plan", label: "/計畫", description: "排今天或考前的讀書計畫", insertText: "/nook:plan " },
-  { id: "split", label: "/拆任務", description: "把一件事拆成小任務加進清單", insertText: "/nook:split " },
-  { id: "quiz", label: "/考我", description: "家教出題、批改", insertText: "/nook:quiz " },
-  { id: "explain", label: "/解釋", description: "家教用簡單的話講懂", insertText: "/nook:explain " },
-  { id: "review", label: "/回顧", description: "今天或這週讀了什麼", insertText: "/nook:review " },
+  { id: "plan", label: "/計畫", description: "排今天或考前的讀書計畫", insertText: "/nook:plan ", icon: tile(<Route />) },
+  { id: "split", label: "/拆任務", description: "把一件事拆成小任務加進清單", insertText: "/nook:split ", icon: tile(<ListChecks />) },
+  { id: "quiz", label: "/考我", description: "家教出題、批改", insertText: "/nook:quiz ", icon: tile(<ClipboardCheck />) },
+  { id: "explain", label: "/解釋", description: "家教用簡單的話講懂", insertText: "/nook:explain ", icon: tile(<GraduationCap />) },
+  { id: "review", label: "/回顧", description: "今天或這週讀了什麼", insertText: "/nook:review ", icon: tile(<History />) },
 ];
 
 function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) {
@@ -481,7 +504,6 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
     };
     el.click();
   };
-  const sees = SHARES.filter((s) => share.includes(s.id));
   // the model they picked isn't offered any more (an admin closed it, they switched keys): say so instead of quietly showing another
   const gone = !!chosen && models.length > 0 && !models.some((x) => x.id === chosen);
   const fallback = models.find((x) => x.id === status.model) ?? models[0];
@@ -489,15 +511,21 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
   return (
     <div className="shrink-0 pt-3">
       {gone && (
-        <div role="status" className="mb-2 flex items-center gap-2.5 rounded-xl border border-border bg-tile px-3 py-2 text-xs">
-          <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden />
-          <span className="min-w-0 flex-1">
-            你選的 <span className="font-medium">{chosen}</span> 現在沒有提供，送出會改用 {fallback?.label ?? "預設模型"}。
-          </span>
-          <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-xs" onClick={() => set({ model: "" })}>
-            改用預設
-          </Button>
-        </div>
+        <Banner
+          role="status"
+          tone="warning"
+          className="mb-2 rounded-xl"
+          title={
+            <span className="text-xs">
+              你選的 <span className="font-semibold">{chosen}</span> 現在沒有提供，送出會改用 {fallback?.label ?? "預設模型"}。
+            </span>
+          }
+          actions={
+            <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-xs" onClick={() => set({ model: "" })}>
+              改用預設
+            </Button>
+          }
+        />
       )}
       <ChatComposer
         value={draft}
@@ -510,9 +538,9 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
         loading={busy}
         allowSendEmpty={pics.length > 0}
         minRows={1}
+        // sharing everything is the usual case and not worth a row of chips; narrow it and the chips say what is left
+        sourceChips={share.length < SHARES.length}
         maxRows={8}
-        sourceChips={false}
-        menuButtons={false}
         placeholder="跟夥伴說…（/ 看指令）"
         attachments={
           pics.length > 0 ? (
@@ -543,34 +571,9 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
             {current?.thinking !== false && (
               <IconButton label={deep ? "深入想：開（想久一點再回答）" : "深入想：關"} icon={<Brain className="size-4" />} className="p-1.5" pressed={deep} onClick={() => set({ deep: !deep })} />
             )}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 max-w-[11rem] gap-1 px-2 text-xs text-muted-foreground"
-                  aria-label={`它看得到：${sees.map((s) => s.label).join("、") || "什麼都不看"}（調整）`}
-                >
-                  <Eye className="size-3.5 shrink-0" />
-                  <span className="truncate max-sm:hidden">{sees.length === SHARES.length ? "看得到全部" : sees.length ? `看得到：${sees.map((s) => s.label).join("、")}` : "什麼都不看"}</span>
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="start" className="w-64 p-2">
-                <p className="px-1.5 pb-1.5 text-xs text-muted-foreground">夥伴可以查看的東西（它還是能幫你加任務、開始專注）</p>
-                {SHARES.map((s) => (
-                  <label key={s.id} className="flex cursor-pointer items-start gap-2.5 rounded-lg px-1.5 py-1.5 hover:bg-muted/60">
-                    <Checkbox checked={share.includes(s.id)} onCheckedChange={(on) => set({ share: on ? [...new Set([...share, s.id])] : share.filter((x) => x !== s.id) })} className="mt-0.5" />
-                    <span className="text-sm">
-                      {s.label}
-                      <span className="block text-xs text-muted-foreground">{s.description}</span>
-                    </span>
-                  </label>
-                ))}
-              </PopoverContent>
-            </Popover>
           </>
         }
-        sourceItems={SHARES.map((s) => ({ id: s.id, label: s.label, description: s.description }))}
+        sourceItems={SHARES.map((s) => ({ id: s.id, label: s.label, description: s.description, icon: tile(SHARE_ICON[s.id]) }))}
         selectedSourceIds={share}
         onSourceToggle={(id, on) => set({ share: on ? [...new Set([...share, id as never])] : share.filter((x) => x !== id) })}
         commandItems={COMMANDS}

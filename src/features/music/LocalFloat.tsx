@@ -7,6 +7,7 @@ import { useMusic } from "@/engines/music";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
 import { MiniPlayer } from "./MiniPlayer";
 import { MusicBars } from "./MusicBars";
+import { useTranslations } from "next-intl";
 
 /**
  * The floating player for music Nook makes itself (generated, own library):
@@ -14,6 +15,7 @@ import { MusicBars } from "./MusicBars";
  * it pauses; it comes back the next time music plays.
  */
 export function LocalFloat() {
+  const tt = useTranslations("music");
   const source = useMusic((s) => s.source);
   const playing = useMusic((s) => s.playing);
   const track = useMusic((s) => s.track);
@@ -31,12 +33,12 @@ export function LocalFloat() {
   if (style !== "pill")
     return (
       <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2">
-        <MiniPlayer style={style} onExpand={() => useRoomUi.getState().openPanel("music")} expandLabel="音樂面板" onClose={close} />
+        <MiniPlayer style={style} onExpand={() => useRoomUi.getState().openPanel("music")} expandLabel={tt("panel")} onClose={close} />
       </div>
     );
   return (
     <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2">
-      <Toolbar label="正在播放" className="max-w-[calc(100vw-32px)] pl-1">
+      <Toolbar label={tt("playing")} className="max-w-[calc(100vw-32px)] pl-1">
         <span
           className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#3b3256,#c27a5a)] bg-cover bg-center p-2 text-white"
           style={track.artwork ? { backgroundImage: `url(${track.artwork})` } : undefined}
@@ -47,10 +49,10 @@ export function LocalFloat() {
           <span className="block truncate text-sm font-medium">{track.title}</span>
           <span className="block truncate text-[11px] text-muted-foreground">{track.artist}</span>
         </span>
-        <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void m.toggle()} />
-        <ToolbarItem label="下一首" icon={<SkipForward />} onClick={m.next} className="max-sm:hidden" />
-        <ToolbarItem label="音樂面板" icon={<Maximize2 />} onClick={() => useRoomUi.getState().openPanel("music")} className="max-sm:hidden" />
-        <ToolbarItem label="關閉" icon={<X />} onClick={close} />
+        <ToolbarItem label={playing ? tt("pause") : tt("play")} icon={playing ? <Pause /> : <Play />} onClick={() => void m.toggle()} />
+        <ToolbarItem label={tt("next")} icon={<SkipForward />} onClick={m.next} className="max-sm:hidden" />
+        <ToolbarItem label={tt("panel")} icon={<Maximize2 />} onClick={() => useRoomUi.getState().openPanel("music")} className="max-sm:hidden" />
+        <ToolbarItem label={tt("close")} icon={<X />} onClick={close} />
       </Toolbar>
     </div>
   );

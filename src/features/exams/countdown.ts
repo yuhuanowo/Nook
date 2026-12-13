@@ -1,14 +1,17 @@
-/** "還有 3 天 4 小時" / "還有 5 小時 20 分" / "還有 12 分" / "已結束". */
+import { tr } from "@/i18n/translator";
+
+/** "3 days 4 h left" / "5 h 20 min left" / "12 min left" / "Ended" (in the room's language; "還有 3 天 4 小時" etc. in Chinese). */
 export function formatCountdown(at: number, now: number): string {
+  const t = tr("exams");
   const diff = at - now;
-  if (diff <= 0) return "已結束";
+  if (diff <= 0) return t("countdown.ended");
   const mins = Math.floor(diff / 60_000);
   const d = Math.floor(mins / 1440);
   const h = Math.floor((mins % 1440) / 60);
   const m = mins % 60;
-  if (d > 0) return `還有 ${d} 天${h ? ` ${h} 小時` : ""}`;
-  if (h > 0) return `還有 ${h} 小時${m ? ` ${m} 分` : ""}`;
-  return `還有 ${Math.max(1, m)} 分`;
+  if (d > 0) return h ? t("countdown.daysHours", { d, h }) : t("countdown.days", { d });
+  if (h > 0) return m ? t("countdown.hoursMinutes", { h, m }) : t("countdown.hours", { h });
+  return t("countdown.minutes", { m: Math.max(1, m) });
 }
 
 /** epoch ms -> value for <input type="datetime-local"> (local time). */

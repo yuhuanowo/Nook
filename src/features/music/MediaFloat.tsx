@@ -9,7 +9,8 @@ import { useRoomPrefs } from "@/features/room/store";
 import { useFoldOnPanel, usePlayerOpen } from "./usePlayerOpen";
 import { CardCover } from "./CoverBackdrop";
 import { useMusic } from "@/engines/music";
-import { PLATFORM_NAME, parseMusicLink } from "@/engines/music/sources/links";
+import { useTranslations } from "next-intl";
+import { platformName, parseMusicLink } from "@/engines/music/sources/links";
 import { YOUTUBE_STATIONS } from "@/engines/music/sources/youtube-stations";
 
 /*
@@ -19,6 +20,7 @@ import { YOUTUBE_STATIONS } from "@/engines/music/sources/youtube-stations";
  * itself is the pill's thumbnail — still on screen, as their terms require.
  */
 export function MediaFloat() {
+  const tt = useTranslations("music");
   const source = useMusic((s) => s.source);
   const link = useMusic((s) => s.link);
   const station = useMusic((s) => s.youtubeStation);
@@ -43,7 +45,7 @@ export function MediaFloat() {
   const controllable = platform === "youtube" || platform === "soundcloud";
   const st = YOUTUBE_STATIONS.find((s) => s.id === station);
   // a station shows its own clean name (YouTube's live titles carry emoji and long tails)
-  const title = source === "youtube" ? (st?.name.replace("Lofi Girl · ", "") ?? "Lofi Girl") : track?.title && track.title !== PLATFORM_NAME[platform] ? track.title : PLATFORM_NAME[platform];
+  const title = source === "youtube" ? (st?.name.replace("Lofi Girl · ", "") ?? "Lofi Girl") : track?.title && track.title !== platformName(platform) ? track.title : platformName(platform);
   const frameH = platform === "youtube" ? 200 : parsed!.height;
   const m = useMusic.getState();
   // the other shapes only restyle the same tree: the provider's iframe must stay put and on screen
@@ -70,12 +72,12 @@ export function MediaFloat() {
           <div className="relative flex h-11 items-center gap-1 pr-1 pl-4">
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
             {track?.url && (
-              <a href={track.url} target="_blank" rel="noreferrer" className="inline-flex" aria-label={`在 ${PLATFORM_NAME[platform]} 開啟`}>
-                <ToolbarItem label={`在 ${PLATFORM_NAME[platform]} 開啟`} icon={<ExternalLink />} />
+              <a href={track.url} target="_blank" rel="noreferrer" className="inline-flex" aria-label={tt("media.openIn", { platform: platformName(platform) })}>
+                <ToolbarItem label={tt("media.openIn", { platform: platformName(platform) })} icon={<ExternalLink />} />
               </a>
             )}
-            <ToolbarItem label="縮小" icon={<ChevronDown />} onClick={() => setExpanded(false)} />
-            <ToolbarItem label="關閉" icon={<X />} onClick={() => void m.setSource("generative")} />
+            <ToolbarItem label={tt("media.collapse")} icon={<ChevronDown />} onClick={() => setExpanded(false)} />
+            <ToolbarItem label={tt("close")} icon={<X />} onClick={() => void m.setSource("generative")} />
           </div>
         )}
         {/* the one slot every provider player mounts into; only its size changes */}
@@ -87,7 +89,9 @@ export function MediaFloat() {
           style={expanded ? { height: frameH } : undefined}
         >
           <div id="nook-media-slot" className={cn("absolute inset-0 [&_.nook-media-frame]:h-full [&_.nook-media-frame]:w-full", !expanded && "pointer-events-none")} />
-          {!expanded && <Button variant="ghost" aria-label="展開播放器" onClick={() => setExpanded(true)} className="absolute inset-0 h-full w-full rounded-full p-0 hover:bg-foreground/10" />}
+          {!expanded && (
+            <Button variant="ghost" aria-label={tt("media.expandPlayer")} onClick={() => setExpanded(true)} className="absolute inset-0 h-full w-full rounded-full p-0 hover:bg-foreground/10" />
+          )}
         </div>
         {expanded && controllable && <CardControls youtube={platform === "youtube"} station={source === "youtube"} playlist={!!parsed?.youtube?.listId || platform === "soundcloud"} />}
         {!expanded && (
@@ -99,13 +103,13 @@ export function MediaFloat() {
             )}
             {shape === "card" && <span className="basis-full" />}
             {shape === "card" && <span className="flex-1" />}
-            {controllable && <ToolbarItem label={playing ? "暫停" : "播放"} icon={playing ? <Pause /> : <Play />} onClick={() => void m.toggle()} />}
+            {controllable && <ToolbarItem label={playing ? tt("pause") : tt("play")} icon={playing ? <Pause /> : <Play />} onClick={() => void m.toggle()} />}
             {controllable && (source === "youtube" || parsed?.youtube?.listId || platform === "soundcloud") && (
-              <ToolbarItem label={source === "youtube" ? "下一台" : "下一首"} icon={<SkipForward />} onClick={m.next} className="max-sm:hidden" />
+              <ToolbarItem label={source === "youtube" ? tt("media.nextStation") : tt("next")} icon={<SkipForward />} onClick={m.next} className="max-sm:hidden" />
             )}
             {/* same order as the other players: play · next · expand · close */}
-            <ToolbarItem label="展開" icon={<Maximize2 />} onClick={() => setExpanded(true)} className="max-sm:hidden" />
-            <ToolbarItem label="關閉" icon={<X />} onClick={() => void m.setSource("generative")} />
+            <ToolbarItem label={tt("expand")} icon={<Maximize2 />} onClick={() => setExpanded(true)} className="max-sm:hidden" />
+            <ToolbarItem label={tt("close")} icon={<X />} onClick={() => void m.setSource("generative")} />
           </>
         )}
       </div>
@@ -117,6 +121,7 @@ const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec %
 
 /** Under the player: where you are in the video, the transport, the volume. */
 function CardControls({ youtube, station, playlist }: { youtube: boolean; station: boolean; playlist: boolean }) {
+  const tt = useTranslations("music");
   const playing = useMusic((s) => s.playing);
   const y = useYouTubeState();
   const m = useMusic.getState();
@@ -127,26 +132,26 @@ function CardControls({ youtube, station, playlist }: { youtube: boolean; statio
       {seekable && (
         <div className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
           <span>{mmss(y.position)}</span>
-          <Slider size="sm" label="播放位置" value={[y.position]} max={y.duration} step={1} onValueChange={([v]) => youtube$.seek(v)} />
+          <Slider size="sm" label={tt("position")} value={[y.position]} max={y.duration} step={1} onValueChange={([v]) => youtube$.seek(v)} />
           <span className="text-right">{mmss(y.duration)}</span>
         </div>
       )}
       <div className="flex items-center justify-between">
-        {youtube && playlist ? <ToolbarItem label={y.shuffle ? "關閉隨機播放" : "隨機播放"} icon={<Shuffle />} pressed={y.shuffle} onClick={youtube$.shuffle} /> : <span className="size-9" />}
+        {youtube && playlist ? (
+          <ToolbarItem label={y.shuffle ? tt("media.unshuffle") : tt("media.shuffle")} icon={<Shuffle />} pressed={y.shuffle} onClick={youtube$.shuffle} />
+        ) : (
+          <span className="size-9" />
+        )}
         <div className="flex items-center gap-2">
-          <ToolbarItem label={station ? "上一台" : "上一首"} icon={<SkipBack />} onClick={m.prev} disabled={!canStep} />
-          <Button variant="primary" size="icon" aria-label={playing ? "暫停" : "播放"} onClick={() => void m.toggle()}>
+          <ToolbarItem label={station ? tt("media.prevStation") : tt("previous")} icon={<SkipBack />} onClick={m.prev} disabled={!canStep} />
+          <Button variant="primary" size="icon" aria-label={playing ? tt("pause") : tt("play")} onClick={() => void m.toggle()}>
             {playing ? <Pause className="size-5" /> : <Play className="ml-0.5 size-5" />}
           </Button>
-          <ToolbarItem label={station ? "下一台" : "下一首"} icon={<SkipForward />} onClick={m.next} disabled={!canStep} />
+          <ToolbarItem label={station ? tt("media.nextStation") : tt("next")} icon={<SkipForward />} onClick={m.next} disabled={!canStep} />
         </div>
-        {youtube && playlist ? <ToolbarItem label={y.loop ? "關閉循環" : "循環播放清單"} icon={<Repeat />} pressed={y.loop} onClick={youtube$.loop} /> : <span className="size-9" />}
+        {youtube && playlist ? <ToolbarItem label={y.loop ? tt("media.loopOff") : tt("media.loopList")} icon={<Repeat />} pressed={y.loop} onClick={youtube$.loop} /> : <span className="size-9" />}
       </div>
-      {youtube && playlist && y.count > 0 && (
-        <p className="text-center text-[11px] text-muted-foreground tabular-nums">
-          清單第 {y.index + 1} / {y.count} 首
-        </p>
-      )}
+      {youtube && playlist && y.count > 0 && <p className="text-center text-[11px] text-muted-foreground tabular-nums">{tt("media.playlistPos", { n: y.index + 1, total: y.count })}</p>}
       <VolumeRow />
     </div>
   );

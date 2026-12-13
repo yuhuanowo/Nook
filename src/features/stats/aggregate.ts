@@ -110,7 +110,10 @@ export function bestHour(sessions: Sess[]): { hour: number; minutes: number } | 
   return buckets[hour] > 0 ? { hour, minutes: buckets[hour] } : null;
 }
 
+import { tr } from "@/i18n/translator";
+
+/** minutes as words: "45 分" / "2 小時 0 分" (in the room's language) */
 export const fmtMinutes = (m: number) => {
   const r = Math.round(m);
-  return r >= 60 ? `${Math.floor(r / 60)} 小時 ${r % 60} 分` : `${r} 分`;
+  return r >= 60 ? tr("stats")("hourMinutes", { h: String(Math.floor(r / 60)), m: String(r % 60) }) : tr("stats")("minutes", { n: String(r) });
 };

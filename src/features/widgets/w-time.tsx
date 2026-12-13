@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { AlarmClock, CalendarDays, Clock3, Globe, Pause, Play, Plus, RotateCcw, SkipForward, Timer, X } from "lucide-react";
 import { Badge, Button, Calendar, IconButton, Input, Switch, Toolbar, ToolbarItem, calendarDay, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer } from "@/features/timer/store";
@@ -16,15 +17,14 @@ import { describeNext, nextOccurrence } from "@/features/alarms/due";
 import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
 import { useNow } from "@/lib/useNow";
-import { Caption, type BodyProps } from "./parts";
+import { Caption, WEEK_KEYS, type BodyProps, type WT } from "./parts";
 import { Empty, Hero, Meta, Ring, TINT } from "./kit";
 import { useAgenda, type AgendaItem } from "./useCalendarEvents";
-
-const WEEK = "日一二三四五六";
 
 /* ================= the timer, shared ================= */
 
 function useTimerView() {
+  const tt = useTranslations("widgets");
   const status = useTimer((s) => s.status);
   const phase = useTimer((s) => s.phase);
   const minutes = useTimer((s) => s.minutes);
@@ -44,18 +44,21 @@ function useTimerView() {
     taskId,
     running: status === "running",
     active: status !== "idle",
+    phaseName: PHASE_LABEL[phase],
     // says exactly what pressing it does (after a focus it starts the break, not a focus)
-    label: status === "running" ? "暫停" : `${status === "paused" ? "繼續" : "開始"}${PHASE_LABEL[phase]}`,
+    label:
+      status === "running" ? tt("timer.pause") : status === "paused" ? tt("timer.resume", { phase: PHASE_LABEL[phase].toLowerCase() }) : tt("timer.start", { phase: PHASE_LABEL[phase].toLowerCase() }),
   };
 }
 
 function TimerControls({ vertical, compact }: { vertical?: boolean; compact?: boolean }) {
   const t = useTimerView();
+  const tt = useTranslations("widgets");
   return (
-    <Toolbar label="計時" orientation={vertical ? "vertical" : "horizontal"} className="nook-widget-ctl w-fit shrink-0">
-      {t.active && !compact && <ToolbarItem label="重設" icon={<RotateCcw />} onClick={timer.reset} />}
+    <Toolbar label={tt("timer.toolbar")} orientation={vertical ? "vertical" : "horizontal"} className="nook-widget-ctl w-fit shrink-0">
+      {t.active && !compact && <ToolbarItem label={tt("timer.reset")} icon={<RotateCcw />} onClick={timer.reset} />}
       <ToolbarItem label={t.label} icon={t.running ? <Pause /> : <Play />} emphasis showLabel={!vertical && !compact} onClick={() => timer.toggle()} />
-      {t.active && !compact && <ToolbarItem label="跳過這段" icon={<SkipForward />} onClick={timer.skip} />}
+      {t.active && !compact && <ToolbarItem label={tt("timer.skip")} icon={<SkipForward />} onClick={timer.skip} />}
     </Toolbar>
   );
 }
@@ -64,6 +67,7 @@ function TimerControls({ vertical, compact }: { vertical?: boolean; compact?: bo
 
 /** An analog face: ticks, hands, the second hand in the tint; a ring of what's left when a timer runs. */
 function AnalogFace({ now, size, seconds, progress }: { now: number; size: number; seconds: boolean; progress: number | null }) {
+  const tt = useTranslations("widgets");
   const d = new Date(now);
   const h = (d.getHours() % 12) + d.getMinutes() / 60;
   const m = d.getMinutes() + d.getSeconds() / 60;
@@ -73,7 +77,7 @@ function AnalogFace({ now, size, seconds, progress }: { now: number; size: numbe
     <line x1={c} y1={c} x2={c + len * Math.sin((deg * Math.PI) / 180)} y2={c - len * Math.cos((deg * Math.PI) / 180)} stroke={color} strokeWidth={w} strokeLinecap="round" />
   );
   const face = (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${d.getHours()} 點 ${d.getMinutes()} 分`} suppressHydrationWarning>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={tt("clock.faceLabel", { h: d.getHours(), m: d.getMinutes() })} suppressHydrationWarning>
       <circle cx={c} cy={c} r={c - 1} fill="currentColor" fillOpacity={0.06} />
       {Array.from({ length: 60 }, (_, i) => {
         const major = i % 5 === 0;
@@ -102,13 +106,14 @@ function AnalogFace({ now, size, seconds, progress }: { now: number; size: numbe
   );
   if (progress === null) return face;
   return (
-    <Ring value={progress} size={size + 12} stroke={4} label="這段的進度">
+    <Ring value={progress} size={size + 12} stroke={4} label={tt("timer.progress")}>
       {face}
     </Ring>
   );
 }
 
 export function ClockBody({ size, opts }: BodyProps) {
+  const tt = useTranslations("widgets");
   const now = useNow();
   const hour12 = useRoomPrefs((s) => s.hour12);
   const font = useClockFont();
@@ -120,14 +125,21 @@ export function ClockBody({ size, opts }: BodyProps) {
   const { time, ampm } = formatClock(d, hour12);
   const big = t.active ? formatMs(t.remaining) : seconds ? `${time}:${String(d.getSeconds()).padStart(2, "0")}` : time;
   // running: what's running; between phases: what comes next; otherwise just the day
-  const caption = t.active ? `${PHASE_LABEL[t.phase]}${t.running ? "中" : "暫停中"}` : t.phase !== "focus" ? `接下來${PHASE_LABEL[t.phase]}` : `週${WEEK[d.getDay()]}`;
+  const phase = PHASE_LABEL[t.phase];
+  const caption = t.active
+    ? t.running
+      ? tt("clock.running", { phase })
+      : tt("clock.paused", { phase })
+    : t.phase !== "focus"
+      ? tt("clock.next", { phase: phase.toLowerCase() })
+      : tt("clock.dayCaption", { w: tt(`week.${WEEK_KEYS[d.getDay()]}`) });
   const digits = (cls: string) => (
     <Hero className={cn(font, cls)}>
       {big}
       {!t.active && ampm && <span className="ml-1 text-[.32em] font-medium">{ampm}</span>}
     </Hero>
   );
-  const sub = t.active ? `${hhmm(now + t.remaining, hour12)} ${t.phase === "focus" ? "結束" : "回到書桌"}` : dateText(d);
+  const sub = t.active ? (t.phase === "focus" ? tt("clock.endsAt", { time: hhmm(now + t.remaining, hour12) }) : tt("clock.backAt", { time: hhmm(now + t.remaining, hour12) })) : dateText(d);
 
   if (analog) {
     if (size === "s") return <div className="grid h-full place-items-center">{<AnalogFace now={now} size={118} seconds={seconds} progress={t.active ? t.progress : null} />}</div>;
@@ -160,7 +172,7 @@ export function ClockBody({ size, opts }: BodyProps) {
         <Caption icon={Clock3}>{caption}</Caption>
         <div className="flex flex-1 items-center">{digits(seconds && !t.active ? "text-[30px]" : "text-[44px]")}</div>
         <div className="flex items-center justify-between">
-          <Meta>{t.active ? sub : `${d.getMonth() + 1} 月 ${d.getDate()} 日`}</Meta>
+          <Meta>{t.active ? sub : tt("clock.shortDate", { m: d.getMonth() + 1, d: d.getDate() })}</Meta>
           <IconButton label={t.label} icon={t.running ? <Pause /> : <Play />} onClick={() => timer.toggle()} className="nook-widget-ctl -my-1 -mr-1.5 size-8 [&_svg]:size-4" />
         </div>
       </div>
@@ -191,24 +203,25 @@ export function ClockBody({ size, opts }: BodyProps) {
 /* ================= focus timer ================= */
 
 export function FocusBody({ size }: BodyProps) {
+  const tt = useTranslations("widgets");
   const t = useTimerView();
   const hour12 = useRoomPrefs((s) => s.hour12);
   const now = useNow(1000);
   const task = useLiveQuery(() => (t.taskId ? getDb().tasks.get(t.taskId) : undefined), [t.taskId]);
   const left = formatMs(t.active ? t.remaining : t.total);
   const dots = (
-    <span className="flex items-center gap-1" aria-label={`第 ${t.round} / ${t.per} 輪`}>
+    <span className="flex items-center gap-1" aria-label={tt("focus.rounds", { round: t.round, per: t.per })}>
       {Array.from({ length: t.per }, (_, i) => (
         <span key={i} className="size-1.5 rounded-full" style={{ background: i < t.round ? TINT : "color-mix(in srgb, currentColor 22%, transparent)" }} />
       ))}
     </span>
   );
-  const what = task?.title ?? (t.phase === "focus" ? "還沒選要讀什麼" : "休息一下");
+  const what = task?.title ?? (t.phase === "focus" ? tt("focus.noTask") : tt("focus.rest"));
 
   if (size === "s")
     return (
       <div className="grid h-full place-items-center">
-        <Ring value={t.active ? t.progress : 0} size={112} stroke={8} label="這段的進度">
+        <Ring value={t.active ? t.progress : 0} size={112} stroke={8} label={tt("timer.progress")}>
           <Hero className="text-[26px]">{left}</Hero>
           <span className="mt-1 text-[11px] text-muted-foreground">{PHASE_LABEL[t.phase]}</span>
           <IconButton label={t.label} icon={t.running ? <Pause /> : <Play />} onClick={() => timer.toggle()} className="nook-widget-ctl mt-0.5 size-7 [&_svg]:size-3.5" />
@@ -218,15 +231,15 @@ export function FocusBody({ size }: BodyProps) {
   if (size === "m")
     return (
       <div className="flex h-full items-center gap-4">
-        <Ring value={t.active ? t.progress : 0} size={112} stroke={8} label="這段的進度">
+        <Ring value={t.active ? t.progress : 0} size={112} stroke={8} label={tt("timer.progress")}>
           <Hero className="text-[24px]">{left}</Hero>
           <span className="mt-1 text-[11px] text-muted-foreground">{PHASE_LABEL[t.phase]}</span>
         </Ring>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 self-stretch">
-          <Caption icon={Timer}>專注計時</Caption>
+          <Caption icon={Timer}>{tt("focus.title")}</Caption>
           <p className="line-clamp-2 text-sm font-medium">{what}</p>
           {dots}
-          {t.active && <Meta>{`${hhmm(now + t.remaining, hour12)} ${t.phase === "focus" ? "結束" : "回到書桌"}`}</Meta>}
+          {t.active && <Meta>{t.phase === "focus" ? tt("clock.endsAt", { time: hhmm(now + t.remaining, hour12) }) : tt("clock.backAt", { time: hhmm(now + t.remaining, hour12) })}</Meta>}
           <div className="mt-auto">
             <TimerControls compact />
           </div>
@@ -235,8 +248,8 @@ export function FocusBody({ size }: BodyProps) {
     );
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-      <Caption icon={Timer}>專注計時 · 第 {t.round} 輪</Caption>
-      <Ring value={t.active ? t.progress : 0} size={180} stroke={11} label="這段的進度">
+      <Caption icon={Timer}>{tt("focus.titleRound", { round: t.round })}</Caption>
+      <Ring value={t.active ? t.progress : 0} size={180} stroke={11} label={tt("timer.progress")}>
         <Hero className="text-[44px]">{left}</Hero>
         <span className="mt-1 text-xs text-muted-foreground">{PHASE_LABEL[t.phase]}</span>
       </Ring>
@@ -249,6 +262,7 @@ export function FocusBody({ size }: BodyProps) {
 /* ================= countdown ================= */
 
 export function CountdownBody({ size }: BodyProps) {
+  const tt = useTranslations("widgets");
   const c = useAlarms((s) => s.countdown);
   const left = useCountdownLeft();
   const hour12 = useRoomPrefs((x) => x.hour12);
@@ -260,9 +274,9 @@ export function CountdownBody({ size }: BodyProps) {
     const mins = Number(custom);
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={Timer}>倒數</Caption>
+        <Caption icon={Timer}>{tt("countdown.title")}</Caption>
         {size === "s" ? (
-          <p className="mt-1 text-sm text-foreground/85">煮泡麵、小睡一下</p>
+          <p className="mt-1 text-sm text-foreground/85">{tt("countdown.hint")}</p>
         ) : (
           // any length: type the minutes
           <form
@@ -280,21 +294,21 @@ export function CountdownBody({ size }: BodyProps) {
               step="any"
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
-              placeholder="自訂分鐘"
-              aria-label="自訂倒數分鐘"
+              placeholder={tt("countdown.custom")}
+              aria-label={tt("countdown.customLabel")}
               className="h-8 w-28 text-sm"
             />
             <Button type="submit" size="sm" variant="secondary" className="h-8" disabled={!(mins > 0 && mins <= 600)}>
               <Play className="size-3.5" />
-              開始
+              {tt("countdown.start")}
             </Button>
           </form>
         )}
         <div className={cn("nook-widget-ctl mt-auto grid gap-1.5", size === "s" ? "grid-cols-2" : "grid-cols-6")}>
           {presets.map((m) => (
-            <Button key={m} size="sm" variant="secondary" className="h-8 px-0 tabular-nums" onClick={() => s.startCountdown(m)} aria-label={`倒數 ${m} 分鐘`}>
+            <Button key={m} size="sm" variant="secondary" className="h-8 px-0 tabular-nums" onClick={() => s.startCountdown(m)} aria-label={tt("countdown.preset", { m })}>
               {m}
-              <span className="text-[10px] text-muted-foreground">分</span>
+              <span className="text-[10px] text-muted-foreground">{tt("countdown.minute")}</span>
             </Button>
           ))}
         </div>
@@ -304,19 +318,24 @@ export function CountdownBody({ size }: BodyProps) {
   const progress = c.total > 0 ? 1 - left / c.total : 0;
   const controls = (
     <div className="nook-widget-ctl flex items-center gap-1">
-      <IconButton label={running ? "暫停倒數" : "繼續倒數"} icon={running ? <Pause /> : <Play />} onClick={running ? s.pauseCountdown : s.resumeCountdown} className="size-8 [&_svg]:size-4" />
+      <IconButton
+        label={running ? tt("countdown.pause") : tt("countdown.resume")}
+        icon={running ? <Pause /> : <Play />}
+        onClick={running ? s.pauseCountdown : s.resumeCountdown}
+        className="size-8 [&_svg]:size-4"
+      />
       {size !== "s" && (
-        <Button size="sm" variant="ghost" className="h-8 px-2 text-xs tabular-nums" onClick={() => s.extendCountdown(1)} aria-label="多 1 分鐘">
-          +1 分
+        <Button size="sm" variant="ghost" className="h-8 px-2 text-xs tabular-nums" onClick={() => s.extendCountdown(1)} aria-label={tt("countdown.plusLabel")}>
+          {tt("countdown.plus")}
         </Button>
       )}
-      <IconButton label="取消倒數" icon={<X />} onClick={s.clearCountdown} className="size-8 [&_svg]:size-4" />
+      <IconButton label={tt("countdown.cancel")} icon={<X />} onClick={s.clearCountdown} className="size-8 [&_svg]:size-4" />
     </div>
   );
   if (size === "s")
     return (
       <div className="grid h-full place-items-center">
-        <Ring value={progress} size={112} stroke={8} label="倒數進度">
+        <Ring value={progress} size={112} stroke={8} label={tt("countdown.progress")}>
           <Hero className="text-[26px]">{formatMs(left)}</Hero>
           <div className="mt-1 scale-90">{controls}</div>
         </Ring>
@@ -324,15 +343,15 @@ export function CountdownBody({ size }: BodyProps) {
     );
   return (
     <div className="flex h-full items-center gap-4">
-      <Ring value={progress} size={112} stroke={8} label="倒數進度">
+      <Ring value={progress} size={112} stroke={8} label={tt("countdown.progress")}>
         <Timer className="size-6" style={{ color: TINT }} aria-hidden />
       </Ring>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Caption icon={Timer}>{running ? "倒數中" : "倒數暫停"}</Caption>
+        <Caption icon={Timer}>{running ? tt("countdown.running") : tt("countdown.paused")}</Caption>
         <Hero className="text-[44px]">{formatMs(left)}</Hero>
         <Meta>
-          {running && c.endsAt ? `${hhmm(c.endsAt, hour12)} 響 · ` : ""}
-          {Math.round(c.total / 60_000)} 分鐘的倒數
+          {running && c.endsAt ? tt("countdown.ringsAt", { time: hhmm(c.endsAt, hour12) }) : ""}
+          {tt("countdown.lengthOf", { n: String(Math.round(c.total / 60_000)) })}
         </Meta>
         {controls}
       </div>
@@ -343,6 +362,7 @@ export function CountdownBody({ size }: BodyProps) {
 /* ================= alarms ================= */
 
 export function AlarmBody({ size }: BodyProps) {
+  const tt = useTranslations("widgets");
   const alarms = useAlarms((s) => s.alarms);
   const update = useAlarms((s) => s.updateAlarm);
   const hour12 = useRoomPrefs((s) => s.hour12);
@@ -358,34 +378,34 @@ export function AlarmBody({ size }: BodyProps) {
   if (!list.length)
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={AlarmClock}>鬧鐘</Caption>
+        <Caption icon={AlarmClock}>{tt("alarm.title")}</Caption>
         <Empty
           icon={AlarmClock}
           compact={size === "s"}
           action={
             <Button size="sm" variant="secondary" onClick={settings}>
               <Plus className="size-4" />
-              設定鬧鐘
+              {tt("alarm.set")}
             </Button>
           }
         >
-          {size === "s" ? "還沒有鬧鐘" : "設個鬧鐘，讀到時間就提醒你休息或出門。"}
+          {size === "s" ? tt("alarm.none") : tt("alarm.noneHint")}
         </Empty>
       </div>
     );
   const head = next ? (
     <>
       <Hero className={size === "s" ? "text-[38px]" : "text-[44px]"}>{hhmm(next.at, hour12)}</Hero>
-      <p className="mt-1 truncate text-sm">{next.a.label || (next.a.kind === "alarm" ? "鬧鐘" : "提醒")}</p>
+      <p className="mt-1 truncate text-sm">{next.a.label || (next.a.kind === "alarm" ? tt("alarm.alarmName") : tt("alarm.reminderName"))}</p>
       <Meta>{describeNext(next.at, now, (d) => hhmm(d.getTime(), hour12))}</Meta>
     </>
   ) : (
-    <p className="mt-2 text-sm text-muted-foreground">鬧鐘都關著</p>
+    <p className="mt-2 text-sm text-muted-foreground">{tt("alarm.allOff")}</p>
   );
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={AlarmClock}>{next?.a.kind === "reminder" ? "下一個提醒" : "下一個鬧鐘"}</Caption>
+        <Caption icon={AlarmClock}>{next?.a.kind === "reminder" ? tt("alarm.nextReminder") : tt("alarm.nextAlarm")}</Caption>
         <div className="mt-auto">{head}</div>
       </div>
     );
@@ -393,7 +413,7 @@ export function AlarmBody({ size }: BodyProps) {
   return (
     <div className="grid h-full grid-cols-[1fr_1.15fr] gap-4">
       <div className="flex min-w-0 flex-col">
-        <Caption icon={AlarmClock}>{next?.a.kind === "reminder" ? "下一個提醒" : "下一個鬧鐘"}</Caption>
+        <Caption icon={AlarmClock}>{next?.a.kind === "reminder" ? tt("alarm.nextReminder") : tt("alarm.nextAlarm")}</Caption>
         <div className="mt-auto">{head}</div>
       </div>
       <ul className="nook-widget-ctl flex min-w-0 flex-col justify-center gap-1.5">
@@ -403,7 +423,11 @@ export function AlarmBody({ size }: BodyProps) {
               {hhmm(new Date().setHours(Number(a.time.slice(0, 2)), Number(a.time.slice(3, 5)), 0, 0), hour12)}
               <span className="ml-1.5 text-xs text-muted-foreground">{a.label}</span>
             </span>
-            <Switch label={`${a.label || "鬧鐘"} ${a.on ? "開" : "關"}`} checked={a.on} onCheckedChange={(v) => update(a.id, { on: v })} />
+            <Switch
+              label={a.on ? tt("alarm.switchOn", { name: a.label || tt("alarm.alarmName") }) : tt("alarm.switchOff", { name: a.label || tt("alarm.alarmName") })}
+              checked={a.on}
+              onCheckedChange={(v) => update(a.id, { on: v })}
+            />
           </li>
         ))}
       </ul>
@@ -414,32 +438,63 @@ export function AlarmBody({ size }: BodyProps) {
 /* ================= world clock ================= */
 
 /** every city you can pick for a slot (widget options c1–c4) */
-export const CITIES: { name: string; tz: string }[] = [
-  { name: "東京", tz: "Asia/Tokyo" },
-  { name: "首爾", tz: "Asia/Seoul" },
-  { name: "上海", tz: "Asia/Shanghai" },
-  { name: "香港", tz: "Asia/Hong_Kong" },
-  { name: "新加坡", tz: "Asia/Singapore" },
-  { name: "曼谷", tz: "Asia/Bangkok" },
-  { name: "新德里", tz: "Asia/Kolkata" },
-  { name: "杜拜", tz: "Asia/Dubai" },
-  { name: "雪梨", tz: "Australia/Sydney" },
-  { name: "墨爾本", tz: "Australia/Melbourne" },
-  { name: "奧克蘭", tz: "Pacific/Auckland" },
-  { name: "倫敦", tz: "Europe/London" },
-  { name: "巴黎", tz: "Europe/Paris" },
-  { name: "柏林", tz: "Europe/Berlin" },
-  { name: "阿姆斯特丹", tz: "Europe/Amsterdam" },
-  { name: "莫斯科", tz: "Europe/Moscow" },
-  { name: "紐約", tz: "America/New_York" },
-  { name: "多倫多", tz: "America/Toronto" },
-  { name: "芝加哥", tz: "America/Chicago" },
-  { name: "洛杉磯", tz: "America/Los_Angeles" },
-  { name: "溫哥華", tz: "America/Vancouver" },
-  { name: "聖保羅", tz: "America/Sao_Paulo" },
-  { name: "檀香山", tz: "Pacific/Honolulu" },
+export type CityId =
+  | "tokyo"
+  | "seoul"
+  | "shanghai"
+  | "hongkong"
+  | "singapore"
+  | "bangkok"
+  | "delhi"
+  | "dubai"
+  | "sydney"
+  | "melbourne"
+  | "auckland"
+  | "london"
+  | "paris"
+  | "berlin"
+  | "amsterdam"
+  | "moscow"
+  | "newyork"
+  | "toronto"
+  | "chicago"
+  | "losangeles"
+  | "vancouver"
+  | "saopaulo"
+  | "honolulu"
+  | "taipei"
+  | "macau"
+  | "kualalumpur"
+  | "manila"
+  | "denver"
+  | "zhongli";
+/** every city you can pick for a slot (the names are in the catalogue: cities.<id>) */
+export const CITIES: { id: CityId; tz: string }[] = [
+  { id: "tokyo", tz: "Asia/Tokyo" },
+  { id: "seoul", tz: "Asia/Seoul" },
+  { id: "shanghai", tz: "Asia/Shanghai" },
+  { id: "hongkong", tz: "Asia/Hong_Kong" },
+  { id: "singapore", tz: "Asia/Singapore" },
+  { id: "bangkok", tz: "Asia/Bangkok" },
+  { id: "delhi", tz: "Asia/Kolkata" },
+  { id: "dubai", tz: "Asia/Dubai" },
+  { id: "sydney", tz: "Australia/Sydney" },
+  { id: "melbourne", tz: "Australia/Melbourne" },
+  { id: "auckland", tz: "Pacific/Auckland" },
+  { id: "london", tz: "Europe/London" },
+  { id: "paris", tz: "Europe/Paris" },
+  { id: "berlin", tz: "Europe/Berlin" },
+  { id: "amsterdam", tz: "Europe/Amsterdam" },
+  { id: "moscow", tz: "Europe/Moscow" },
+  { id: "newyork", tz: "America/New_York" },
+  { id: "toronto", tz: "America/Toronto" },
+  { id: "chicago", tz: "America/Chicago" },
+  { id: "losangeles", tz: "America/Los_Angeles" },
+  { id: "vancouver", tz: "America/Vancouver" },
+  { id: "saopaulo", tz: "America/Sao_Paulo" },
+  { id: "honolulu", tz: "Pacific/Honolulu" },
 ];
-export const CITY_CHOICES = CITIES.map((c) => ({ value: c.tz, label: c.name }));
+export const CITY_CHOICES = CITIES.map((c) => ({ value: c.tz, label: (t: WT) => t(`cities.${c.id}`) }));
 export const CITY_DEFAULT_TZ = ["Asia/Tokyo", "Europe/London", "America/New_York", "Australia/Sydney"];
 
 function cityTime(now: number, tz: string, hour12: boolean) {
@@ -453,10 +508,14 @@ function cityTime(now: number, tz: string, hour12: boolean) {
   const diff = Math.round((theirDay - ourDay) / 86_400_000);
   const off = Math.round(((theirDay + (h * 60 + m) * 60_000 - (ourDay + (local.getHours() * 60 + local.getMinutes()) * 60_000)) / 3_600_000) * 2) / 2;
   const label = hour12 ? `${h % 12 || 12}:${String(m).padStart(2, "0")}` : `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-  return { h, m, label, day: diff === 0 ? "今天" : diff > 0 ? "明天" : "昨天", off: `${off >= 0 ? "+" : ""}${off} 小時`, night: h < 6 || h >= 19 };
+  return { h, m, label, dayOffset: diff, offset: off, night: h < 6 || h >= 19 };
 }
 
+const dayWord = (tt: WT, diff: number) => (diff === 0 ? tt("world.today") : diff > 0 ? tt("world.tomorrow") : tt("world.yesterday"));
+const offsetWord = (tt: WT, off: number) => tt("world.offset", { off: `${off >= 0 ? "+" : ""}${off}` });
+
 export function WorldClockBody({ size, opts }: BodyProps) {
+  const tt = useTranslations("widgets");
   const now = useNow(30_000);
   const hour12 = useRoomPrefs((s) => s.hour12);
   // each slot is its own option (c1–c4, 編輯小工具)
@@ -464,15 +523,13 @@ export function WorldClockBody({ size, opts }: BodyProps) {
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={Globe}>世界時鐘</Caption>
+        <Caption icon={Globe}>{tt("world.title")}</Caption>
         <ul className="mt-auto flex flex-col gap-2">
           {cities.slice(0, 2).map((c) => {
             const t = cityTime(now, c.tz, hour12);
             return (
               <li key={c.tz}>
-                <p className="text-xs text-muted-foreground">
-                  {c.name} · {t.day}
-                </p>
+                <p className="text-xs text-muted-foreground">{tt("world.cityDay", { city: tt(`cities.${c.id}`), day: dayWord(tt, t.dayOffset) })}</p>
                 <Hero className="text-[24px]">{t.label}</Hero>
               </li>
             );
@@ -482,7 +539,7 @@ export function WorldClockBody({ size, opts }: BodyProps) {
     );
   return (
     <div className="flex h-full flex-col">
-      <Caption icon={Globe}>世界時鐘</Caption>
+      <Caption icon={Globe}>{tt("world.title")}</Caption>
       <ul className="mt-auto grid grid-cols-4 gap-2">
         {cities.map((c) => {
           const t = cityTime(now, c.tz, hour12);
@@ -491,9 +548,9 @@ export function WorldClockBody({ size, opts }: BodyProps) {
               <span className={cn("rounded-full p-0.5", t.night ? "bg-foreground/10 text-foreground" : "bg-white text-neutral-900")}>
                 <AnalogFace now={new Date(new Date(now).setHours(t.h, t.m, 0, 0)).getTime()} size={size === "l" ? 64 : 52} seconds={false} progress={null} />
               </span>
-              <span className="text-xs font-medium">{c.name}</span>
+              <span className="text-xs font-medium">{tt(`cities.${c.id}`)}</span>
               <span className="text-[10px] text-muted-foreground tabular-nums">
-                {t.day} {t.off}
+                {dayWord(tt, t.dayOffset)} {offsetWord(tt, t.offset)}
               </span>
             </li>
           );
@@ -505,35 +562,26 @@ export function WorldClockBody({ size, opts }: BodyProps) {
 
 /* ================= calendar ================= */
 
-const CAL_WEEK = ["日", "一", "二", "三", "四", "五", "六"];
-const calLabels = {
-  previous: "上個月",
-  next: "下個月",
-  today: "今天",
-  grid: "月曆",
-  day: (d: string, n: number) => `${Number(d.slice(5, 7))} 月 ${Number(d.slice(8))} 日${n ? `，有 ${n} 件事` : ""}`,
-};
-
-/** "今天" · "明天" · "12/24 週四" */
-function dayName(day: string, today: string) {
-  if (day === today) return "今天";
-  if (day === calendarDay.addDays(today, 1)) return "明天";
+/** "Today" · "Tomorrow" · "12/24 Thu" */
+function dayName(tt: WT, day: string, today: string) {
+  if (day === today) return tt("calendar.today");
+  if (day === calendarDay.addDays(today, 1)) return tt("calendar.tomorrow");
   const d = calendarDay.parse(day);
-  return `${d.getMonth() + 1}/${d.getDate()} 週${CAL_WEEK[d.getDay()]}`;
+  return tt("calendar.dateWeek", { m: d.getMonth() + 1, d: d.getDate(), w: tt(`week.${WEEK_KEYS[d.getDay()]}`) });
 }
 
 /** One line of the agenda: a coloured bar, the time (or 全天), what it is. */
-function AgendaRow({ item, showDay, today }: { item: AgendaItem; showDay?: boolean; today: string }) {
+function AgendaRow({ item, showDay, today, tt }: { item: AgendaItem; showDay?: boolean; today: string; tt: WT }) {
   return (
     <li className="flex min-w-0 items-center gap-2 text-xs">
       <span className="h-3.5 w-1 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden />
       <span className={cn("shrink-0 whitespace-nowrap text-muted-foreground tabular-nums", showDay ? "min-w-[4.25rem]" : "w-[3.25rem]")}>
-        {showDay ? dayName(item.day, today) : item.time || "全天"}
+        {showDay ? dayName(tt, item.day, today) : item.time || tt("calendar.allDay")}
       </span>
       <span className={cn("min-w-0 flex-1 truncate", item.done && "text-muted-foreground line-through")}>{item.title}</span>
       {item.kind === "exam" && (
         <Badge variant="outline" className="h-4 shrink-0 px-1 text-[10px]">
-          考試
+          {tt("calendar.exam")}
         </Badge>
       )}
       {showDay && item.time && <span className="shrink-0 text-muted-foreground tabular-nums">{item.time}</span>}
@@ -542,6 +590,18 @@ function AgendaRow({ item, showDay, today }: { item: AgendaItem; showDay?: boole
 }
 
 export function CalendarBody({ size, opts }: BodyProps) {
+  const tt = useTranslations("widgets");
+  const format = useFormatter();
+  const isEn = useLocale() === "en";
+  /** a month as the calendar header wants it: 3 月 in Chinese, March in English */
+  const monthArg = (m: number) => (isEn ? format.dateTime(new Date(2000, m - 1, 1), { month: "long" }) : String(m));
+  const calLabels = {
+    previous: tt("calendar.prevMonth"),
+    next: tt("calendar.nextMonth"),
+    today: tt("calendar.today"),
+    grid: tt("calendar.grid"),
+    day: (d: string, n: number) => (n ? tt("calendar.dayCount", { m: Number(d.slice(5, 7)), d: Number(d.slice(8)), n }) : tt("calendar.day", { m: Number(d.slice(5, 7)), d: Number(d.slice(8)) })),
+  };
   const now = useNow(60_000);
   const today = dayKey(now);
   const weekStartsOn = opts.first === "sun" ? 0 : 1;
@@ -575,18 +635,18 @@ export function CalendarBody({ size, opts }: BodyProps) {
     const next = upcoming[0];
     return (
       <div className="flex h-full flex-col">
-        <p className="text-xs font-semibold text-primary">週{CAL_WEEK[d.getDay()]}</p>
+        <p className="text-xs font-semibold text-primary">{tt("clock.dayCaption", { w: tt(`week.${WEEK_KEYS[d.getDay()]}`) })}</p>
         <Hero className="text-[52px]">{d.getDate()}</Hero>
         {next ? (
           <div className="mt-auto min-w-0">
-            <Meta>{next.day === today ? (next.time ? `${next.time}` : "今天") : dayName(next.day, today)}</Meta>
+            <Meta>{next.day === today ? (next.time ? next.time : tt("calendar.today")) : dayName(tt, next.day, today)}</Meta>
             <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
               <span className="h-3 w-1 shrink-0 rounded-full" style={{ background: next.color }} aria-hidden />
               <span className="truncate">{next.title}</span>
             </p>
           </div>
         ) : (
-          <Meta className="mt-auto">接下來沒有安排</Meta>
+          <Meta className="mt-auto">{tt("calendar.nothingNext")}</Meta>
         )}
       </div>
     );
@@ -598,12 +658,12 @@ export function CalendarBody({ size, opts }: BodyProps) {
     return (
       <div className="min-h-0 flex-1 overflow-hidden">
         <p className="mb-1 flex items-baseline gap-1.5 text-xs">
-          <span className="font-semibold">{dayName(day, today)}</span>
-          <span className="text-muted-foreground">{items.length ? `${items.length} 件事` : rest.length ? "沒有安排，接下來：" : "沒有安排"}</span>
+          <span className="font-semibold">{dayName(tt, day, today)}</span>
+          <span className="text-muted-foreground">{items.length ? tt("calendar.events", { n: items.length }) : rest.length ? tt("calendar.freeNext") : tt("calendar.free")}</span>
         </p>
         <ul className="flex flex-col gap-1">
           {items.slice(0, max).map((x) => (
-            <AgendaRow key={x.key} item={x} today={today} />
+            <AgendaRow key={x.key} item={x} today={today} tt={tt} />
           ))}
         </ul>
         {/* nothing on the day and nothing coming: say so once, and offer the two ways to fill it */}
@@ -611,19 +671,19 @@ export function CalendarBody({ size, opts }: BodyProps) {
           <div className="nook-widget-ctl mt-2 flex flex-wrap gap-1.5">
             <Button size="sm" variant="secondary" onClick={newExam}>
               <Plus className="size-4" />
-              加考試
+              {tt("calendar.addExam")}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => useRoomUi.getState().openPanel("tasks")}>
-              排任務
+              {tt("calendar.planTask")}
             </Button>
           </div>
         )}
         {rest.length > 0 && items.length < max && (
           <>
-            {items.length > 0 && <p className="mt-1.5 mb-1 text-xs font-semibold">接下來</p>}
+            {items.length > 0 && <p className="mt-1.5 mb-1 text-xs font-semibold">{tt("calendar.upcoming")}</p>}
             <ul className="flex flex-col gap-1">
               {rest.slice(0, max - items.length).map((x) => (
-                <AgendaRow key={x.key} item={x} showDay today={today} />
+                <AgendaRow key={x.key} item={x} showDay today={today} tt={tt} />
               ))}
             </ul>
           </>
@@ -650,9 +710,9 @@ export function CalendarBody({ size, opts }: BodyProps) {
       today={today}
       marks={marks}
       weekStartsOn={weekStartsOn}
-      weekdays={CAL_WEEK}
-      formatMonth={(y, m) => (y === new Date(now).getFullYear() ? `${m} 月` : `${y} 年 ${m} 月`)}
-      labels={v === "week" ? { ...calLabels, previous: "上一週", next: "下一週" } : calLabels}
+      weekdays={WEEK_KEYS.map((k) => tt(`week.${k}`))}
+      formatMonth={(y, m) => (y === new Date(now).getFullYear() ? tt("calendar.month", { m: monthArg(m) }) : tt("calendar.monthYear", { y, m: monthArg(m) }))}
+      labels={v === "week" ? { ...calLabels, previous: tt("calendar.prevWeek"), next: tt("calendar.nextWeek") } : calLabels}
     />
   );
 

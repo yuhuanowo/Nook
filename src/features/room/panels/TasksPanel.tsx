@@ -18,19 +18,23 @@ import { useRoomPrefs } from "../store";
 import { PanelHeader } from "./PanelHeader";
 import { useNow } from "@/lib/useNow";
 import { ExamCountdown } from "@/features/exams";
+import { useTranslations } from "next-intl";
 
 type View = "today" | "later" | "backlog";
 
-/** "今天 / 明天 / 後天 / 週五 / 12月20日" for a day key. */
-export function dayLabel(day: string, today: string) {
-  if (day === today) return "今天";
-  if (day === addDays(today, 1)) return "明天";
-  if (day === addDays(today, 2)) return "後天";
-  if (day === addDays(today, -1)) return "昨天";
+type DayT = ReturnType<typeof useTranslations<"room.panels.day">>;
+const DAY_KEYS = ["d0", "d1", "d2", "d3", "d4", "d5", "d6"] as const;
+
+/** "Today" · "Tomorrow" · "Friday" · "12/20" for a day key (in the room's language; "今天 / 明天 / 週五 / 12月20日" in Chinese). */
+export function dayLabel(dt: DayT, day: string, today: string) {
+  if (day === today) return dt("today");
+  if (day === addDays(today, 1)) return dt("tomorrow");
+  if (day === addDays(today, 2)) return dt("dayAfter");
+  if (day === addDays(today, -1)) return dt("yesterday");
   const d = parseDay(day);
   const diff = Math.round((d.getTime() - parseDay(today).getTime()) / 86_400_000);
-  if (diff > 0 && diff < 7) return `週${"日一二三四五六"[d.getDay()]}`;
-  return `${d.getMonth() + 1}月${d.getDate()}日`;
+  if (diff > 0 && diff < 7) return dt("weekday", { w: dt(`week.${DAY_KEYS[d.getDay()]}`) });
+  return dt("date", { m: d.getMonth() + 1, d: d.getDate() });
 }
 
 /**
@@ -39,6 +43,8 @@ export function dayLabel(day: string, today: string) {
  * pomodoros; today's footer turns them into "done by".
  */
 export function TasksPanel() {
+  const tt = useTranslations("room.panels.tasks");
+  const dt = useTranslations("room.panels.day");
   const now = useNow(60_000);
   const today = dayKey(now);
   const all = useLiveQuery(() => getDb().tasks.toArray(), []);
@@ -71,10 +77,7 @@ export function TasksPanel() {
 
   const open = list.filter((t) => !t.completedAt);
   const openIds = open.map((t) => t.id);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
     const from = openIds.indexOf(String(active.id));
@@ -94,12 +97,12 @@ export function TasksPanel() {
     setTitle("");
     const day = view === "today" ? today : view === "later" ? laterDay : null;
     await createTask({ title: v, day, subjectId });
-    if (view === "later") toast.success(`排在${dayLabel(laterDay, today)}`, v);
+    if (view === "later") toast.success(tt("scheduled", { day: dayLabel(dt, laterDay, today) }), v);
   };
 
   const remove = async (t: Task) => {
     await softDelete("tasks", t.id);
-    toast.info(`已刪除「${t.title}」`, undefined);
+    toast.info(tt("deleted", { title: t.title }), undefined);
   };
   const row = (t: Task, sortable: boolean) => (
     <TaskRow
@@ -115,21 +118,21 @@ export function TasksPanel() {
   );
 
   const empty = {
-    today: { title: "今天還沒有任務", description: "寫下第一件要讀的，按 Enter 加入。" },
-    later: { title: "之後還沒排任何事", description: "選好日期，寫下要讀的；任務的日期按鈕也能改到之後。" },
-    backlog: { title: "待辦是空的", description: "還沒決定哪天做的放這裡，想做時再排進今天。" },
+    today: { title: tt("emptyTodayTitle"), description: tt("emptyTodayHint") },
+    later: { title: tt("emptyLaterTitle"), description: tt("emptyLaterHint") },
+    backlog: { title: tt("emptyBacklogTitle"), description: tt("emptyBacklogHint") },
   }[view];
 
   return (
     <div>
       <PanelHeader
-        title="任務"
-        meta={view === "today" && todayList.length > 0 ? `${todayList.length - todayOpen.length} / ${todayList.length} 完成` : undefined}
+        title={tt("title")}
+        meta={view === "today" && todayList.length > 0 ? tt("done", { n: todayList.length - todayOpen.length, total: todayList.length }) : undefined}
         tabs={{
           options: [
-            { value: "today", label: overdue.length ? `今天 · ${todayOpen.length + overdue.length}` : "今天" },
-            { value: "later", label: later.length ? `之後 · ${later.length}` : "之後" },
-            { value: "backlog", label: backlog.length ? `待辦 · ${backlog.length}` : "待辦" },
+            { value: "today", label: overdue.length ? tt("todayCount", { n: todayOpen.length + overdue.length }) : tt("tabToday") },
+            { value: "later", label: later.length ? tt("laterCount", { n: later.length }) : tt("tabLater") },
+            { value: "backlog", label: backlog.length ? tt("backlogCount", { n: backlog.length }) : tt("tabBacklog") },
           ],
           value: view,
           onChange: setView,
@@ -139,9 +142,9 @@ export function TasksPanel() {
       {view === "today" && overdue.length > 0 && (
         <div className="mb-2">
           <div className="flex items-center justify-between px-1 pb-1">
-            <p className="text-xs text-muted-foreground">之前沒做完的</p>
+            <p className="text-xs text-muted-foreground">{tt("overdue")}</p>
             <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => overdue.forEach((t) => void updateTask(t.id, { day: today }))}>
-              全部移到今天
+              {tt("moveAllToday")}
             </Button>
           </div>
           <ul className="-mx-1 flex flex-col">{overdue.map((t) => row(t, false))}</ul>
@@ -155,7 +158,7 @@ export function TasksPanel() {
         <ul className="-mx-1 flex max-h-[min(46vh,380px)] flex-col overflow-y-auto">
           {later.map((t, i) => (
             <Fragment key={t.id}>
-              {(i === 0 || later[i - 1].day !== t.day) && <li className="px-1 pt-2 pb-1 text-xs text-muted-foreground first:pt-0">{dayLabel(t.day!, today)}</li>}
+              {(i === 0 || later[i - 1].day !== t.day) && <li className="px-1 pt-2 pb-1 text-xs text-muted-foreground first:pt-0">{dayLabel(dt, t.day!, today)}</li>}
               {row(t, false)}
             </Fragment>
           ))}
@@ -172,48 +175,52 @@ export function TasksPanel() {
 
       {view === "later" && (
         <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-          排在
-          <DateField size="sm" aria-label="哪一天" value={laterDay} min={addDays(today, 1)} onChange={(d) => d && setLaterDay(d)} className="w-[11rem]" />
-          <span>{dayLabel(laterDay, today)}</span>
+          {tt("schedule")}
+          <DateField size="sm" aria-label={tt("dayAria")} value={laterDay} min={addDays(today, 1)} onChange={(d) => d && setLaterDay(d)} className="w-[11rem]" />
+          <span>{dayLabel(dt, laterDay, today)}</span>
         </div>
       )}
       <form onSubmit={add} className={cn("flex items-center gap-2", view === "later" ? "mt-2" : "mt-3")}>
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={view === "backlog" ? "新增待辦…" : "新增任務…"} aria-label="新增任務" className="min-w-0 flex-1" />
+        <Input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder={view === "backlog" ? tt("newBacklog") : tt("newTask")}
+          aria-label={tt("addTaskLabel")}
+          className="min-w-0 flex-1"
+        />
         <SubjectPicker value={subjectId} onChange={setSubjectId} />
         {/* a real submit button: with two text fields, Enter only submits when one exists */}
-        <IconButton type="submit" label="加入任務" icon={<Plus className="size-4" />} disabled={!title.trim()} className="shrink-0" />
+        <IconButton type="submit" label={tt("addTask")} icon={<Plus className="size-4" />} disabled={!title.trim()} className="shrink-0" />
       </form>
       <div className="mt-3 -ml-1 sm:hidden">
         <ExamCountdown />
       </div>
-      {view === "today" && left > 0 && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          還有 {left} 個番茄，照這個步調 <span className="text-foreground">{hhmm(now + leftMin * 60_000, hour12)}</span> 左右讀完
-        </p>
-      )}
+      {view === "today" && left > 0 && <p className="mt-3 text-xs text-muted-foreground">{tt("pace", { n: left, time: hhmm(now + leftMin * 60_000, hour12) })}</p>}
     </div>
   );
 }
 
 /** Move a task to another day (or off the calendar into 待辦). */
 function DayMenu({ t, today }: { t: Task; today: string }) {
+  const tt = useTranslations("room.panels.tasks");
+  const dt = useTranslations("room.panels.day");
   const [open, setOpen] = useState(false);
   const monday = (() => {
     const d = parseDay(today).getDay();
-    return addDays(today, ((8 - d) % 7) || 7);
+    return addDays(today, (8 - d) % 7 || 7);
   })();
   const move = (day: string | null) => {
     setOpen(false);
     if (day === t.day) return;
     void updateTask(t.id, { day });
-    toast.info(day ? `「${t.title}」移到${dayLabel(day, today)}` : `「${t.title}」移到待辦`, undefined);
+    toast.info(day ? tt("movedTo", { title: t.title, day: dayLabel(dt, day, today) }) : tt("movedBacklog", { title: t.title }), undefined);
   };
   const late = !!t.day && t.day < today && !t.completedAt;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <IconButton
-          label={t.day ? `日期：${dayLabel(t.day, today)}（更改）` : "排日期"}
+          label={t.day ? tt("dateLabel", { day: dayLabel(dt, t.day, today) }) : tt("setDate")}
           icon={<CalendarDays className="size-4" />}
           className={cn("p-1.5", late ? "text-[var(--nook-accent)]" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 max-sm:opacity-100")}
         />
@@ -221,9 +228,9 @@ function DayMenu({ t, today }: { t: Task; today: string }) {
       <PopoverContent align="end" className="flex w-52 flex-col gap-0.5 p-1.5">
         {(
           [
-            ["今天", today],
-            ["明天", addDays(today, 1)],
-            ["下週一", monday],
+            [dt("today"), today],
+            [dt("tomorrow"), addDays(today, 1)],
+            [tt("nextMonday"), monday],
           ] as const
         ).map(([name, day]) => (
           <Button key={name} size="sm" variant="ghost" className="justify-between font-normal" onClick={() => move(day)}>
@@ -233,16 +240,34 @@ function DayMenu({ t, today }: { t: Task; today: string }) {
             </span>
           </Button>
         ))}
-        <DateField size="sm" aria-label="選日期" placeholder="選一天…" value={t.day ?? ""} onChange={(d) => d && move(d)} className="my-1" />
+        <DateField size="sm" aria-label={tt("pickDate")} placeholder={tt("pickDayPlaceholder")} value={t.day ?? ""} onChange={(d) => d && move(d)} className="my-1" />
         <Button size="sm" variant="ghost" className="justify-start font-normal" onClick={() => move(null)} disabled={!t.day}>
-          不排日期（移到待辦）
+          {tt("noDate")}
         </Button>
       </PopoverContent>
     </Popover>
   );
 }
 
-function TaskRow({ t, today, sortable, subject, note, linked: isLinked, onRemove: remove }: { t: Task; today: string; sortable: boolean; subject?: { name: string; color: string }; note?: string; linked: boolean; onRemove: (t: Task) => void }) {
+function TaskRow({
+  t,
+  today,
+  sortable,
+  subject,
+  note,
+  linked: isLinked,
+  onRemove: remove,
+}: {
+  t: Task;
+  today: string;
+  sortable: boolean;
+  subject?: { name: string; color: string };
+  note?: string;
+  linked: boolean;
+  onRemove: (t: Task) => void;
+}) {
+  const tt = useTranslations("room.panels.tasks");
+  const dt = useTranslations("room.panels.day");
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: t.id, disabled: !sortable });
   const done = !!t.completedAt;
   return (
@@ -253,7 +278,7 @@ function TaskRow({ t, today, sortable, subject, note, linked: isLinked, onRemove
     >
       {sortable ? (
         <IconButton
-          label="拖曳排序（也可以按空白鍵後用方向鍵）"
+          label={tt("dragLabel")}
           icon={<GripVertical className="size-3.5" />}
           className="cursor-grab touch-none p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 active:cursor-grabbing max-sm:opacity-60"
           {...attributes}
@@ -262,52 +287,47 @@ function TaskRow({ t, today, sortable, subject, note, linked: isLinked, onRemove
       ) : (
         <span className="w-[22px] shrink-0" />
       )}
-                <Checkbox checked={done} onCheckedChange={(v) => void setTaskCompleted(t.id, v)} aria-label={`完成：${t.title}`} />
-                <div className="min-w-0 flex-1">
-                  <p className={cn("truncate text-sm", done && "text-muted-foreground line-through")}>{t.title}</p>
-                  {subject && (
-                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <SubjectDot color={subject.color} />
-                      {subject.name}
-                    </p>
-                  )}
-                  {t.day && t.day < today && !done && <p className="text-xs text-[var(--nook-accent)]">{dayLabel(t.day, today)}的</p>}
-                  {note && <p className="truncate text-xs text-muted-foreground">上次：{note}</p>}
-                </div>
-                {!done && (
-                  <div className="flex items-center text-xs text-muted-foreground tabular-nums">
-                    <IconButton
-                      label="少一個番茄"
-                      icon={<Minus className="size-3" />}
-                      onClick={() => void updateTask(t.id, { estimate: Math.max(1, t.estimate - 1) })}
-                      className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100"
-                    />
-                    <span title="已完成 / 預估番茄數">
-                      {t.done}/{t.estimate}
-                    </span>
-                    <IconButton
-                      label="多一個番茄"
-                      icon={<Plus className="size-3" />}
-                      onClick={() => void updateTask(t.id, { estimate: Math.min(12, t.estimate + 1) })}
-                      className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100"
-                    />
-                  </div>
-                )}
-                {!done && <DayMenu t={t} today={today} />}
-                {!done && (
-                  <IconButton
-                    label={isLinked ? "取消連結計時器" : "用計時器專注這項"}
-                    icon={<Target className="size-4" />}
-                    onClick={() => useTimer.getState().linkTask(isLinked ? undefined : t.id, t.subjectId ?? undefined)}
-                    className={cn("p-1.5", isLinked && "text-foreground")}
-                  />
-                )}
-                <IconButton
-                  label="刪除"
-                  icon={<Trash2 className="size-4" />}
-                  onClick={() => void remove(t)}
-                  className="p-1.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                />
+      <Checkbox checked={done} onCheckedChange={(v) => void setTaskCompleted(t.id, v)} aria-label={tt("doneLabel", { title: t.title })} />
+      <div className="min-w-0 flex-1">
+        <p className={cn("truncate text-sm", done && "text-muted-foreground line-through")}>{t.title}</p>
+        {subject && (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <SubjectDot color={subject.color} />
+            {subject.name}
+          </p>
+        )}
+        {t.day && t.day < today && !done && <p className="text-xs text-[var(--nook-accent)]">{tt("overdueDay", { day: dayLabel(dt, t.day, today) })}</p>}
+        {note && <p className="truncate text-xs text-muted-foreground">{tt("lastNote", { note })}</p>}
+      </div>
+      {!done && (
+        <div className="flex items-center text-xs text-muted-foreground tabular-nums">
+          <IconButton
+            label={tt("lessPomodoro")}
+            icon={<Minus className="size-3" />}
+            onClick={() => void updateTask(t.id, { estimate: Math.max(1, t.estimate - 1) })}
+            className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100"
+          />
+          <span title={tt("estimateTitle")}>
+            {t.done}/{t.estimate}
+          </span>
+          <IconButton
+            label={tt("morePomodoro")}
+            icon={<Plus className="size-3" />}
+            onClick={() => void updateTask(t.id, { estimate: Math.min(12, t.estimate + 1) })}
+            className="p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100"
+          />
+        </div>
+      )}
+      {!done && <DayMenu t={t} today={today} />}
+      {!done && (
+        <IconButton
+          label={isLinked ? tt("unlink") : tt("focusThis")}
+          icon={<Target className="size-4" />}
+          onClick={() => useTimer.getState().linkTask(isLinked ? undefined : t.id, t.subjectId ?? undefined)}
+          className={cn("p-1.5", isLinked && "text-foreground")}
+        />
+      )}
+      <IconButton label={tt("delete")} icon={<Trash2 className="size-4" />} onClick={() => void remove(t)} className="p-1.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" />
     </li>
   );
 }

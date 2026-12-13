@@ -376,6 +376,156 @@
       "state_mismatch": "Sign-in timed out or started in another tab. Try signing in again.",
       "invalid_code": "Sign-in timed out. Try again.",
       "unable_to_link_account": "This account is already linked to someone else."
+    },
+    "panels": {
+      "music": {
+        "title": "Music",
+        "tabs": {
+          "generative": "Generate",
+          "library": "Library",
+          "youtube": "Radio",
+          "spotify": "Spotify",
+          "links": "My links"
+        },
+        "meta": {
+          "generative": "Generated on the fly, never repeats",
+          "library": "Self-hosted, licensed library",
+          "youtube": "Lofi Girl live streams",
+          "spotify": "Your playlists and liked songs",
+          "links": "YouTube, Spotify, SoundCloud…"
+        },
+        "moods": {
+          "chill": "Chill",
+          "jazzy": "Jazz",
+          "sleepy": "Sleepy",
+          "piano": "Piano",
+          "ambient": "Ambient",
+          "bossa": "Bossa",
+          "chiptune": "8-bit"
+        },
+        "generated": "Generated music",
+        "library": "Library",
+        "styles": "Styles",
+        "pause": "Pause",
+        "play": "Play",
+        "prev": "Previous track",
+        "next": "Next track",
+        "playing": "Playing",
+        "paused": "Paused",
+        "pastePlaceholder": "Paste a music link",
+        "linkLabel": "Music link",
+        "playButton": "Play",
+        "unknownTitle": "Link not recognised",
+        "unknownSupport": "Supports YouTube, YouTube Music, Spotify, SoundCloud, Apple Music and NetEase Cloud Music.",
+        "unknownHint": "Not a link Nook knows. Supports {list}",
+        "joiner": ", ",
+        "now": " · now",
+        "removeFromList": "Remove from list",
+        "spotifyOn": "Spotify connected: full tracks",
+        "spotifyOff": "Spotify not connected: 30-second previews",
+        "manage": "Manage",
+        "connect": "Connect Spotify",
+        "volume": "Volume",
+        "volumeLabel": "Music volume",
+        "player": "Player",
+        "playerStyle": "Player style"
+      },
+      "scenes": {
+        "title": "Scenes",
+        "shuffle": "Shuffle",
+        "shuffleTitle": "Switch to a random scene (⌘K: random scene)",
+        "pixel": "Pixel scenes",
+        "minimal": "Minimal",
+        "minimalDesc": "Just the clock",
+        "soft": "Soft",
+        "flow": "Flowing",
+        "motion": "Motion",
+        "motionLabel": "Animate generated backdrops",
+        "yourPictures": "Your pictures (only on this computer, never online)",
+        "weatherSettings": "Weather settings"
+      },
+      "sounds": {
+        "title": "Sounds",
+        "tabSounds": "Sounds",
+        "tabPresets": "Presets",
+        "shareLink": "Copy a share link for this mix",
+        "muteAll": "Mute all",
+        "unmute": "Turn sound on",
+        "sleepEndsIn": "Stops in {n} min",
+        "sleep": "Sleep timer",
+        "sleepLeft": "{n} min left",
+        "sleepAsk": "Stop sound after",
+        "minutes": "{n} min",
+        "cancelTimer": "Cancel timer",
+        "levelLabel": "{name} volume",
+        "master": "Master volume",
+        "copied": "Share link copied",
+        "copiedHint": "Friends who open it will hear the same mix.",
+        "copyByHand": "Copy this link by hand",
+        "joiner": ", "
+      },
+      "tasks": {
+        "title": "Tasks",
+        "done": "{n} of {total} done",
+        "tabToday": "Today",
+        "tabLater": "Later",
+        "tabBacklog": "To-do",
+        "todayCount": "Today · {n}",
+        "laterCount": "Later · {n}",
+        "backlogCount": "To-do · {n}",
+        "overdue": "Left over from before",
+        "moveAllToday": "Move all to today",
+        "emptyTodayTitle": "Nothing for today yet",
+        "emptyTodayHint": "Write the first thing to study, then press Enter.",
+        "emptyLaterTitle": "Nothing scheduled ahead",
+        "emptyLaterHint": "Pick a date and write what to study. A task's date button can also move it later.",
+        "emptyBacklogTitle": "Your to-do list is empty",
+        "emptyBacklogHint": "Put things you haven't scheduled here, and move them into today when you're ready.",
+        "scheduled": "Scheduled for {day}",
+        "dayAria": "Which day",
+        "newBacklog": "Add a to-do…",
+        "newTask": "Add a task…",
+        "addTaskLabel": "Add a task",
+        "addTask": "Add task",
+        "pace": "{n, plural, one {# pomodoro} other {# pomodoros}} left. At this pace, you'll finish around {time}",
+        "dragLabel": "Drag to reorder (or press Space, then the arrow keys)",
+        "doneLabel": "Mark done: {title}",
+        "lastNote": "Last time: {note}",
+        "overdueDay": "Overdue from {day}",
+        "estimateTitle": "Done / estimated pomodoros",
+        "lessPomodoro": "One pomodoro less",
+        "morePomodoro": "One pomodoro more",
+        "unlink": "Unlink the timer",
+        "focusThis": "Focus on this with the timer",
+        "delete": "Delete",
+        "dateLabel": "Date: {day} (change)",
+        "setDate": "Set date",
+        "pickDate": "Pick a date",
+        "pickDayPlaceholder": "Pick a day…",
+        "noDate": "No date (move to to-do)",
+        "nextMonday": "Next Monday",
+        "movedTo": "Moved “{title}” to {day}",
+        "movedBacklog": "Moved “{title}” to the to-do list",
+        "deleted": "Deleted “{title}”",
+        "schedule": "Schedule for"
+      },
+      "day": {
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "dayAfter": "The day after",
+        "yesterday": "Yesterday",
+        "weekday": "{w}",
+        "date": "{m}/{d}",
+        "week": {
+          "d0": "Sunday",
+          "d1": "Monday",
+          "d2": "Tuesday",
+          "d3": "Wednesday",
+          "d4": "Thursday",
+          "d5": "Friday",
+          "d6": "Saturday"
+        }
+      }
     }
   },
   "services": {
@@ -787,6 +937,1393 @@
       "scrollHorizontally": "Scroll sideways",
       "showLess": "Show less",
       "lineCount": "{count} lines"
+    }
+  },
+  "widgets": {
+    "defs": {
+      "clock": {
+        "name": "Clock",
+        "desc": "Digits or hands. Shows the time left and controls while a timer runs"
+      },
+      "focus": {
+        "name": "Focus timer",
+        "desc": "Pomodoro progress ring. Start or pause from any page"
+      },
+      "countdown": {
+        "name": "Countdown",
+        "desc": "Noodles, laundry: a countdown separate from the Pomodoro timer"
+      },
+      "alarm": {
+        "name": "Alarm",
+        "desc": "The next alarm. Medium lists them all, with switches"
+      },
+      "calendar": {
+        "name": "Calendar",
+        "desc": "Today, this week, the whole month. Exams, tasks and your calendar"
+      },
+      "worldclock": {
+        "name": "World clock",
+        "desc": "What time it is in other cities"
+      },
+      "today": {
+        "name": "Today",
+        "desc": "How long you focused today, and how far from the goal"
+      },
+      "week": {
+        "name": "This week",
+        "desc": "How long you studied each of the last 7 days"
+      },
+      "streak": {
+        "name": "Streak",
+        "desc": "How many days in a row you studied, and a heat grid of each day"
+      },
+      "task": {
+        "name": "Now studying",
+        "desc": "The task for this session. Large lists today's, and you can add one"
+      },
+      "exam": {
+        "name": "Exam countdown",
+        "desc": "Days until the next exam"
+      },
+      "notes": {
+        "name": "Sticky notes",
+        "desc": "Notes on the screen to remind yourself. Type straight into them"
+      },
+      "weather": {
+        "name": "Weather",
+        "desc": "Current weather. Medium shows the next few hours, large the week"
+      },
+      "music": {
+        "name": "Now playing",
+        "desc": "The current track, cover and playback controls"
+      },
+      "sounds": {
+        "name": "Sounds",
+        "desc": "Turn rain, campfire, café… on and off in one tap"
+      },
+      "together": {
+        "name": "Study together",
+        "desc": "Who is in the room and who is focusing"
+      },
+      "quote": {
+        "name": "Daily quote",
+        "desc": "A short line each day. You can swap it"
+      },
+      "breathe": {
+        "name": "Breathing",
+        "desc": "Tired of studying? Breathe with the circle for a minute"
+      },
+      "todo": {
+        "name": "To-do list",
+        "desc": "Today's and undated to-dos. Tick them off or add one"
+      },
+      "subjects": {
+        "name": "Subjects",
+        "desc": "How long you studied each subject this week or this month"
+      },
+      "habits": {
+        "name": "Habits",
+        "desc": "Small daily habits you tick off, with a streak count"
+      },
+      "cards": {
+        "name": "Flash cards",
+        "desc": "Cards you make. Flip them, and hide the ones you know"
+      },
+      "done": {
+        "name": "What you finished",
+        "desc": "The line you wrote at the end of each focus session"
+      },
+      "daycount": {
+        "name": "Days to count",
+        "desc": "Winter break, birthdays, contests: how many days left"
+      },
+      "sunmoon": {
+        "name": "Sun & moon",
+        "desc": "Sunrise and sunset, daylight length, tonight's moon phase"
+      },
+      "scene": {
+        "name": "Scene",
+        "desc": "The current scene. Switch to the next in one tap"
+      },
+      "friends": {
+        "name": "Friends",
+        "desc": "How long you and your friends studied this week"
+      }
+    },
+    "options": {
+      "clock": {
+        "style": "Style",
+        "seconds": "Seconds",
+        "date": "Date"
+      },
+      "calendar": {
+        "first": "Week starts on"
+      },
+      "worldclock": {
+        "c1": "City 1",
+        "c2": "City 2",
+        "c3": "City 3",
+        "c4": "City 4"
+      },
+      "today": {
+        "goal": "Daily goal"
+      },
+      "week": {
+        "goal": "Weekly goal"
+      },
+      "weather": {
+        "unit": "Temperature"
+      },
+      "subjects": {
+        "range": "Range"
+      },
+      "breathe": {
+        "pattern": "Method"
+      },
+      "look": "Appearance"
+    },
+    "gallery": {
+      "list": "Widget list",
+      "search": "Search widgets",
+      "hint": "Drag to arrange, drag the corner to resize. Esc to finish",
+      "add": "Add “{name}” ({size})",
+      "noRoom": "{size} · No room here"
+    },
+    "layer": {
+      "widget": "Widget",
+      "keyboard": "Press Space to pick up, arrow keys to move one cell, then Space to drop. Esc cancels.",
+      "pickUp": "Picked up “{name}”",
+      "dropped": "“{name}” dropped",
+      "cancelMove": "Cancelled moving “{name}”",
+      "hiddenLabel": "Widgets that don't fit",
+      "hiddenOne": "“{name}” doesn't fit on this page",
+      "hiddenMany": "{count, plural, one {# widget doesn't fit on this page} other {# widgets don't fit on this page}}",
+      "hiddenNamed": "{names} don't fit on this page",
+      "quote": "“{name}”",
+      "joiner": ", ",
+      "adjust": "Adjust",
+      "moveHome": "Move to Home",
+      "gotIt": "Got it",
+      "editLabel": "Edit widgets",
+      "editWidgets": "Edit widgets…",
+      "done": "Done",
+      "remove": "Remove",
+      "removeNamed": "Remove “{name}”",
+      "moveNamed": "Move “{name}”",
+      "resize": "Drag to resize",
+      "size": "Size"
+    },
+    "todo": {
+      "hideDone": "Hide done",
+      "doneCount": "{n} done",
+      "emptyHint": "Add one below, or set a date in the Tasks panel.",
+      "allDone": "All done",
+      "none": "Nothing to do",
+      "undoNamed": "Mark “{title}” not done",
+      "doneNamed": "Mark “{title}” done",
+      "before": "Earlier",
+      "more": "{n} more",
+      "placeholder": "Add something to do today",
+      "add": "Add a to-do",
+      "addButton": "Add",
+      "title": "To-do"
+    },
+    "subjects": {
+      "title7": "Subjects, last 7 days",
+      "title30": "Subjects, last 30 days",
+      "emptyHint": "Pick a task or subject before focusing, and this shows how long each took.",
+      "empty": "No records yet",
+      "unfiled": "No subject",
+      "total": "Total {dur}",
+      "count": "{n, plural, one {# subject} other {# subjects}}"
+    },
+    "scenes": {
+      "title": "Scenes",
+      "prev": "Previous scene",
+      "next": "Next scene",
+      "all": "All",
+      "now": "Now: {name}"
+    },
+    "sun": {
+      "title": "Sun & moon",
+      "litLabel": "{phase}, {pct}% lit",
+      "lit": "{pct}% lit",
+      "litFull": "{pct}% lit",
+      "daylight": "Daylight {dur}",
+      "moon": {
+        "new": "New moon",
+        "crescent": "Waxing crescent",
+        "firstQuarter": "First quarter",
+        "waxingGibbous": "Waxing gibbous",
+        "full": "Full moon",
+        "waningGibbous": "Waning gibbous",
+        "lastQuarter": "Last quarter",
+        "waningCrescent": "Waning crescent"
+      }
+    },
+    "dayCount": {
+      "title": "Days to count",
+      "past": "Already passed",
+      "sample": "Winter break",
+      "placeholder": "For example: Winter break",
+      "what": "What to count down to",
+      "when": "Which day",
+      "done": "Done",
+      "edit": "Edit",
+      "today": "Today",
+      "unit": "days",
+      "weeksOnly": "{w, plural, one {# week} other {# weeks}}",
+      "weeksDays": "{w, plural, one {# week} other {# weeks}}, {d} days"
+    },
+    "habits": {
+      "title": "Habits",
+      "today": "Today {done}/{total}",
+      "todayShort": "Today",
+      "empty": "Add a small daily habit",
+      "streak": "{n}-day streak",
+      "streakShort": "{n}d",
+      "remove": "Delete “{name}”",
+      "todayNamed": "Today: “{name}”",
+      "dayDone": "{day} “{name}” done",
+      "dayNotDone": "{day} “{name}” not done",
+      "emptyList": "Drink water, learn words, exercise… tick it off each day and see your streak.",
+      "placeholder": "New habit",
+      "add": "Add a habit",
+      "addButton": "Add",
+      "sampleWater": "Drink 2 L of water",
+      "sampleWords": "Learn 20 words",
+      "sampleExercise": "Exercise 20 min"
+    },
+    "cards": {
+      "title": "Flash cards",
+      "count": " · {n} cards",
+      "left": "{n} left",
+      "allKnown": "All learned",
+      "done": "Done",
+      "front": "Front: ephemeral",
+      "back": "Back: short-lived",
+      "frontLabel": "Card front",
+      "backLabel": "Card back",
+      "add": "Add card",
+      "addCard": "Add card",
+      "frontText": "Front: {text}. Click to see the back",
+      "backText": "Back: {text}. Click to see the front",
+      "flipBack": "Back",
+      "tapFlip": "Tap to flip",
+      "speak": "Read aloud: {text}",
+      "prev": "Previous card",
+      "next": "Next card",
+      "unknown": "Still learning",
+      "known": "Got it",
+      "sampleBackA": "short-lived",
+      "sampleBackB": "derivative"
+    },
+    "done": {
+      "title": "What you finished",
+      "none": "Nothing written yet",
+      "hint": "Write one line at the end of a focus session, and it stays here."
+    },
+    "friends": {
+      "title": "Friends this week",
+      "signIn": "Sign in",
+      "signInHint": "Sign in to see friends",
+      "signInDetail": "Sign in and add friends to see who studied most this week.",
+      "you": "{name} (you)",
+      "add": "Add friend",
+      "addHint": "Share your friend code, or enter theirs.",
+      "none": "No friends yet",
+      "progressLabel": "{name} this week"
+    },
+    "cities": {
+      "taipei": "Taipei",
+      "macau": "Macau",
+      "kualalumpur": "Kuala Lumpur",
+      "manila": "Manila",
+      "denver": "Denver",
+      "zhongli": "Zhongli",
+      "tokyo": "Tokyo",
+      "seoul": "Seoul",
+      "shanghai": "Shanghai",
+      "hongkong": "Hong Kong",
+      "singapore": "Singapore",
+      "bangkok": "Bangkok",
+      "delhi": "New Delhi",
+      "dubai": "Dubai",
+      "sydney": "Sydney",
+      "melbourne": "Melbourne",
+      "auckland": "Auckland",
+      "london": "London",
+      "paris": "Paris",
+      "berlin": "Berlin",
+      "amsterdam": "Amsterdam",
+      "moscow": "Moscow",
+      "newyork": "New York",
+      "toronto": "Toronto",
+      "chicago": "Chicago",
+      "losangeles": "Los Angeles",
+      "vancouver": "Vancouver",
+      "saopaulo": "São Paulo",
+      "honolulu": "Honolulu"
+    },
+    "weather": {
+      "gpsTitle": "Found by location",
+      "pickedTitle": "City you picked",
+      "guessTitle": "Guessed from your time zone. Click to set your location",
+      "guess": "Guess",
+      "guessHint": "Guessed from your time zone. Click to set",
+      "denied": "Location not allowed",
+      "pickCity": "Pick a city",
+      "useLocation": "Use my location",
+      "noLocation": "Couldn't get your location",
+      "noLocationHint": "You can search for your city in Settings → Scene and weather.",
+      "loading": "Loading temperature",
+      "highLow": "H {hi}° L {lo}°",
+      "precip": ", {pct}% chance of rain",
+      "now": "Now",
+      "hour": "{n}:00",
+      "fetching": "Getting the forecast…",
+      "today": "Today"
+    },
+    "music": {
+      "position": "Playback position",
+      "styles": "Music styles",
+      "stations": "Stations",
+      "moods": {
+        "chill": "Chill",
+        "jazzy": "Jazz",
+        "piano": "Piano",
+        "sleepy": "Sleepy",
+        "ambient": "Ambient",
+        "bossa": "Bossa",
+        "chiptune": "8-bit"
+      },
+      "generate": "Generate",
+      "lofi": "Lofi radio",
+      "yourSpotify": "Your Spotify",
+      "connectSpotify": "Connect Spotify",
+      "title": "Now playing",
+      "idle": "Nothing playing",
+      "recent": "Recently played",
+      "startTitle": "Put on some music to study with",
+      "startHint": "Generated music, the Lofi Girl radio, or your Spotify playlists.",
+      "relink": "Reconnect Spotify",
+      "relinkHint": "Liking songs needs permission to edit your library. Reconnect on the Spotify tab in the Music panel.",
+      "unshuffle": "Turn off shuffle",
+      "shuffle": "Shuffle",
+      "prev": "Previous track",
+      "pause": "Pause",
+      "play": "Play",
+      "next": "Next track",
+      "repeatAll": "Repeat playlist",
+      "repeatOne": "Repeat track",
+      "repeatOff": "Turn off repeat",
+      "unlike": "Remove from liked songs",
+      "like": "Add to liked songs",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "volume": "Music volume",
+      "change": "Change music"
+    },
+    "sounds": {
+      "title": "Sounds",
+      "count": "Sounds · {n} on",
+      "muteAll": "Mute all",
+      "unmute": "Turn sound on",
+      "levelLabel": "{name} volume",
+      "hint": "Tap sounds below to layer them. Adjust each one's level here.",
+      "more": "{n} more. Adjust them in the Sounds panel."
+    },
+    "together": {
+      "title": "Study together",
+      "open": "Open a room",
+      "emptyS": "Study with friends",
+      "emptyL": "Open a room. When friends join, you can see who's focusing.",
+      "room": "Room {code}",
+      "people": "{n, plural, one {# person} other {# people}}",
+      "focusing": "{n} focusing",
+      "focusingOf": "{n} of {total} focusing",
+      "stateFocus": "Focusing",
+      "stateBreak": "On a break",
+      "stateOnline": "Online",
+      "minutes": "{n} min"
+    },
+    "quote": {
+      "next": "Another one",
+      "title": "Daily quote"
+    },
+    "breathe": {
+      "title": "Breathing",
+      "in": "Breathe in",
+      "hold": "Hold",
+      "out": "Breathe out",
+      "ready": "Ready",
+      "stop": "Stop",
+      "start": "Start",
+      "following": "Follow the circle: {step}",
+      "hint": "Tired? Take a minute to slow your heartbeat."
+    },
+    "sizes": {
+      "s": "Small",
+      "m": "Medium",
+      "l": "Large"
+    },
+    "categories": {
+      "time": "Time",
+      "study": "Study",
+      "room": "Room"
+    },
+    "choices": {
+      "on": "On",
+      "off": "Off",
+      "none": "Off",
+      "auto": "Default",
+      "solid": "Dark",
+      "tint": "Accent",
+      "clear": "Clear",
+      "digital": "Digital",
+      "analog": "Analog",
+      "mon": "Monday",
+      "sun": "Sunday",
+      "minutes": "{n} min",
+      "hours": "{n, plural, one {# hour} other {# hours}}",
+      "days7": "7 days",
+      "days30": "30 days"
+    },
+    "wmo": {
+      "thunder": "Thunderstorm",
+      "snow": "Snow",
+      "rain": "Rain",
+      "drizzle": "Drizzle",
+      "fog": "Fog",
+      "overcast": "Overcast",
+      "cloudy": "Cloudy",
+      "partly": "Partly sunny",
+      "clear": "Clear"
+    },
+    "duration": {
+      "min": "{n} min",
+      "hour": "{h} h",
+      "hourMin": "{h} h {m} min"
+    },
+    "week": {
+      "d0": "Sun",
+      "d1": "Mon",
+      "d2": "Tue",
+      "d3": "Wed",
+      "d4": "Thu",
+      "d5": "Fri",
+      "d6": "Sat"
+    },
+    "patterns": {
+      "box": "Box breathing 4-4-4-4",
+      "relax": "Relax 4-7-8"
+    },
+    "today": {
+      "title": "Today",
+      "ringLabel": "Today {mins} of {goal} min",
+      "minutes": "min",
+      "pomodoroLabel": "Pomodoros",
+      "pomodoroCount": "{n}",
+      "goal": "Goal",
+      "streakLabel": "Streak",
+      "days": "{n, plural, one {# day} other {# days}}",
+      "captionGoal": "Today · goal {goal}",
+      "blocks": "Focused today in {n, plural, one {# block} other {# blocks}}",
+      "sumPomodoros": "{n, plural, one {# pomodoro} other {# pomodoros}}",
+      "sumStreak": " · {n}-day streak"
+    },
+    "thisWeek": {
+      "title": "Last 7 days",
+      "average": "Average {dur} a day",
+      "most": "Most: {w} · {dur}",
+      "goalLabel": "Weekly goal",
+      "goal": "Goal {goal} h · {pct}%"
+    },
+    "streak": {
+      "title": "Streak",
+      "current": "Streak",
+      "longest": "Longest",
+      "unit": "days",
+      "count": "{n, plural, one {# day} other {# days}}",
+      "heatLabel": "{days, plural, one {# day} other {# days}} focused over the last {weeks} weeks",
+      "cellValue": "{n} min",
+      "future": "Not yet",
+      "activeDays": "Days focused",
+      "total": "Total",
+      "perWeek": "Per week"
+    },
+    "task": {
+      "title": "Now studying",
+      "pomodoroLabel": "{done} of {total} pomodoros done",
+      "todayDone": "Done today: {done} of {total}",
+      "change": "Change task",
+      "complete": "Mark done",
+      "pickPrompt": "Which one for this session?",
+      "more": "{n} more…",
+      "pick": "Pick one",
+      "emptyS": "What to study this session?",
+      "emptyOpen": "{n, plural, one {# task} other {# tasks}} left today. Pick one to start.",
+      "emptyNone": "What will you study this session?",
+      "doneCount": "{done} of {total} done",
+      "pickBelow": "Tap one below to study it this session",
+      "progress": "Today's progress",
+      "completeNamed": "Mark “{title}” done",
+      "allDone": "All done for today 🎉",
+      "addPlaceholder": "Add something to do today",
+      "addLabel": "Add a task for today",
+      "add": "Add"
+    },
+    "exam": {
+      "title": "Exam countdown",
+      "todayBig": "Today",
+      "todayUnit": "",
+      "unit": "days",
+      "days": "{n, plural, one {# day} other {# days}}",
+      "add": "Add exam",
+      "none": "No exams yet",
+      "noneHint": "Add an exam date to see how many days are left."
+    },
+    "notes": {
+      "title": "Sticky notes",
+      "editLabel": "Edit note",
+      "clickToEdit": "Click to edit",
+      "placeholder": "Write a reminder to yourself…",
+      "placeholderShort": "Write something…",
+      "add": "Add a note",
+      "remove": "Tear off “{text}”",
+      "empty": "Write a few reminders: goals, things you can't forget.",
+      "paste": "Pin"
+    },
+    "timer": {
+      "toolbar": "Timer",
+      "reset": "Reset",
+      "skip": "Skip this part",
+      "pause": "Pause",
+      "start": "Start {phase}",
+      "resume": "Resume {phase}",
+      "progress": "Progress of this part"
+    },
+    "clock": {
+      "running": "{phase} running",
+      "paused": "{phase} paused",
+      "next": "Next: {phase}",
+      "dayCaption": "{w}",
+      "faceLabel": "{h}:{m}",
+      "endsAt": "Ends {time}",
+      "backAt": "Back at {time}",
+      "shortDate": "{m}/{d}"
+    },
+    "focus": {
+      "title": "Focus timer",
+      "titleRound": "Focus timer · round {round}",
+      "rounds": "Round {round} of {per}",
+      "noTask": "No task picked yet",
+      "rest": "Take a break"
+    },
+    "countdown": {
+      "title": "Countdown",
+      "hint": "Noodles, or a short nap",
+      "custom": "Custom minutes",
+      "customLabel": "Custom countdown minutes",
+      "start": "Start",
+      "preset": "{m}-minute countdown",
+      "minute": "min",
+      "plus": "+1 min",
+      "plusLabel": "Add 1 minute",
+      "cancel": "Cancel countdown",
+      "running": "Counting down",
+      "paused": "Paused",
+      "pause": "Pause countdown",
+      "resume": "Resume countdown",
+      "ringsAt": "Rings at {time} · ",
+      "lengthOf": "{n}-minute countdown",
+      "progress": "Countdown progress"
+    },
+    "alarm": {
+      "title": "Alarms",
+      "nextAlarm": "Next alarm",
+      "nextReminder": "Next reminder",
+      "set": "Set alarm",
+      "none": "No alarms yet",
+      "noneHint": "Set an alarm to be reminded to take a break or leave.",
+      "alarmName": "Alarm",
+      "reminderName": "Reminder",
+      "allOff": "All alarms are off",
+      "switchOn": "{name} on",
+      "switchOff": "{name} off"
+    },
+    "world": {
+      "title": "World clock",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday",
+      "offset": "{off} h",
+      "cityDay": "{city} · {day}"
+    },
+    "calendar": {
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "prevWeek": "Previous week",
+      "nextWeek": "Next week",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "grid": "Calendar",
+      "day": "{m}/{d}",
+      "dayCount": "{m}/{d}, {n, plural, one {# event} other {# events}}",
+      "dateWeek": "{w} {m}/{d}",
+      "nothingNext": "Nothing coming up",
+      "events": "{n, plural, one {# event} other {# events}}",
+      "freeNext": "Nothing scheduled. Coming up:",
+      "free": "Nothing scheduled",
+      "addExam": "Add exam",
+      "planTask": "Plan tasks",
+      "upcoming": "Coming up",
+      "exam": "Exam",
+      "allDay": "All day",
+      "month": "{m}",
+      "monthYear": "{m} {y}"
+    }
+  },
+  "exams": {
+    "title": "Exam countdown",
+    "pillLabel": "Exam countdown: {name}, {left}",
+    "sep": ", ",
+    "edit": "Edit",
+    "delete": "Delete",
+    "none": "No exams yet.",
+    "deleted": "Exam deleted",
+    "placeholder": "For example: Circuits final",
+    "name": "Exam name",
+    "date": "Exam date",
+    "time": "Exam time",
+    "cancel": "Cancel",
+    "save": "Save",
+    "add": "Add exam",
+    "countdown": {
+      "ended": "Ended",
+      "days": "{d, plural, one {# day} other {# days}} left",
+      "daysHours": "{d, plural, one {# day} other {# days}} {h} h left",
+      "hours": "{h} h left",
+      "hoursMinutes": "{h} h {m} min left",
+      "minutes": "{m} min left"
+    }
+  },
+  "scene": {
+    "sprites": {
+      "rainy-window": "Rainy night window",
+      "sakura-river": "Cherry blossom riverbank",
+      "mountain-dusk": "Mountain dusk",
+      "dusk-city": "City at dusk",
+      "red-cliffs": "Red cliffs under the moon",
+      "night-highway": "Elevated road at night",
+      "sakura-cat": "Cherry blossom embankment",
+      "spring-skytree": "Fresh green and the Skytree",
+      "koi-pond": "Koi pond",
+      "snow-deer": "Deer in the snow",
+      "river-morning": "Sumida River at dawn",
+      "maple-egret": "Red leaves and egret",
+      "stadium-path": "Seaside path",
+      "oarai-lighthouse": "Oarai lighthouse"
+    },
+    "hotspots": {
+      "night-highway": {
+        "lamp": "Street lamp (switches the light)",
+        "tower": "Street under the Skytree (city sounds)",
+        "river": "River surface",
+        "highway": "Traffic on the elevated road"
+      },
+      "sakura-cat": {
+        "cat": "The cat (start focusing)",
+        "tree": "Wind in the cherry tree",
+        "train": "Trains and the city",
+        "sky": "Sparrows"
+      },
+      "spring-skytree": {
+        "branch": "Wind in the treetops",
+        "train": "Trains and the city",
+        "leaves": "Birds in the branches"
+      },
+      "koi-pond": {
+        "water": "Pond water",
+        "reeds": "Insects in the grass",
+        "surface": "Rain on the pond"
+      },
+      "snow-deer": {
+        "water": "Melting snow stream",
+        "snow": "Wind on the snow"
+      },
+      "river-morning": {
+        "river": "Sumida River",
+        "town": "Neighborhood (city sounds)",
+        "sky": "Birds at dawn"
+      },
+      "maple-egret": {
+        "water": "Stream",
+        "leaves": "Fallen leaves and wind",
+        "egret": "Egret"
+      },
+      "stadium-path": {
+        "grass": "Wind in the pampas grass",
+        "bush": "Insects in the grass",
+        "sky": "Birds in the distance"
+      },
+      "oarai-lighthouse": {
+        "sea": "Waves",
+        "clouds": "Sea breeze",
+        "gull": "Seagulls"
+      },
+      "mountain-dusk": {
+        "forest": "Insects in the woods",
+        "clouds": "Mountain wind"
+      },
+      "dusk-city": {
+        "street": "Street (city sounds)",
+        "traffic": "Traffic",
+        "sky": "Wind between the towers"
+      },
+      "rainy-window": {
+        "window": "Window (open or close: the sound goes muffled or clear)",
+        "glass": "Rain on the glass",
+        "sky": "Thunder far away",
+        "lamp": "Candle (switches the light)",
+        "shelf": "Bookshelf (page-turning sounds)",
+        "books": "Today's tasks"
+      },
+      "sakura-river": {
+        "people": "The people by the river (start focusing)",
+        "tree": "Wind in the cherry tree",
+        "train": "Trains and the city",
+        "river": "River water"
+      },
+      "red-cliffs": {
+        "forest": "Insects in the woods",
+        "clouds": "Wind in the valley"
+      }
+    },
+    "gradients": {
+      "thermal": {
+        "name": "Heat",
+        "note": "Flowing warm colours"
+      },
+      "cotton": {
+        "name": "Cotton",
+        "note": "Pink, lilac and sky blue"
+      },
+      "lava": {
+        "name": "Lava lamp",
+        "note": "Sticky warm colours slowly melting together"
+      },
+      "aurora": {
+        "name": "Aurora",
+        "note": "A curtain of green and purple light"
+      },
+      "deepsea": {
+        "name": "Deep sea",
+        "note": "Deep blue-green"
+      },
+      "dusk": {
+        "name": "Dusk",
+        "note": "Peach, rose and purple"
+      },
+      "nightfog": {
+        "name": "Night mist",
+        "note": "Cool deep blue-grey"
+      },
+      "accent": {
+        "name": "Accent",
+        "note": "A gradient made from your accent colour"
+      },
+      "flow-thermal": {
+        "name": "Molten gold",
+        "note": "Flows like a thermal image"
+      },
+      "flow-cotton": {
+        "name": "Pink cloud",
+        "note": "Faint pink and blue"
+      },
+      "flow-deepsea": {
+        "name": "Tide",
+        "note": "Very deep, very still blue"
+      },
+      "flow-accent": {
+        "name": "Flow colour",
+        "note": "Flows in your accent colour"
+      }
+    },
+    "credit": {
+      "license": "Used with the artist's permission (non-commercial, credit required)"
+    },
+    "minimal": "Minimal",
+    "local": {
+      "numbered": "Picture {n}"
+    },
+    "aria": "Scene: {name}",
+    "spot": {
+      "toggle": "{label} on or off",
+      "level": "{label} volume"
+    },
+    "light": {
+      "focus": "Focusing",
+      "break": "On a break",
+      "idle": "In the room"
+    },
+    "presence": "{name}, {state}",
+    "weather": {
+      "clear": "Clear",
+      "cloudy": "Overcast",
+      "rain": "Rain",
+      "storm": "Heavy rain",
+      "located": "Your location",
+      "lockedLine": "Weather and time: set by you",
+      "fetching": "Getting the weather for {place}…",
+      "following": "Following the weather in {place}: {temp}°C",
+      "raining": ", raining",
+      "howGps": "(your location)",
+      "howSearch": "(city you picked)",
+      "howGuess": "(guessed from your time zone, may be off)",
+      "live": "Live",
+      "locked": "Set by me",
+      "title": "Weather outside",
+      "liveDesc": "Live: when it rains outside, it rains in the scene too. Day and night follow local time.",
+      "lockedDesc": "Set by me: one fixed weather and time.",
+      "group": "Weather and time",
+      "time": "Time",
+      "sliderLabel": "Scene time",
+      "place": "Location",
+      "placeFooter": "Your location is only used for weather and sunrise and sunset. It stays on this device.",
+      "sound": "Sound",
+      "rainSound": "Add rain sounds when it rains",
+      "rainSoundDesc": "When it's really raining outside, the rain sounds in your mix come in too.",
+      "noGeo": "This browser can't get your location",
+      "denied": "Couldn't get your location",
+      "deniedHint": "The browser didn't allow it. Try searching for a city instead.",
+      "useLocation": "Use my location",
+      "reset": "Back to default",
+      "searchCity": "Search for a city",
+      "search": "Search",
+      "notFound": "Nothing found. Try another spelling.",
+      "joiner": ", "
+    }
+  },
+  "mixer": {
+    "joiner": ", ",
+    "sounds": {
+      "rain": "Rain",
+      "thunder": "Thunder",
+      "fire": "Campfire",
+      "waves": "Waves",
+      "wind": "Wind",
+      "stream": "Stream",
+      "birds": "Birds",
+      "crickets": "Crickets",
+      "cafe": "Café",
+      "keyboard": "Keyboard",
+      "pages": "Page turning",
+      "white": "White noise",
+      "pink": "Pink noise",
+      "brown": "Brown noise"
+    },
+    "presets": {
+      "rainy-study": "Rainy study",
+      "cafe": "Café",
+      "beach": "Beach",
+      "campfire": "Campfire",
+      "noise": "White noise"
+    },
+    "sleepIn": "Sound fades out in {n} min",
+    "shared": "Shared mix",
+    "applied": "Shared mix applied",
+    "audioFail": "Couldn't start audio. Tap again.",
+    "switched": "Switched to “{name}”",
+    "copied": "Mix link copied",
+    "copyFailed": "Copy failed. Copy it by hand."
+  },
+  "alarms": {
+    "overlay": {
+      "missed": "It went off while you were away. You're seeing it now.",
+      "snooze": "Snooze 5 min",
+      "gotIt": "Got it",
+      "dismiss": "Dismiss",
+      "more": "{n} more"
+    },
+    "countdown": "Countdown",
+    "pause": "Pause countdown",
+    "resume": "Resume countdown",
+    "cancel": "Cancel countdown",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "week": {
+      "d0": "Sun",
+      "d1": "Mon",
+      "d2": "Tue",
+      "d3": "Wed",
+      "d4": "Thu",
+      "d5": "Fri",
+      "d6": "Sat"
+    },
+    "weekdayName": "{w}",
+    "once": "Once",
+    "everyday": "Every day",
+    "weekdays": "Weekdays",
+    "weekend": "Weekends",
+    "joiner": ", ",
+    "alarmName": "Alarm",
+    "reminderName": "Reminder",
+    "missedNote": "It went off while you were away",
+    "timeUp": "Time's up",
+    "missedReminder": "Missed reminder: {text}",
+    "wasAt": "Was due at {time}",
+    "countdownDone": "Countdown finished",
+    "countdownFooter": "Separate from the Pomodoro timer: noodles, laundry, waiting for someone. It rings on screen when time's up.",
+    "alarmsTitle": "Alarms and reminders",
+    "alarmsFooter": "Alarms fill the screen and ring softly until you dismiss them. You can snooze for 5 minutes. Reminders show one notification and ring once. Anything that rang while the tab was closed will show when you come back.",
+    "notify": "Notifications",
+    "pinsTitle": "Pinned on screen",
+    "pinsFooter": "Always shown above the clock, up to 5 notes.",
+    "countdownTotal": "{n} min in total, shown below the clock",
+    "minutes": "{n} min",
+    "custom": "Custom",
+    "customLabel": "Custom countdown minutes",
+    "minuteUnit": "min",
+    "start": "Start",
+    "empty": "Nothing yet. Add one below: a wake-up alarm, or a reminder like “17:00 lunch”.",
+    "nextAt": ", next {when}",
+    "toggleLabel": "{name} on or off",
+    "deleteNamed": "Delete {name}",
+    "addedAlarm": "Alarm added",
+    "addedReminder": "Reminder added",
+    "addedDesc": "{time}, {days}",
+    "time": "Time",
+    "namePlaceholder": "Name (wake up, class…)",
+    "remindPlaceholder": "What to remind you of",
+    "name": "Name",
+    "kindAlarm": "Alarm",
+    "kindReminder": "Reminder",
+    "add": "Add",
+    "removePin": "Remove “{text}”",
+    "pinPlaceholder": "Write a line",
+    "pinLabel": "Pinned note",
+    "pin": "Pin"
+  },
+  "tasks": {
+    "subjects": {
+      "subject": "Subject",
+      "createable": "Add subject “{value}”",
+      "clear": "Clear subject",
+      "toggle": "Choose subject",
+      "colorOf": "Change the colour of {name}",
+      "name": "Subject name",
+      "unarchive": "Unarchive",
+      "archive": "Archive",
+      "none": "No subjects yet.",
+      "newName": "New subject name",
+      "add": "Add subject"
+    }
+  },
+  "stats": {
+    "minutes": "{n} min",
+    "hourMinutes": "{h} h {m} min",
+    "week": {
+      "d0": "Sun",
+      "d1": "Mon",
+      "d2": "Tue",
+      "d3": "Wed",
+      "d4": "Thu",
+      "d5": "Fri",
+      "d6": "Sat"
+    },
+    "range7": "7 days",
+    "range30": "30 days",
+    "aria": "Statistics",
+    "todayFocus": "Focus today",
+    "todayPomodoros": "Pomodoros today",
+    "pomodoros": "{n, plural, one {# pomodoro} other {# pomodoros}}",
+    "streakDays": "Day streak",
+    "days": "{n, plural, one {# day} other {# days}}",
+    "daily": "Focus each day",
+    "dailyAria": "Focus minutes per day, last {n} days",
+    "dailyEmpty": "No focus records in this period yet. Start a session.",
+    "subjects": "Subjects",
+    "subjectsHint": "Pick a subject when you focus, and this splits the time by subject.",
+    "subjectsAria": "Focus time by subject",
+    "unfiled": "Unsorted",
+    "subjectsEmpty": "No focus records in this period",
+    "notes": "Recent notes",
+    "notesHint": "Write a line for “What you finished” when a session ends, and it shows up here.",
+    "weeks": "Last {n} weeks",
+    "total": "Total {dur}",
+    "bestHour": ", most focus around {h}:00",
+    "weeksAria": "Focus minutes per day, last {n} weeks",
+    "notYet": "Not yet",
+    "noRecords": "No records yet",
+    "share": "Share",
+    "shareTitle": "This week's share image",
+    "shareDesc": "Draw this week as a picture over the scene you're in now.",
+    "download": "Download"
+  },
+  "music": {
+    "playing": "Now playing",
+    "play": "Play",
+    "pause": "Pause",
+    "next": "Next track",
+    "close": "Close",
+    "panel": "Music panel",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Music volume",
+    "pauseNamed": "Pause: {title}",
+    "playNamed": "Play: {title}",
+    "position": "Playback position",
+    "progress": "Playback progress",
+    "expand": "Expand",
+    "brand": "Nook",
+    "album": "Nook, generated",
+    "pausedTag": " (paused)",
+    "brandPlace": "{brand} · {place}",
+    "spotifyOn": "Spotify · {device}",
+    "otherDevice": "Other device",
+    "spotifyPreview": "Spotify (30-second previews)",
+    "generated": "Generated · {mood}",
+    "library": "Library",
+    "lofi": "Lofi Girl radio",
+    "link": "Link",
+    "previous": "Previous track",
+    "media": {
+      "openIn": "Open in {platform}",
+      "collapse": "Collapse",
+      "expandPlayer": "Expand player",
+      "nextStation": "Next station",
+      "prevStation": "Previous station",
+      "unshuffle": "Turn off shuffle",
+      "shuffle": "Shuffle",
+      "loopOff": "Turn off loop",
+      "loopList": "Loop playlist",
+      "playlistPos": "Track {n} of {total} in the list",
+      "playNow": "Playing",
+      "loopTag": "Loop",
+      "stationPlaceholder": "Radio",
+      "tracksCount": "{n, plural, one {# track} other {# tracks}}",
+      "fromAlbum": "Playing from album · {artists}",
+      "fromPlaylist": "Playing from playlist · {artists}",
+      "track": "Song · {artists}",
+      "playlist": "Playlist · {sub}",
+      "artistJoiner": ", ",
+      "searchPlaceholder": "Search songs, albums, playlists",
+      "searchLabel": "Search Spotify",
+      "needScope": "To see your playlists and recent plays, Spotify needs you to authorise again.",
+      "reconnect": "Reconnect",
+      "results": "Search results",
+      "notFound": "No results for “{q}”",
+      "recent": "Recently played",
+      "yourMusic": "Your music",
+      "likedSongs": "Liked songs",
+      "likeHint": "Songs you ♥ in Spotify",
+      "noPlaylists": "You don't have any playlists yet.",
+      "loading": "Loading",
+      "nowTag": " · playing",
+      "albumLine": "Album · {artists}"
+    },
+    "notStarted": "Spotify didn't start playing",
+    "likeNeedsLogin": "Sign in to Spotify again",
+    "likeNeedsLoginHint": "Liking songs needs permission to edit your library, which the old sign-in doesn't have. Sign out of Spotify and sign in once more.",
+    "remoteOn": "{artist} · playing on “{device}”",
+    "remoteStopped": "{artist} · paused on “{device}”",
+    "remoteLine": "Spotify is playing “{title}” on “{device}”",
+    "pressToStart": "Press play to start",
+    "connecting": "Connecting to Spotify…",
+    "repeatAll": "Repeat playlist",
+    "repeatOne": "Repeat this track",
+    "repeatOff": "Turn off repeat",
+    "upNext": "Up next",
+    "openInSpotify": "Open in Spotify",
+    "signOut": "Sign out of Spotify",
+    "closeSpotify": "Close Spotify",
+    "enlarge": "Enlarge cover",
+    "premium": "This Spotify account isn't Premium, so you can only hear previews.",
+    "preview": "These are 30-second previews from the embedded player. Your browser blocked it from reading your Spotify sign-in. That's not your fault.",
+    "signInFail": "Couldn't sign in with Spotify",
+    "signInFull": "Sign in with Spotify to hear full tracks",
+    "signInHint": "To hear full tracks, set up Spotify sign-in under Music → My links.",
+    "spf": {
+      "notStarted": "Spotify didn't start playing",
+      "likeNeedsLogin": "Sign in to Spotify again",
+      "likeNeedsLoginHint": "Liking songs needs permission to edit your library, which the old sign-in doesn't have. Sign out of Spotify and sign in once more.",
+      "remoteOn": "{artist} · playing on “{device}”",
+      "remoteStopped": "{artist} · paused on “{device}”",
+      "remoteLine": "Spotify is playing “{title}” on “{device}”",
+      "pressToStart": "Press play to start",
+      "connecting": "Connecting to Spotify…",
+      "repeatAll": "Repeat playlist",
+      "repeatOne": "Repeat this track",
+      "repeatOff": "Turn off repeat",
+      "upNext": "Up next",
+      "openInSpotify": "Open in Spotify",
+      "signOut": "Sign out of Spotify",
+      "closeSpotify": "Close Spotify",
+      "enlarge": "Enlarge cover",
+      "premium": "Full playback needs Spotify Premium. This account can only hear previews.",
+      "preview": "These are 30-second previews from the embedded player. Your browser blocked it from reading your Spotify sign-in. That's not your fault.",
+      "signInFail": "Couldn't sign in with Spotify",
+      "signInFull": "Sign in with Spotify to hear full tracks",
+      "signInHint": "To hear full tracks, set up Spotify sign-in under Music → My links."
+    },
+    "like": "Add to liked songs",
+    "unlike": "Remove from liked songs",
+    "noSecure": "This browser doesn't support secure sign-in (Web Crypto is missing).",
+    "badHost": "Spotify only accepts sign-in from HTTPS sites or from this computer at 127.0.0.1. {host} on the local network won't work. Sign-in works on the live (https) site; in development, open http://127.0.0.1:{port} on the computer running Nook.",
+    "noClientId": "Paste your Spotify Client ID first.",
+    "loginLost": "Spotify sign-in lost: {msg}",
+    "noBrowser": "This browser can't play Spotify ({msg}).",
+    "playError": "Playback error: {msg}",
+    "autoplay": "The browser blocked autoplay. Press play again.",
+    "playerDown": "Couldn't reach the Spotify player.",
+    "notReady": "The Spotify player isn't ready yet.",
+    "auth": {
+      "noSecure": "This browser doesn't support secure sign-in (Web Crypto is missing).",
+      "badHost": "Spotify only accepts sign-in from HTTPS sites or from this computer at 127.0.0.1. {host} on the local network won't work. Sign-in works on the live (https) site; in development, open http://127.0.0.1:{port} on the computer running Nook.",
+      "noClientId": "Paste your Spotify Client ID first."
+    },
+    "sdk": {
+      "premium": "This Spotify account isn't Premium, so you can only hear previews.",
+      "loginLost": "Spotify sign-in lost: {msg}",
+      "noBrowser": "This browser can't play Spotify ({msg}).",
+      "playError": "Playback error: {msg}",
+      "autoplay": "The browser blocked autoplay. Press play again.",
+      "playerDown": "Couldn't reach the Spotify player.",
+      "notReady": "The Spotify player isn't ready yet.",
+      "sessionExpired": "Your Spotify sign-in expired. Sign in again.",
+      "refused": "Spotify refused (403): {msg}. In development, add your Spotify email under the app's Dashboard → User Management.",
+      "responded": "Spotify responded {status}: {msg}",
+      "noDevice": "Spotify can't find the Nook player. Open the Devices menu in the Spotify app and look for the Nook device.",
+      "noDetails": "No details"
+    },
+    "engine": {
+      "playerTitle": "{platform} player",
+      "pickInPlayer": "Pick and play tracks in the player",
+      "generatedBy": "Generated by Nook",
+      "spotifyPlayer": "Spotify player",
+      "playInEmbed": "Play it in the embedded window",
+      "pasteToPlay": "Paste a link, then it plays in the embedded window",
+      "videoBlocked": "This video can't play outside YouTube",
+      "videoBlockedHint": "It may be removed, private, or blocked from embedding",
+      "keys": {
+        "rhodes": "Electric piano",
+        "vibes": "Vibraphone",
+        "piano": "Piano",
+        "nylon": "Guitar",
+        "pad": "Synth pad",
+        "chip": "Square wave"
+      },
+      "groove": {
+        "boombap": "Boom bap",
+        "laidback": "Laid-back",
+        "halftime": "Half-time",
+        "shuffle": "Swing",
+        "sparse": "Sparse",
+        "broken": "Broken beat"
+      },
+      "songs": {
+        "chill": {
+          "n0": "Afternoon by the window",
+          "n1": "Take it slow",
+          "n2": "Warm tea",
+          "n3": "Weekend desk",
+          "n4": "Sunny notes",
+          "n5": "Walk home",
+          "n6": "Half a coffee",
+          "n7": "Pencil shavings",
+          "n8": "Convenience store in the rain",
+          "n9": "Balcony plants",
+          "n10": "Waking from a nap",
+          "n11": "Outside the slow train window"
+        },
+        "jazzy": {
+          "n0": "Late-night radio",
+          "n1": "The shop on the corner",
+          "n2": "Blue chords",
+          "n3": "Streetlights after rain",
+          "n4": "Little jazz bar",
+          "n5": "Sunday morning",
+          "n6": "A bit of improv",
+          "n7": "Old records",
+          "n8": "Last bus",
+          "n9": "Basement band",
+          "n10": "Neon reflections",
+          "n11": "Coffee refill"
+        },
+        "sleepy": {
+          "n0": "Heavy eyelids",
+          "n1": "Under the covers",
+          "n2": "The moon walks slowly",
+          "n3": "A quiet hallway",
+          "n4": "One page before sleep",
+          "n5": "Blanket",
+          "n6": "Faint light",
+          "n7": "Night train",
+          "n8": "The alarm is off",
+          "n9": "Light under the blanket",
+          "n10": "Rainy small hours",
+          "n11": "Counting sheep"
+        },
+        "piano": {
+          "n0": "Étude",
+          "n1": "Practice room",
+          "n2": "White and black keys",
+          "n3": "Music room in the rain",
+          "n4": "A letter to myself",
+          "n5": "Echo",
+          "n6": "One lamp",
+          "n7": "Adagio",
+          "n8": "Cat on the windowsill",
+          "n9": "Old piano",
+          "n10": "After school",
+          "n11": "Grey afternoon"
+        },
+        "ambient": {
+          "n0": "Cloud layer",
+          "n1": "Distance",
+          "n2": "Tide",
+          "n3": "In the fog",
+          "n4": "Breath",
+          "n5": "Aurora",
+          "n6": "Windless lake",
+          "n7": "Long night",
+          "n8": "Deep sea",
+          "n9": "Stardust",
+          "n10": "Snowfield",
+          "n11": "Before dawn"
+        },
+        "bossa": {
+          "n0": "Sea breeze",
+          "n1": "Lemon soda",
+          "n2": "Afternoon balcony",
+          "n3": "Rain in Rio",
+          "n4": "Rattan chair",
+          "n5": "Beach sandals",
+          "n6": "Tipsy",
+          "n7": "End of summer",
+          "n8": "Under the palms",
+          "n9": "Iced coffee",
+          "n10": "Blue parasol",
+          "n11": "Dusk at the pier"
+        },
+        "chiptune": {
+          "n0": "Level one",
+          "n1": "Save point",
+          "n2": "Pixel forest",
+          "n3": "Secret level",
+          "n4": "Continue",
+          "n5": "8-bit night",
+          "n6": "Item shop",
+          "n7": "Before the final boss",
+          "n8": "Coins",
+          "n9": "Jump",
+          "n10": "Maze",
+          "n11": "Stage clear"
+        }
+      }
+    },
+    "platforms": {
+      "youtube": "YouTube",
+      "spotify": "Spotify",
+      "soundcloud": "SoundCloud",
+      "apple": "Apple Music",
+      "netease": "NetEase Cloud Music"
+    },
+    "errors": {
+      "audio-locked": "Your browser hasn't allowed sound yet. Press play again",
+      "empty-library": "The library is empty for now, so generated music is playing",
+      "bad-spotify-url": "Paste a valid Spotify share link first",
+      "youtube-api-blocked": "Couldn't load the YouTube player (it may be blocked or you're offline)",
+      "soundcloud-api-blocked": "Couldn't load the SoundCloud player (it may be blocked or you're offline)",
+      "bad-link": "Paste a music link first"
+    },
+    "unplayable": "Couldn't play the music"
+  },
+  "social": {
+    "copied": "Copied {what}",
+    "signInFirst": "Sign in to {what}",
+    "signInDetail": "Friends and groups need an account, so you can see how long you've each studied this week on any device.",
+    "signIn": "Sign in",
+    "addFriendVerb": "add friends",
+    "joinGroupVerb": "join a study group",
+    "loading": "Loading…",
+    "yourCode": "Your friend code",
+    "friendCode": "friend code",
+    "copyFriendCode": "Copy friend code",
+    "invited": "Invitation sent",
+    "friendCodeInput": "Your friend's code",
+    "addFriend": "Add friend",
+    "wantsToAdd": "Wants to add you",
+    "accept": "Accept",
+    "decline": "Decline",
+    "noFriends": "No friends yet. Share your friend code with classmates. Once you've added each other, you'll see how long you studied this week.",
+    "thisWeek": "Focus this week",
+    "youParen": " (you)",
+    "deleteFriend": "Delete friend {name}",
+    "pending": "Waiting for: {names}",
+    "joiner": ", ",
+    "members": "{n, plural, one {# person} other {# people}}",
+    "goalLine": " · {goal} a week each · {n} reached it",
+    "copyInvite": "Copy invite code",
+    "inviteCode": "invite code",
+    "newInvite": "New invite code",
+    "leaveGroup": "Leave group",
+    "owner": "Owner",
+    "noGroups": "Start a group with classmates, set a weekly goal, and see how long everyone studied this week.",
+    "createGroup": "Create a group",
+    "joinByCode": "Join with an invite code",
+    "groupCreated": "Group created",
+    "groupJoined": "Joined the group",
+    "groupName": "For example: Finals push",
+    "groupNameLabel": "Group name",
+    "weeklyGoal": "Weekly goal per person (hours)",
+    "weeklyGoalLabel": "Weekly goal in hours",
+    "cancel": "Cancel",
+    "create": "Create",
+    "codePlaceholder": "6-character invite code",
+    "codeLabel": "Group invite code",
+    "join": "Join",
+    "together": "Study together",
+    "tabRoom": "Room",
+    "tabFriends": "Friends",
+    "tabFriendsCount": "Friends ({n})",
+    "tabGroups": "Groups",
+    "roomFailed": "Couldn't open the room",
+    "tryAgain": "Try again.",
+    "noServer": "The server didn't respond. Try again.",
+    "offline": "You're offline. Connect to the internet and try again.",
+    "codeLength": "A room code is 6 characters",
+    "codeExample": "For example k7m2qx, or paste the invite link",
+    "openHint": "Open a room, send the link to friends, and study with the same Pomodoro timer.",
+    "openRoom": "Open a room",
+    "roomInput": "Room code or invite link",
+    "roomCode": "Room code",
+    "linkCopied": "Invite link copied",
+    "copyByHand": "Copy it by hand",
+    "peopleInRoom": "{n, plural, one {# person} other {# people}} in the room",
+    "connecting": "Connecting…",
+    "you": "You",
+    "host": "Host",
+    "focusedMin": "Focused {n} min",
+    "cheer": "Cheer everyone on",
+    "cheered": "Cheered everyone on",
+    "leave": "Leave",
+    "nameHint": "How others see you: ",
+    "rename": "Rename",
+    "stateFocus": "Focusing",
+    "stateBreak": "On a break",
+    "stateIdle": "In the room",
+    "noSomething": "That didn't work. Try again.",
+    "roomClosed": "This study room has been closed",
+    "backOwn": "Back to your own room.",
+    "onlyYourView": "Only your view changed",
+    "sceneByHost": "The host picks the scene for the room. When they change it, yours changes too.",
+    "copyLink": "Copy link",
+    "fmt": {
+      "hour": "{h} h",
+      "hourMin": "{h} h {m} min",
+      "min": "{n} min"
     }
   }
 }

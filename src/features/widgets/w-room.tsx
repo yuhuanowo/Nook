@@ -33,11 +33,11 @@ import { defaultLocation } from "@/engines/bridge/derive";
 import type { SoundId } from "@/engines/bridge/types";
 import { YOUTUBE_STATIONS, useMusic } from "@/engines/music";
 import type { Mood } from "@/engines/music/types";
-import { PLATFORM_NAME } from "@/engines/music/sources/links";
+import { platformName } from "@/engines/music/sources/links";
 import { MusicBars } from "@/features/music/MusicBars";
 import { playback, playbackProgress, useNowPlayingInfo } from "@/features/music/nowPlaying";
 import { useSpotifyAuth } from "@/features/music/spotify-auth";
-import { SOUND_META } from "@/features/mixer/sounds";
+import { SOUND_META, soundName } from "@/features/mixer/sounds";
 import { setSound } from "@/features/mixer/actions";
 import { QUOTES, hhmm, quote } from "@/features/room/copy";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
@@ -46,14 +46,14 @@ import { requestBrowserLocation, useGeoPermission } from "@/lib/weather/useWeath
 import { useRoomLive } from "@/features/rooms/store";
 import { useNow } from "@/lib/useNow";
 import type { Forecast } from "@/lib/weather/forecast";
-import { Caption, type BodyProps } from "./parts";
+import { Caption, WEEK_KEYS, placeText, type BodyProps, type WT } from "./parts";
 import { CardCover } from "@/features/music/CoverBackdrop";
 import { useCached } from "@/lib/cache";
 import type { SizeKey } from "./store";
 import { Empty, Hero, Meta, TINT, wmo } from "./kit";
 import { BrandTile } from "@yuhuanowo/yunui/patterns";
 import { LINK_BRAND } from "@/features/music/brand";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 /* ================= weather ================= */
 
@@ -78,12 +78,13 @@ function useForecast(lat: number, lon: number): Forecast | null {
 }
 
 export function WeatherBody({ size, opts }: BodyProps) {
+  const tt = useTranslations("widgets");
   const w = useBridge((s) => s.weather);
   const location = useBridge((s) => s.location);
   const where = useWeatherPlaceInfo();
   const geo = useGeoPermission();
   const openWeather = () => useRoomUi.getState().setSettings(true, "scene");
-  const place = where.name;
+  const place = placeText(tt, where.name, where.how === "guess");
   const hour12 = useRoomPrefs((s) => s.hour12);
   const now = useNow(60_000);
   const loc = location ?? defaultLocation();
@@ -101,25 +102,28 @@ export function WeatherBody({ size, opts }: BodyProps) {
   const head = (
     <div className="flex min-w-0 flex-col">
       {/* where this is, and how Nook knows: located, picked, or only a guess from the time zone */}
-      <p className="flex min-w-0 items-center gap-1 text-sm font-semibold" title={where.how === "gps" ? "定位到的位置" : where.how === "search" ? "你選的城市" : "依時區推測：點一下設定位置"}>
+      <p
+        className="flex min-w-0 items-center gap-1 text-sm font-semibold"
+        title={where.how === "gps" ? tt("weather.gpsTitle") : where.how === "search" ? tt("weather.pickedTitle") : tt("weather.guessTitle")}
+      >
         {where.how === "gps" ? (
-          <LocateFixed className="size-3.5 shrink-0" aria-label="定位到的位置" />
+          <LocateFixed className="size-3.5 shrink-0" aria-label={tt("weather.gpsTitle")} />
         ) : where.how === "search" ? (
-          <MapPin className="size-3.5 shrink-0" aria-label="你選的城市" />
+          <MapPin className="size-3.5 shrink-0" aria-label={tt("weather.pickedTitle")} />
         ) : null}
         <span className="truncate">{place}</span>
         {where.how === "guess" &&
           (size === "s" ? (
-            <Button size="sm" variant="outline" className="nook-widget-ctl h-4 shrink-0 rounded-full px-1.5 text-[10px] font-normal" title="依時區推測的位置：點一下設定" onClick={openWeather}>
-              推測
+            <Button size="sm" variant="outline" className="nook-widget-ctl h-4 shrink-0 rounded-full px-1.5 text-[10px] font-normal" title={tt("weather.guessHint")} onClick={openWeather}>
+              {tt("weather.guess")}
             </Button>
           ) : geo === "denied" ? (
             // the browser said no: asking again does nothing, so offer the city search instead
             <span className="ml-1 flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
-              沒允許定位
+              {tt("weather.denied")}
               <Button size="sm" variant="secondary" className="nook-widget-ctl h-6 gap-1 px-2 text-[11px] font-normal" onClick={openWeather}>
                 <MapPin className="size-3" />
-                選城市
+                {tt("weather.pickCity")}
               </Button>
             </span>
           ) : (
@@ -130,12 +134,12 @@ export function WeatherBody({ size, opts }: BodyProps) {
               onClick={() =>
                 void requestBrowserLocation().then((ok) => {
                   // denied now shows on the widget itself (沒允許定位 · 選城市); this covers a timeout
-                  if (!ok) toast.info("沒拿到你的位置", "可以在設定 → 場景與天氣搜尋你的城市。");
+                  if (!ok) toast.info(tt("weather.noLocation"), tt("weather.noLocationHint"));
                 })
               }
             >
               <LocateFixed className="size-3" />
-              用我的位置
+              {tt("weather.useLocation")}
             </Button>
           ))}
       </p>
@@ -143,7 +147,7 @@ export function WeatherBody({ size, opts }: BodyProps) {
       {nowTemp != null ? (
         <Hero className={cn("mt-0.5 font-light", size === "l" ? "text-[46px]" : size === "m" ? "text-[38px]" : "text-[44px]")}>{`${deg(nowTemp)}°`}</Hero>
       ) : (
-        <span aria-label="氣溫載入中" className={cn("mt-2 block animate-pulse rounded-lg bg-tile", size === "m" ? "h-9 w-16" : "h-10 w-20")} />
+        <span aria-label={tt("weather.loading")} className={cn("mt-2 block animate-pulse rounded-lg bg-tile", size === "m" ? "h-9 w-16" : "h-10 w-20")} />
       )}
     </div>
   );
@@ -151,9 +155,9 @@ export function WeatherBody({ size, opts }: BodyProps) {
     <div className="min-w-0">
       <p className="flex items-center gap-1.5 text-sm font-medium">
         <Icon className="size-4 shrink-0" aria-hidden />
-        <span className="truncate">{label}</span>
+        <span className="truncate">{tt(`wmo.${label}`)}</span>
       </p>
-      {today && <p className="text-xs text-muted-foreground tabular-nums">{`高 ${deg(today.max)}° 低 ${deg(today.min)}°`}</p>}
+      {today && <p className="text-xs text-muted-foreground tabular-nums">{tt("weather.highLow", { hi: deg(today.max), lo: deg(today.min) })}</p>}
     </div>
   );
   if (size === "s")
@@ -169,9 +173,9 @@ export function WeatherBody({ size, opts }: BodyProps) {
       {hours.map((h, i) => {
         const g = wmo(h.code, h.isDay);
         return (
-          <li key={h.t} className="flex flex-col items-center gap-[3px]" aria-label={`${g.label}${h.pop >= 30 ? `，降雨機率 ${h.pop}%` : ""}`}>
+          <li key={h.t} className="flex flex-col items-center gap-[3px]" aria-label={`${tt(`wmo.${g.label}`)}${h.pop >= 30 ? tt("weather.precip", { pct: h.pop }) : ""}`}>
             <span className="text-[10px] leading-none text-muted-foreground tabular-nums">
-              {i === 0 ? "現在" : hour12 ? `${new Date(h.t).getHours() % 12 || 12}${new Date(h.t).getHours() < 12 ? "a" : "p"}` : `${new Date(h.t).getHours()} 時`}
+              {i === 0 ? tt("weather.now") : hour12 ? `${new Date(h.t).getHours() % 12 || 12}${new Date(h.t).getHours() < 12 ? "a" : "p"}` : tt("weather.hour", { n: new Date(h.t).getHours() })}
             </span>
             <span className="relative">
               <g.Icon className="size-4" aria-hidden />
@@ -181,7 +185,7 @@ export function WeatherBody({ size, opts }: BodyProps) {
           </li>
         );
       })}
-      {hours.length === 0 && <li className="col-span-6 text-xs text-muted-foreground">取得預報中…</li>}
+      {hours.length === 0 && <li className="col-span-6 text-xs text-muted-foreground">{tt("weather.fetching")}</li>}
     </ul>
   );
   if (size === "m")
@@ -210,8 +214,8 @@ export function WeatherBody({ size, opts }: BodyProps) {
           const g = wmo(d.code);
           return (
             <li key={d.day} className="grid h-5 grid-cols-[2.5rem_1.25rem_2rem_1fr_2rem] items-center gap-2 text-[13px]">
-              <span className="font-medium">{i === 0 ? "今天" : `週${"日一二三四五六"[new Date(d.day + "T00:00").getDay()]}`}</span>
-              <g.Icon className="size-4" aria-label={g.label} />
+              <span className="font-medium">{i === 0 ? tt("weather.today") : tt("clock.dayCaption", { w: tt(`week.${WEEK_KEYS[new Date(d.day + "T00:00").getDay()]}`) })}</span>
+              <g.Icon className="size-4" aria-label={tt(`wmo.${g.label}`)} />
               <span className="text-right text-xs text-muted-foreground tabular-nums">{deg(d.min)}°</span>
               <span className="relative h-1.5 rounded-full bg-black/20">
                 <span
@@ -250,6 +254,7 @@ const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec %
 
 /** Where the song is: a slider you can drag when the player allows seeking, else a plain bar. */
 function SongProgress({ seekable, compact }: { seekable: boolean; compact?: boolean }) {
+  const tt = useTranslations("widgets");
   useNow(1000);
   const p = playbackProgress();
   const [drag, setDrag] = useState<number | null>(null);
@@ -259,7 +264,7 @@ function SongProgress({ seekable, compact }: { seekable: boolean; compact?: bool
     <div className={cn(!compact && "space-y-0.5")}>
       {seekable && !compact ? (
         <Slider
-          label="播放位置"
+          label={tt("music.position")}
           value={[at]}
           max={Math.max(1, p.duration)}
           step={1}
@@ -271,7 +276,7 @@ function SongProgress({ seekable, compact }: { seekable: boolean; compact?: bool
           size="sm"
         />
       ) : (
-        <Progress value={(at / p.duration) * 100} label="播放位置" className="h-1" />
+        <Progress value={(at / p.duration) * 100} label={tt("music.position")} className="h-1" />
       )}
       {!compact && (
         <div className="flex justify-between text-[10px] text-muted-foreground tabular-nums">
@@ -283,19 +288,12 @@ function SongProgress({ seekable, compact }: { seekable: boolean; compact?: bool
   );
 }
 
-const MOODS: { value: Mood; label: string }[] = [
-  { value: "chill", label: "放鬆" },
-  { value: "jazzy", label: "爵士" },
-  { value: "piano", label: "鋼琴" },
-  { value: "sleepy", label: "慵懶" },
-  { value: "ambient", label: "環境" },
-  { value: "bossa", label: "巴薩" },
-  { value: "chiptune", label: "8-bit" },
-];
+const MOODS: Mood[] = ["chill", "jazzy", "piano", "sleepy", "ambient", "bossa", "chiptune"];
 const chip = (on: boolean) => cn("h-7 shrink-0 rounded-full px-2.5 text-xs font-normal", on && "font-medium");
 
 /** While generated music or a station plays: switch the style / the station right on the widget. */
 function MusicChoices() {
+  const tt = useTranslations("widgets");
   const source = useMusic((s) => s.source);
   const mood = useMusic((s) => s.mood);
   const station = useMusic((s) => s.youtubeStation);
@@ -304,18 +302,11 @@ function MusicChoices() {
       <div
         className="nook-widget-ctl -mx-4 flex gap-1 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-24px),transparent)] [scrollbar-width:none]"
         role="group"
-        aria-label="音樂風格"
+        aria-label={tt("music.styles")}
       >
         {MOODS.map((m) => (
-          <Button
-            key={m.value}
-            size="sm"
-            variant={m.value === mood ? "primary" : "secondary"}
-            aria-pressed={m.value === mood}
-            className={chip(m.value === mood)}
-            onClick={() => useMusic.getState().setMood(m.value)}
-          >
-            {m.label}
+          <Button key={m} size="sm" variant={m === mood ? "primary" : "secondary"} aria-pressed={m === mood} className={chip(m === mood)} onClick={() => useMusic.getState().setMood(m)}>
+            {tt(`music.moods.${m}`)}
           </Button>
         ))}
       </div>
@@ -325,7 +316,7 @@ function MusicChoices() {
       <div
         className="nook-widget-ctl -mx-4 flex gap-1 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-24px),transparent)] [scrollbar-width:none]"
         role="group"
-        aria-label="電台"
+        aria-label={tt("music.stations")}
       >
         {YOUTUBE_STATIONS.map((st) => (
           <Button
@@ -356,18 +347,19 @@ const startSource = async (src: "generative" | "youtube") => {
 
 /** Nothing playing: start something right here (generated, a station, your Spotify), and what you played lately. */
 function StartMusic({ size }: { size: SizeKey }) {
+  const tt = useTranslations("widgets");
   const spotify = useSpotifyAuth((x) => x.signedIn);
   const recent = useMusic((s) => s.recentLinks);
   const choices = [
-    { key: "gen", label: "即時生成", Icon: Sparkles, go: () => void startSource("generative") },
-    { key: "yt", label: "Lofi 電台", Icon: Radio, go: () => void startSource("youtube") },
-    { key: "sp", label: spotify ? "你的 Spotify" : "連 Spotify", Icon: ListMusic, go: openSpotify },
+    { key: "gen", label: tt("music.generate"), Icon: Sparkles, go: () => void startSource("generative") },
+    { key: "yt", label: tt("music.lofi"), Icon: Radio, go: () => void startSource("youtube") },
+    { key: "sp", label: spotify ? tt("music.yourSpotify") : tt("music.connectSpotify"), Icon: ListMusic, go: openSpotify },
   ];
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={Music2}>正在播放</Caption>
-        <p className="nook-empty mt-auto text-sm font-semibold">沒在播放</p>
+        <Caption icon={Music2}>{tt("music.title")}</Caption>
+        <p className="nook-empty mt-auto text-sm font-semibold">{tt("music.idle")}</p>
         <div className="nook-widget-ctl mt-2 flex justify-between">
           {choices.map((c) => (
             <IconButton key={c.key} label={c.label} icon={<c.Icon />} onClick={c.go} className="size-9 rounded-xl bg-tile [&_svg]:size-4" />
@@ -377,24 +369,24 @@ function StartMusic({ size }: { size: SizeKey }) {
     );
   return (
     <div className="flex h-full flex-col">
-      <Caption icon={Music2}>正在播放</Caption>
+      <Caption icon={Music2}>{tt("music.title")}</Caption>
       {size === "l" && recent.length > 0 && (
         <ul className="nook-widget-ctl mt-2 flex min-h-0 flex-col gap-0.5 overflow-hidden">
-          <li className="px-1 text-xs text-muted-foreground">最近播過</li>
+          <li className="px-1 text-xs text-muted-foreground">{tt("music.recent")}</li>
           {recent.slice(0, 4).map((x) => (
             <li key={x.url}>
               <Button size="sm" variant="ghost" className="h-8 w-full justify-start gap-2 px-1.5 font-normal" onClick={() => void useMusic.getState().playLink(x.url)}>
                 <BrandTile brand={LINK_BRAND[x.platform]} size={20} />
                 <span className="truncate">{x.title ?? x.url.replace(/^https:\/\/(www\.)?/, "")}</span>
-                <span className="ml-auto shrink-0 text-xs text-muted-foreground">{PLATFORM_NAME[x.platform]}</span>
+                <span className="ml-auto shrink-0 text-xs text-muted-foreground">{platformName(x.platform)}</span>
               </Button>
             </li>
           ))}
         </ul>
       )}
       <div className="nook-empty mt-auto">
-        <p className="text-sm font-semibold">放點音樂陪你讀</p>
-        {size === "l" && <Meta>生成音樂、Lofi Girl 電台，或你的 Spotify 歌單。</Meta>}
+        <p className="text-sm font-semibold">{tt("music.startTitle")}</p>
+        {size === "l" && <Meta>{tt("music.startHint")}</Meta>}
         <div className="nook-widget-ctl mt-2 grid grid-cols-3 gap-1.5">
           {choices.map((c) => (
             <Button key={c.key} size="sm" variant="secondary" className="h-9 min-w-0 gap-1.5 px-2 text-xs" onClick={c.go}>
@@ -427,6 +419,7 @@ function MusicBackdrop({ children }: { children: React.ReactNode }) {
 }
 
 function MusicContent({ size }: { size: SizeKey }) {
+  const tt = useTranslations("widgets");
   // the same answer the players and the system's Now Playing use: Nook's music, YouTube, Spotify (here or on another device)
   const now = useNowPlayingInfo();
   const volume = useMusic((s) => s.volume);
@@ -448,22 +441,24 @@ function MusicContent({ size }: { size: SizeKey }) {
   );
   const ib = (big?: boolean) => (big ? "size-10 [&_svg]:size-5" : "size-8 [&_svg]:size-4");
   const like = async () => {
-    if (!(await playback.like())) toast.info("要重新連結 Spotify", "按讚需要讀寫收藏的權限，到音樂面板的 Spotify 分頁重新連結一次。");
+    if (!(await playback.like())) toast.info(tt("music.relink"), tt("music.relinkHint"));
   };
   const controls = (big?: boolean) => (
     <div className="nook-widget-ctl flex items-center gap-0.5">
-      {big && now.can.shuffle && <IconButton label={now.shuffle ? "關閉隨機播放" : "隨機播放"} icon={<Shuffle />} pressed={!!now.shuffle} onClick={() => playback.shuffle()} className={ib()} />}
-      {now.can.prev && <IconButton label="上一首" icon={<SkipBack className="fill-current" />} onClick={() => playback.prev()} className={ib(big)} />}
+      {big && now.can.shuffle && (
+        <IconButton label={now.shuffle ? tt("music.unshuffle") : tt("music.shuffle")} icon={<Shuffle />} pressed={!!now.shuffle} onClick={() => playback.shuffle()} className={ib()} />
+      )}
+      {now.can.prev && <IconButton label={tt("music.prev")} icon={<SkipBack className="fill-current" />} onClick={() => playback.prev()} className={ib(big)} />}
       <IconButton
-        label={now.playing ? "暫停" : "播放"}
+        label={now.playing ? tt("music.pause") : tt("music.play")}
         icon={now.playing ? <Pause className="fill-current" /> : <Play className="fill-current" />}
         onClick={() => playback.toggle()}
         className={ib(big)}
       />
-      {now.can.next && <IconButton label="下一首" icon={<SkipForward className="fill-current" />} onClick={() => playback.next()} className={ib(big)} />}
+      {now.can.next && <IconButton label={tt("music.next")} icon={<SkipForward className="fill-current" />} onClick={() => playback.next()} className={ib(big)} />}
       {big && now.can.shuffle && (
         <IconButton
-          label={["重複播放清單", "重複這首", "關閉重複"][now.repeat ?? 0]}
+          label={[tt("music.repeatAll"), tt("music.repeatOne"), tt("music.repeatOff")][now.repeat ?? 0]}
           icon={now.repeat === 2 ? <Repeat1 /> : <Repeat />}
           pressed={(now.repeat ?? 0) > 0}
           onClick={() => playback.repeat()}
@@ -472,7 +467,7 @@ function MusicContent({ size }: { size: SizeKey }) {
       )}
       {now.can.like && (
         <IconButton
-          label={now.liked ? "從已按讚的歌曲移除" : "加到已按讚的歌曲"}
+          label={now.liked ? tt("music.unlike") : tt("music.like")}
           icon={<Heart className={now.liked ? "fill-current text-primary" : undefined} />}
           pressed={!!now.liked}
           onClick={() => void like()}
@@ -502,7 +497,7 @@ function MusicContent({ size }: { size: SizeKey }) {
             <SongProgress seekable={false} compact />
           </div>
           <IconButton
-            label={now.playing ? "暫停" : "播放"}
+            label={now.playing ? tt("music.pause") : tt("music.play")}
             icon={now.playing ? <Pause className="fill-current" /> : <Play className="fill-current" />}
             onClick={() => playback.toggle()}
             className="nook-widget-ctl -my-1 -mr-1.5 size-8 [&_svg]:size-4"
@@ -542,14 +537,14 @@ function MusicContent({ size }: { size: SizeKey }) {
       <MusicChoices />
       <div className="nook-widget-ctl mt-auto flex items-center gap-2">
         <IconButton
-          label={volume > 0 ? "靜音" : "取消靜音"}
+          label={volume > 0 ? tt("music.mute") : tt("music.unmute")}
           icon={volume > 0 ? <Volume2 /> : <VolumeX />}
           onClick={() => useMusic.getState().setVolume(volume > 0 ? 0 : 0.6)}
           className="size-8 [&_svg]:size-4"
         />
-        <Slider label="音樂音量" value={[Math.round(volume * 100)]} max={100} step={1} onValueChange={([v]) => useMusic.getState().setVolume(v / 100)} size="sm" />
+        <Slider label={tt("music.volume")} value={[Math.round(volume * 100)]} max={100} step={1} onValueChange={([v]) => useMusic.getState().setVolume(v / 100)} size="sm" />
         <Button size="sm" variant="ghost" className="h-8 shrink-0 px-2 text-xs" onClick={() => useRoomUi.getState().openPanel("music")}>
-          換音樂
+          {tt("music.change")}
         </Button>
       </div>
     </div>
@@ -562,6 +557,8 @@ const FAVOURITES: SoundId[] = ["rain", "fire", "cafe", "wind", "waves", "brown"]
 const ALL_SOUNDS: SoundId[] = ["rain", "thunder", "fire", "wind", "stream", "waves", "birds", "crickets", "cafe", "keyboard", "pages", "white", "pink", "brown"];
 
 export function SoundsBody({ size }: BodyProps) {
+  const tt = useTranslations("widgets");
+  const mt = useTranslations("mixer");
   const mix = useBridge((s) => s.mix);
   const soundOn = useBridge((s) => s.soundOn);
   const ids = size === "l" ? ALL_SOUNDS.slice(0, 8) : size === "s" ? FAVOURITES.slice(0, 4) : FAVOURITES;
@@ -580,9 +577,9 @@ export function SoundsBody({ size }: BodyProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between">
-        <Caption icon={Waves}>{playing && soundOn ? `音景 · ${playing} 種` : "音景"}</Caption>
+        <Caption icon={Waves}>{playing && soundOn ? tt("sounds.count", { n: playing }) : tt("sounds.title")}</Caption>
         <IconButton
-          label={soundOn ? "全部靜音" : "打開聲音"}
+          label={soundOn ? tt("sounds.muteAll") : tt("sounds.unmute")}
           icon={soundOn ? <Volume2 /> : <VolumeX />}
           onClick={() => setSound(!soundOn)}
           className="nook-widget-ctl -my-1.5 -mr-2 size-7 [&_svg]:size-3.5"
@@ -596,13 +593,20 @@ export function SoundsBody({ size }: BodyProps) {
             return (
               <li key={id} className="flex items-center gap-2">
                 <meta.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="w-12 shrink-0 truncate text-xs">{meta.name}</span>
-                <Slider size="sm" label={`${meta.name}音量`} value={[Math.round(v * 100)]} max={100} step={1} onValueChange={([x]) => useBridge.getState().setVolume(id, Math.max(0.01, x / 100))} />
+                <span className="w-12 shrink-0 truncate text-xs">{soundName(mt, id)}</span>
+                <Slider
+                  size="sm"
+                  label={tt("sounds.levelLabel", { name: soundName(mt, id) })}
+                  value={[Math.round(v * 100)]}
+                  max={100}
+                  step={1}
+                  onValueChange={([x]) => useBridge.getState().setVolume(id, Math.max(0.01, x / 100))}
+                />
               </li>
             );
           })}
-          {active.length === 0 && <li className="text-xs text-muted-foreground">點下面的聲音疊在一起，這裡調各自的大小。</li>}
-          {active.length > 3 && <li className="text-xs text-muted-foreground">還有 {active.length - 3} 種，到音景面板調。</li>}
+          {active.length === 0 && <li className="text-xs text-muted-foreground">{tt("sounds.hint")}</li>}
+          {active.length > 3 && <li className="text-xs text-muted-foreground">{tt("sounds.more", { n: active.length - 3 })}</li>}
         </ul>
       )}
       <div className={cn("nook-widget-ctl mt-auto grid gap-1.5", size === "l" ? "grid-cols-4" : size === "s" ? "grid-cols-2" : "grid-cols-6")}>
@@ -615,8 +619,8 @@ export function SoundsBody({ size }: BodyProps) {
               size="sm"
               variant="ghost"
               aria-pressed={on}
-              aria-label={meta.name}
-              title={meta.name}
+              aria-label={soundName(mt, id)}
+              title={soundName(mt, id)}
               onClick={() => toggle(id)}
               className={cn(
                 "h-auto min-h-0 flex-col gap-1 rounded-2xl px-0 text-[11px] font-normal transition-colors",
@@ -627,7 +631,7 @@ export function SoundsBody({ size }: BodyProps) {
               style={on ? { background: TINT } : undefined}
             >
               <meta.icon className="size-[18px]" />
-              {size !== "m" && meta.name}
+              {size !== "m" && soundName(mt, id)}
             </Button>
           );
         })}
@@ -641,22 +645,23 @@ export function SoundsBody({ size }: BodyProps) {
 const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
 export function TogetherBody({ size }: BodyProps) {
+  const tt = useTranslations("widgets");
   const room = useRoomLive((s) => s.room);
   if (!room)
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={Users}>一起讀</Caption>
+        <Caption icon={Users}>{tt("together.title")}</Caption>
         <Empty
           icon={Users}
           compact={size === "s"}
           action={
             <Button size="sm" variant="secondary" onClick={() => useRoomUi.getState().openPanel("together")}>
               <Users className="size-4" />
-              開一間
+              {tt("together.open")}
             </Button>
           }
         >
-          {size === "s" ? "約朋友一起讀" : "開一間房間，朋友加入後看得到彼此在專注。"}
+          {size === "s" ? tt("together.emptyS") : tt("together.emptyL")}
         </Empty>
       </div>
     );
@@ -674,19 +679,17 @@ export function TogetherBody({ size }: BodyProps) {
   if (size === "s")
     return (
       <div className="flex h-full flex-col">
-        <Caption icon={Users}>房間 {room.code}</Caption>
+        <Caption icon={Users}>{tt("together.room", { code: room.code })}</Caption>
         <div className="mt-auto flex -space-x-2">{room.members.slice(0, 4).map((m) => avatar(m, 32))}</div>
-        <Hero className="mt-2 text-[22px]">{room.members.length} 人</Hero>
-        <Meta>{focusing.length} 人專注中</Meta>
+        <Hero className="mt-2 text-[22px]">{tt("together.people", { n: room.members.length })}</Hero>
+        <Meta>{tt("together.focusing", { n: focusing.length })}</Meta>
       </div>
     );
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-baseline justify-between">
-        <Caption icon={Users}>房間 {room.code}</Caption>
-        <Meta>
-          {focusing.length} / {room.members.length} 專注中
-        </Meta>
+        <Caption icon={Users}>{tt("together.room", { code: room.code })}</Caption>
+        <Meta>{tt("together.focusingOf", { n: focusing.length, total: room.members.length })}</Meta>
       </div>
       <ul className="mt-auto grid grid-cols-2 gap-x-3 gap-y-2">
         {room.members.slice(0, 4).map((m) => (
@@ -695,7 +698,8 @@ export function TogetherBody({ size }: BodyProps) {
             <span className="min-w-0">
               <span className="block truncate text-sm">{m.name}</span>
               <span className="block text-[11px] text-muted-foreground tabular-nums">
-                {m.state === "focus" ? "專注中" : m.state === "break" ? "休息" : "在線"} · {Math.round(m.focusedMs / 60_000)} 分
+                {m.state === "focus" ? tt("together.stateFocus") : m.state === "break" ? tt("together.stateBreak") : tt("together.stateOnline")} ·{" "}
+                {tt("together.minutes", { n: Math.round(m.focusedMs / 60_000) })}
               </span>
             </span>
           </li>
@@ -708,6 +712,7 @@ export function TogetherBody({ size }: BodyProps) {
 /* ================= quote ================= */
 
 export function QuoteBody({ size }: BodyProps) {
+  const tt = useTranslations("widgets");
   useLocale(); // the line is read in the room's language
   const now = useNow(3_600_000);
   const d = new Date(now);
@@ -718,39 +723,46 @@ export function QuoteBody({ size }: BodyProps) {
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between">
         <Quote className="size-6 opacity-60" style={{ color: TINT }} aria-hidden />
-        {size !== "s" && <IconButton label="換一句" icon={<RefreshCw />} onClick={() => setShift((n) => n + 1)} className="nook-widget-ctl -my-1 -mr-2 size-7 [&_svg]:size-3.5" />}
+        {size !== "s" && <IconButton label={tt("quote.next")} icon={<RefreshCw />} onClick={() => setShift((n) => n + 1)} className="nook-widget-ctl -my-1 -mr-2 size-7 [&_svg]:size-3.5" />}
       </div>
       <p className={cn("mt-auto font-semibold tracking-tight", size === "s" ? "line-clamp-4 text-[17px] leading-snug" : "line-clamp-3 text-[22px] leading-snug")}>{text}</p>
-      <Meta className="mt-1.5">每日一句</Meta>
+      <Meta className="mt-1.5">{tt("quote.title")}</Meta>
     </div>
   );
 }
 
 /* ================= breathe ================= */
 
-const PATTERNS: Record<string, { name: string; steps: { label: string; s: number; scale: number }[] }> = {
+type PatternId = "box" | "relax";
+type Step = { kind: "in" | "hold" | "out"; s: number; scale: number };
+const PATTERNS: Record<PatternId, { steps: Step[] }> = {
   box: {
-    name: "方塊呼吸 4-4-4-4",
     steps: [
-      { label: "吸氣", s: 4, scale: 1 },
-      { label: "停住", s: 4, scale: 1 },
-      { label: "吐氣", s: 4, scale: 0.55 },
-      { label: "停住", s: 4, scale: 0.55 },
+      { kind: "in", s: 4, scale: 1 },
+      { kind: "hold", s: 4, scale: 1 },
+      { kind: "out", s: 4, scale: 0.55 },
+      { kind: "hold", s: 4, scale: 0.55 },
     ],
   },
   relax: {
-    name: "放鬆 4-7-8",
     steps: [
-      { label: "吸氣", s: 4, scale: 1 },
-      { label: "停住", s: 7, scale: 1 },
-      { label: "吐氣", s: 8, scale: 0.55 },
+      { kind: "in", s: 4, scale: 1 },
+      { kind: "hold", s: 7, scale: 1 },
+      { kind: "out", s: 8, scale: 0.55 },
     ],
   },
 };
-export const BREATH_CHOICES = Object.entries(PATTERNS).map(([value, p]) => ({ value, label: p.name }));
+/** the patterns for the widget's "方式" option (names in the catalogue: patterns.<id>) */
+export const BREATH_CHOICES = [
+  { value: "box", label: (t: WT) => t("patterns.box") },
+  { value: "relax", label: (t: WT) => t("patterns.relax") },
+];
 
 export function BreatheBody({ size, opts }: BodyProps) {
-  const p = PATTERNS[opts.pattern] ?? PATTERNS.box;
+  const tt = useTranslations("widgets");
+  const pattern: PatternId = opts.pattern === "relax" ? "relax" : "box";
+  const p = PATTERNS[pattern];
+  const stepWord = (k: Step["kind"]) => tt(`breathe.${k}`);
   const [since, setSince] = useState<number | null>(null);
   const now = useNow(since ? 250 : 60_000);
   const cycle = p.steps.reduce((n, x) => n + x.s, 0);
@@ -775,24 +787,24 @@ export function BreatheBody({ size, opts }: BodyProps) {
         style={{
           background: `radial-gradient(circle, color-mix(in srgb, ${TINT} 70%, white) 0%, color-mix(in srgb, ${TINT} 45%, transparent) 60%, transparent 72%)`,
           transform: `scale(${since ? step.scale : 0.7})`,
-          transition: `transform ${since ? step.s : 0.6}s ${step.label === "停住" ? "linear" : "cubic-bezier(.45,0,.55,1)"}`,
+          transition: `transform ${since ? step.s : 0.6}s ${step.kind === "hold" ? "linear" : "cubic-bezier(.45,0,.55,1)"}`,
         }}
         aria-hidden
       />
       <span className="relative text-center">
-        <span className="block text-sm font-semibold">{since ? step.label : "準備"}</span>
+        <span className="block text-sm font-semibold">{since ? stepWord(step.kind) : tt("breathe.ready")}</span>
         {since && <span className="block text-xs text-muted-foreground tabular-nums">{left}</span>}
       </span>
     </div>
   );
   const button = (
     <Button size="sm" variant={since ? "secondary" : "primary"} className="nook-widget-ctl" onClick={() => setSince(since ? null : Date.now())}>
-      {since ? "停止" : "開始"}
+      {since ? tt("breathe.stop") : tt("breathe.start")}
     </Button>
   );
   if (size === "s")
     return (
-      <div className="flex h-full flex-col items-center justify-between" role="timer" aria-live="polite" aria-label={since ? step.label : "呼吸練習"}>
+      <div className="flex h-full flex-col items-center justify-between" role="timer" aria-live="polite" aria-label={since ? stepWord(step.kind) : tt("breathe.title")}>
         {circle}
         {button}
       </div>
@@ -802,13 +814,13 @@ export function BreatheBody({ size, opts }: BodyProps) {
       className={cn("flex h-full gap-4", size === "l" ? "flex-col items-center justify-center text-center" : "items-center")}
       role="timer"
       aria-live="polite"
-      aria-label={since ? step.label : "呼吸練習"}
+      aria-label={since ? stepWord(step.kind) : tt("breathe.title")}
     >
       {circle}
       <div className={cn("flex min-w-0 flex-col gap-1.5", size === "l" ? "items-center" : "flex-1")}>
-        <Caption icon={Wind}>呼吸練習</Caption>
-        <p className="text-sm font-medium">{p.name}</p>
-        <Meta>{since ? `跟著圓圈，${step.label}` : "讀累了，花一分鐘讓心跳慢下來"}</Meta>
+        <Caption icon={Wind}>{tt("breathe.title")}</Caption>
+        <p className="text-sm font-medium">{tt(`patterns.${pattern}`)}</p>
+        <Meta>{since ? tt("breathe.following", { step: stepWord(step.kind) }) : tt("breathe.hint")}</Meta>
         <div className="mt-1">{button}</div>
       </div>
     </div>

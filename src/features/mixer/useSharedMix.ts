@@ -2,7 +2,9 @@
 
 import { useEffect } from "react";
 import { toast } from "@yuhuanowo/yunui";
-import { decodeMix, SOUND_META } from "./sounds";
+import { tr } from "@/i18n/translator";
+import type { SoundId } from "@/engines/bridge/types";
+import { decodeMix } from "./sounds";
 import { applyMix } from "./actions";
 
 /** Parse `?mix=` on load; apply directly, then clean the URL. */
@@ -15,10 +17,11 @@ export function useSharedMix() {
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     const mix = decodeMix(raw);
     if (!mix) return;
+    const mt = tr("mixer");
     const names = Object.keys(mix)
-      .map((id) => SOUND_META[id as keyof typeof SOUND_META].name)
-      .join("、");
-    applyMix(mix, "分享的混音");
-    toast.info("已套用分享的混音", names);
+      .map((id) => mt(`sounds.${id as SoundId}`))
+      .join(mt("joiner"));
+    applyMix(mix, mt("shared"));
+    toast.info(mt("applied"), names);
   }, []);
 }

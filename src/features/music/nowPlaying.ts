@@ -13,8 +13,9 @@
  * next / previous wired back to that player.
  */
 import { useEffect, useState } from "react";
+import { tr } from "@/i18n/translator";
 import { useMusic, YOUTUBE_STATIONS } from "@/engines/music";
-import { PLATFORM_NAME, parseMusicLink } from "@/engines/music/sources/links";
+import { platformName, parseMusicLink } from "@/engines/music/sources/links";
 import { useYouTubeState } from "@/engines/music/sources/youtube";
 import { useSongClock } from "@/engines/music/sources/generative/songClock";
 import { useBridge } from "@/engines/bridge/store";
@@ -50,7 +51,7 @@ function current(): Info | null {
     const r = s.remote;
     if (r?.title) {
       const pos = r.playing ? r.position + (Date.now() - r.at) : r.position;
-      const where = r.device && r.device !== "窩 Nook" ? ` · ${r.device}` : "";
+      const where = r.device && r.device !== "窩 Nook" /* i18n: keep (the device name Nook itself reports) */ ? ` · ${r.device}` : "";
       return { title: r.title, artist: `${r.artist}${where}`, artwork: r.cover, playing: r.playing, external: true, position: pos / 1000, duration: r.duration / 1000 };
     }
     const e = useSpotify.getState();
@@ -65,7 +66,7 @@ function current(): Info | null {
     return {
       title: m.track.title,
       artist: m.track.artist,
-      album: "Nook 即時生成",
+      album: tr("music")("album"),
       artwork: m.track.artwork,
       playing: m.playing,
       external: false,
@@ -91,12 +92,17 @@ function current(): Info | null {
 function roomInfo(): Info {
   const t = useTimer.getState();
   const scene = useBridge.getState().sceneId;
-  const place = isMinimal(scene) ? "窩 Nook" : sceneName(scene);
+  const place = isMinimal(scene) ? tr("music")("brand") : sceneName(scene);
   if (t.status !== "idle") {
     const left = t.endsAt ? Math.max(0, t.endsAt - Date.now()) : t.remainingMs;
-    return { title: `${PHASE_LABEL[t.phase]}${t.status === "paused" ? "（暫停）" : ""} ${formatMs(left)}`, artist: `窩 Nook · ${place}`, playing: useBridge.getState().soundOn, external: false };
+    return {
+      title: `${PHASE_LABEL[t.phase]}${t.status === "paused" ? tr("music")("pausedTag") : ""} ${formatMs(left)}`,
+      artist: tr("music")("brandPlace", { brand: tr("music")("brand"), place }),
+      playing: useBridge.getState().soundOn,
+      external: false,
+    };
   }
-  return { title: place, artist: "窩 Nook", artwork: isMinimal(scene) || isGradient(scene) ? null : getSpriteScene(scene).thumb, playing: useBridge.getState().soundOn, external: false };
+  return { title: place, artist: tr("music")("brand"), artwork: isMinimal(scene) || isGradient(scene) ? null : getSpriteScene(scene).thumb, playing: useBridge.getState().soundOn, external: false };
 }
 
 /* ---------------- the silent track that holds the session for iframe players ---------------- */
@@ -167,7 +173,7 @@ function publish() {
       ms.metadata = new MediaMetadata({
         title: info.title,
         artist: info.artist,
-        album: info.album ?? "窩 Nook",
+        album: info.album ?? tr("music")("brand"),
         artwork: info.artwork
           ? [{ src: new URL(info.artwork, location.href).href, sizes: "512x512" }]
           : [{ src: new URL("/icons/icon-512.png", location.href).href, sizes: "512x512", type: "image/png" }],
@@ -269,8 +275,6 @@ export interface NowPlayingInfo {
   repeat?: 0 | 1 | 2;
 }
 
-const MOOD_NAME: Record<string, string> = { chill: "放鬆", jazzy: "爵士", sleepy: "慵懶", piano: "鋼琴", ambient: "環境", bossa: "巴薩", chiptune: "8-bit" };
-
 /** Where the music comes from, in words, and which controls work for it. */
 function sourceOf(): Pick<NowPlayingInfo, "source" | "can" | "liked" | "shuffle" | "repeat"> {
   const m = useMusic.getState();
@@ -281,15 +285,15 @@ function sourceOf(): Pick<NowPlayingInfo, "source" | "can" | "liked" | "shuffle"
   }
   if (isRemote()) {
     const r = useSpotifySdk.getState().remote!;
-    return { source: `Spotify · ${r.device || "其他裝置"}`, can: { ...none, prev: true, next: true, seek: r.duration > 0 } };
+    return { source: tr("music")("spotifyOn", { device: r.device || tr("music")("otherDevice") }), can: { ...none, prev: true, next: true, seek: r.duration > 0 } };
   }
-  if (isEmbed()) return { source: "Spotify（30 秒試聽）", can: { ...none, seek: true } };
-  if (m.source === "generative") return { source: `即時生成 · ${MOOD_NAME[m.mood] ?? m.mood}`, can: { ...none, prev: true, next: true } };
-  if (m.source === "library") return { source: "曲庫", can: { ...none, prev: true, next: true } };
+  if (isEmbed()) return { source: tr("music")("spotifyPreview"), can: { ...none, seek: true } };
+  if (m.source === "generative") return { source: tr("music")("generated", { mood: tr("room")(`panels.music.moods.${m.mood}`) }), can: { ...none, prev: true, next: true } };
+  if (m.source === "library") return { source: tr("music")("library"), can: { ...none, prev: true, next: true } };
   const y = useYouTubeState.getState();
-  if (m.source === "youtube") return { source: "Lofi Girl 電台", can: { ...none, prev: true, next: true } };
+  if (m.source === "youtube") return { source: tr("music")("lofi"), can: { ...none, prev: true, next: true } };
   const p = m.link ? parseMusicLink(m.link) : null;
-  return { source: p ? PLATFORM_NAME[p.platform] : "連結", can: { ...none, prev: p?.platform === "youtube", next: p?.platform === "youtube", seek: !y.live && y.duration > 0 } };
+  return { source: p ? platformName(p.platform) : tr("music")("link"), can: { ...none, prev: p?.platform === "youtube", next: p?.platform === "youtube", seek: !y.live && y.duration > 0 } };
 }
 
 /** Where the song is now (seconds), for a progress bar that moves; null when the player doesn't say. */

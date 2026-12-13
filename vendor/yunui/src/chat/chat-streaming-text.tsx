@@ -61,8 +61,10 @@ export interface StreamingTextProps {
   /**
    * Render the visible answer text yourself (e.g. with `MarkdownRenderer` from
    * `@yuhuanowo/yunui/content`). Receives the visible tokens' text joined in
-   * order; citation chips are not drawn in this mode, so encode citations in
-   * the rendered content instead. Defaults to plain pre-wrapped text.
+   * order. A citation token whose `sourceId` resolves is written into that text
+   * as a fragment link `[label](#yunui-cite-<id>)` (see `citationHref` /
+   * `parseCitationHref`), so a Markdown renderer can draw it as an
+   * `InlineCitation` through `renderLink`. Defaults to plain pre-wrapped text.
    */
   renderContent?: (text: string) => React.ReactNode;
   /**
@@ -72,7 +74,21 @@ export interface StreamingTextProps {
   revealActions?: "always" | "hover";
   /** Extra host controls at the end of the action row (e.g. a details popover). */
   extraActions?: React.ReactNode;
+  /** Controls under the message when `state` is `error` or `cancelled` (e.g. a retry button). */
+  errorActions?: React.ReactNode;
   className?: string;
+}
+
+/** The fragment href a citation token takes in `renderContent` mode. */
+export const citationHref = (sourceId: string) => `#yunui-cite-${encodeURIComponent(sourceId)}`;
+/** The source id inside a `citationHref`, or `undefined` for any other href. */
+export function parseCitationHref(href?: string): string | undefined {
+  if (!href?.startsWith("#yunui-cite-")) return undefined;
+  try {
+    return decodeURIComponent(href.slice("#yunui-cite-".length));
+  } catch {
+    return undefined;
+  }
 }
 
 const DEFAULT_LABELS: Required<StreamingTextLabels> = {
@@ -118,6 +134,7 @@ export function StreamingText({
   renderContent,
   revealActions = "always",
   extraActions,
+  errorActions,
   className,
 }: StreamingTextProps) {
   const baseId = useId();
@@ -152,7 +169,7 @@ export function StreamingText({
     <div data-yunui="streaming-text" data-state={state} className={cn("w-full", className)}>
       {isEmpty ? <p role="status" className="text-[13px] leading-relaxed text-muted-foreground">{label.empty}</p> : renderContent ? (
         <div className="min-w-0 break-words text-[13px] leading-relaxed text-foreground">
-          {renderContent(visibleContent.map((token) => token.text).join(""))}
+          {renderContent(visibleContent.map((token) => (token.cite || token.sourceId) && token.sourceId && sourceById.has(token.sourceId) ? `[${token.text.replace(/[\[\]]/g, "")}](${citationHref(token.sourceId)})` : token.text).join(""))}
           {state === "streaming" ? <span role="status" className="sr-only">{label.streaming}</span> : null}
           {state === "streaming" ? <span aria-hidden="true" data-yunui="streaming-caret" className="ml-0.5 inline-block h-3 w-0.5 translate-y-0.5 rounded-full bg-foreground motion-safe:animate-pulse motion-reduce:animate-none" /> : null}
         </div>
@@ -180,6 +197,7 @@ export function StreamingText({
         </p>
       )}
       {stateMessage ? <p role="status" className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{stateMessage}</p> : null}
+      {stateMessage && errorActions ? <div data-yunui="streaming-error-actions" className="mt-2 flex flex-wrap items-center gap-2">{errorActions}</div> : null}
 
       {isComplete ? (
         <>

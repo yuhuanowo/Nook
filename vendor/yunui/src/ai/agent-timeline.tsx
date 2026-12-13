@@ -77,7 +77,7 @@ export type AgentTimelineBlock =
       }
     | {
           /** A host tool-decision request; distinct from the ApprovalQuestion survey component. */
-          kind: "approval"; id: string; title: string; verb: string; message?: string
+          kind: "approval"; id: string; title: string; /** The tool's name, shown in mono beside the title; leave empty to hide it. */ verb?: string; message?: string
           argsText?: string; allowLabel: string; denyLabel: string
           /** Optional third choice ("allow for this conversation"); needs `onApproveAlways` on the timeline. */
           alwaysLabel?: string
@@ -410,13 +410,13 @@ function ApprovalRow({ block, isLast, onApprove, onApproveAlways, onReject, labe
             <div className="flex min-w-0 items-center gap-2">
                 <CircleAlert aria-hidden size={14} className="shrink-0 text-muted-foreground" />
                 <span className="min-w-0 truncate text-[13px] font-medium text-foreground">{block.title}</span>
-                <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{block.verb}</span>
+                {block.verb ? <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{block.verb}</span> : null}
                 {block.decision ? (
                     <Badge variant={block.decision === "approved" ? "success" : "error"}>{block.decidedLabel ?? block.decision}</Badge>
                 ) : null}
             </div>
             {block.message != null ? <p className="ml-6 mt-1 text-[12.5px] text-muted-foreground">{block.message}</p> : null}
-            {block.argsText ? <pre tabIndex={0} role="region" aria-label={`${block.title}: ${block.verb}`} className="ml-6 mt-1 max-h-40 overflow-auto whitespace-pre-wrap bg-muted/30 px-2 py-1.5 font-mono text-[11.5px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">{block.argsText}</pre> : null}
+            {block.argsText ? <pre tabIndex={0} role="region" aria-label={block.verb ? `${block.title}: ${block.verb}` : block.title} className="ml-6 mt-1 max-h-40 overflow-auto whitespace-pre-wrap bg-muted/30 px-2 py-1.5 font-mono text-[11.5px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">{block.argsText}</pre> : null}
             {!block.decision ? (
                 <div className="ml-6 mt-2 flex flex-wrap items-center gap-2">
                     <Button type="button" size="sm" variant="primary" disabled={block.disabled || block.busy || !onApprove} onClick={() => { if (!block.disabled && !block.busy) onApprove?.(block.id); }}>{block.allowLabel}</Button>

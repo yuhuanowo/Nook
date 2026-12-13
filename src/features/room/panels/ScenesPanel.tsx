@@ -14,9 +14,12 @@ import { shuffleScene } from "@/features/scene/scenePrefs";
 import { MinimalThumb } from "@/features/scene/MinimalThumb";
 import { LOCAL_PREFIX, localName, localSrc, useLocalScenes } from "@/engines/scene/local";
 import { PanelHeader } from "./PanelHeader";
+import { sceneText } from "@/engines/scene/text";
+import { useTranslations } from "next-intl";
 
 /** Pick a place to sit. The sky over it is set in Settings → 場景與天氣. */
 export function ScenesPanel() {
+  const tt = useTranslations("room.panels.scenes");
   const sceneId = useBridge((s) => s.sceneId);
   // re-render when the sky changes so the status line stays true
   useBridge((s) => s.syncMode);
@@ -27,18 +30,18 @@ export function ScenesPanel() {
   return (
     <div>
       <PanelHeader
-        title="場景"
+        title={tt("title")}
         action={
-          <Button size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs" onClick={shuffleScene} title="隨機換一個場景（⌘K：隨機場景）">
+          <Button size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs" onClick={shuffleScene} title={tt("shuffleTitle")}>
             <Shuffle className="size-3.5" />
-            隨機
+            {tt("shuffle")}
           </Button>
         }
       />
       <div className="-mr-2 max-h-[min(56vh,520px)] overflow-y-auto pr-2">
         <LocalScenes sceneId={sceneId} />
         <GeneratedScenes sceneId={sceneId} />
-        <p className="mt-4 mb-2 text-xs text-muted-foreground">像素場景</p>
+        <p className="mt-4 mb-2 text-xs text-muted-foreground">{tt("pixel")}</p>
         <div className="grid grid-cols-2 gap-2">
           {SPRITE_SCENES.map((sc) => {
             const on = sc.id === sceneId;
@@ -49,7 +52,7 @@ export function ScenesPanel() {
                 onClick={() => b.setScene(sc.id)}
                 // eslint-disable-next-line @next/next/no-img-element
                 media={<img src={sc.thumb} alt="" loading="lazy" className="aspect-video object-cover [image-rendering:pixelated]" />}
-                title={sc.name}
+                title={sceneText(`sprites.${sc.id}`)}
                 description={sc.credit.author}
               />
             );
@@ -60,7 +63,7 @@ export function ScenesPanel() {
       <div className="mt-4 flex min-h-8 items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
         <span>{weatherLine(useBridge.getState(), place)}</span>
         <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => useRoomUi.getState().setSettings(true, "scene")}>
-          天氣設定
+          {tt("weatherSettings")}
         </Button>
       </div>
     </div>
@@ -69,6 +72,7 @@ export function ScenesPanel() {
 
 /** Backdrops made live on the GPU, in two families: 柔光 (soft drifting masses) and 流動 (colours folding like ink). */
 function GeneratedScenes({ sceneId }: { sceneId: string }) {
+  const tt = useTranslations("room.panels.scenes");
   const moving = useBridge((s) => s.sceneMotion);
   const card = (g: Backdrop) => (
     <ChoiceCard
@@ -76,24 +80,24 @@ function GeneratedScenes({ sceneId }: { sceneId: string }) {
       selected={sceneId === GRADIENT_PREFIX + g.id}
       onClick={() => useBridge.getState().setScene(GRADIENT_PREFIX + g.id)}
       media={<GradientThumb preset={g} />}
-      title={g.name}
-      description={g.note}
+      title={sceneText(`gradients.${g.id}.name`)}
+      description={sceneText(`gradients.${g.id}.note`)}
     />
   );
   return (
     <>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">柔光</p>
+        <p className="text-xs text-muted-foreground">{tt("soft")}</p>
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          會動
-          <Switch size="sm" checked={moving} onCheckedChange={(v) => useBridge.getState().setScenePrefs({ sceneMotion: v })} aria-label="生成的背景會動" />
+          {tt("motion")}
+          <Switch size="sm" checked={moving} onCheckedChange={(v) => useBridge.getState().setScenePrefs({ sceneMotion: v })} aria-label={tt("motionLabel")} />
         </label>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <ChoiceCard selected={isMinimal(sceneId)} onClick={() => useBridge.getState().setScene(MINIMAL_ID)} media={<MinimalThumb />} title="極簡" description="只有時鐘" />
+        <ChoiceCard selected={isMinimal(sceneId)} onClick={() => useBridge.getState().setScene(MINIMAL_ID)} media={<MinimalThumb />} title={tt("minimal")} description={tt("minimalDesc")} />
         {SOFT_GRADIENTS.map(card)}
       </div>
-      <p className="mt-4 mb-2 text-xs text-muted-foreground">流動</p>
+      <p className="mt-4 mb-2 text-xs text-muted-foreground">{tt("flow")}</p>
       <div className="grid grid-cols-2 gap-2">{FLOW_GRADIENTS.map(card)}</div>
     </>
   );
@@ -101,12 +105,13 @@ function GeneratedScenes({ sceneId }: { sceneId: string }) {
 
 /** Pictures that live only on this computer (public/local-scenes). Never shown on the public site. */
 export function LocalScenes({ sceneId }: { sceneId: string }) {
+  const tt = useTranslations("room.panels.scenes");
   const { files, load } = useLocalScenes();
   useEffect(load, [load]);
   if (files.length === 0) return null;
   return (
     <>
-      <p className="mb-2 text-xs text-muted-foreground">你的圖（只在這台電腦，不會上線）</p>
+      <p className="mb-2 text-xs text-muted-foreground">{tt("yourPictures")}</p>
       <div className="mb-4 grid grid-cols-2 gap-2">
         {files.map((f) => (
           <ChoiceCard

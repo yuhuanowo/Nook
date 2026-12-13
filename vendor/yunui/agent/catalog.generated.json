@@ -16470,7 +16470,7 @@
           "route": "/docs"
         }
       },
-      "signature": "({ role, name, avatar, timestamp, badges, actions, footer, className, children, density, }: ChatMessageProps): React.JSX.Element",
+      "signature": "({ role, name, avatar, timestamp, badges, actions, footer, className, children, density, variant, }: ChatMessageProps): React.JSX.Element",
       "props": "ChatMessageProps",
       "propsFields": [
         {
@@ -16541,6 +16541,13 @@
           "required": false,
           "type": "React.ReactNode",
           "description": "Right-aligned timestamp (or any node) in the header.",
+          "source": "src/chat/chat-message.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "\"inline\" | \"note\" | \"default\" | undefined",
+          "description": "`default` is a full message row. For non-user roles, `inline` is one quiet line\n(the `avatar` slot is its leading glyph) for things like a local command's\nresult; `note` is a bordered card (glyph + `badges`, body, `actions`) for an\ninline notice such as a nudge from the assistant.",
           "source": "src/chat/chat-message.tsx"
         }
       ]
@@ -16741,6 +16748,13 @@
           "required": false,
           "type": "React.ReactNode",
           "description": "Right-aligned timestamp (or any node) in the header.",
+          "source": "src/chat/chat-message.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "\"inline\" | \"note\" | \"default\" | undefined",
+          "description": "`default` is a full message row. For non-user roles, `inline` is one quiet line\n(the `avatar` slot is its leading glyph) for things like a local command's\nresult; `note` is a bordered card (glyph + `badges`, body, `actions`) for an\ninline notice such as a nudge from the assistant.",
           "source": "src/chat/chat-message.tsx"
         }
       ]
@@ -17007,14 +17021,14 @@
       "source": "src/chat/generation-stats.tsx",
       "declarationFile": "dist/chat.d.ts",
       "import": "import { GenerationStats } from \"@yuhuanowo/yunui/chat\";",
-      "description": "A row of metric chips for an assistant turn — token count, throughput and\nlatency. Each metric is a YunUI `Badge`, so a generation stat reads as a peer\nof every other chip in the system. Presentational and data-driven; pass unit\nlabels for i18n (defaults are English). Renders nothing when there's no data.",
+      "description": "Metric chips for an assistant turn — token counts, throughput, latency, and\noptionally model, first-token time and cost. Each metric is a YunUI `Badge`,\nso a generation stat reads as a peer of every other chip in the system; with\n`compact` it collapses into one info button with a tooltip. Presentational and\ndata-driven; pass labels for i18n (defaults are English). Renders nothing when\nthere's no data.",
       "docs": {
         "overview": {
           "path": "site/content/docs/index.mdx",
           "route": "/docs"
         }
       },
-      "signature": "({ tokens, tokensPerSecond, latencyMs, labels, formatLatency, className, }: GenerationStatsProps): JSX.Element | null",
+      "signature": "({ tokens, inputTokens, outputTokens, tokensPerSecond, latencyMs, firstTokenMs, model, costUsd, compact, labels, formatLatency, formatCost, className, }: GenerationStatsProps): JSX.Element | null",
       "props": "GenerationStatsProps",
       "propsFields": [
         {
@@ -17025,16 +17039,51 @@
           "source": "src/chat/generation-stats.tsx"
         },
         {
+          "name": "compact",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "`false` (default) is a row of badges. `true` is one quiet info button whose\ntooltip lists every metric, for placing inside an answer's action row.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "costUsd",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Cost in US dollars.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "firstTokenMs",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Time to the first token, in milliseconds.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "formatCost",
+          "required": false,
+          "type": "((usd: number) => string) | undefined",
+          "description": "Format the cost yourself. Default `$0.0042`.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
           "name": "formatLatency",
           "required": false,
           "type": "((latencyMs: number) => string) | undefined",
-          "description": "Format the latency chip yourself (e.g. `8.8 s`). Replaces `${latencyMs} ${labels.latency}`.",
+          "description": "Format the latency (and first-token) chip yourself (e.g. `8.8 s`). Replaces `${ms} ${labels.latency}`.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "inputTokens",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Input (prompt) token count. Shown only when given.",
           "source": "src/chat/generation-stats.tsx"
         },
         {
           "name": "labels",
           "required": false,
-          "type": "{ tokens?: string; speed?: string; latency?: string; } | undefined",
+          "type": "GenerationStatsLabels | undefined",
           "description": "Localized unit labels — components carry no copy of their own.",
           "source": "src/chat/generation-stats.tsx"
         },
@@ -17043,6 +17092,20 @@
           "required": false,
           "type": "number | undefined",
           "description": "Total generation latency in milliseconds.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "model",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Model name or label.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "outputTokens",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Output token count; same as `tokens`, and wins over it when both are given.",
           "source": "src/chat/generation-stats.tsx"
         },
         {
@@ -17055,8 +17118,89 @@
         {
           "name": "tokensPerSecond",
           "required": false,
-          "type": "number | undefined",
-          "description": "Throughput in tokens/second. If omitted but `tokens` + `latencyMs` are\ngiven, it's derived as `tokens / (latencyMs / 1000)`.",
+          "type": "number | null | undefined",
+          "description": "Throughput in tokens/second. If omitted but `tokens` + `latencyMs`\nare given, it's derived as `tokens / (latencyMs / 1000)`; `null` hides it\n(when latency includes tool time, a derived rate would mislead).",
+          "source": "src/chat/generation-stats.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./chat",
+      "name": "GenerationStatsLabels",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/chat/generation-stats.tsx",
+      "declarationFile": "dist/chat.d.ts",
+      "import": "import type { GenerationStatsLabels } from \"@yuhuanowo/yunui/chat\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "cost",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Cost, e.g. \"Cost\".",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "details",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name of the compact trigger.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "firstToken",
+          "required": false,
+          "type": "string | undefined",
+          "description": "First-token time, e.g. \"First token\".",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "inputTokens",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "latency",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "model",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Prefix of the model name in the compact tooltip. Omit the model line's prefix by passing \"\".",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "outputTokens",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "speed",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "tokens",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
           "source": "src/chat/generation-stats.tsx"
         }
       ]
@@ -17085,16 +17229,51 @@
           "source": "src/chat/generation-stats.tsx"
         },
         {
+          "name": "compact",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "`false` (default) is a row of badges. `true` is one quiet info button whose\ntooltip lists every metric, for placing inside an answer's action row.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "costUsd",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Cost in US dollars.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "firstTokenMs",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Time to the first token, in milliseconds.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "formatCost",
+          "required": false,
+          "type": "((usd: number) => string) | undefined",
+          "description": "Format the cost yourself. Default `$0.0042`.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
           "name": "formatLatency",
           "required": false,
           "type": "((latencyMs: number) => string) | undefined",
-          "description": "Format the latency chip yourself (e.g. `8.8 s`). Replaces `${latencyMs} ${labels.latency}`.",
+          "description": "Format the latency (and first-token) chip yourself (e.g. `8.8 s`). Replaces `${ms} ${labels.latency}`.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "inputTokens",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Input (prompt) token count. Shown only when given.",
           "source": "src/chat/generation-stats.tsx"
         },
         {
           "name": "labels",
           "required": false,
-          "type": "{ tokens?: string; speed?: string; latency?: string; } | undefined",
+          "type": "GenerationStatsLabels | undefined",
           "description": "Localized unit labels — components carry no copy of their own.",
           "source": "src/chat/generation-stats.tsx"
         },
@@ -17103,6 +17282,20 @@
           "required": false,
           "type": "number | undefined",
           "description": "Total generation latency in milliseconds.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "model",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Model name or label.",
+          "source": "src/chat/generation-stats.tsx"
+        },
+        {
+          "name": "outputTokens",
+          "required": false,
+          "type": "number | undefined",
+          "description": "Output token count; same as `tokens`, and wins over it when both are given.",
           "source": "src/chat/generation-stats.tsx"
         },
         {
@@ -17115,8 +17308,8 @@
         {
           "name": "tokensPerSecond",
           "required": false,
-          "type": "number | undefined",
-          "description": "Throughput in tokens/second. If omitted but `tokens` + `latencyMs` are\ngiven, it's derived as `tokens / (latencyMs / 1000)`.",
+          "type": "number | null | undefined",
+          "description": "Throughput in tokens/second. If omitted but `tokens` + `latencyMs`\nare given, it's derived as `tokens / (latencyMs / 1000)`; `null` hides it\n(when latency includes tool time, a derived rate would mislead).",
           "source": "src/chat/generation-stats.tsx"
         }
       ]
@@ -17206,7 +17399,7 @@
           "route": "/docs"
         }
       },
-      "signature": "({ content, sources, followUps, state, visibleCount, sourcesOpen, defaultSourcesOpen, onSourcesOpenChange, labels, onAction, onFollowUp, renderContent, revealActions, extraActions, className, }: StreamingTextProps): React.JSX.Element",
+      "signature": "({ content, sources, followUps, state, visibleCount, sourcesOpen, defaultSourcesOpen, onSourcesOpenChange, labels, onAction, onFollowUp, renderContent, revealActions, extraActions, errorActions, className, }: StreamingTextProps): React.JSX.Element",
       "props": "StreamingTextProps",
       "propsFields": [
         {
@@ -17228,6 +17421,13 @@
           "required": false,
           "type": "boolean | undefined",
           "description": "",
+          "source": "src/chat/chat-streaming-text.tsx"
+        },
+        {
+          "name": "errorActions",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Controls under the message when `state` is `error` or `cancelled` (e.g. a retry button).",
           "source": "src/chat/chat-streaming-text.tsx"
         },
         {
@@ -17276,7 +17476,7 @@
           "name": "renderContent",
           "required": false,
           "type": "((text: string) => React.ReactNode) | undefined",
-          "description": "Render the visible answer text yourself (e.g. with `MarkdownRenderer` from\n`@yuhuanowo/yunui/content`). Receives the visible tokens' text joined in\norder; citation chips are not drawn in this mode, so encode citations in\nthe rendered content instead. Defaults to plain pre-wrapped text.",
+          "description": "Render the visible answer text yourself (e.g. with `MarkdownRenderer` from\n`@yuhuanowo/yunui/content`). Receives the visible tokens' text joined in\norder. A citation token whose `sourceId` resolves is written into that text\nas a fragment link `[label](#yunui-cite-<id>)` (see `citationHref` /\n`parseCitationHref`), so a Markdown renderer can draw it as an\n`InlineCitation` through `renderLink`. Defaults to plain pre-wrapped text.",
           "source": "src/chat/chat-streaming-text.tsx"
         },
         {
@@ -17450,6 +17650,13 @@
           "source": "src/chat/chat-streaming-text.tsx"
         },
         {
+          "name": "errorActions",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Controls under the message when `state` is `error` or `cancelled` (e.g. a retry button).",
+          "source": "src/chat/chat-streaming-text.tsx"
+        },
+        {
           "name": "extraActions",
           "required": false,
           "type": "React.ReactNode",
@@ -17495,7 +17702,7 @@
           "name": "renderContent",
           "required": false,
           "type": "((text: string) => React.ReactNode) | undefined",
-          "description": "Render the visible answer text yourself (e.g. with `MarkdownRenderer` from\n`@yuhuanowo/yunui/content`). Receives the visible tokens' text joined in\norder; citation chips are not drawn in this mode, so encode citations in\nthe rendered content instead. Defaults to plain pre-wrapped text.",
+          "description": "Render the visible answer text yourself (e.g. with `MarkdownRenderer` from\n`@yuhuanowo/yunui/content`). Receives the visible tokens' text joined in\norder. A citation token whose `sourceId` resolves is written into that text\nas a fragment link `[label](#yunui-cite-<id>)` (see `citationHref` /\n`parseCitationHref`), so a Markdown renderer can draw it as an\n`InlineCitation` through `renderLink`. Defaults to plain pre-wrapped text.",
           "source": "src/chat/chat-streaming-text.tsx"
         },
         {
@@ -17598,6 +17805,40 @@
           "source": "src/chat/chat-streaming-text.tsx"
         }
       ]
+    },
+    {
+      "entry": "./chat",
+      "name": "citationHref",
+      "kind": "function",
+      "typeOnly": false,
+      "source": "src/chat/chat-streaming-text.tsx",
+      "declarationFile": "dist/chat.d.ts",
+      "import": "import { citationHref } from \"@yuhuanowo/yunui/chat\";",
+      "description": "The fragment href a citation token takes in `renderContent` mode.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "(sourceId: string): string"
+    },
+    {
+      "entry": "./chat",
+      "name": "parseCitationHref",
+      "kind": "function",
+      "typeOnly": false,
+      "source": "src/chat/chat-streaming-text.tsx",
+      "declarationFile": "dist/chat.d.ts",
+      "import": "import { parseCitationHref } from \"@yuhuanowo/yunui/chat\";",
+      "description": "The source id inside a `citationHref`, or `undefined` for any other href.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "(href?: string): string | undefined"
     },
     {
       "entry": "./content",
@@ -19559,7 +19800,7 @@
           "route": "/docs"
         }
       },
-      "signature": "({ tone, icon, title, description, meta, actions, dismissible, onDismiss, dismissLabel, className, }: BannerProps): JSX.Element",
+      "signature": "({ tone, icon, title, description, meta, actions, dismissible, onDismiss, dismissLabel, role, className, }: BannerProps): JSX.Element",
       "props": "BannerProps",
       "propsFields": [
         {
@@ -19616,6 +19857,13 @@
           "required": false,
           "type": "(() => void) | undefined",
           "description": "",
+          "source": "src/patterns/banner.tsx"
+        },
+        {
+          "name": "role",
+          "required": false,
+          "type": "\"alert\" | \"status\" | undefined",
+          "description": "ARIA live role, for a notice that appears while the user is working (e.g. `status`).",
           "source": "src/patterns/banner.tsx"
         },
         {
@@ -19704,6 +19952,13 @@
           "required": false,
           "type": "(() => void) | undefined",
           "description": "",
+          "source": "src/patterns/banner.tsx"
+        },
+        {
+          "name": "role",
+          "required": false,
+          "type": "\"alert\" | \"status\" | undefined",
+          "description": "ARIA live role, for a notice that appears while the user is working (e.g. `status`).",
           "source": "src/patterns/banner.tsx"
         },
         {

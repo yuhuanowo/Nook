@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { sceneText } from "./text";
 
 /** Scenes from public/local-scenes (dev machine only; see /api/local-scenes). Ids look like "local:<file>". */
 export const LOCAL_PREFIX = "local:";
@@ -10,7 +11,7 @@ export const localSrc = (file: string) => `/local-scenes/${encodeURIComponent(fi
 /** "你的圖 3" — file names like _Gallery_b_b07 mean nothing to a reader; the order does. */
 export const localName = (file: string, all?: string[]) => {
   const i = all ? all.indexOf(file) : -1;
-  return i >= 0 ? `你的圖 ${i + 1}` : file.replace(/^_Gallery_/, "").replace(/\.[a-z0-9]+$/i, "");
+  return i >= 0 ? sceneText("local.numbered", { n: i + 1 }) : file.replace(/^_Gallery_/, "").replace(/\.[a-z0-9]+$/i, "");
 };
 
 export const useLocalScenes = create<{ files: string[]; loaded: boolean; load: () => void }>()((set, get) => ({
@@ -42,8 +43,11 @@ export function readPicture(img: HTMLImageElement): { light: string; brightness:
   let best = { score: -1, r: 255, g: 213, b: 154 };
   let lum = 0;
   for (let i = 0; i < d.length; i += 4) {
-    const r = d[i], gg = d[i + 1], b = d[i + 2];
-    const max = Math.max(r, gg, b), min = Math.min(r, gg, b);
+    const r = d[i],
+      gg = d[i + 1],
+      b = d[i + 2];
+    const max = Math.max(r, gg, b),
+      min = Math.min(r, gg, b);
     lum += (0.2126 * r + 0.7152 * gg + 0.0722 * b) / 255;
     if (max < 110) continue; // too dark to read as light
     const sat = (max - min) / max;
@@ -59,7 +63,8 @@ function toHsl(r: number, g: number, b: number): [number, number] {
   r /= 255;
   g /= 255;
   b /= 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b);
   const l = (max + min) / 2;
   if (max === min) return [0, 0];
   const d = max - min;

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import { toast } from "@yuhuanowo/yunui";
+import { tr } from "@/i18n/translator";
 import { useRoomUi } from "@/features/room/store";
 import type { SocialState } from "@/lib/social/types";
 import { readCache, writeCache } from "@/lib/cache";
@@ -36,7 +37,7 @@ export const useSocial = create<{
     const r = await fetch(`/api/social?tz=${tz()}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(a) });
     const j = (await r.json().catch(() => ({}))) as SocialState & { message?: string };
     if (!r.ok) {
-      toast.error(j.message ?? "沒有成功，請再試一次。");
+      toast.error(j.message ?? tr("social")("noSomething"));
       return false;
     }
     writeCache("social", j);

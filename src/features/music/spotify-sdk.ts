@@ -1,5 +1,7 @@
 "use client";
 
+import { tr } from "@/i18n/translator";
+
 /**
  * Spotify Web Playback SDK: Nook becomes a Spotify Connect device named
  * "窩 Nook" and plays full tracks for signed-in Premium listeners. Spotify's
@@ -110,7 +112,7 @@ export const useSpotifySdk = create<{
 // kept on globalThis so a dev hot reload doesn't create a second device and orphan the first
 const g = globalThis as { __nookSpotify?: SdkPlayer | null };
 let player: SdkPlayer | null = g.__nookSpotify ?? null;
-const PLAYER_NAME = "窩 Nook";
+const PLAYER_NAME = "窩 Nook"; // i18n: keep (the device name Spotify shows)
 let sdk: Promise<void> | null = null;
 
 const loadSdk = () =>
@@ -199,27 +201,27 @@ export async function connectSpotify(volume: number) {
   });
   player.addListener("account_error", (e: { message: string }) => {
     log("account_error", e.message);
-    set({ status: "premium-required", problem: "這個 Spotify 帳號不是 Premium，只能用試聽。" });
+    set({ status: "premium-required", problem: tr("music")("sdk.premium") });
     writeCache("spotify.premium", false);
   });
   player.addListener("authentication_error", (e: { message: string }) => {
     log("authentication_error", e.message);
     spotifySignOut();
-    set({ status: "off", problem: `Spotify 登入失效：${e.message}` });
+    set({ status: "off", problem: tr("music")("sdk.loginLost", { msg: e.message }) });
   });
   player.addListener("initialization_error", (e: { message: string }) => {
     log("initialization_error", e.message);
-    set({ status: "error", problem: `這個瀏覽器無法用 Spotify 播放（${e.message}）。` });
+    set({ status: "error", problem: tr("music")("sdk.noBrowser", { msg: e.message }) });
   });
   player.addListener("playback_error", (e: { message: string }) => {
     log("playback_error", e.message);
     // "no list was loaded": the SDK being poked before anything is queued — harmless
     if (/no list was loaded/i.test(e.message)) return;
-    set({ problem: `播放出錯：${e.message}` });
+    set({ problem: tr("music")("sdk.playError", { msg: e.message }) });
   });
   player.addListener("autoplay_failed", () => {
     log("autoplay_failed");
-    set({ problem: "瀏覽器擋了自動播放，請再按一次播放。" });
+    set({ problem: tr("music")("sdk.autoplay") });
   });
   player.addListener("player_state_changed", (s: SdkState | null) => {
     log("state", s ? { paused: s.paused, track: s.track_window.current_track?.name } : null);
@@ -260,7 +262,7 @@ export async function connectSpotify(volume: number) {
   followMusicVolume((v) => void player?.setVolume(v));
   const ok = await player.connect();
   log("connect", ok);
-  if (!ok) set({ status: "error", problem: "連不上 Spotify 播放器。" });
+  if (!ok) set({ status: "error", problem: tr("music")("sdk.playerDown") });
 }
 
 export function disconnectSpotify() {
@@ -357,7 +359,7 @@ export async function playOnNook(kind: string, id: string) {
   await player?.activateElement();
   let deviceId = await deviceReady();
   if (!deviceId) {
-    useSpotifySdk.setState({ problem: useSpotifySdk.getState().problem ?? "Spotify 播放器還沒準備好。" });
+    useSpotifySdk.setState({ problem: useSpotifySdk.getState().problem ?? tr("music")("sdk.notReady") });
     throw new Error("spotify-not-ready");
   }
   useSpotifySdk.setState({ problem: null });
@@ -376,17 +378,17 @@ export async function playOnNook(kind: string, id: string) {
     const detail = await r.text().catch(() => "");
     console.warn("[nook spotify] play", r.status, detail);
     if (r.status === 401) {
-      useSpotifySdk.setState({ problem: "Spotify 登入過期，請重新登入。" });
+      useSpotifySdk.setState({ problem: tr("music")("sdk.sessionExpired") });
       throw new Error("spotify-auth");
     }
     if (r.status === 403 && /premium/i.test(detail)) {
-      useSpotifySdk.setState({ status: "premium-required", problem: "這個 Spotify 帳號不是 Premium，只能用試聽。" });
+      useSpotifySdk.setState({ status: "premium-required", problem: tr("music")("sdk.premium") });
       writeCache("spotify.premium", false);
       return;
     }
     if (r.status === 403) {
       // development-mode apps only work for accounts listed under User Management
-      useSpotifySdk.setState({ problem: `Spotify 拒絕了（403）：${spotifyMessage(detail)}。開發模式的 App 要在 Dashboard → User Management 加入你的 Spotify email。` });
+      useSpotifySdk.setState({ problem: tr("music")("sdk.refused", { msg: spotifyMessage(detail) }) });
       throw new Error("spotify-403");
     }
     if (r.status === 404 || r.status === 502 || r.status === 503) {
@@ -402,10 +404,10 @@ export async function playOnNook(kind: string, id: string) {
       await wait(Math.min(3000, 500 * (attempt + 1)));
       continue;
     }
-    useSpotifySdk.setState({ problem: `Spotify 回應 ${r.status}：${spotifyMessage(detail)}` });
+    useSpotifySdk.setState({ problem: tr("music")("sdk.responded", { status: r.status, msg: spotifyMessage(detail) }) });
     throw new Error(`spotify-play-${r.status}`);
   }
-  useSpotifySdk.setState({ problem: "Spotify 一直找不到 Nook 這個播放裝置。打開 Spotify App 的「裝置」看看有沒有「窩 Nook」。" });
+  useSpotifySdk.setState({ problem: tr("music")("sdk.noDevice") });
   throw new Error("spotify-not-ready");
 }
 
@@ -423,7 +425,7 @@ function spotifyMessage(body: string) {
   try {
     return (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? body.slice(0, 120);
   } catch {
-    return body.slice(0, 120) || "沒有說明";
+    return body.slice(0, 120) || tr("music")("sdk.noDetails");
   }
 }
 

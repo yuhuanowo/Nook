@@ -27,6 +27,13 @@ export interface ChatMessageProps {
   children?: React.ReactNode;
   /** Vertical rhythm for dense transcripts and more spacious assistants. */
   density?: "compact" | "comfortable";
+  /**
+   * `default` is a full message row. For non-user roles, `inline` is one quiet line
+   * (the `avatar` slot is its leading glyph) for things like a local command's
+   * result; `note` is a bordered card (glyph + `badges`, body, `actions`) for an
+   * inline notice such as a nudge from the assistant.
+   */
+  variant?: "default" | "inline" | "note";
 }
 
 const roleDefaults: Record<
@@ -72,10 +79,36 @@ export function ChatMessage({
   className,
   children,
   density = "comfortable",
+  variant = "default",
 }: ChatMessageProps) {
   const cfg = roleDefaults[role] ?? roleDefaults.assistant;
   const Icon = cfg.icon;
   const isUser = role === "user";
+
+  if (!isUser && variant === "inline") {
+    return (
+      <div data-yunui="chat-message" data-role={role} data-variant="inline" className={cn("mx-auto flex w-full max-w-[820px] items-center gap-1.5 py-1 pl-[38px] text-xs text-muted-foreground", className)}>
+        {avatar !== null && <span className="flex shrink-0 items-center">{avatar ?? <Icon aria-hidden className="size-3.5" />}</span>}
+        <div className="min-w-0 [overflow-wrap:anywhere]">{children}</div>
+      </div>
+    );
+  }
+  if (!isUser && variant === "note") {
+    return (
+      <div data-yunui="chat-message" data-role={role} data-variant="note" className={cn("mx-auto my-2 flex w-full max-w-[820px] flex-col gap-1.5 rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5 text-[13px]", className)}>
+        {(avatar !== null || badges || timestamp != null) && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            {avatar !== null && <span className="flex shrink-0 items-center">{avatar ?? <Icon aria-hidden className="size-3.5 text-primary" />}</span>}
+            {badges}
+            {timestamp != null && <span className="ml-auto shrink-0 whitespace-nowrap text-[11px]">{timestamp}</span>}
+          </div>
+        )}
+        {children != null && <div className="min-w-0 [overflow-wrap:anywhere]">{children}</div>}
+        {footer}
+        {actions && <div className="flex flex-wrap items-center gap-1.5">{actions}</div>}
+      </div>
+    );
+  }
 
   return (
     <div

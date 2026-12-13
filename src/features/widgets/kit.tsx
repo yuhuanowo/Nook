@@ -99,14 +99,16 @@ export function Empty({ icon: Icon, children, detail, action, className }: { ico
 
 /* ---------------- weather glyphs (WMO codes) ---------------- */
 
-export function wmo(code: number, isDay = true): { label: string; Icon: LucideIcon } {
-  if (code >= 95) return { label: "雷雨", Icon: CloudLightning };
-  if (code >= 85 || (code >= 71 && code <= 77)) return { label: "下雪", Icon: CloudSnow };
-  if (code >= 80 || (code >= 61 && code <= 67)) return { label: "下雨", Icon: CloudRain };
-  if (code >= 51) return { label: "毛毛雨", Icon: CloudDrizzle };
-  if (code >= 45) return { label: "有霧", Icon: CloudFog };
-  if (code === 3) return { label: "陰", Icon: Cloud };
-  if (code === 2) return { label: "多雲", Icon: isDay ? CloudSun : Cloud };
-  if (code === 1) return { label: "晴時多雲", Icon: isDay ? CloudSun : Moon };
-  return { label: "晴", Icon: isDay ? Sun : Moon };
+/** the catalogue key (`wmo.<key>`) and the glyph for a WMO weather code */
+export function wmo(code: number, isDay = true): { label: WmoKey; Icon: LucideIcon } {
+  if (code >= 95) return { label: "thunder", Icon: CloudLightning };
+  if (code >= 85 || (code >= 71 && code <= 77)) return { label: "snow", Icon: CloudSnow };
+  if (code >= 80 || (code >= 61 && code <= 67)) return { label: "rain", Icon: CloudRain };
+  if (code >= 51) return { label: "drizzle", Icon: CloudDrizzle };
+  if (code >= 45) return { label: "fog", Icon: CloudFog };
+  if (code === 3) return { label: "overcast", Icon: Cloud };
+  if (code === 2) return { label: "cloudy", Icon: isDay ? CloudSun : Cloud };
+  if (code === 1) return { label: "partly", Icon: isDay ? CloudSun : Moon };
+  return { label: "clear", Icon: isDay ? Sun : Moon };
 }
+export type WmoKey = "thunder" | "snow" | "rain" | "drizzle" | "fog" | "overcast" | "cloudy" | "partly" | "clear";

@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/translator";
 /**
  * Endless lo-fi generator on the shared AudioContext (Tone.js 15 nodes, own
  * look-ahead scheduler so we don't fight other users of Tone.Transport).
@@ -10,16 +11,41 @@ import { songCover } from "./cover";
 import { daylight, defaultLocation, effectiveTime, effectiveWeather, skyAt } from "@/engines/bridge/derive";
 import { Emitter, type Mood, type MusicBus, type MusicSource, type SourceEnv, type Track } from "../../types";
 import {
-  arpNote, arrangeSong, bassNote, COMP_STEPS, motifMidi, SONG_SECTIONS, songName, walkingNote, type Arrangement, drumBar, generateFill, generateProgression, mulberry32, pickBpm, resolveStyle, sectionOf, swingOffset,
-  voiceChord, type DrumBar, type Progression, type Section, type Style,
+  arpNote,
+  arrangeSong,
+  bassNote,
+  COMP_STEPS,
+  motifMidi,
+  SONG_SECTIONS,
+  songName,
+  walkingNote,
+  type Arrangement,
+  drumBar,
+  generateFill,
+  generateProgression,
+  mulberry32,
+  pickBpm,
+  resolveStyle,
+  sectionOf,
+  swingOffset,
+  voiceChord,
+  type DrumBar,
+  type Progression,
+  type Section,
+  type Style,
 } from "./theory";
 
 type ToneModule = typeof ToneNS;
 
 // seconds scheduled ahead: short while visible (snappy controls), long in a background tab,
 // where browsers run timers only about once a second and a short window would leave gaps
-const KEYS_LABEL: Record<string, string> = { rhodes: "電鋼琴", vibes: "顫音琴", piano: "鋼琴", nylon: "吉他", pad: "合成音墊", chip: "方波" };
-const GROOVE_LABEL: Record<string, string> = { boombap: "Boom bap", laidback: "慵懶拍", halftime: "半速", shuffle: "搖擺", sparse: "輕拍", broken: "碎拍" };
+/** the catalogue keys (engine.keys.<id>, engine.groove.<id>) for the instrument and groove words */
+const keyLabel = (id: string) => (id in KEYS_IDS ? tr("music")(`engine.keys.${id as KeyId}`) : id);
+const grooveLabel = (id: string) => (id in GROOVE_IDS ? tr("music")(`engine.groove.${id as GrooveId}`) : id);
+const KEYS_IDS: Record<"rhodes" | "vibes" | "piano" | "nylon" | "pad" | "chip", true> = { rhodes: true, vibes: true, piano: true, nylon: true, pad: true, chip: true };
+const GROOVE_IDS: Record<"boombap" | "laidback" | "halftime" | "shuffle" | "sparse" | "broken", true> = { boombap: true, laidback: true, halftime: true, shuffle: true, sparse: true, broken: true };
+type KeyId = keyof typeof KEYS_IDS;
+type GrooveId = keyof typeof GROOVE_IDS;
 
 const lookahead = () => (typeof document !== "undefined" && document.hidden ? 2.5 : 0.5);
 const TICK_MS = 120;
@@ -192,23 +218,18 @@ export class GenerativeSource implements MusicSource {
     );
     this.kick = own(
       new T.MembraneSynth({
-        pitchDecay: 0.04, octaves: 5,
+        pitchDecay: 0.04,
+        octaves: 5,
         envelope: { attack: 0.001, decay: 0.28, sustain: 0, release: 0.1 },
         volume: -4,
       }),
     );
     const snareFilt = own(new T.Filter(5200, "lowpass"));
-    this.snare = own(
-      new T.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.16, sustain: 0, release: 0.05 }, volume: -12 }),
-    );
+    this.snare = own(new T.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.002, decay: 0.16, sustain: 0, release: 0.05 }, volume: -12 }));
     const hatFilt = own(new T.Filter(7000, "highpass"));
-    this.hat = own(
-      new T.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.01 }, volume: -22 }),
-    );
+    this.hat = own(new T.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.01 }, volume: -22 }));
     const crackleFilt = own(new T.Filter(2500, "highpass"));
-    this.crackle = own(
-      new T.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.012, sustain: 0, release: 0.005 }, volume: -34 }),
-    );
+    this.crackle = own(new T.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.012, sustain: 0, release: 0.005 }, volume: -34 }));
     this.hiss = own(new T.Noise("pink"));
     const hissFilt = own(new T.Filter(1800, "highpass"));
     this.hissGain = own(new T.Gain(0.006));
@@ -336,7 +357,7 @@ export class GenerativeSource implements MusicSource {
     if (this.T) this.applyStyle(resolveStyle(readStyleInput(m)), true);
     this.history.push(this.seed);
     this.switchTo((Math.random() * 2 ** 32) >>> 0);
-    if (!this.isPlaying) this.track$.emit({ title: songName(m, this.seed), artist: "Nook 生成", artwork: songCover(m, this.seed) });
+    if (!this.isPlaying) this.track$.emit({ title: songName(m, this.seed), artist: tr("music")("engine.generatedBy"), artwork: songCover(m, this.seed) });
   }
 
   /* ------------------------------ scheduler ------------------------------ */
@@ -391,7 +412,7 @@ export class GenerativeSource implements MusicSource {
     }
     this.track$.emit({
       title: songName(this.mood, this.seed),
-      artist: `${style.label} · ${KEYS_LABEL[this.arr?.keys ?? style.instrument]}${style.drums !== "none" && this.arr ? ` · ${GROOVE_LABEL[this.arr.drums]}` : ""} · ${this.prog.chords[0].symbol}`,
+      artist: `${style.label} · ${keyLabel(this.arr?.keys ?? style.instrument)}${style.drums !== "none" && this.arr ? ` · ${grooveLabel(this.arr.drums)}` : ""} · ${this.prog.chords[0].symbol}`,
       artwork: songCover(this.mood, this.seed),
       license: "Generated live (ideas: meel-hd/lofi-engine, MIT)",
     });
@@ -456,8 +477,7 @@ export class GenerativeSource implements MusicSource {
             [11, 9, 2],
             [13, 6, 4],
           ] as const)
-            if (this.total % (bars * 16 + 5) === off * 16)
-              this.piano.triggerAttackRelease(mtof(motifMidi(chord, degree, 79)), barDur * 1.5, t, 0.28 + this.rng() * 0.1);
+            if (this.total % (bars * 16 + 5) === off * 16) this.piano.triggerAttackRelease(mtof(motifMidi(chord, degree, 79)), barDur * 1.5, t, 0.28 + this.rng() * 0.1);
         break;
       }
       case "comp":

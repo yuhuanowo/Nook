@@ -10,7 +10,7 @@ const credit = (title: string) => ({
   title,
   author: "1041uuu",
   url: "https://www.tumblr.com/1041uuu",
-  license: "經作者同意使用（非商業、需標示作者）",
+  license: "經作者同意使用（非商業、需標示作者）" /* i18n: keep */,
 });
 const sheet = (id: string) => [{ id: "bg", src: `/scenes/${id}/sheet.png`, kind: "loop" as const }];
 const thumb = (id: string) => `/scenes/${id}/thumb.png`;
@@ -18,7 +18,7 @@ const P = (...xy: number[]) => Array.from({ length: xy.length / 2 }, (_, i) => (
 
 export const NIGHT_HIGHWAY: SpriteScene = {
   id: "night-highway",
-  name: "高架橋夜景",
+  name: "高架橋夜景", // i18n: keep
   width: 250,
   height: 139,
   frameMs: 120,
@@ -28,10 +28,10 @@ export const NIGHT_HIGHWAY: SpriteScene = {
   depicts: "night",
   layers: sheet("night-highway"),
   hotspots: [
-    { id: "lamp", x: 182, y: 36, label: "路燈（開關燈光）", action: "lamp" },
-    { id: "tower", x: 94, y: 72, label: "晴空塔下的街（城市聲）", action: "sound", sound: "cafe" },
-    { id: "river", x: 120, y: 126, label: "河面", action: "sound", sound: "stream" },
-    { id: "highway", x: 215, y: 92, label: "高架橋的車流", action: "sound", sound: "brown" },
+    { id: "lamp", x: 182, y: 36, label: "路燈（開關燈光）", action: "lamp" } /* i18n: keep */,
+    { id: "tower", x: 94, y: 72, label: "晴空塔下的街（城市聲）", action: "sound", sound: "cafe" } /* i18n: keep */,
+    { id: "river", x: 120, y: 126, label: "河面", action: "sound", sound: "stream" } /* i18n: keep */,
+    { id: "highway", x: 215, y: 92, label: "高架橋的車流", action: "sound", sound: "brown" } /* i18n: keep */,
   ],
   presence: P(22, 104, 60, 96, 128, 90, 160, 92, 196, 104, 232, 104, 76, 104, 210, 88, 110, 108, 44, 100),
   glows: [
@@ -44,12 +44,12 @@ export const NIGHT_HIGHWAY: SpriteScene = {
   light: "#ffc89a",
   dim: 0.08,
   thumb: thumb("night-highway"),
-  credit: credit("高架橋と夜景"),
+  credit: credit("高架橋と夜景"), // i18n: keep (the artwork's original title)
 };
 
 export const SAKURA_CAT: SpriteScene = {
   id: "sakura-cat",
-  name: "櫻花堤防",
+  name: "櫻花堤防", // i18n: keep
   width: 250,
   height: 144,
   frameMs: 130,
@@ -60,10 +60,10 @@ export const SAKURA_CAT: SpriteScene = {
   season: "spring",
   layers: sheet("sakura-cat"),
   hotspots: [
-    { id: "cat", x: 190, y: 126, label: "貓咪（開始專注）", action: "timer" },
-    { id: "tree", x: 45, y: 40, label: "櫻花樹的風", action: "sound", sound: "wind" },
-    { id: "train", x: 150, y: 77, label: "電車與城市", action: "sound", sound: "cafe" },
-    { id: "sky", x: 205, y: 25, label: "麻雀", action: "sound", sound: "birds" },
+    { id: "cat", x: 190, y: 126, label: "貓咪（開始專注）", action: "timer" } /* i18n: keep */,
+    { id: "tree", x: 45, y: 40, label: "櫻花樹的風", action: "sound", sound: "wind" } /* i18n: keep */,
+    { id: "train", x: 150, y: 77, label: "電車與城市", action: "sound", sound: "cafe" } /* i18n: keep */,
+    { id: "sky", x: 205, y: 25, label: "麻雀", action: "sound", sound: "birds" } /* i18n: keep */,
   ],
   presence: P(110, 82, 130, 84, 150, 80, 170, 82, 196, 76, 214, 70, 230, 72, 242, 80),
   focus: { x: 125, y: 80 },
@@ -72,12 +72,12 @@ export const SAKURA_CAT: SpriteScene = {
   dim: 0.12,
   ink: { color: "#24485c", accent: "#c94f78" },
   thumb: thumb("sakura-cat"),
-  credit: credit("桜と猫"),
+  credit: credit("桜と猫"), // i18n: keep (the artwork's original title)
 };
 
 export const SPRING_SKYTREE: SpriteScene = {
   id: "spring-skytree",
-  name: "新綠與晴空塔",
+  name: "新綠與晴空塔", // i18n: keep
   width: 250,
   height: 144,
   frameMs: 110,
@@ -88,9 +88,9 @@ export const SPRING_SKYTREE: SpriteScene = {
   season: "spring",
   layers: sheet("spring-skytree"),
   hotspots: [
-    { id: "branch", x: 150, y: 45, label: "樹梢的風", action: "sound", sound: "wind" },
-    { id: "train", x: 100, y: 96, label: "電車與城市", action: "sound", sound: "cafe" },
-    { id: "leaves", x: 100, y: 50, label: "枝頭的鳥", action: "sound", sound: "birds" },
+    { id: "branch", x: 150, y: 45, label: "樹梢的風", action: "sound", sound: "wind" } /* i18n: keep */,
+    { id: "train", x: 100, y: 96, label: "電車與城市", action: "sound", sound: "cafe" } /* i18n: keep */,
+    { id: "leaves", x: 100, y: 50, label: "枝頭的鳥", action: "sound", sound: "birds" } /* i18n: keep */,
   ],
   presence: P(20, 86, 45, 84, 70, 88, 95, 90, 120, 86, 145, 88, 170, 84, 200, 86),
   focus: { x: 125, y: 75 },
@@ -99,12 +99,12 @@ export const SPRING_SKYTREE: SpriteScene = {
   dim: 0.12,
   ink: { color: "#2a4a66", accent: "#23866f" },
   thumb: thumb("spring-skytree"),
-  credit: credit("新緑とスカイツリー"),
+  credit: credit("新緑とスカイツリー"), // i18n: keep (the artwork's original title)
 };
 
 export const KOI_POND: SpriteScene = {
   id: "koi-pond",
-  name: "錦鯉池",
+  name: "錦鯉池", // i18n: keep
   width: 250,
   height: 144,
   frameMs: 160,
@@ -117,9 +117,9 @@ export const KOI_POND: SpriteScene = {
   sheltered: true,
   layers: sheet("koi-pond"),
   hotspots: [
-    { id: "water", x: 72, y: 72, label: "池水", action: "sound", sound: "stream" },
-    { id: "reeds", x: 210, y: 55, label: "草叢的蟲", action: "sound", sound: "crickets" },
-    { id: "surface", x: 150, y: 110, label: "落在池面的雨", action: "sound", sound: "rain" },
+    { id: "water", x: 72, y: 72, label: "池水", action: "sound", sound: "stream" } /* i18n: keep */,
+    { id: "reeds", x: 210, y: 55, label: "草叢的蟲", action: "sound", sound: "crickets" } /* i18n: keep */,
+    { id: "surface", x: 150, y: 110, label: "落在池面的雨", action: "sound", sound: "rain" } /* i18n: keep */,
   ],
   presence: P(26, 41, 36, 42, 74, 37, 143, 4, 172, 6, 196, 4, 205, 84, 191, 105, 209, 88, 22, 28),
   focus: { x: 125, y: 72 },
@@ -127,12 +127,12 @@ export const KOI_POND: SpriteScene = {
   light: "#ffab6e",
   dim: 0.04,
   thumb: thumb("koi-pond"),
-  credit: credit("錦鯉"),
+  credit: credit("錦鯉"), // i18n: keep (the artwork's original title)
 };
 
 export const SNOW_DEER: SpriteScene = {
   id: "snow-deer",
-  name: "雪地小鹿",
+  name: "雪地小鹿", // i18n: keep
   width: 250,
   height: 144,
   frameMs: 110,
@@ -145,8 +145,8 @@ export const SNOW_DEER: SpriteScene = {
   sheltered: true,
   layers: sheet("snow-deer"),
   hotspots: [
-    { id: "water", x: 100, y: 118, label: "雪融的溪", action: "sound", sound: "stream" },
-    { id: "snow", x: 60, y: 40, label: "雪地的風", action: "sound", sound: "wind" },
+    { id: "water", x: 100, y: 118, label: "雪融的溪", action: "sound", sound: "stream" } /* i18n: keep */,
+    { id: "snow", x: 60, y: 40, label: "雪地的風", action: "sound", sound: "wind" } /* i18n: keep */,
   ],
   presence: row(250, 132),
   focus: { x: 140, y: 70 },
@@ -155,12 +155,12 @@ export const SNOW_DEER: SpriteScene = {
   dim: 0.12,
   ink: { color: "#263f55", accent: "#3c6f9e" },
   thumb: thumb("snow-deer"),
-  credit: credit("雪と鹿"),
+  credit: credit("雪と鹿"), // i18n: keep (the artwork's original title)
 };
 
 export const RIVER_MORNING: SpriteScene = {
   id: "river-morning",
-  name: "隅田川清晨",
+  name: "隅田川清晨", // i18n: keep
   width: 500,
   height: 288,
   frameMs: 120,
@@ -170,9 +170,9 @@ export const RIVER_MORNING: SpriteScene = {
   depicts: "dusk",
   layers: sheet("river-morning"),
   hotspots: [
-    { id: "river", x: 250, y: 245, label: "隅田川", action: "sound", sound: "stream" },
-    { id: "town", x: 120, y: 140, label: "街區（城市聲）", action: "sound", sound: "cafe" },
-    { id: "sky", x: 180, y: 40, label: "清晨的鳥", action: "sound", sound: "birds" },
+    { id: "river", x: 250, y: 245, label: "隅田川", action: "sound", sound: "stream" } /* i18n: keep */,
+    { id: "town", x: 120, y: 140, label: "街區（城市聲）", action: "sound", sound: "cafe" } /* i18n: keep */,
+    { id: "sky", x: 180, y: 40, label: "清晨的鳥", action: "sound", sound: "birds" } /* i18n: keep */,
   ],
   presence: P(55, 105, 100, 112, 160, 104, 230, 115, 290, 108, 330, 104, 420, 108, 470, 118, 200, 120, 360, 118),
   focus: { x: 250, y: 140 },
@@ -180,12 +180,12 @@ export const RIVER_MORNING: SpriteScene = {
   light: "#bfe3ff",
   dim: 0.2,
   thumb: thumb("river-morning"),
-  credit: credit("隅田川の朝"),
+  credit: credit("隅田川の朝"), // i18n: keep (the artwork's original title)
 };
 
 export const MAPLE_EGRET: SpriteScene = {
   id: "maple-egret",
-  name: "紅葉與白鷺",
+  name: "紅葉與白鷺", // i18n: keep
   width: 250,
   height: 144,
   frameMs: 110,
@@ -197,9 +197,9 @@ export const MAPLE_EGRET: SpriteScene = {
   sheltered: true,
   layers: sheet("maple-egret"),
   hotspots: [
-    { id: "water", x: 120, y: 60, label: "溪水", action: "sound", sound: "stream" },
-    { id: "leaves", x: 40, y: 100, label: "落葉與風", action: "sound", sound: "wind" },
-    { id: "egret", x: 178, y: 70, label: "白鷺", action: "sound", sound: "birds" },
+    { id: "water", x: 120, y: 60, label: "溪水", action: "sound", sound: "stream" } /* i18n: keep */,
+    { id: "leaves", x: 40, y: 100, label: "落葉與風", action: "sound", sound: "wind" } /* i18n: keep */,
+    { id: "egret", x: 178, y: 70, label: "白鷺", action: "sound", sound: "birds" } /* i18n: keep */,
   ],
   presence: P(24, 10, 84, 8, 140, 14, 196, 8, 236, 30, 18, 100, 60, 112, 230, 120, 200, 135, 120, 138),
   focus: { x: 165, y: 80 },
@@ -207,12 +207,12 @@ export const MAPLE_EGRET: SpriteScene = {
   light: "#ff9f6b",
   dim: 0.05,
   thumb: thumb("maple-egret"),
-  credit: credit("紅葉と白鷺"),
+  credit: credit("紅葉と白鷺"), // i18n: keep (the artwork's original title)
 };
 
 export const STADIUM_PATH: SpriteScene = {
   id: "stadium-path",
-  name: "海邊小徑",
+  name: "海邊小徑", // i18n: keep
   width: 250,
   height: 143,
   frameMs: 80,
@@ -223,9 +223,9 @@ export const STADIUM_PATH: SpriteScene = {
   season: "autumn",
   layers: sheet("stadium-path"),
   hotspots: [
-    { id: "grass", x: 40, y: 80, label: "芒草的風", action: "sound", sound: "wind" },
-    { id: "bush", x: 225, y: 115, label: "草叢的蟲", action: "sound", sound: "crickets" },
-    { id: "sky", x: 60, y: 20, label: "遠處的鳥", action: "sound", sound: "birds" },
+    { id: "grass", x: 40, y: 80, label: "芒草的風", action: "sound", sound: "wind" } /* i18n: keep */,
+    { id: "bush", x: 225, y: 115, label: "草叢的蟲", action: "sound", sound: "crickets" } /* i18n: keep */,
+    { id: "sky", x: 60, y: 20, label: "遠處的鳥", action: "sound", sound: "birds" } /* i18n: keep */,
   ],
   presence: P(86, 60, 100, 58, 115, 60, 130, 58, 145, 52, 170, 54, 190, 60, 210, 58),
   focus: { x: 125, y: 75 },
@@ -234,12 +234,12 @@ export const STADIUM_PATH: SpriteScene = {
   dim: 0.12,
   ink: { color: "#26414f", accent: "#4f7f2c" },
   thumb: thumb("stadium-path"),
-  credit: credit("海辺の道"),
+  credit: credit("海辺の道"), // i18n: keep (the artwork's original title)
 };
 
 export const OARAI_LIGHTHOUSE: SpriteScene = {
   id: "oarai-lighthouse",
-  name: "大洗燈塔",
+  name: "大洗燈塔", // i18n: keep
   width: 250,
   height: 160,
   frameMs: 130,
@@ -250,9 +250,9 @@ export const OARAI_LIGHTHOUSE: SpriteScene = {
   season: "summer",
   layers: sheet("oarai-lighthouse"),
   hotspots: [
-    { id: "sea", x: 160, y: 135, label: "海浪", action: "sound", sound: "waves" },
-    { id: "clouds", x: 40, y: 60, label: "海風", action: "sound", sound: "wind" },
-    { id: "gull", x: 113, y: 14, label: "海鷗", action: "sound", sound: "birds" },
+    { id: "sea", x: 160, y: 135, label: "海浪", action: "sound", sound: "waves" } /* i18n: keep */,
+    { id: "clouds", x: 40, y: 60, label: "海風", action: "sound", sound: "wind" } /* i18n: keep */,
+    { id: "gull", x: 113, y: 14, label: "海鷗", action: "sound", sound: "birds" } /* i18n: keep */,
   ],
   presence: row(250, 120),
   focus: { x: 110, y: 80 },
@@ -261,7 +261,7 @@ export const OARAI_LIGHTHOUSE: SpriteScene = {
   dim: 0.12,
   ink: { color: "#1f3f62", accent: "#2a6fb6" },
   thumb: thumb("oarai-lighthouse"),
-  credit: credit("大洗の灯台"),
+  credit: credit("大洗の灯台"), // i18n: keep (the artwork's original title)
 };
 
 /** a soft row of lights low in the frame when the art has no windows to use */
@@ -269,14 +269,4 @@ function row(w: number, y: number, n = 8) {
   return Array.from({ length: n }, (_, i) => ({ x: Math.round(((i + 1) * w) / (n + 1)), y }));
 }
 
-export const SCENES_1041: SpriteScene[] = [
-  NIGHT_HIGHWAY,
-  RIVER_MORNING,
-  SAKURA_CAT,
-  SPRING_SKYTREE,
-  OARAI_LIGHTHOUSE,
-  KOI_POND,
-  STADIUM_PATH,
-  MAPLE_EGRET,
-  SNOW_DEER,
-];
+export const SCENES_1041: SpriteScene[] = [NIGHT_HIGHWAY, RIVER_MORNING, SAKURA_CAT, SPRING_SKYTREE, OARAI_LIGHTHOUSE, KOI_POND, STADIUM_PATH, MAPLE_EGRET, SNOW_DEER];

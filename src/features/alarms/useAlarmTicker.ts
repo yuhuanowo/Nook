@@ -5,6 +5,7 @@ import { toast } from "@yuhuanowo/yunui";
 import { bridgeEvents } from "@/engines/bridge/store";
 import { clockNow } from "@/lib/clock";
 import { occurrences } from "./due";
+import { currentLocale, tr } from "@/i18n/translator";
 import { useAlarms } from "./store";
 
 /** anything older than this when the page comes back is dropped, not rung */
@@ -38,13 +39,15 @@ export function useAlarmTicker() {
         const at = hits[hits.length - 1];
         const missed = now - at > 90_000;
         if (a.kind === "alarm") {
-          s.ring({ id: a.id, label: a.label || "鬧鐘", kind: "alarm", at, missed });
-          notify(a.label || "鬧鐘", missed ? "你不在的時候響過" : "時間到了");
+          const tt = tr("alarms");
+          s.ring({ id: a.id, label: a.label || tt("alarmName"), kind: "alarm", at, missed });
+          notify(a.label || tt("alarmName"), missed ? tt("missedNote") : tt("timeUp"));
         } else {
-          const text = a.label || "提醒";
-          const was = new Date(at).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
-          toast.info(missed ? `錯過的提醒：${text}` : text, missed ? `原本在 ${was}` : undefined);
-          notify("提醒", text);
+          const tt = tr("alarms");
+          const text = a.label || tt("reminderName");
+          const was = new Date(at).toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit", hour12: false });
+          toast.info(missed ? tt("missedReminder", { text }) : text, missed ? tt("wasAt", { time: was }) : undefined);
+          notify(tt("reminderName"), text);
           if (!missed) bridgeEvents.emit({ type: "chime", kind: "break-end" });
         }
         if (a.days.length === 0) spent.push(a.id);
@@ -52,8 +55,8 @@ export function useAlarmTicker() {
       const c = s.countdown;
       if (c?.endsAt && c.endsAt <= now) {
         useAlarms.setState({ countdown: { ...c, endsAt: null, left: 0 } });
-        s.ring({ id: "countdown", label: "倒數結束", kind: "countdown", at: c.endsAt, missed: now - c.endsAt > 90_000 });
-        notify("倒數結束", "時間到了");
+        s.ring({ id: "countdown", label: tr("alarms")("countdownDone"), kind: "countdown", at: c.endsAt, missed: now - c.endsAt > 90_000 });
+        notify(tr("alarms")("countdownDone"), tr("alarms")("timeUp"));
       }
       // one-offs switch themselves off once they've gone off; snoozes are removed
       if (spent.length)

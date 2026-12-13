@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/translator";
 /**
  * Spotify sign-in for full-track playback (Web Playback SDK, Premium only).
  * Authorization Code + PKCE straight from the browser: no client secret, and
@@ -115,12 +116,12 @@ const LOOPBACK = new Set(["127.0.0.1", "[::1]"]);
 export function spotifyLoginPlace(): { ok: true } | { ok: false; hop?: string; why: string } {
   const h = location.hostname;
   if (location.protocol === "https:" || LOOPBACK.has(h)) {
-    return isSecureContext && crypto.subtle ? { ok: true } : { ok: false, why: "這個瀏覽器不支援安全登入（缺少 Web Crypto）。" };
+    return isSecureContext && crypto.subtle ? { ok: true } : { ok: false, why: tr("music")("auth.noSecure") };
   }
   if (h === "localhost") return { ok: false, hop: location.href.replace("//localhost", "//127.0.0.1"), why: "Spotify 不接受 localhost，會改用 127.0.0.1 開啟同一個頁面。" };
   return {
     ok: false,
-    why: `Spotify 只接受 HTTPS 網站或這台電腦的 127.0.0.1 登入，${h} 這個區網網址不行。正式網站（https）上就能登入；開發時請在跑 Nook 的電腦用 http://127.0.0.1:${location.port || 80} 開。`,
+    why: tr("music")("auth.badHost", { host: h, port: location.port || 80 }),
   };
 }
 
@@ -139,7 +140,7 @@ export function resumeSpotifyLoginAfterHop() {
 
 export async function startSpotifyLogin(returnTo = location.pathname) {
   const clientId = spotifyClientId();
-  if (!clientId) throw new Error("請先貼上 Spotify Client ID。");
+  if (!clientId) throw new Error(tr("music")("auth.noClientId"));
   const place = spotifyLoginPlace();
   if (!place.ok) {
     if (place.hop) {

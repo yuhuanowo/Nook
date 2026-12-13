@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/translator";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SOUND_IDS } from "../../engines/bridge/types";
 import { BUILTIN_PRESETS, SOUND_META, decodeMix, encodeMix, shareUrl } from "./sounds";
@@ -6,7 +7,7 @@ describe("SOUND_META", () => {
   it("has an entry with a name and icon for every SOUND_IDS entry", () => {
     for (const id of SOUND_IDS) {
       expect(SOUND_META[id], id).toBeDefined();
-      expect(SOUND_META[id].name.length, id).toBeGreaterThan(0);
+      expect(tr("mixer")(`sounds.${id}`).length, id).toBeGreaterThan(0);
       expect(SOUND_META[id].icon, id).toBeTruthy();
     }
   });

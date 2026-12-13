@@ -1,5 +1,6 @@
 "use client";
 
+import { useMountedTranslations, useSceneText } from "@/engines/scene/text";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { MeshGradient } from "@paper-design/shaders-react";
 import type { PaperShaderElement } from "@paper-design/shaders";
@@ -148,6 +149,8 @@ export function GradientStage({ sceneId }: { sceneId: string }) {
 
 /** 「流動」: v1's flow shader, exactly as it looked, with the room's backdrop duties around it. */
 function FlowStage({ preset, sceneId }: { preset: FlowPreset; sceneId: string }) {
+  const st = useSceneText();
+  const tt = useMountedTranslations("scene");
   const motionOn = useBridge((s) => s.sceneMotion);
   const reduced = useReducedMotion();
   const moving = motionOn && !reduced;
@@ -197,7 +200,7 @@ function FlowStage({ preset, sceneId }: { preset: FlowPreset; sceneId: string })
   }, [colors, preset, moving, light, sceneId]);
 
   return (
-    <div className="fixed inset-0 z-0 overflow-hidden" style={{ background: backdropCss(preset, colors) }} role="img" aria-label={`場景：${preset.name}`}>
+    <div className="fixed inset-0 z-0 overflow-hidden" style={{ background: backdropCss(preset, colors) }} role="img" aria-label={tt("aria", { name: st(`gradients.${preset.id}.name`) })}>
       {/* the still CSS picture shows first and stays when WebGL isn't there */}
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full transition-opacity duration-700 ease-out" style={{ opacity: gl ? 1 : 0 }} aria-hidden />
       <div className="nook-scrim pointer-events-none absolute inset-0" />
@@ -207,6 +210,8 @@ function FlowStage({ preset, sceneId }: { preset: FlowPreset; sceneId: string })
 
 /** 「柔光」: Paper Shaders' MeshGradient. */
 function SoftStage({ preset, sceneId }: { preset: GradientPreset; sceneId: string }) {
+  const st = useSceneText();
+  const tt = useMountedTranslations("scene");
   const motionOn = useBridge((s) => s.sceneMotion);
   const reduced = useReducedMotion();
   const moving = motionOn && !reduced;
@@ -296,7 +301,7 @@ function SoftStage({ preset, sceneId }: { preset: GradientPreset; sceneId: strin
   const mo = preset.motion;
   const night = sun > 0 ? 0 : Math.min(1, -sun / 0.2);
   return (
-    <div className="fixed inset-0 z-0 overflow-hidden" style={{ background: gradientCss(colors) }} role="img" aria-label={`場景：${preset.name}`}>
+    <div className="fixed inset-0 z-0 overflow-hidden" style={{ background: gradientCss(colors) }} role="img" aria-label={tt("aria", { name: st(`gradients.${preset.id}.name`) })}>
       <MeshGradient
         ref={ref}
         className="absolute inset-0"

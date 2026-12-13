@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/translator";
 /**
  * Spotify: no SDK, no auth. We only turn a pasted share URL into an embed URL;
  * the UI renders `<iframe src={embedUrl} allow="encrypted-media">` visibly.
@@ -20,8 +21,7 @@ export function parseSpotifyUrl(input: string): { kind: string; id: string; embe
   return { kind: m[1], id: m[2], embedUrl: toEmbed(m[1], m[2]) };
 }
 
-const toEmbed = (kind: string, id: string) =>
-  `https://open.spotify.com/embed/${kind}/${id}?utm_source=generator&theme=0`;
+const toEmbed = (kind: string, id: string) => `https://open.spotify.com/embed/${kind}/${id}?utm_source=generator&theme=0`;
 
 export class SpotifySource implements MusicSource {
   readonly id = "spotify" as const;
@@ -33,7 +33,7 @@ export class SpotifySource implements MusicSource {
   async load() {
     const p = parseSpotifyUrl(this.getUrl());
     if (!p) throw new Error("bad-spotify-url");
-    this.track$.emit({ title: "Spotify 播放器", artist: "請在嵌入視窗中播放", url: p.embedUrl });
+    this.track$.emit({ title: tr("music")("engine.spotifyPlayer"), artist: tr("music")("engine.playInEmbed"), url: p.embedUrl });
   }
   async play() {
     await this.load();

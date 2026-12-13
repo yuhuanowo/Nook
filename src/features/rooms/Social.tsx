@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
 import { Check, Copy, LogOut, RefreshCw, Trophy, UserMinus, UserPlus, Users, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage, Badge, Button, EmptyState, IconButton, Input, Label, NumberInput, Progress, toast } from "@yuhuanowo/yunui";
 import { useSessionUser } from "@/lib/auth/session-client";
@@ -13,7 +15,8 @@ export { useSocial };
 
 type Action = Record<string, unknown> & { action: string };
 
-const fmt = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} 小時 ${m % 60 ? `${m % 60} 分` : ""}`.trim() : `${m} 分`);
+const fmt = (m: number) =>
+  m >= 60 ? (m % 60 ? tr("social")("fmt.hourMin", { h: Math.floor(m / 60), m: m % 60 }) : tr("social")("fmt.hour", { h: Math.floor(m / 60) })) : tr("social")("fmt.min", { n: m });
 
 function Person({ u, size = "size-8" }: { u: PublicUser; size?: string }) {
   return (
@@ -25,7 +28,7 @@ function Person({ u, size = "size-8" }: { u: PublicUser; size?: string }) {
 }
 
 function copy(text: string, what: string) {
-  void navigator.clipboard?.writeText(text).then(() => toast.success(`已複製${what}`));
+  void navigator.clipboard?.writeText(text).then(() => toast.success(tr("social")("copied", { what })));
 }
 
 /** Gate: social needs an account; loads the state once signed in. */
@@ -41,14 +44,15 @@ function useSignedInSocial() {
 }
 
 function SignInFirst({ what }: { what: string }) {
+  const tt = useTranslations("social");
   return (
     <EmptyState
       icon={<Users className="size-5" />}
-      title={`登入後就能${what}`}
-      description="好友和群組需要帳號，才能在不同裝置看到彼此這週讀了多久。"
+      title={tt("signInFirst", { what })}
+      description={tt("signInDetail")}
       action={
         <Button variant="secondary" size="sm" onClick={() => useRoomUi.getState().setSettings(true, "account")}>
-          去登入
+          {tt("signIn")}
         </Button>
       }
     />
@@ -58,13 +62,14 @@ function SignInFirst({ what }: { what: string }) {
 /* --------------------------------- friends -------------------------------- */
 
 export function FriendsPane() {
+  const tt = useTranslations("social");
   const { user, data, loaded } = useSignedInSocial();
   const act = useSocial((s) => s.act);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  if (!loaded) return <p className="py-6 text-center text-sm text-muted-foreground">載入中…</p>;
-  if (!user) return <SignInFirst what="加好友" />;
-  if (!data) return <p className="py-6 text-center text-sm text-muted-foreground">載入中…</p>;
+  if (!loaded) return <p className="py-6 text-center text-sm text-muted-foreground">{tt("loading")}</p>;
+  if (!user) return <SignInFirst what={tt("addFriendVerb")} />;
+  if (!data) return <p className="py-6 text-center text-sm text-muted-foreground">{tt("loading")}</p>;
   const friends = data.friends.filter((f) => f.status === "friend");
   const incoming = data.friends.filter((f) => f.status === "incoming");
   const outgoing = data.friends.filter((f) => f.status === "outgoing");
@@ -75,10 +80,10 @@ export function FriendsPane() {
     <div className="space-y-4">
       <div className="flex items-center justify-between rounded-xl border border-border px-3 py-2">
         <div>
-          <p className="text-xs text-muted-foreground">你的好友碼</p>
+          <p className="text-xs text-muted-foreground">{tt("yourCode")}</p>
           <p className="font-mono text-base tracking-[0.2em]">{data.me.friendCode}</p>
         </div>
-        <IconButton label="複製好友碼" icon={<Copy />} onClick={() => copy(data.me.friendCode, "好友碼")} />
+        <IconButton label={tt("copyFriendCode")} icon={<Copy />} onClick={() => copy(data.me.friendCode, tt("friendCode"))} />
       </div>
 
       <form
@@ -90,27 +95,27 @@ export function FriendsPane() {
           setBusy(false);
           if (ok) {
             setCode("");
-            toast.success("已送出邀請");
+            toast.success(tt("invited"));
           }
         }}
       >
-        <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="朋友的好友碼" aria-label="朋友的好友碼" />
+        <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder={tt("friendCodeInput")} aria-label={tt("friendCodeInput")} />
         <Button type="submit" variant="secondary" loading={busy} disabled={code.trim().length < 4}>
           <UserPlus className="size-4" />
-          加好友
+          {tt("addFriend")}
         </Button>
       </form>
 
       {incoming.length > 0 && (
         <section>
-          <Label className="mb-2 block">想加你好友</Label>
+          <Label className="mb-2 block">{tt("wantsToAdd")}</Label>
           <ul className="space-y-1.5">
             {incoming.map((f) => (
               <li key={f.id} className="flex items-center gap-2.5">
                 <Person u={f} />
                 <span className="flex-1 truncate text-sm">{f.name}</span>
-                <IconButton label="接受" icon={<Check />} onClick={() => void act({ action: "accept-friend", userId: f.id })} />
-                <IconButton label="拒絕" icon={<X />} onClick={() => void act({ action: "remove-friend", userId: f.id })} />
+                <IconButton label={tt("accept")} icon={<Check />} onClick={() => void act({ action: "accept-friend", userId: f.id })} />
+                <IconButton label={tt("decline")} icon={<X />} onClick={() => void act({ action: "remove-friend", userId: f.id })} />
               </li>
             ))}
           </ul>
@@ -118,12 +123,12 @@ export function FriendsPane() {
       )}
 
       {friends.length === 0 ? (
-        <p className="text-sm text-muted-foreground">還沒有好友。把好友碼傳給同學，加了之後就能看到彼此這週讀了多久。</p>
+        <p className="text-sm text-muted-foreground">{tt("noFriends")}</p>
       ) : (
         <section>
           <Label className="mb-2 flex items-center gap-1.5">
             <Trophy className="size-3.5" />
-            這週專注
+            {tt("thisWeek")}
           </Label>
           <ol className="space-y-2">
             {board.map((f, i) => (
@@ -134,7 +139,7 @@ export function FriendsPane() {
                   <div className="flex items-baseline justify-between gap-2 text-sm">
                     <span className="truncate">
                       {f.name}
-                      {f.me && <span className="ml-1 text-xs text-muted-foreground">（你）</span>}
+                      {f.me && <span className="ml-1 text-xs text-muted-foreground">{tt("youParen")}</span>}
                     </span>
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{fmt(f.weekMinutes)}</span>
                   </div>
@@ -144,7 +149,7 @@ export function FriendsPane() {
                   <span className="size-9 shrink-0" aria-hidden />
                 ) : (
                   <IconButton
-                    label={`刪除好友 ${f.name}`}
+                    label={tt("deleteFriend", { name: f.name })}
                     icon={<UserMinus />}
                     className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                     onClick={() => void act({ action: "remove-friend", userId: f.id })}
@@ -156,7 +161,7 @@ export function FriendsPane() {
         </section>
       )}
 
-      {outgoing.length > 0 && <p className="text-xs text-muted-foreground">等待回覆：{outgoing.map((f) => f.name).join("、")}</p>}
+      {outgoing.length > 0 && <p className="text-xs text-muted-foreground">{tt("pending", { names: outgoing.map((f) => f.name).join(tt("joiner")) })}</p>}
     </div>
   );
 }
@@ -164,6 +169,7 @@ export function FriendsPane() {
 /* --------------------------------- groups --------------------------------- */
 
 export function GroupsPane() {
+  const tt = useTranslations("social");
   const { user, data, loaded } = useSignedInSocial();
   const act = useSocial((s) => s.act);
   const [mode, setMode] = useState<"none" | "create" | "join">("none");
@@ -171,9 +177,9 @@ export function GroupsPane() {
   const [goal, setGoal] = useState(10);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  if (!loaded) return <p className="py-6 text-center text-sm text-muted-foreground">載入中…</p>;
-  if (!user) return <SignInFirst what="加入讀書群組" />;
-  if (!data) return <p className="py-6 text-center text-sm text-muted-foreground">載入中…</p>;
+  if (!loaded) return <p className="py-6 text-center text-sm text-muted-foreground">{tt("loading")}</p>;
+  if (!user) return <SignInFirst what={tt("joinGroupVerb")} />;
+  if (!data) return <p className="py-6 text-center text-sm text-muted-foreground">{tt("loading")}</p>;
 
   const run = async (a: Action, done: string) => {
     setBusy(true);
@@ -198,16 +204,17 @@ export function GroupsPane() {
               <div className="min-w-0">
                 <h3 className="truncate text-sm font-semibold">{g.name}</h3>
                 <p className="text-xs text-muted-foreground">
-                  {g.members.length} 人{goalMin > 0 && ` · 每人每週 ${fmt(goalMin)} · ${reached} 人達標`}
+                  {tt("members", { n: g.members.length })}
+                  {goalMin > 0 && tt("goalLine", { goal: fmt(goalMin), n: reached })}
                 </p>
               </div>
               <div className="flex shrink-0 items-center">
-                <Button size="sm" variant="ghost" onClick={() => copy(g.inviteCode, "邀請碼")} title="複製邀請碼">
+                <Button size="sm" variant="ghost" onClick={() => copy(g.inviteCode, tt("inviteCode"))} title={tt("copyInvite")}>
                   <span className="font-mono tracking-widest">{g.inviteCode}</span>
                   <Copy className="size-3.5" />
                 </Button>
-                {g.role === "owner" && <IconButton label="換一組邀請碼" icon={<RefreshCw />} onClick={() => void act({ action: "update-group", groupId: g.id, newInvite: true })} />}
-                <IconButton label="離開群組" icon={<LogOut />} onClick={() => void act({ action: "leave-group", groupId: g.id })} />
+                {g.role === "owner" && <IconButton label={tt("newInvite")} icon={<RefreshCw />} onClick={() => void act({ action: "update-group", groupId: g.id, newInvite: true })} />}
+                <IconButton label={tt("leaveGroup")} icon={<LogOut />} onClick={() => void act({ action: "leave-group", groupId: g.id })} />
               </div>
             </div>
             <ol className="space-y-2">
@@ -219,10 +226,10 @@ export function GroupsPane() {
                     <div className="flex items-baseline justify-between gap-2 text-sm">
                       <span className="truncate">
                         {m.name}
-                        {m.id === data.me.id && <span className="ml-1 text-xs text-muted-foreground">（你）</span>}
+                        {m.id === data.me.id && <span className="ml-1 text-xs text-muted-foreground">{tt("youParen")}</span>}
                         {m.role === "owner" && (
                           <Badge variant="secondary" className="ml-1.5 h-4 px-1.5 text-[10px]">
-                            建立者
+                            {tt("owner")}
                           </Badge>
                         )}
                       </span>
@@ -240,15 +247,15 @@ export function GroupsPane() {
         );
       })}
 
-      {data.groups.length === 0 && mode === "none" && <p className="text-sm text-muted-foreground">和同學開一個群組，設定每週目標，看大家這週讀了多久。</p>}
+      {data.groups.length === 0 && mode === "none" && <p className="text-sm text-muted-foreground">{tt("noGroups")}</p>}
 
       {mode === "none" && (
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" onClick={() => setMode("create")}>
-            建立群組
+            {tt("createGroup")}
           </Button>
           <Button variant="secondary" onClick={() => setMode("join")}>
-            用邀請碼加入
+            {tt("joinByCode")}
           </Button>
         </div>
       )}
@@ -257,20 +264,20 @@ export function GroupsPane() {
           className="space-y-2.5 rounded-2xl border border-border p-3"
           onSubmit={(e) => {
             e.preventDefault();
-            void run({ action: "create-group", name, weeklyGoalMinutes: Math.round(goal * 60) }, "已建立群組");
+            void run({ action: "create-group", name, weeklyGoalMinutes: Math.round(goal * 60) }, tt("groupCreated"));
           }}
         >
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="群組名稱，例如：期末衝刺" aria-label="群組名稱" maxLength={40} required autoFocus />
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={tt("groupName")} aria-label={tt("groupNameLabel")} maxLength={40} required autoFocus />
           <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-muted-foreground">每人每週目標（小時）</span>
-            <NumberInput value={goal} onChange={(v) => setGoal(Math.max(0, Math.min(100, Number(v) || 0)))} min={0} max={100} step={1} aria-label="每週目標小時" className="w-28" />
+            <span className="text-muted-foreground">{tt("weeklyGoal")}</span>
+            <NumberInput value={goal} onChange={(v) => setGoal(Math.max(0, Math.min(100, Number(v) || 0)))} min={0} max={100} step={1} aria-label={tt("weeklyGoalLabel")} className="w-28" />
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setMode("none")}>
-              取消
+              {tt("cancel")}
             </Button>
             <Button type="submit" variant="primary" loading={busy}>
-              建立
+              {tt("create")}
             </Button>
           </div>
         </form>
@@ -280,15 +287,15 @@ export function GroupsPane() {
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void run({ action: "join-group", code }, "已加入群組");
+            void run({ action: "join-group", code }, tt("groupJoined"));
           }}
         >
-          <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="6 位邀請碼" aria-label="群組邀請碼" autoFocus />
+          <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder={tt("codePlaceholder")} aria-label={tt("codeLabel")} autoFocus />
           <Button type="submit" variant="primary" loading={busy} disabled={code.trim().length < 4}>
-            加入
+            {tt("join")}
           </Button>
           <Button type="button" variant="ghost" onClick={() => setMode("none")}>
-            取消
+            {tt("cancel")}
           </Button>
         </form>
       )}

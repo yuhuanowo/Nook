@@ -6,12 +6,15 @@ import { Button, Input, SegmentedSelect, Slider, Switch, toast } from "@yuhuanow
 import { SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { useBridge } from "@/engines/bridge/store";
 import { defaultLocation } from "@/engines/bridge/derive";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
+import { placeText } from "@/features/widgets/parts";
 
 const WEATHER = [
-  { value: "clear", label: "晴", icon: Sun },
-  { value: "cloudy", label: "陰", icon: CloudSun },
-  { value: "rain", label: "雨", icon: CloudRain },
-  { value: "storm", label: "大雨", icon: CloudRain },
+  { value: "clear", icon: Sun },
+  { value: "cloudy", icon: CloudSun },
+  { value: "rain", icon: CloudRain },
+  { value: "storm", icon: CloudRain },
 ] as const;
 type Weather = (typeof WEATHER)[number]["value"];
 const PRESET: Record<Weather, { precip: { kind: "none" | "rain"; intensity: number }; cloud: number }> = {
@@ -26,13 +29,15 @@ const hourLabel = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:00`;
 /** How Nook knows where you are: the browser found you, you picked a city, or it guesses from your time zone. */
 export type PlaceHow = "gps" | "search" | "guess";
 
-/** The place weather follows, with how it was found (an unnamed position shows "定位到的位置" until its name arrives). */
+/** The place weather follows, with how it was found (an unnamed position shows "Your location" until its name arrives). */
 export function useWeatherPlaceInfo(): { name: string; how: PlaceHow } {
+  const tt = useTranslations("scene");
+  const wt = useTranslations("widgets");
   const location = useBridge((s) => s.location);
-  if (!location) return { name: defaultLocation().name, how: "guess" };
+  if (!location) return { name: placeText(wt, defaultLocation().name, true), how: "guess" };
   const how: PlaceHow = location.source === "search" ? "search" : "gps";
-  const named = location.name && location.name !== "你的位置" ? location.name : null;
-  return { name: named ?? "定位到的位置", how };
+  const named = location.name && location.name !== "你的位置" /* i18n: keep (the saved name of an unnamed position) */ ? location.name : null;
+  return { name: named ?? tt("weather.located"), how };
 }
 
 export function useWeatherPlace() {
@@ -41,14 +46,16 @@ export function useWeatherPlace() {
 
 /** One line for the scenes panel: what the sky is doing and why. */
 export function weatherLine(s: ReturnType<typeof useBridge.getState>, place: string) {
-  if (s.syncMode === "locked") return "天氣與時間：自己選的";
+  const tt = tr("scene");
+  if (s.syncMode === "locked") return tt("weather.lockedLine");
   const w = s.weather;
-  if (!w) return `正在取得${place}的天氣…`;
-  return `跟著${place}的天氣：${Math.round(w.tempC)}°C${w.precip.kind === "rain" ? "，下著雨" : ""}`;
+  if (!w) return tt("weather.fetching", { place });
+  return tt("weather.following", { place, temp: Math.round(w.tempC) }) + (w.precip.kind === "rain" ? tt("weather.raining") : "");
 }
 
 /** Settings → 場景與天氣: everything about the sky over the scene, in one place. */
 export function WeatherSettings() {
+  const tt = useTranslations("scene");
   const syncMode = useBridge((s) => s.syncMode);
   const locked = useBridge((s) => s.locked);
   const follow = useBridge((s) => s.followWeatherSound);
@@ -56,15 +63,15 @@ export function WeatherSettings() {
   const current: Weather = locked.precip.kind === "rain" ? (locked.precip.intensity > 0.75 ? "storm" : "rain") : locked.cloud > 0.5 ? "cloudy" : "clear";
   return (
     <>
-      <SettingsGroup title="天氣與時間">
+      <SettingsGroup title={tt("weather.group")}>
         <SettingRow
-          title="窗外的天氣"
-          description={syncMode === "live" ? "跟著真實：外面下雨，場景也下雨；白天黑夜照當地時間。" : "自己選：固定一種天氣和時間。"}
+          title={tt("weather.title")}
+          description={syncMode === "live" ? tt("weather.liveDesc") : tt("weather.lockedDesc")}
           control={
             <SegmentedSelect
               options={[
-                { value: "live", label: "跟著真實" },
-                { value: "locked", label: "自己選" },
+                { value: "live", label: tt("weather.live") },
+                { value: "locked", label: tt("weather.locked") },
               ]}
               value={syncMode}
               onChange={(v) => b.setSyncMode(v as "live" | "locked")}
@@ -76,30 +83,30 @@ export function WeatherSettings() {
             <SegmentedSelect
               options={WEATHER.map((w) => ({
                 value: w.value,
-                label: w.label,
+                label: tt(`weather.${w.value}`),
                 icon: w.icon,
               }))}
               value={current}
               onChange={(v) => b.setLocked(PRESET[v as Weather])}
             />
             <div className="grid grid-cols-[4rem_1fr_3rem] items-center gap-3 text-sm text-muted-foreground">
-              <span>時間</span>
-              <Slider label="場景時間" value={[locked.hour]} min={0} max={23} step={1} onValueChange={([h]) => b.setLocked({ hour: h })} />
+              <span>{tt("weather.time")}</span>
+              <Slider label={tt("weather.sliderLabel")} value={[locked.hour]} min={0} max={23} step={1} onValueChange={([h]) => b.setLocked({ hour: h })} />
               <span className="text-right tabular-nums">{hourLabel(locked.hour)}</span>
             </div>
           </div>
         )}
       </SettingsGroup>
       {syncMode === "live" && (
-        <SettingsGroup title="地點" footer="位置只用來查天氣和日出日落，存在這台裝置。">
+        <SettingsGroup title={tt("weather.place")} footer={tt("weather.placeFooter")}>
           <Place />
         </SettingsGroup>
       )}
-      <SettingsGroup title="聲音">
+      <SettingsGroup title={tt("weather.sound")}>
         <SettingRow
-          title="下雨時自動加雨聲"
-          description="外面真的下雨，音景裡的雨聲會跟著出現。"
-          control={<Switch label="下雨時自動加雨聲" checked={follow} onCheckedChange={(v) => b.setFollowWeatherSound(v)} />}
+          title={tt("weather.rainSound")}
+          description={tt("weather.rainSoundDesc")}
+          control={<Switch label={tt("weather.rainSound")} checked={follow} onCheckedChange={(v) => b.setFollowWeatherSound(v)} />}
         />
       </SettingsGroup>
     </>
@@ -119,6 +126,7 @@ interface Hit {
  * try the name as typed, then with 市, then with 臺/台 swapped.
  */
 async function searchPlaces(q: string): Promise<Hit[]> {
+  // i18n: keep-block (the query is matched in Chinese, not shown)
   const swap = (x: string) => (x.includes("臺") ? x.replaceAll("臺", "台") : x.replaceAll("台", "臺"));
   const tries = [q, ...(/[\u4e00-\u9fff]$/.test(q) && !q.endsWith("市") ? [`${q}市`, `${swap(q)}市`] : []), swap(q)];
   for (const t of [...new Set(tries)]) {
@@ -131,6 +139,7 @@ async function searchPlaces(q: string): Promise<Hit[]> {
 
 /** Where "real weather" is: your position (asked once, kept on this device) or a city you search for. */
 function Place() {
+  const tt = useTranslations("scene");
   const location = useBridge((s) => s.location);
   const info = useWeatherPlaceInfo();
   const place = info.name;
@@ -148,14 +157,14 @@ function Place() {
         <MapPin className="size-4 text-muted-foreground" aria-hidden />
         <span className="flex-1">
           <b>{place}</b>
-          <span className="text-muted-foreground">{info.how === "gps" ? "（定位到的位置）" : info.how === "search" ? "（你選的城市）" : "（依你的時區推測，不一定準）"}</span>
+          <span className="text-muted-foreground">{info.how === "gps" ? tt("weather.howGps") : info.how === "search" ? tt("weather.howSearch") : tt("weather.howGuess")}</span>
         </span>
         <Button
           size="sm"
           variant="secondary"
           loading={busy}
           onClick={() => {
-            if (!navigator.geolocation) return toast.error("這個瀏覽器拿不到位置");
+            if (!navigator.geolocation) return toast.error(tt("weather.noGeo"));
             setBusy(true);
             navigator.geolocation.getCurrentPosition(
               (p) => {
@@ -168,18 +177,18 @@ function Place() {
               },
               () => {
                 setBusy(false);
-                toast.error("沒拿到位置", "瀏覽器沒有允許，改用搜尋城市吧。");
+                toast.error(tt("weather.denied"), tt("weather.deniedHint"));
               },
               { timeout: 10_000, maximumAge: 3_600_000 },
             );
           }}
         >
           <LocateFixed className="size-3.5" />
-          用我的位置
+          {tt("weather.useLocation")}
         </Button>
         {location && (
           <Button size="sm" variant="ghost" onClick={() => set(null)}>
-            回到預設
+            {tt("weather.reset")}
           </Button>
         )}
       </div>
@@ -191,15 +200,15 @@ function Place() {
           setHits(await searchPlaces(q.trim()));
         }}
       >
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋城市" aria-label="搜尋城市" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tt("weather.searchCity")} aria-label={tt("weather.searchCity")} />
         <Button type="submit" variant="secondary" disabled={!q.trim()}>
           <Search className="size-4" />
-          搜尋
+          {tt("weather.search")}
         </Button>
       </form>
       {hits && (
         <ul className="divide-y divide-border rounded-lg border border-border text-sm">
-          {hits.length === 0 && <li className="px-3 py-2 text-muted-foreground">找不到，換個寫法試試。</li>}
+          {hits.length === 0 && <li className="px-3 py-2 text-muted-foreground">{tt("weather.notFound")}</li>}
           {hits.map((h) => (
             <li key={`${h.latitude},${h.longitude}`}>
               <Button
@@ -208,7 +217,7 @@ function Place() {
                 onClick={() => set({ lat: h.latitude, lon: h.longitude, name: h.name, source: "search" })}
               >
                 {h.name}
-                <span className="text-xs text-muted-foreground">{[h.admin1, h.country].filter(Boolean).join("，")}</span>
+                <span className="text-xs text-muted-foreground">{[h.admin1, h.country].filter(Boolean).join(tt("weather.joiner"))}</span>
               </Button>
             </li>
           ))}

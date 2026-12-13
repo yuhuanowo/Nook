@@ -25,27 +25,31 @@ import {
 import { useRoomPrefs } from "@/features/room/store";
 import { typeOf, useWidgets, type Page, type SizeKey, type WidgetKey, type WidgetOpts } from "./store";
 import { SIZES, WIDGETS, optOf, sizeOf, type WidgetDef } from "./widgets";
-import { optionsOf, type Look } from "./parts";
+import { optionsOf, type Look, type WT } from "./parts";
 import { useGridInfo } from "./fit";
 import { GAP, STEP, boxOf, cellsUnder, gridFor, layout, snap, span, stepOf, taller, type Cell, type Grid } from "./grid";
 import { WidgetGallery } from "./WidgetGallery";
 import { useCoveredWidgets } from "./useCovered";
+import { useTranslations } from "next-intl";
 
-const nameOf = (key: string | number) => WIDGETS.find((w) => w.id === typeOf(String(key)))?.name ?? "小工具";
+const nameOf = (t: WT, key: string | number) => {
+  const def = WIDGETS.find((w) => w.id === typeOf(String(key)));
+  return def ? t(`defs.${def.id}.name`) : t("layer.widget");
+};
 
 /** Screen-reader text for moving with the keyboard (dnd-kit's defaults are English). */
-const accessibility = {
+const accessibilityFor = (t: WT) => ({
   screenReaderInstructions: {
-    draggable: "按空白鍵拿起，方向鍵一次移一格，再按空白鍵放下；Esc 取消。",
+    draggable: t("layer.keyboard"),
   },
   announcements: {
-    onDragStart: ({ active }: { active: { id: string | number } }) => `拿起「${nameOf(active.id)}」`,
+    onDragStart: ({ active }: { active: { id: string | number } }) => t("layer.pickUp", { name: nameOf(t, active.id) }),
     onDragOver: () => undefined,
     onDragMove: () => undefined,
-    onDragEnd: ({ active }: { active: { id: string | number } }) => `「${nameOf(active.id)}」放好了`,
-    onDragCancel: ({ active }: { active: { id: string | number } }) => `取消移動「${nameOf(active.id)}」`,
+    onDragEnd: ({ active }: { active: { id: string | number } }) => t("layer.dropped", { name: nameOf(t, active.id) }),
+    onDragCancel: ({ active }: { active: { id: string | number } }) => t("layer.cancelMove", { name: nameOf(t, active.id) }),
   },
-};
+});
 
 let keyStep = STEP;
 /** the keyboard sensor lives outside React: it reads the current cell step from here */
@@ -231,6 +235,7 @@ export function removeWidget(id: WidgetKey) {
  * - right-click any widget for its sizes and 移除
  */
 export function WidgetLayer() {
+  const t = useTranslations("widgets");
   // each mode is a page of widgets; its big clock / timer is a widget like the rest
   const page = useRoomPrefs((s) => s.mode) as Page;
   const board = useWidgets((s) => s.boards[page]);
@@ -437,7 +442,7 @@ export function WidgetLayer() {
       onDragMove={onDragMove}
       onDragEnd={onDragEnd}
       onDragCancel={() => setDrag(null)}
-      accessibility={accessibility}
+      accessibility={accessibilityFor(t)}
       // a page that scrolls scrolls along when you hold a widget near its top or bottom (iOS)
       autoScroll={scrolls ? { threshold: { x: 0, y: 0.15 }, acceleration: 6 } : false}
     >
@@ -485,23 +490,27 @@ export function WidgetLayer() {
             知道了 quiets it on this device until a different set no longer fits (a phone's clock
             page has no room beside the clock: the bar must not stay there forever) */}
         {!editing && hidden.length > 0 && !hiddenOk && (
-          <Toolbar label="放不下的小工具" className="nook-ui nook-widget-hidden pointer-events-auto fixed top-[calc(var(--edge)-6px)] left-1/2 -translate-x-1/2 max-sm:top-16">
-            <span className="pl-3 text-xs whitespace-nowrap text-muted-foreground">{hidden.length === 1 ? `「${hidden[0].def.name}」` : `${hidden.length} 個小工具`}這頁放不下</span>
-            <ToolbarItem label="移到主畫面" showLabel onClick={() => hidden.forEach((v) => useWidgets.getState().move(page, "desk", v.key))} />
-            <ToolbarItem label="調整" showLabel onClick={() => useWidgets.getState().setEditing(true)} />
-            <ToolbarItem label="知道了" showLabel onClick={() => okHidden(hiddenSig)} />
+          <Toolbar label={t("layer.hiddenLabel")} className="nook-ui nook-widget-hidden pointer-events-auto fixed top-[calc(var(--edge)-6px)] left-1/2 -translate-x-1/2 max-sm:top-16">
+            <span className="pl-3 text-xs whitespace-nowrap text-muted-foreground">
+              {hidden.length === 1 ? t("layer.hiddenOne", { name: t(`defs.${hidden[0].def.id}.name`) }) : t("layer.hiddenMany", { count: hidden.length })}
+            </span>
+            <ToolbarItem label={t("layer.moveHome")} showLabel onClick={() => hidden.forEach((v) => useWidgets.getState().move(page, "desk", v.key))} />
+            <ToolbarItem label={t("layer.adjust")} showLabel onClick={() => useWidgets.getState().setEditing(true)} />
+            <ToolbarItem label={t("layer.gotIt")} showLabel onClick={() => okHidden(hiddenSig)} />
           </Toolbar>
         )}
         {editing && (
           <>
-            <Toolbar label="編輯小工具" className="nook-widget-done pointer-events-auto fixed top-[calc(var(--edge)-8px)] left-1/2 -translate-x-1/2 max-sm:top-3">
-              <ToolbarItem label="完成" showLabel emphasis onClick={() => useWidgets.getState().setEditing(false)} />
+            <Toolbar label={t("layer.editLabel")} className="nook-widget-done pointer-events-auto fixed top-[calc(var(--edge)-8px)] left-1/2 -translate-x-1/2 max-sm:top-3">
+              <ToolbarItem label={t("layer.done")} showLabel emphasis onClick={() => useWidgets.getState().setEditing(false)} />
             </Toolbar>
             {hidden.length > 0 && (
-              <Toolbar label="放不下的小工具" className="nook-widget-hidden pointer-events-auto fixed top-[calc(var(--edge)+44px)] left-1/2 -translate-x-1/2 max-sm:top-16">
-                <span className="px-3 text-sm whitespace-nowrap text-muted-foreground">{hidden.map((v) => `「${v.def.name}」`).join("")}這頁放不下</span>
-                {page !== "desk" && <ToolbarItem label="移到主畫面" showLabel onClick={() => hidden.forEach((v) => useWidgets.getState().move(page, "desk", v.key))} />}
-                <ToolbarItem label="移除" showLabel onClick={() => hidden.forEach((v) => useWidgets.getState().remove(page, v.key))} />
+              <Toolbar label={t("layer.hiddenLabel")} className="nook-widget-hidden pointer-events-auto fixed top-[calc(var(--edge)+44px)] left-1/2 -translate-x-1/2 max-sm:top-16">
+                <span className="px-3 text-sm whitespace-nowrap text-muted-foreground">
+                  {t("layer.hiddenNamed", { names: hidden.map((v) => t("layer.quote", { name: t(`defs.${v.def.id}.name`) })).join(t("layer.joiner")) })}
+                </span>
+                {page !== "desk" && <ToolbarItem label={t("layer.moveHome")} showLabel onClick={() => hidden.forEach((v) => useWidgets.getState().move(page, "desk", v.key))} />}
+                <ToolbarItem label={t("layer.remove")} showLabel onClick={() => hidden.forEach((v) => useWidgets.getState().remove(page, v.key))} />
               </Toolbar>
             )}
             <WidgetGallery />
@@ -515,6 +524,7 @@ export function WidgetLayer() {
 
 /** Right-click on a widget (iOS "Edit Widget"): size, where it shows, its own options, remove. */
 function WidgetMenu({ page, menu, onClose }: { page: Page; menu: { id: WidgetKey; x: number; y: number } | null; onClose: () => void }) {
+  const t = useTranslations("widgets");
   const sizes = useWidgets((s) => s.boards[page].size);
   const opts = useWidgets((s) => s.opts);
   // the last one shown stays while it fades out (no jump to a corner, no empty flash)
@@ -530,18 +540,18 @@ function WidgetMenu({ page, menu, onClose }: { page: Page; menu: { id: WidgetKey
       </DropdownMenuTrigger>
       {def && (
         <DropdownMenuContent align="start" className="w-52">
-          <DropdownMenuLabel>{def.name}</DropdownMenuLabel>
+          <DropdownMenuLabel>{t(`defs.${def.id}.name`)}</DropdownMenuLabel>
           {def.sizes.length > 1 && (
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <span className="flex-1">大小</span>
-                <span className="pl-3 text-xs text-muted-foreground">{SIZES[sizeOf(def, sizes[key])].label}</span>
+                <span className="flex-1">{t("layer.size")}</span>
+                <span className="pl-3 text-xs text-muted-foreground">{t(`sizes.${sizeOf(def, sizes[key])}`)}</span>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
                 <DropdownMenuRadioGroup value={sizeOf(def, sizes[key])} onValueChange={(v) => useWidgets.getState().setSize(page, key, v as SizeKey)}>
                   {def.sizes.map((s) => (
                     <DropdownMenuRadioItem key={s} value={s}>
-                      {SIZES[s].label}
+                      {t(`sizes.${s}`)}
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
@@ -551,14 +561,14 @@ function WidgetMenu({ page, menu, onClose }: { page: Page; menu: { id: WidgetKey
           {optionsOf(def).map((o) => (
             <DropdownMenuSub key={o.key}>
               <DropdownMenuSubTrigger>
-                <span className="flex-1">{o.label}</span>
-                <span className="pl-3 text-xs text-muted-foreground">{o.choices.find((c) => c.value === optOf(def, opts[key], o.key))?.label}</span>
+                <span className="flex-1">{o.label(t)}</span>
+                <span className="pl-3 text-xs text-muted-foreground">{o.choices.find((c) => c.value === optOf(def, opts[key], o.key))?.label(t)}</span>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
                 <DropdownMenuRadioGroup value={optOf(def, opts[key], o.key)} onValueChange={(v) => useWidgets.getState().setOpt(key, o.key, v)}>
                   {o.choices.map((c) => (
                     <DropdownMenuRadioItem key={c.value} value={c.value}>
-                      {c.label}
+                      {c.label(t)}
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
@@ -566,9 +576,9 @@ function WidgetMenu({ page, menu, onClose }: { page: Page; menu: { id: WidgetKey
             </DropdownMenuSub>
           ))}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => useWidgets.getState().setEditing(true)}>編輯小工具…</DropdownMenuItem>
-          {page !== "desk" && <DropdownMenuItem onSelect={() => useWidgets.getState().move(page, "desk", key)}>移到主畫面</DropdownMenuItem>}
-          <DropdownMenuItem onSelect={() => removeWidget(key)}>移除「{def.name}」</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => useWidgets.getState().setEditing(true)}>{t("layer.editWidgets")}</DropdownMenuItem>
+          {page !== "desk" && <DropdownMenuItem onSelect={() => useWidgets.getState().move(page, "desk", key)}>{t("layer.moveHome")}</DropdownMenuItem>}
+          <DropdownMenuItem onSelect={() => removeWidget(key)}>{t("layer.removeNamed", { name: t(`defs.${def.id}.name`) })}</DropdownMenuItem>
         </DropdownMenuContent>
       )}
     </DropdownMenu>
@@ -581,6 +591,7 @@ function WidgetMenu({ page, menu, onClose }: { page: Page; menu: { id: WidgetKey
  * and in edit mode; the right-click menu does the same from the keyboard.
  */
 function ResizeCorner({ def, size, node, onResize, onEnd }: { def: WidgetDef; size: SizeKey; node: React.RefObject<HTMLDivElement | null>; onResize: (to: SizeKey) => void; onEnd: () => void }) {
+  const t = useTranslations("widgets");
   const start = useRef<{ left: number; top: number; id: number } | null>(null);
   const pick = (x: number, y: number) => {
     const s = start.current!;
@@ -591,7 +602,7 @@ function ResizeCorner({ def, size, node, onResize, onEnd }: { def: WidgetDef; si
   return (
     <span
       aria-hidden
-      title="拖曳改大小"
+      title={t("layer.resize")}
       className="nook-widget-resize absolute right-1 bottom-1 z-20 size-6 cursor-nwse-resize touch-none"
       onPointerDown={(e) => {
         e.stopPropagation();
@@ -683,6 +694,7 @@ function Widget({
   onResize: (to: SizeKey) => void;
   onResizeEnd: () => void;
 }) {
+  const t = useTranslations("widgets");
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({ id: wkey });
   const look = (optOf(def, opts, "look") || "auto") as Look;
   const node = useRef<HTMLDivElement | null>(null);
@@ -773,13 +785,13 @@ function Widget({
         data-grip
         {...attributes}
         {...listeners}
-        label={`移動「${def.name}」`}
+        label={t("layer.moveNamed", { name: t(`defs.${def.id}.name`) })}
         icon={<GripHorizontal />}
         className="absolute top-1 left-1/2 z-10 h-5 w-10 -translate-x-1/2 rounded-full opacity-0 focus-visible:opacity-100 [&_svg]:size-4"
       />
       {editing && (
         <IconButton
-          label={`移除「${def.name}」`}
+          label={t("layer.removeNamed", { name: t(`defs.${def.id}.name`) })}
           icon={<Minus />}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => removeWidget(wkey)}

@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "@yuhuanowo/yunui";
+import { tr } from "@/i18n/translator";
 
 import { useEffect } from "react";
 import { useBridge } from "@/engines/bridge/store";
@@ -45,7 +46,7 @@ export function useRoomConnection(code: string | null) {
         // the site's admin closed this room: stop listening and go back to your own room
         es.close();
         useTimer.getState().syncTo(null);
-        toast.info("這個讀書房已被關閉", "回到你自己的房間。");
+        toast.info(tr("social")("roomClosed"), tr("social")("backOwn"));
         window.location.assign("/");
         return;
       }
@@ -85,7 +86,7 @@ export function useRoomConnection(code: string | null) {
       if (room.hostId === id) void sendRoom({ type: "scene", sceneId: s.sceneId });
       else if (!toldAboutScene) {
         toldAboutScene = true;
-        toast.info("只換了你自己的畫面", "房間的場景由開房的人決定；他換場景時你會跟著換。");
+        toast.info(tr("social")("onlyYourView"), tr("social")("sceneByHost"));
       }
     });
     const offName = useRoomPrefs.subscribe((s, prev) => {

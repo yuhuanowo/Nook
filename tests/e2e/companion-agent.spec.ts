@@ -209,10 +209,12 @@ for (const tag of ["", " @phone"])
     const box = sheet.getByRole("textbox", { name: "跟夥伴說" });
     await box.fill("並行讀兩頁");
     await box.press("Enter");
-    await expect(sheet.getByText("可以讀一個網頁嗎？")).toHaveCount(1, { timeout: 60_000 });
+    await expect(sheet.getByText("可以讀這幾個網頁嗎？")).toHaveCount(1, { timeout: 60_000 });
     await expect(sheet.getByText(`http://127.0.0.1:${WEB}/a`)).toBeVisible();
     await expect(sheet.getByText(`http://127.0.0.1:${WEB}/b`)).toBeVisible();
     await expect(sheet.getByRole("button", { name: "這次可以" })).toHaveCount(1);
+    // the tool's own name isn't shown
+    await expect(sheet.getByText("WebFetch")).toHaveCount(0);
     if (process.env.NOOK_SHOTS) await sheet.screenshot({ path: `${process.env.NOOK_SHOTS}/merged-approval-${test.info().project.name}.png` });
     await sheet.getByRole("button", { name: "這次可以" }).first().click();
     // both calls ran (the one answer covered both): two steps in the row
