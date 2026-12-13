@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BookMarked, Check, ClipboardCheck, Download, Loader2, NotebookPen, Printer, Repeat2, Sparkles } from "lucide-react";
+import { BookMarked, Check, Globe, Trash2, ClipboardCheck, Download, Loader2, NotebookPen, Printer, Repeat2, Sparkles } from "lucide-react";
 import { Badge, Button, IconButton, toast } from "@yuhuanowo/yunui";
 import { IconTile } from "@yuhuanowo/yunui/patterns";
 import { useRoomUi } from "@/features/room/store";
@@ -9,7 +9,7 @@ import { askCompanion } from "@/features/agent/chat";
 import { useSubjects } from "@/features/tasks/subjects";
 import { InlineMath } from "./InlineMath";
 import { useStudyDoc } from "./doc-store";
-import { clearMistake, exportUrl, listItems, listMistakes, printUrl, quizFromMistakes, showAnswer, type ItemSummary, type Mistake } from "./items";
+import { clearMistake, deleteKeptSource, exportUrl, listItems, listKeptSources, listMistakes, printUrl, quizFromMistakes, showAnswer, type ItemSummary, type KeptSource, type Mistake } from "./items";
 
 /*
  * 資料夾's other tabs: what the student keeps from studying with the companion.
@@ -18,7 +18,7 @@ import { clearMistake, exportUrl, listItems, listMistakes, printUrl, quizFromMis
  *   錯題  the mistake log: what was answered, the answer; a review quiz from it, or 已經會了
  */
 
-type Tab = "notes" | "quizzes" | "mistakes";
+type Tab = "notes" | "quizzes" | "mistakes" | "sources";
 
 const ago = (t: number) => {
   const d = Math.floor((Date.now() - t) / 86_400_000);
@@ -33,11 +33,13 @@ const ask = (text: string) => {
 export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
   const [items, setItems] = useState<ItemSummary[] | null>(null);
   const [mistakes, setMistakes] = useState<Mistake[] | null>(null);
+  const [sources, setSources] = useState<KeptSource[] | null>(null);
   const [making, setMaking] = useState(false);
   const { byId } = useSubjects();
 
   const load = useCallback(async () => {
     if (tab === "mistakes") setMistakes((await listMistakes())?.mistakes ?? []);
+    else if (tab === "sources") setSources((await listKeptSources())?.sources ?? []);
     else setItems((await listItems(tab === "notes" ? "note,pack" : "quiz"))?.items ?? []);
   }, [tab]);
 
@@ -55,6 +57,32 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
 
   const inSubject = <T extends { subjectId: string | null }>(xs: T[]) => (subject === undefined ? xs : xs.filter((x) => x.subjectId === subject));
   const subjectName = (id: string | null) => (id ? byId.get(id)?.name : undefined);
+
+  if (tab === "sources") {
+    const list = sources ? inSubject(sources) : null;
+    return (
+      <List loading={!list} empty={list?.length === 0 ? "還沒有存下的網頁。請夥伴查資料時，它會把值得留的頁面存在這裡，附上為什麼留。" : null}>
+        {(list ?? []).map((src) => (
+          <li key={src.id} className="group flex items-start gap-3 rounded-xl px-2 py-2 hover:bg-muted/40">
+            <IconTile size={36}>
+              <Globe />
+            </IconTile>
+            <a href={src.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="block truncate text-sm font-medium">{src.title}</span>
+              <span className="block truncate text-xs text-muted-foreground">{[src.domain, subjectName(src.subjectId), ago(src.createdAt)].filter(Boolean).join(" · ")}</span>
+              {src.note && <span className="mt-0.5 block truncate text-xs text-foreground/80">{src.note}</span>}
+            </a>
+            <IconButton
+              label={`刪掉「${src.title}」`}
+              icon={<Trash2 className="size-4" />}
+              className="shrink-0 p-1.5 opacity-70 group-hover:opacity-100"
+              onClick={() => void deleteKeptSource(src.id).then(() => setSources((xs) => xs?.filter((x) => x.id !== src.id) ?? null))}
+            />
+          </li>
+        ))}
+      </List>
+    );
+  }
 
   if (tab === "mistakes") {
     const list = mistakes ? inSubject(mistakes) : null;

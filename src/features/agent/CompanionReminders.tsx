@@ -31,7 +31,11 @@ export function CompanionReminders() {
   if (!s) return null;
   const save = async (kind: Kind, patch: Partial<Schedule>) => {
     writeCache(KEY, { ...s, schedules: s.schedules.map((x) => (x.kind === kind ? { ...x, ...patch } : x)) });
-    const r = await fetch("/api/study/schedules", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, ...patch, tz: -new Date().getTimezoneOffset() }) });
+    const r = await fetch("/api/study/schedules", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind, ...patch, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+    });
     if (r.ok) writeCache(KEY, { ...s, schedules: (await r.json()).schedules });
   };
   return (

@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import {
   AudioLines,
   BookOpen,
+  Globe,
   ExternalLink,
   FileText,
   FileType,
@@ -53,6 +54,7 @@ import { askCompanion } from "@/features/agent/chat";
 import { openLogin } from "@/features/account/LoginDialog";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { Kept } from "./Kept";
+import { useStudyDoc } from "./doc-store";
 import { plain } from "./plain";
 
 export { plain };
@@ -98,7 +100,7 @@ export function LibraryPanel() {
 }
 
 function Folders() {
-  const [tab, setTab] = useState<"files" | "notes" | "quizzes" | "mistakes">("files");
+  const [tab, setTab] = useState<"files" | "notes" | "quizzes" | "mistakes" | "sources">("files");
   const { lib, jobs, error, refresh } = useLibrary(true);
   const { active, byId } = useSubjects();
   const [subject, setSubject] = useState<string>(ALL);
@@ -146,6 +148,7 @@ function Folders() {
             { value: "notes", label: "筆記" },
             { value: "quizzes", label: "測驗" },
             { value: "mistakes", label: "錯題" },
+            { value: "sources", label: "來源" },
           ],
           value: tab,
           onChange: setTab,
@@ -286,11 +289,24 @@ function Results({ hits, searching }: { hits: { q: string; hits: Hit[]; mode: st
     <ul className="flex flex-col gap-1" aria-label="搜尋結果">
       {hits.hits.map((h, i) => (
         <li key={i} className="rounded-xl px-2 py-2 hover:bg-muted/50">
-          <a href={`/api/study/files/${h.fileId}/raw`} target="_blank" rel="noreferrer" className="block outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <a
+            href={h.url ?? (h.fileId ? `/api/study/files/${h.fileId}/raw` : "#")}
+            target={h.itemId ? undefined : "_blank"}
+            rel="noreferrer"
+            onClick={(e) => {
+              // a note or pack opens in the viewer
+              if (h.itemId) {
+                e.preventDefault();
+                useStudyDoc.getState().open(h.itemId);
+              }
+            }}
+            className="block outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <BookOpen className="size-3.5" aria-hidden />
+              {h.url ? <Globe className="size-3.5" aria-hidden /> : <BookOpen className="size-3.5" aria-hidden />}
               <span className="truncate">{h.name}</span>
-              <span className="shrink-0">· 第 {h.page} 頁</span>
+              {h.fileId && <span className="shrink-0">· 第 {h.page} 頁</span>}
+              {h.url && <span className="shrink-0">· {new URL(h.url).hostname.replace(/^www\./, "")}</span>}
             </p>
             <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed">{plain(h.text)}</p>
           </a>

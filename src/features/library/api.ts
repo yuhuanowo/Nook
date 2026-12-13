@@ -105,7 +105,11 @@ export const moveFile = (id: string, subjectId: string | null) =>
 export const cancelJob = (id: string) => fetch(`/api/study/jobs/${id}`, { method: "DELETE" });
 
 export interface Hit {
+  /** a file's id, or "" for a note / pack (itemId) or a kept web page (sourceId, url) */
   fileId: string;
+  itemId?: string;
+  sourceId?: string;
+  url?: string;
   name: string;
   page: number;
   text: string;

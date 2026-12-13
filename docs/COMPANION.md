@@ -160,7 +160,7 @@ On the current gateway: vision = qwen4-35b-a3b (the chat model reads the probe),
 
 ### 5f. Scheduled reminders (B4)
 
-- **Opt-in:** 設定 → 帳號 → 定時提醒, all off until turned on (`study_schedules`, per person, in their time zone):
+- **Opt-in:** 設定 → 帳號 → 定時提醒, all off until turned on (`study_schedules`, per person, in their IANA time zone from the browser, so daylight saving is right):
   - 每日回顧 at a chosen time: the fast model writes 2–3 sentences from today's synced numbers (focus minutes, tasks done and open, mistakes due). Uses a model.
   - 每週計畫檢查 on a weekday and time: the plan's progress and the week's minutes by subject, and a question about next week. Uses a model.
   - 複習提醒: mistakes whose spaced-repetition day has come, plus the 單字卡 still 不熟 on this device. No model.
@@ -169,6 +169,12 @@ On the current gateway: vision = qwen4-35b-a3b (the chat model reads the probe),
 - **Cost:** only the reminders a student turned on run a model. On Nook's key a model run counts as one turn and its cost against their quota; out of quota, the daily and weekly reminders fall back to the plain numbers. On their own key it's theirs.
 - **Where it lands:** a delivery shown once as the companion's bubble with a one-tap action (做錯題複習 opens a review quiz, 翻單字卡 goes to 主畫面, 跟夥伴聊聊), and a nudge in their latest thread. A review reminder with nothing due and no weak cards stays quiet.
 - Development: `POST /api/study/schedules/run {kind, daysAhead?}` runs one now, as if days had passed (404 in production).
+
+### 5g. Research and kept sources (B5)
+
+- **Search:** the provider's `web_search` when the model has it; else `search_web` with tavily / brave / searxng, or, with nothing configured, Wikipedia's own search API (no key; zh first for a Chinese query, titles labelled 維基百科). `NOOK_SEARCH_PROVIDER=none` turns it off.
+- **The flow the prompt asks for:** the student's own materials first (`search_materials`), then the web (search, then `WebFetch` the page itself); every claim from the web is cited with its URL (citations under the reply, StreamingText sources); pages worth keeping are saved with `save_source {url, subject?, note}` (behind approval, like reading the web).
+- **Kept sources** (`study_sources`, `src/lib/study/sources.ts`): the server fetches the page — the same SSRF guard as any address a person types, every redirect re-checked, 3 MB / 15 s caps, a generic client name — and keeps the readable text (Mozilla Readability over linkedom; PDFs through their text layer), cut into `study_chunks` and embedded, so `search_materials` and 資料夾's search find it (as a web page with its URL). `list_sources` / `read_source` bring it back later. 資料夾 → 來源 lists them with the note, the domain and the subject.
 
 ### 5c. Keys, admin and usage
 

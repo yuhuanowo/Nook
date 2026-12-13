@@ -32,20 +32,43 @@ export interface Schedule {
   enabled: boolean;
   time: string;
   weekday: number;
-  tz: number;
+  timeZone: string;
   lastDay: string | null;
 }
 
-/** The student's local day, time and weekday. Pure, for tests. */
-export function localNow(tz: number, now = Date.now()) {
-  const d = new Date(now + tz * 60_000);
-  return { day: d.toISOString().slice(0, 10), hhmm: d.toISOString().slice(11, 16), weekday: d.getUTCDay() };
+export const DEFAULT_ZONE = "Asia/Taipei";
+
+/** A real IANA zone, or the default. */
+export function validZone(z: string | null | undefined): string {
+  if (!z) return DEFAULT_ZONE;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: z });
+    return z;
+  } catch {
+    return DEFAULT_ZONE;
+  }
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** The student's local day, time, weekday and UTC offset in their zone (daylight saving included). Pure, for tests. */
+export function localNow(timeZone: string, now = Date.now()) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: validZone(timeZone), year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" })
+      .formatToParts(new Date(now))
+      .map((p) => [p.type, p.value]),
+  );
+  const day = `${parts.year}-${parts.month}-${parts.day}`;
+  const hhmm = `${parts.hour}:${parts.minute}`;
+  // the local wall clock as if it were UTC, minus the real instant: the zone's offset right now
+  const offsetMs = Date.parse(`${day}T${hhmm}:00Z`) - Math.floor(now / 60_000) * 60_000;
+  return { day, hhmm, weekday: WEEKDAYS.indexOf(parts.weekday), offsetMs };
 }
 
 /** Is it time (and not run yet today)? Pure, for tests. */
-export function isDue(s: Pick<Schedule, "enabled" | "kind" | "time" | "weekday" | "tz" | "lastDay">, now = Date.now()): boolean {
+export function isDue(s: Pick<Schedule, "enabled" | "kind" | "time" | "weekday" | "timeZone" | "lastDay">, now = Date.now()): boolean {
   if (!s.enabled) return false;
-  const n = localNow(s.tz, now);
+  const n = localNow(s.timeZone, now);
   if (s.lastDay === n.day) return false;
   if (s.kind === "weekly_plan" && n.weekday !== s.weekday) return false;
   return n.hhmm >= s.time;
@@ -55,21 +78,23 @@ export async function getSchedules(userId: string): Promise<Schedule[]> {
   const rows = await getServerDb().select().from(studySchedules).where(eq(studySchedules.userId, userId));
   return KINDS.map((kind) => {
     const r = rows.find((x) => x.kind === kind);
-    return r ? { kind, enabled: r.enabled, time: r.time, weekday: r.weekday, tz: r.tz, lastDay: r.lastDay } : { kind, enabled: false, ...DEFAULTS[kind], tz: 480, lastDay: null };
+    return r
+      ? { kind, enabled: r.enabled, time: r.time, weekday: r.weekday, timeZone: r.timeZone, lastDay: r.lastDay }
+      : { kind, enabled: false, ...DEFAULTS[kind], timeZone: DEFAULT_ZONE, lastDay: null };
   });
 }
 
-export async function saveSchedule(userId: string, kind: ScheduleKind, patch: Partial<Pick<Schedule, "enabled" | "time" | "weekday" | "tz">>): Promise<Schedule[]> {
+export async function saveSchedule(userId: string, kind: ScheduleKind, patch: Partial<Pick<Schedule, "enabled" | "time" | "weekday" | "timeZone">>): Promise<Schedule[]> {
   const cur = (await getSchedules(userId)).find((s) => s.kind === kind)!;
   const next = {
     enabled: patch.enabled ?? cur.enabled,
     time: /^\d{2}:\d{2}$/.test(patch.time ?? "") ? patch.time! : cur.time,
     weekday: patch.weekday !== undefined && patch.weekday >= 0 && patch.weekday <= 6 ? Math.round(patch.weekday) : cur.weekday,
-    tz: patch.tz !== undefined && Math.abs(patch.tz) <= 14 * 60 ? Math.round(patch.tz) : cur.tz,
+    timeZone: patch.timeZone ? validZone(patch.timeZone) : cur.timeZone,
   };
   // turning one on (or moving its time) today shouldn't fire it for a time already past: it starts tomorrow
-  const today = localNow(next.tz).day;
-  const passed = localNow(next.tz).hhmm >= next.time;
+  const today = localNow(next.timeZone).day;
+  const passed = localNow(next.timeZone).hhmm >= next.time;
   const lastDay = next.enabled && (!cur.enabled || patch.time) && passed ? today : cur.lastDay;
   await getServerDb()
     .insert(studySchedules)
@@ -97,9 +122,9 @@ export async function runDue(onlyUser?: string, now = Date.now()): Promise<numbe
     .where(and(eq(studySchedules.enabled, true), ...(onlyUser ? [eq(studySchedules.userId, onlyUser)] : [])));
   let ran = 0;
   for (const r of rows) {
-    const s: Schedule = { kind: r.kind, enabled: r.enabled, time: r.time, weekday: r.weekday, tz: r.tz, lastDay: r.lastDay };
+    const s: Schedule = { kind: r.kind, enabled: r.enabled, time: r.time, weekday: r.weekday, timeZone: r.timeZone, lastDay: r.lastDay };
     if (!isDue(s, now)) continue;
-    if (!(await claim(r.userId, r.kind, localNow(r.tz, now).day))) continue;
+    if (!(await claim(r.userId, r.kind, localNow(r.timeZone, now).day))) continue;
     try {
       const { asUser } = await import("@/lib/agent/creds");
       await asUser(r.userId, () => runOne(r.userId, s, now));
@@ -112,10 +137,10 @@ export async function runDue(onlyUser?: string, now = Date.now()): Promise<numbe
 }
 
 /** What today looked like, from the synced rows (no model). */
-async function todayFacts(userId: string, tz: number, now: number) {
+async function todayFacts(userId: string, timeZone: string, now: number) {
   const db = getServerDb();
-  const { day } = localNow(tz, now);
-  const start = Date.parse(`${day}T00:00:00Z`) - tz * 60_000;
+  const { day, offsetMs } = localNow(timeZone, now);
+  const start = Date.parse(`${day}T00:00:00Z`) - offsetMs;
   const [mins] = await db
     .select({ ms: sql<number>`coalesce(sum(${focusSessions.durationMs}), 0)::bigint` })
     .from(focusSessions)
@@ -148,10 +173,20 @@ async function runOne(userId: string, s: Schedule, now: number) {
     if (!n) return deliver(userId, s.kind, "到了複習時間。", { label: "翻單字卡", kind: "open_cards" }, "複習提醒", false);
     return deliver(userId, s.kind, `有 ${n} 題錯題到了該複習的時候，花幾分鐘做一下，記得會更牢。`, { label: "做錯題複習", kind: "mistakes_quiz" }, "複習提醒");
   }
-  const facts = await todayFacts(userId, s.tz, now);
+  const facts = await todayFacts(userId, s.timeZone, now);
   const { canTakeTurn, takeTurn, addCost } = await import("@/lib/agent/usage");
   const budget = await canTakeTurn(userId);
   if (s.kind === "daily_review") {
+    // an empty day: no model, no filler — one plain, honest line (nothing to praise or count)
+    if (!facts.minutes && !facts.done.length && !facts.due) {
+      return deliver(
+        userId,
+        s.kind,
+        facts.open.length ? `今天沒有專注紀錄，還有 ${facts.open.length} 項沒做。要不要挑一項排到明天？` : "今天沒有專注紀錄。明天想從哪一科開始？",
+        { label: "跟夥伴聊聊", kind: "open_companion" },
+        "每日回顧",
+      );
+    }
     const plain = `今天專注了 ${facts.minutes} 分鐘${facts.done.length ? `，完成「${facts.done.slice(0, 3).join("」「")}」` : ""}。${facts.open.length ? `還有 ${facts.open.length} 項沒做完，可以排到明天。` : ""}${facts.due ? `有 ${facts.due} 題錯題該複習了。` : ""}`;
     if (!budget.ok) return deliver(userId, s.kind, plain, facts.due ? { label: "做錯題複習", kind: "mistakes_quiz" } : { label: "跟夥伴聊聊", kind: "open_companion" }, "每日回顧");
     const { structured } = await import("@/lib/agent/fast");
@@ -159,7 +194,8 @@ async function runOne(userId: string, s: Schedule, now: number) {
       `今天（${facts.day}）：專注 ${facts.minutes} 分鐘；完成的任務：${facts.done.join("、") || "沒有"}；今天還沒做完的：${facts.open.join("、") || "沒有"}；到期的錯題：${facts.due} 題。`,
       { type: "object", properties: { say: { type: "string", maxLength: 160 } }, required: ["say"] },
       {
-        system: "你是溫暖、不囉嗦的讀書夥伴。用 2～3 句繁體中文幫學生回顧今天：先具體肯定做到的（用數字），再提一件明天可以接著做的事。不要說教，不要用驚嘆號堆疊。",
+        system:
+          "你是溫暖、不囉嗦的讀書夥伴。用 2～3 句繁體中文幫學生回顧今天：先具體說做到的（用數字），再提一件明天可以接著做的事。規則：只寫資料裡真的有的事；數字是 0 的項目不要提，也不要把沒做的事包裝成優點（不要「沈澱」「休息也很好」之類的話）；不說教，不堆驚嘆號，不用表情符號。",
         timeoutMs: 40_000,
         kind: "nudge",
       },
@@ -171,7 +207,7 @@ async function runOne(userId: string, s: Schedule, now: number) {
   // weekly_plan
   const { getPlan, planStatus } = await import("@/lib/agent/plans");
   const plan = await getPlan(userId);
-  const week = await weekBySubject(userId, s.tz, now);
+  const week = await weekBySubject(userId, now);
   const plain = plan
     ? `這週的讀書計畫「${plan.goal}」：${(() => {
         const st = planStatus(plan, facts.day);
@@ -190,7 +226,7 @@ async function runOne(userId: string, s: Schedule, now: number) {
   return deliver(userId, s.kind, r.value?.say?.trim() || plain, { label: "一起排下週", kind: "open_companion" }, "每週計畫檢查");
 }
 
-async function weekBySubject(userId: string, tz: number, now: number) {
+async function weekBySubject(userId: string, now: number) {
   const db = getServerDb();
   const since = now - 7 * 86_400_000;
   const rows = await db
@@ -199,7 +235,6 @@ async function weekBySubject(userId: string, tz: number, now: number) {
     .leftJoin(subjects, eq(subjects.id, focusSessions.subjectId))
     .where(and(eq(focusSessions.userId, userId), eq(focusSessions.phase, "focus"), gte(focusSessions.endedAt, since), isNull(focusSessions.deletedAt)))
     .groupBy(subjects.name);
-  void tz;
   return rows.map((r) => ({ subject: r.subject ?? "未分類", minutes: Math.round(Number(r.ms) / 60_000) }));
 }
 

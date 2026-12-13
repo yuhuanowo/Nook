@@ -120,21 +120,55 @@ for (const tag of ["", " @phone"])
     if (SHOT) await viewer.screenshot({ path: `${SHOT}/${p}reminder-quiz.png` });
   });
 
-test("the daily review writes from today's numbers and counts as one turn", async ({ page }) => {
+test("the daily review: one plain line on an empty day (no model), the model's words on a real one (one turn)", async ({ page }) => {
   test.setTimeout(120_000);
   await ready(page);
   const used = () => page.evaluate(async () => (await (await fetch("/api/agent/status")).json()).used as number);
-  const before = await used();
   await page.evaluate(() =>
-    fetch("/api/study/schedules", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "daily_review", enabled: true, time: "21:30", tz: 480 }) }),
+    fetch("/api/study/schedules", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind: "daily_review", enabled: true, time: "21:30", timeZone: "Asia/Taipei" }),
+    }),
   );
+  const bubble = page.locator("[data-nudge]");
+
+  // nothing happened today: an honest line, no model, nothing counted
+  const before = await used();
   expect(await run(page, "daily_review")).toBe(200);
   await page.evaluate(() => window.dispatchEvent(new Event("nook:reminders-check")));
-  const bubble = page.locator("[data-nudge]");
+  await expect(bubble).toContainText("今天沒有專注紀錄", { timeout: 30_000 });
+  await expect(bubble).not.toContainText("0 分鐘");
+  expect(await used()).toBe(before);
+  if (SHOT) {
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${SHOT}/daily-review-empty.png` });
+  }
+  await bubble.getByRole("button", { name: "收起" }).click();
+
+  // a focus session today (synced like the page does) → the fast model writes, and it's one turn
+  await page.evaluate(async () => {
+    const now = Date.now();
+    const row = {
+      id: crypto.randomUUID(),
+      phase: "focus",
+      startedAt: now - 25 * 60_000,
+      endedAt: now,
+      durationMs: 25 * 60_000,
+      taskId: null,
+      subjectId: null,
+      roomId: null,
+      note: "",
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    };
+    await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ since: 0, changes: { sessions: [row] } }) });
+  });
+  expect(await run(page, "daily_review")).toBe(200);
+  await page.evaluate(() => window.dispatchEvent(new Event("nook:reminders-check")));
   await expect(bubble).toContainText("每日回顧", { timeout: 30_000 });
-  // with the fast model it's its own words; out of quota or without a model, the plain numbers ("今天專注了 0 分鐘")
-  await expect(bubble.locator("button").first()).toBeVisible();
-  // on Nook's key a model run counts against the day's quota
+  await expect(bubble).not.toContainText("今天沒有專注紀錄");
   expect(await used()).toBe(before + 1);
   if (SHOT) {
     await page.waitForTimeout(700);

@@ -26,6 +26,7 @@ import {
   Hourglass,
   Image,
   Layers,
+  Link2,
   Library,
   ListChecks,
   ListPlus,
@@ -99,6 +100,9 @@ const TOOLS: Record<string, { verb: string; icon: Glyph; kind: Kind }> = {
   get_mistakes: { verb: "看錯題本", icon: CircleX, kind: "read" },
   add_flashcards: { verb: "加單字卡", icon: Layers, kind: "write" },
   start_study_job: { verb: "背景整理", icon: Hourglass, kind: "run" },
+  save_source: { verb: "存來源", icon: Link2, kind: "write" },
+  list_sources: { verb: "看來源", icon: Link2, kind: "read" },
+  read_source: { verb: "讀來源", icon: Globe, kind: "read" },
   // the web
   search_web: { verb: "上網搜尋", icon: Search, kind: "search" },
   WebSearch: { verb: "上網搜尋", icon: Search, kind: "search" },

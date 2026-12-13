@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { QuizQuestion } from "@/lib/db/schema";
 import { getItem, lastAttempt, listItems, listMistakes, saveDoc, saveQuiz } from "@/lib/study/items";
 import { listFiles, readPages, searchLibrary, subjectNames } from "@/lib/study/library";
+import { listSources, saveSource, sourceText } from "@/lib/study/sources";
 import type { Artifact, Step } from "./protocol";
 
 /*
@@ -21,6 +22,8 @@ export interface StudyToolCtx {
   say: (v: unknown, isError?: boolean) => { content: { type: "text"; text: string }[]; isError?: boolean };
   artifact: (a: Artifact) => void;
   subjectIdOf: (name?: string) => Promise<string | null>;
+  /** a page the answer leans on: shown as a citation under the reply */
+  cite?: (url: string, title?: string) => void;
 }
 
 export function studyTools(ownerId: string, ctx: StudyToolCtx) {
@@ -72,6 +75,8 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
         const subs = await subjectNames(ownerId);
         const sid = a.subject ? [...subs].find(([, n]) => n === a.subject)?.[0] : undefined;
         const r = await searchLibrary(ownerId, a.query, { subjectId: a.subject ? (sid ?? "__none__") : undefined, limit: 6 });
+        // kept web pages the answer may lean on: cited under the reply
+        for (const h of r.hits) if (h.url) ctx.cite?.(h.url, h.name);
         ctx.step({ id: ctx.callId("search_materials"), name: "search_materials", status: "done", input: a, summary: `${a.query} · ${r.hits.length} 段` });
         return ctx.say(r.hits.length ? r : "資料夾裡沒有找到相關的內容。");
       },
@@ -200,6 +205,49 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
             times: m.times,
           })),
         );
+      },
+      { annotations: { readOnlyHint: true } },
+    ),
+    tool(
+      "save_source",
+      "把一個網頁存成這一科的資料來源（例如查資料時讀到、值得留下的頁面）：伺服器會讀下網頁內容，之後 search_materials 找得到、資料夾的「來源」看得到。note 寫為什麼留（例如「連鎖律的證明」）。只存真的有用的頁面。",
+      { url: z.string().url().max(2000), subject: z.string().max(40).optional(), note: z.string().max(300).optional() },
+      async (a) => {
+        const id = ctx.callId("save_source");
+        try {
+          const sid = await subjectIdOf(a.subject);
+          const src = await saveSource(ownerId, { url: a.url, subjectId: sid, note: a.note, threadId: ctx.threadId });
+          ctx.cite?.(src.url, src.title);
+          ctx.step({ id, name: "save_source", status: "done", input: a, summary: `${src.title} · ${src.domain}` });
+          return ctx.say({ saved: true, id: src.id, title: src.title, chars: src.chars });
+        } catch (e) {
+          ctx.step({ id, name: "save_source", status: "error", input: a, summary: e instanceof Error ? e.message : "存不了" });
+          return ctx.say({ error: e instanceof Error ? e.message : "存不了" }, true);
+        }
+      },
+    ),
+    tool(
+      "list_sources",
+      "看學生存下的網路來源（標題、網址、為什麼留）。subject 給科目名稱只看那一科。",
+      { subject: z.string().max(40).optional() },
+      async (a) => {
+        const sid = a.subject ? await subjectIdOf(a.subject) : undefined;
+        const list = await listSources(ownerId, a.subject ? (sid ?? "__none__") : undefined);
+        ctx.step({ id: ctx.callId("list_sources"), name: "list_sources", status: "done", input: a, summary: `${list.length} 個來源` });
+        return ctx.say(list.map((x) => ({ id: x.id, title: x.title, url: x.url, note: x.note, savedAt: new Date(x.createdAt).toISOString().slice(0, 10) })));
+      },
+      { annotations: { readOnlyHint: true } },
+    ),
+    tool(
+      "read_source",
+      "讀一個存下的網路來源的內容（存的時候讀下的文字）。引用時附上網址。",
+      { id: z.string().min(1) },
+      async (a) => {
+        const r = await sourceText(ownerId, a.id);
+        if (!r) return ctx.say({ error: "找不到" }, true);
+        ctx.cite?.(r.url, r.title);
+        ctx.step({ id: ctx.callId("read_source"), name: "read_source", status: "done", input: a, summary: r.title });
+        return ctx.say(r);
       },
       { annotations: { readOnlyHint: true } },
     ),

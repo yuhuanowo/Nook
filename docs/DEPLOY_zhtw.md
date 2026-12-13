@@ -66,7 +66,7 @@
    | `NOOK_AGENT_SESSION_USD` | 3 | 每個對話 session 的花費上限（`maxBudgetUsd`） |
    | `NOOK_AGENT_MAX_LIVE` | 6 | 同時開著的 session 數（每個是一個 CLI 程序，約 100–150 MB）；閒置 15 分鐘關閉，下次從資料庫接回 |
    | `NOOK_AGENT_DIR` | `/tmp/nook-agent` | CLI 的暫存空間（工作資料夾與設定）；`nextjs` 使用者要能寫入。不需要跨部署保存，session 會鏡像到 Postgres |
-   | `NOOK_SEARCH_PROVIDER`＋`NOOK_SEARCH_KEY`／`NOOK_SEARCH_URL` | — | provider 沒有 `web_search` 時的搜尋：`tavily` 或 `brave`（金鑰），或 `searxng`（網址） |
+   | `NOOK_SEARCH_PROVIDER`＋`NOOK_SEARCH_KEY`／`NOOK_SEARCH_URL` | 維基百科 | provider 沒有 `web_search` 時的搜尋：`tavily` 或 `brave`（金鑰），或 `searxng`（網址）。不設定：用維基百科自己的搜尋 API（不用金鑰；查詢會送到維基百科，結果標「維基百科」）。設 `none` 關掉 |
    | `NOOK_PROVIDER_WEB_SEARCH=0` | 開 | 不用 provider 自己的搜尋 |
    | `NOOK_AGENT_REQUIRE_LOGIN=0` | 要登入 | 讓沒登入的人也能用（每個 IP 每小時有上限，`NOOK_AGENT_HOURLY_LIMIT`） |
 

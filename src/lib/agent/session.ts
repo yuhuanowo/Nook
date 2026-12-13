@@ -320,7 +320,7 @@ export class LiveSession {
             },
             { annotations: { readOnlyHint: true } },
           ),
-          ...studyTools(ownerId, { threadId: this.owner.threadId, callId, step, say, artifact: (a) => this.addArtifact(a), subjectIdOf }),
+          ...studyTools(ownerId, { threadId: this.owner.threadId, callId, step, say, artifact: (a) => this.addArtifact(a), subjectIdOf, cite: (url, title) => this.addSource(url, title) }),
           tool(
             "start_study_job",
             "把需要讀很多資料、花幾分鐘的整理工作放到背景做（例如「把這三份講義整理成期中複習包」「把整本講義做成筆記」「從這些資料出 20 題」）。學生可以繼續用 Nook，做好會出現在對話裡並提醒他。files 是 list_materials 給的檔案 id（不給就是 subject 這一科全部已讀好的檔案）。brief 寫清楚要做成什麼樣子。少量資料、馬上能回答的不要用這個。",
@@ -535,6 +535,7 @@ export class LiveSession {
   /** What needs the student's OK, by the current setting (放手做 still asks before reading the web). */
   needsOk(toolName: string, input: Record<string, unknown>): { title: string; detail?: string } | null {
     if (toolName === "WebFetch") return { title: "讀一個網頁", detail: String(input.url ?? "") };
+    if (toolName === `${N}save_source`) return { title: "把網頁存成資料來源", detail: String(input.url ?? "") };
     if (toolName === "WebSearch" || toolName === `${N}search_web`) return { title: "上網搜尋", detail: String(input.query ?? "") };
     if (this.permission === "auto") return null;
     const name = toolName.replace(N, "");

@@ -143,6 +143,11 @@ ${files.map((f) => `- ${f.name}（id: ${f.id}，${f.pages} 頁）`).join("\n")}
           costUsd: v.costUSD ?? null,
         });
     }
+  } catch (e) {
+    // a gateway error in plain words (not "Claude Code returned an error result: API Error: 524 {…}")
+    if (ctx.signal.aborted) throw e;
+    const { explainFailure } = await import("@/lib/agent/errors");
+    throw new Error(explainFailure(e).message);
   } finally {
     clearTimeout(timer);
     if (total) await addCost(userId, total).catch(() => {});

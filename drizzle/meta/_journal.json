@@ -85,6 +85,27 @@
       "when": 1797126581909,
       "tag": "0011_schedules",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797127497376,
+      "tag": "0012_schedule_zone",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797127498011,
+      "tag": "0013_schedule_drop_offset",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797127626394,
+      "tag": "0014_sources",
+      "breakpoints": true
     }
   ]
 }

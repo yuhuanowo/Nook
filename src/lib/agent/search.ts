@@ -57,12 +57,41 @@ export async function providerWebSearch(model: string): Promise<boolean> {
   return ok;
 }
 
+/**
+ * The search backend: tavily / brave (NOOK_SEARCH_KEY), searxng (NOOK_SEARCH_URL), or — with
+ * nothing configured — Wikipedia's own search API (no key; encyclopedic, good for study
+ * questions, and said plainly in the results). NOOK_SEARCH_PROVIDER=none turns search off.
+ */
 export const searchBackend = () => {
   const p = (process.env.NOOK_SEARCH_PROVIDER || "").toLowerCase();
+  if (p === "none" || p === "off") return null;
   if (p === "tavily" || p === "brave") return process.env.NOOK_SEARCH_KEY ? p : null;
   if (p === "searxng") return process.env.NOOK_SEARCH_URL ? p : null;
-  return null;
+  return "wikipedia";
 };
+
+/** Wikipedia (zh first when the query has Chinese, else en): titles, page URLs and plain-text snippets. */
+async function searchWikipedia(query: string, n: number, signal: AbortSignal): Promise<SearchHit[]> {
+  const langs = /\p{Script=Han}/u.test(query) ? ["zh", "en"] : ["en", "zh"];
+  for (const lang of langs) {
+    const u = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=${n}&srsearch=${encodeURIComponent(query)}${lang === "zh" ? "&variant=zh-tw" : ""}`;
+    // a generic client name (no contact details)
+    const r = await fetch(u, { headers: { accept: "application/json", "user-agent": "NookStudyReader/1.0" }, signal });
+    if (!r.ok) continue;
+    const j = (await r.json()) as { query?: { search?: { title: string; snippet: string }[] } };
+    const hits = (j.query?.search ?? []).map((x) => ({
+      title: `${x.title}（維基百科）`,
+      url: `https://${lang}.wikipedia.org/${lang === "zh" ? "zh-tw" : "wiki"}/${encodeURIComponent(x.title.replace(/ /g, "_"))}`,
+      snippet: x.snippet
+        .replace(/<[^>]+>/g, "")
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, "&")
+        .slice(0, 400),
+    }));
+    if (hits.length) return hits;
+  }
+  return [];
+}
 
 /** Search with the configured backend. */
 export async function searchWeb(query: string, n = 5): Promise<SearchHit[]> {
@@ -95,5 +124,6 @@ export async function searchWeb(query: string, n = 5): Promise<SearchHit[]> {
     const j = (await r.json()) as { results?: { title: string; url: string; content?: string }[] };
     return (j.results ?? []).slice(0, n).map((x) => ({ title: x.title, url: x.url, snippet: (x.content ?? "").slice(0, 400) }));
   }
+  if (backend === "wikipedia") return searchWikipedia(query, n, signal);
   throw new Error("沒有設定搜尋服務");
 }

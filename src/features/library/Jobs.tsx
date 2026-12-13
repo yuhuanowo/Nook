@@ -231,16 +231,14 @@ export function ReminderWatcher() {
         } else if (n) text += `另外還有 ${n} 張單字卡不熟。`;
       }
       if (useChat.getState().bubble) return; // one at a time: the next check shows it
-      useChat
-        .getState()
-        .set({
-          bubble: {
-            id: d.id,
-            label: d.kind === "daily_review" ? "每日回顧" : d.kind === "weekly_plan" ? "每週計畫檢查" : "複習提醒",
-            text,
-            ...(action ? { action: { label: action.label, command: COMMAND[action.kind] } } : {}),
-          },
-        });
+      useChat.getState().set({
+        bubble: {
+          id: d.id,
+          label: d.kind === "daily_review" ? "每日回顧" : d.kind === "weekly_plan" ? "每週計畫檢查" : "複習提醒",
+          text,
+          ...(action ? { action: { label: action.label, command: COMMAND[action.kind] } } : {}),
+        },
+      });
       if (d.threadId && useChat.getState().threadId === d.threadId) void refreshThread();
       void seen(d.id);
     };

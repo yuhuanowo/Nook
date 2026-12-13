@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { searchTerms } from "@/lib/agent/memory";
 import { getServerDb } from "@/lib/db/server";
-import { studyBlobs, studyChunks, studyFiles, studyItems, subjects } from "@/lib/db/schema";
+import { studyBlobs, studyChunks, studyFiles, studyItems, studySources, subjects } from "@/lib/db/schema";
 import { cosine, embed } from "./embed";
 import { chunk, kindOf, MAX_FILE, MAX_TOTAL, readDoc, readPdf, readSlides, readText, toJpeg, type Kind, type Page } from "./extract";
 import { startJob } from "./jobs";
@@ -259,6 +259,9 @@ export interface Hit {
   /** a file's id, or "" for a note or pack (then itemId) */
   fileId: string;
   itemId?: string;
+  /** a kept web page (then name is its title and url is set) */
+  sourceId?: string;
+  url?: string;
   name: string;
   page: number;
   text: string;
@@ -281,7 +284,7 @@ export async function searchLibrary(
     ...(opts.subjectId !== undefined ? [opts.subjectId === null ? isNull(studyChunks.subjectId) : eq(studyChunks.subjectId, opts.subjectId)] : []),
     ...(opts.fileIds?.length ? [inArray(studyChunks.fileId, opts.fileIds)] : []),
   ];
-  const scores = new Map<string, { row: { id: string; fileId: string | null; itemId: string | null; page: number; text: string }; score: number }>();
+  const scores = new Map<string, { row: { id: string; fileId: string | null; itemId: string | null; sourceId: string | null; page: number; text: string }; score: number }>();
 
   // keyword
   const terms = searchTerms(query);
@@ -291,7 +294,7 @@ export async function searchLibrary(
       sql` + `,
     )})::float / ${terms.length} + ts_rank(to_tsvector('simple', ${studyChunks.text}), plainto_tsquery('simple', ${query}))`;
     const rows = await db
-      .select({ id: studyChunks.id, fileId: studyChunks.fileId, itemId: studyChunks.itemId, page: studyChunks.page, text: studyChunks.text, score: hits })
+      .select({ id: studyChunks.id, fileId: studyChunks.fileId, itemId: studyChunks.itemId, sourceId: studyChunks.sourceId, page: studyChunks.page, text: studyChunks.text, score: hits })
       .from(studyChunks)
       .where(and(...scope, or(sql`to_tsvector('simple', ${studyChunks.text}) @@ plainto_tsquery('simple', ${query})`, ...terms.map((t) => ilike(studyChunks.text, `%${t}%`)))))
       .orderBy(desc(hits))
@@ -306,7 +309,15 @@ export async function searchLibrary(
     const q = await embed([query], { model });
     if (q) {
       const rows = await db
-        .select({ id: studyChunks.id, fileId: studyChunks.fileId, itemId: studyChunks.itemId, page: studyChunks.page, text: studyChunks.text, embedding: studyChunks.embedding })
+        .select({
+          id: studyChunks.id,
+          fileId: studyChunks.fileId,
+          itemId: studyChunks.itemId,
+          sourceId: studyChunks.sourceId,
+          page: studyChunks.page,
+          text: studyChunks.text,
+          embedding: studyChunks.embedding,
+        })
         .from(studyChunks)
         .where(and(...scope, eq(studyChunks.embedModel, q.model)));
       if (rows.length) mode = "semantic";
@@ -322,11 +333,19 @@ export async function searchLibrary(
   const names = new Map((await db.select({ id: studyFiles.id, name: studyFiles.name }).from(studyFiles).where(eq(studyFiles.userId, userId))).map((f) => [f.id, f.name]));
   const itemIds = [...new Set(top.map((t) => t.row.itemId).filter((x): x is string => !!x))];
   if (itemIds.length) for (const it of await db.select({ id: studyItems.id, title: studyItems.title }).from(studyItems).where(inArray(studyItems.id, itemIds))) names.set(it.id, it.title);
+  const sourceIds = [...new Set(top.map((t) => t.row.sourceId).filter((x): x is string => !!x))];
+  const urls = new Map<string, string>();
+  if (sourceIds.length)
+    for (const src of await db.select({ id: studySources.id, title: studySources.title, url: studySources.url }).from(studySources).where(inArray(studySources.id, sourceIds))) {
+      names.set(src.id, src.title);
+      urls.set(src.id, src.url);
+    }
   return {
     hits: top.map(({ row, score }) => ({
       fileId: row.fileId ?? "",
       ...(row.itemId ? { itemId: row.itemId } : {}),
-      name: names.get(row.fileId ?? row.itemId ?? "") ?? "",
+      ...(row.sourceId ? { sourceId: row.sourceId, url: urls.get(row.sourceId) } : {}),
+      name: names.get(row.fileId ?? row.itemId ?? row.sourceId ?? "") ?? "",
       page: row.page,
       text: row.text,
       score: Math.round(score * 1000) / 1000,

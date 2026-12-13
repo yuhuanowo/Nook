@@ -66,7 +66,7 @@ Note: the GHCR path is lowercased by CI. Use the lowercase form (for example `gh
    | `NOOK_AGENT_SESSION_USD` | 3 | Spend cap per conversation session (`maxBudgetUsd`). |
    | `NOOK_AGENT_MAX_LIVE` | 6 | Sessions kept running at once (each is a CLI process, ~100–150 MB); idle ones close after 15 minutes and resume from the database. |
    | `NOOK_AGENT_DIR` | `/tmp/nook-agent` | Scratch space for the CLI (its working folder and config). Must be writable by the `nextjs` user; nothing there needs to survive a deploy, since sessions are mirrored to Postgres. |
-   | `NOOK_SEARCH_PROVIDER` + `NOOK_SEARCH_KEY` / `NOOK_SEARCH_URL` | — | Web search for models whose provider has no `web_search`: `tavily` or `brave` (key), or `searxng` (URL). |
+   | `NOOK_SEARCH_PROVIDER` + `NOOK_SEARCH_KEY` / `NOOK_SEARCH_URL` | Wikipedia | Web search for models whose provider has no `web_search`: `tavily` or `brave` (key), or `searxng` (URL). Unset: Wikipedia's own search API (no key; the query goes to Wikipedia, results are labelled 維基百科). `none` turns it off. |
    | `NOOK_PROVIDER_WEB_SEARCH=0` | on | Never use the provider's own web search. |
    | `NOOK_AGENT_REQUIRE_LOGIN=0` | login required | Let signed-out visitors talk to it (per-IP hourly budget, `NOOK_AGENT_HOURLY_LIMIT`). |
 

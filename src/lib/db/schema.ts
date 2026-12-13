@@ -524,6 +524,8 @@ export const studyChunks = pgTable(
     fileId: text("file_id").references(() => studyFiles.id, { onDelete: "cascade" }),
     /** a note or study pack's text (searchable like the files) */
     itemId: text("item_id").references((): AnyPgColumn => studyItems.id, { onDelete: "cascade" }),
+    /** a web page kept as a source (B5) */
+    sourceId: text("source_id").references((): AnyPgColumn => studySources.id, { onDelete: "cascade" }),
     subjectId: text("subject_id"),
     page: integer("page").notNull().default(1),
     ord: integer("ord").notNull().default(0),
@@ -730,8 +732,8 @@ export const studySchedules = pgTable(
     time: text("time").notNull().default("20:00"),
     /** weekly_plan: 0 = Sunday … 6 = Saturday */
     weekday: integer("weekday").notNull().default(0),
-    /** minutes east of UTC (Taiwan = 480), from the page */
-    tz: integer("tz").notNull().default(480),
+    /** their IANA time zone (from the page), so daylight saving is right */
+    timeZone: text("time_zone").notNull().default("Asia/Taipei"),
     /** the local day it last ran ("YYYY-MM-DD"), so it runs once */
     lastDay: text("last_day"),
     updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
@@ -756,4 +758,30 @@ export const studyDeliveries = pgTable(
     seenAt: bigint("seen_at", { mode: "number" }),
   },
   (t) => [index("study_deliveries_user_idx").on(t.userId, t.seenAt, t.createdAt)],
+);
+
+/* ------------------------------ research sources (B5) ------------------------------ */
+
+/** A web page the companion read and kept for a subject: cited in answers, searchable like the files. */
+export const studySources = pgTable(
+  "study_sources",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    subjectId: text("subject_id"),
+    url: text("url").notNull(),
+    title: text("title").notNull(),
+    domain: text("domain").notNull(),
+    /** the readable text's first lines, for the list */
+    excerpt: text("excerpt").notNull().default(""),
+    /** why it was kept ("連鎖律的證明") */
+    note: text("note").notNull().default(""),
+    chars: integer("chars").notNull().default(0),
+    threadId: text("thread_id"),
+    fetchedAt: bigint("fetched_at", { mode: "number" }).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("study_sources_user_idx").on(t.userId, t.subjectId, t.createdAt), uniqueIndex("study_sources_url_idx").on(t.userId, t.url)],
 );

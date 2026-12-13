@@ -79,3 +79,16 @@ export function showAnswer(q: QuizQuestion): string {
   if (q.type === "truefalse") return q.answer ? "對" : "錯";
   return String(q.answer);
 }
+
+export interface KeptSource {
+  id: string;
+  subjectId: string | null;
+  url: string;
+  title: string;
+  domain: string;
+  excerpt: string;
+  note: string;
+  createdAt: number;
+}
+export const listKeptSources = () => fetch("/api/study/sources").then((r) => json<{ sources: KeptSource[] }>(r));
+export const deleteKeptSource = (id: string) => fetch(`/api/study/sources/${id}`, { method: "DELETE" });
