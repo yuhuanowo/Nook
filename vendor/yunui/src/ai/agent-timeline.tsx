@@ -385,9 +385,8 @@ function TaskRow({ block, labels, onToggleRow }: {
                 className="flex min-h-10 w-full min-w-0 items-center gap-2.5 rounded-sm px-2.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
             >
                 {statusIcon(block.status)}
-                {block.status === "done" || block.status === "failed" || block.status === "cancelled" ? (
-                    <span className={cn("shrink-0 text-[11px] font-medium", block.status === "done" ? "text-(--success)" : block.status === "failed" ? "text-(--error)" : "text-muted-foreground")}>{statusText(block.status, labels)}</span>
-                ) : <span className="sr-only">{statusText(block.status, labels)}</span>}
+                {/* the icon says the state (the summary line says the rest); the word is for assistive tech, the same for every state */}
+                <span className="sr-only">{statusText(block.status, labels)}</span>
                 <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{block.label}</span>
                 {block.amount != null ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{block.amount}</span> : null}
                 {block.step !== undefined && block.status === "running" ? <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">{block.step}</span> : null}

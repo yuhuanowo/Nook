@@ -66,7 +66,7 @@ import {
 } from "./chat";
 import { runCommand } from "./local-router";
 import { typing } from "./observer";
-import { ModelAvatar, getModelDeveloperId, getProviderName } from "@yuhuanowo/yunui/ai";
+import { toComposerModelItems } from "./model-options";
 
 /*
  * The companion's sheet: the full height of the room on the right (the clock steps aside),
@@ -463,9 +463,6 @@ function LocalRow({ m }: { m: ChatMsg }) {
 
 /* ---------------- composer ---------------- */
 
-/** Model makers, for grouping the model menu: YunUI's own display names ("Anthropic", "Google"…). */
-const providerName = (p?: string) => (!p || p === "other" ? "其他" : getProviderName(p) || p);
-
 /** every menu entry wears a rounded-square tile, like the rest of the panel */
 const tile = (icon: React.ReactNode) => <IconTile size={20}>{icon}</IconTile>;
 
@@ -593,17 +590,11 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
         commandItems={COMMANDS}
         modelItems={
           models.length > 1
-            ? [...models]
-                .sort((a, b) => (a.id === models[0].id ? -1 : b.id === models[0].id ? 1 : providerName(a.provider).localeCompare(providerName(b.provider))))
-                .map((x) => ({
-                  id: x.id,
-                  label: x.label,
-                  group: x.id === models[0].id ? "default" : (x.provider ?? "other"),
-                  groupLabel: x.id === models[0].id ? "預設" : providerName(x.provider),
-                  // each model wears its maker's mark in YunUI's rounded square tile (ModelAvatar: Qwen, Gemini, GPT, Claude…)
-                  icon: <ModelAvatar developer={getModelDeveloperId(x.id, x.label)} provider={getModelDeveloperId(x.id, x.label)} size={18} />,
-                  description: [!x.thinking && "不顯示思考", !x.images && "看不到圖"].filter(Boolean).join(" · ") || undefined,
-                }))
+            ? toComposerModelItems(models, {
+                defaultId: models[0].id,
+                labels: { default: "預設", other: "其他" },
+                note: (x) => [!x.thinking && "不顯示思考", !x.images && "看不到圖"].filter(Boolean).join(" · ") || undefined,
+              })
             : undefined
         }
         selectedModelId={gone ? undefined : current?.id}

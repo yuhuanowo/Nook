@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Progress, SegmentedSelect } from "@yuhuanowo/yunui";
-import { ModelAvatar, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
-import { SettingsGroup } from "@yuhuanowo/yunui/patterns";
+import { BarChart3 } from "lucide-react";
+import { Badge, SegmentedSelect } from "@yuhuanowo/yunui";
+import { ModelAvatar, ModelUsageRow, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
+import { formatCostUsd, formatTokenCount } from "@yuhuanowo/yunui/chat";
+import { MetricBar, PageEmptyState, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { useCached } from "@/lib/cache";
 
 /** 設定 → 帳號 → 用量: what the companion used for you, by model and by who paid, and what's left of the free quota. */
@@ -24,8 +26,9 @@ interface MyUsage {
 }
 
 export const KIND_LABEL: Record<string, string> = { chat: "對話", job: "背景工作", fast: "快速工作", nudge: "主動提醒", ocr: "辨識講義", embed: "搜尋索引", check: "能力檢查" };
-export const fmtTokens = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n));
-export const fmtUsd = (n: number | null) => (n == null ? "—" : n < 0.01 && n > 0 ? "< $0.01" : `$${n.toFixed(2)}`);
+/** YunUI's own token and cost formats (the same as a turn's stats); a price under a cent reads "< $0.01". */
+export const fmtTokens = formatTokenCount;
+export const fmtUsd = (n: number | null) => (n != null && n > 0 && n < 0.01 ? "< $0.01" : formatCostUsd(n, 2));
 
 /** Rows grouped by model (kinds summed), biggest first. */
 export function byModel(rows: UsageRow[]) {
@@ -63,16 +66,16 @@ export function CompanionUsage() {
       }
       footer="費用是模型服務回報的估計值；直接呼叫閘道的工作（辨識、索引）沒有價格時顯示「—」，但次數和 token 照算。"
     >
-      <div className="flex flex-col gap-1.5 py-3">
-        <div className="flex items-center justify-between text-sm">
-          <span>今天的免費額度</span>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {q.blocked ? "已暫停" : `剩 ${Math.max(0, q.turns - q.usedTurns)} 次${q.usd > 0 ? ` · ${fmtUsd(Math.max(0, q.usd - q.usedUsd))}` : ""}`}
-          </span>
-        </div>
-        <Progress value={Math.min(100, (q.usedTurns / Math.max(1, q.turns)) * 100)} className="h-1 bg-foreground/10" aria-label="今天用掉的免費額度" />
+      <div className="py-3">
+        <MetricBar
+          label="今天的免費額度"
+          value={<span className="text-xs tabular-nums">{q.blocked ? "已暫停" : `剩 ${Math.max(0, q.turns - q.usedTurns)} 次${q.usd > 0 ? ` · ${fmtUsd(Math.max(0, q.usd - q.usedUsd))}` : ""}`}</span>}
+          percentage={Math.min(100, (q.usedTurns / Math.max(1, q.turns)) * 100)}
+          color="var(--primary)"
+          icon={false}
+        />
       </div>
-      {!parts.length && <p className="py-3 text-sm text-muted-foreground">{range === "today" ? "今天還沒用到。" : "這個月還沒用到。"}</p>}
+      {!parts.length && <PageEmptyState compact icon={BarChart3} title={range === "today" ? "今天還沒用到。" : "這個月還沒用到。"} />}
       {parts.map((p) => (
         <div key={p.src} className="border-t border-border py-2.5">
           <p className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
@@ -84,15 +87,17 @@ export function CompanionUsage() {
           </p>
           <ul className="flex flex-col gap-1.5" aria-label={p.src === "nook" ? "Nook 提供的用量" : "你的金鑰用量"}>
             {p.list.map((x) => (
-              <li key={x.model} className="flex items-center gap-2.5 text-sm">
-                <ModelAvatar developer={getModelDeveloperId(x.model)} provider={getModelDeveloperId(x.model)} size={20} />
-                <span className="min-w-0 flex-1 truncate">
-                  {x.model}
-                  <span className="ml-1.5 text-xs text-muted-foreground">{[...x.kinds].map((k) => KIND_LABEL[k] ?? k).join("、")}</span>
-                </span>
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                  {x.calls} 次 · {fmtTokens(x.tokens)} · {fmtUsd(x.usd)}
-                </span>
+              <li key={x.model}>
+                <ModelUsageRow
+                  icon={<ModelAvatar developer={getModelDeveloperId(x.model)} provider={getModelDeveloperId(x.model)} size={20} />}
+                  name={x.model}
+                  detail={[...x.kinds].map((k) => KIND_LABEL[k] ?? k).join("、")}
+                  calls={x.calls}
+                  tokens={x.tokens}
+                  usd={x.usd}
+                  labels={{ calls: (n) => `${n} 次`, tokens: (n) => fmtTokens(n) }}
+                  formatCost={fmtUsd}
+                />
               </li>
             ))}
           </ul>

@@ -41,6 +41,12 @@ export interface ModelManagerCardProps {
     capabilities?: { label?: ReactNode; value: ReactNode };
     /** Mark the row selected (a ring + tint). */
     selected?: boolean;
+    /**
+     * `card` (default) is the full admin card. `row` is one lean line for a long list inside a
+     * settings group: icon, name + badges, ids, the capability glyphs inline, and `selectSlot`
+     * (a switch, say) at the end beside `actions`. `fields` are not shown in a row.
+     */
+    variant?: "card" | "row";
     className?: string;
 }
 
@@ -55,8 +61,30 @@ export function ModelManagerCard({
     fields,
     capabilities,
     selected,
+    variant = "card",
     className,
 }: ModelManagerCardProps) {
+    if (variant === "row") {
+        return (
+            <div data-yunui="model-manager-row" data-selected={selected || undefined} className={cn("flex items-center gap-3 py-2", className)}>
+                {icon && <div className="shrink-0">{icon}</div>}
+                <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="min-w-0 truncate text-sm">{name}</span>
+                        {capabilities && <span className="flex shrink-0 items-center gap-1">{capabilities.value}</span>}
+                        {nameBadges}
+                    </div>
+                    {ids && <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground">{ids}</div>}
+                </div>
+                {(selectSlot || actions) && (
+                    <div className="flex shrink-0 items-center gap-1.5">
+                        {actions && <div className="flex items-center gap-0.5 text-muted-foreground">{actions}</div>}
+                        {selectSlot}
+                    </div>
+                )}
+            </div>
+        );
+    }
     return (
         <div
             className={cn(

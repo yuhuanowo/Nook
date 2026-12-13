@@ -147,3 +147,6 @@ export { SectionNav, type SectionNavProps, type SectionNavItem } from "./section
 
 // Archive calendar — month grid of days that have content (upstreamed from YunNEWS).
 export { ArchiveCalendar, type ArchiveCalendarProps } from "./archive-calendar";
+
+export { RankedList, type RankedListProps, type RankedListItem } from "./ranked-list";
+export { QuotaRow, type QuotaRowProps, type QuotaLimit } from "./quota-row";

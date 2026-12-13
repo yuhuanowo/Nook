@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Coins, Hash, KeyRound, Sparkles } from "lucide-react";
+import { BarChart3, Coins, Hash, KeyRound, Sparkles, Users } from "lucide-react";
 import { Badge, BarChart, SegmentedSelect } from "@yuhuanowo/yunui";
-import { ModelAvatar, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
-import { SettingsGroup, StatCard, StatGrid } from "@yuhuanowo/yunui/patterns";
+import { ModelAvatar, ModelUsageRow, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
+import { PageEmptyState, PageErrorState, PageLoadingState, RankedList, SettingsGroup, StatCard, StatGrid } from "@yuhuanowo/yunui/patterns";
 import { KIND_LABEL, byModel, fmtTokens, fmtUsd, type UsageRow } from "@/features/agent/CompanionUsage";
 
 /*
@@ -72,7 +72,7 @@ export function AiUsage() {
     return out;
   }, [data, days, metric]);
 
-  if (error) return <p className="py-6 text-sm text-muted-foreground">{error}</p>;
+  if (error) return <PageErrorState compact message={error} retryLabel="重新載入" onRetry={() => location.reload()} />;
 
   return (
     <div className="flex flex-col gap-6">
@@ -115,7 +115,8 @@ export function AiUsage() {
       )}
 
       <SettingsGroup title="依模型" footer="費用是模型服務回報的估計；直接呼叫閘道的工作（辨識、索引、能力檢查）沒有價格時顯示「—」。">
-        {data && !data.byModel.length && <p className="py-3 text-sm text-muted-foreground">這段時間沒有用量。</p>}
+        {!data && <PageLoadingState compact message="載入中…" />}
+        {data && !data.byModel.length && <PageEmptyState compact icon={BarChart3} title="這段時間沒有用量。" />}
         {(["nook", "own"] as const).map((src) => {
           const list = byModel((data?.byModel ?? []).filter((r) => r.source === src));
           if (!list.length) return null;
@@ -126,15 +127,17 @@ export function AiUsage() {
               </Badge>
               <ul className="flex flex-col gap-1.5" aria-label={src === "nook" ? "Nook 的金鑰，依模型" : "自己的金鑰，依模型"}>
                 {list.map((x) => (
-                  <li key={x.model} className="flex items-center gap-2.5 text-sm">
-                    <ModelAvatar developer={getModelDeveloperId(x.model)} provider={getModelDeveloperId(x.model)} size={22} />
-                    <span className="min-w-0 flex-1 truncate">
-                      {x.model}
-                      <span className="ml-1.5 text-xs text-muted-foreground">{[...x.kinds].map((k) => KIND_LABEL[k] ?? k).join("、")}</span>
-                    </span>
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {x.calls.toLocaleString()} 次 · {fmtTokens(x.tokens)} · {fmtUsd(x.usd)}
-                    </span>
+                  <li key={x.model}>
+                    <ModelUsageRow
+                      icon={<ModelAvatar developer={getModelDeveloperId(x.model)} provider={getModelDeveloperId(x.model)} size={22} />}
+                      name={x.model}
+                      detail={[...x.kinds].map((k) => KIND_LABEL[k] ?? k).join("、")}
+                      calls={x.calls}
+                      tokens={x.tokens}
+                      usd={x.usd}
+                      labels={{ calls: (n) => `${n.toLocaleString()} 次`, tokens: (n) => fmtTokens(n) }}
+                      formatCost={fmtUsd}
+                    />
                   </li>
                 ))}
               </ul>
@@ -144,26 +147,25 @@ export function AiUsage() {
       </SettingsGroup>
 
       <SettingsGroup title="用得最多的人">
-        {data && !data.top.length && <p className="py-3 text-sm text-muted-foreground">這段時間沒有人用。</p>}
-        <ol className="flex flex-col divide-y divide-border" aria-label="用得最多的人">
-          {(data?.top ?? []).map((t, i) => (
-            <li key={t.userId ?? i} className="flex items-center gap-3 py-2 text-sm">
-              <span className="w-5 shrink-0 text-right text-xs text-muted-foreground tabular-nums">{i + 1}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{t.name || "（沒登入）"}</span>
-                <span className="block truncate text-xs text-muted-foreground">{t.email}</span>
-              </span>
-              {t.ownCalls > 0 && (
-                <Badge variant="outline" className="text-[11px]">
-                  自己的金鑰 {t.ownCalls}
-                </Badge>
-              )}
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {t.calls} 次 · {fmtTokens(t.tokens)} · {fmtUsd(t.usd)}
-              </span>
-            </li>
-          ))}
-        </ol>
+        {!data && <PageLoadingState compact message="載入中…" />}
+        {data && (
+          <RankedList
+            ariaLabel="用得最多的人"
+            empty={<PageEmptyState compact icon={Users} title="這段時間沒有人用。" />}
+            items={data.top.map((t, i) => ({
+              id: t.userId ?? String(i),
+              title: t.name || "（沒登入）",
+              subtitle: t.email,
+              badges:
+                t.ownCalls > 0 ? (
+                  <Badge variant="outline" className="text-[11px]">
+                    自己的金鑰 {t.ownCalls}
+                  </Badge>
+                ) : undefined,
+              value: `${t.calls} 次 · ${fmtTokens(t.tokens)} · ${fmtUsd(t.usd)}`,
+            }))}
+          />
+        )}
       </SettingsGroup>
     </div>
   );

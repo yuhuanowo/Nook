@@ -13064,6 +13064,236 @@
     },
     {
       "entry": "./ai",
+      "name": "MemoryItem",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/ai/memory-list.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import { MemoryItem } from \"@yuhuanowo/yunui/ai\";",
+      "description": "One thing an assistant remembers about the user: kind, key, value, and a way to forget it.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ kind, title, value, meta, onForget, forgetLabel, className }: MemoryItemProps): React.JSX.Element",
+      "props": "MemoryItemProps",
+      "propsFields": [
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "forgetLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name of the forget button. Default \"Forget\".",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "kind",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "What kind of memory (\"Fact\", \"Goal\"): a small badge before the title.",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "meta",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "A muted line under it (a date, progress).",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "onForget",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "Forget it. The button shows only when given.",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "The key or heading line (muted, small).",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "value",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "The remembered content.",
+          "source": "src/ai/memory-list.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "MemoryItemProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/memory-list.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { MemoryItemProps } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "forgetLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name of the forget button. Default \"Forget\".",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "kind",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "What kind of memory (\"Fact\", \"Goal\"): a small badge before the title.",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "meta",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "A muted line under it (a date, progress).",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "onForget",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "Forget it. The button shows only when given.",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "The key or heading line (muted, small).",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "value",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "The remembered content.",
+          "source": "src/ai/memory-list.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "MemoryList",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/ai/memory-list.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import { MemoryList } from \"@yuhuanowo/yunui/ai\";",
+      "description": "A divided list of `MemoryItem`s, with an empty line.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ children, empty, ariaLabel, className }: MemoryListProps): React.JSX.Element | null",
+      "props": "MemoryListProps",
+      "propsFields": [
+        {
+          "name": "ariaLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name of the list.",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "children",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "empty",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Shown instead of the list when there are no children.",
+          "source": "src/ai/memory-list.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "MemoryListProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/memory-list.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { MemoryListProps } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "ariaLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name of the list.",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "children",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "empty",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Shown instead of the list when there are no children.",
+          "source": "src/ai/memory-list.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
       "name": "ModelAvatar",
       "kind": "component",
       "typeOnly": false,
@@ -13430,7 +13660,7 @@
           "route": "/docs"
         }
       },
-      "signature": "({ icon, name, nameBadges, ids, selectSlot, actions, fields, capabilities, selected, className, }: ModelManagerCardProps): JSX.Element",
+      "signature": "({ icon, name, nameBadges, ids, selectSlot, actions, fields, capabilities, selected, variant, className, }: ModelManagerCardProps): JSX.Element",
       "props": "ModelManagerCardProps",
       "propsFields": [
         {
@@ -13501,6 +13731,13 @@
           "required": false,
           "type": "boolean | undefined",
           "description": "Mark the row selected (a ring + tint).",
+          "source": "src/ai/model-manager-card.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "\"row\" | \"card\" | undefined",
+          "description": "`card` (default) is the full admin card. `row` is one lean line for a long list inside a\nsettings group: icon, name + badges, ids, the capability glyphs inline, and `selectSlot`\n(a switch, say) at the end beside `actions`. `fields` are not shown in a row.",
           "source": "src/ai/model-manager-card.tsx"
         }
       ]
@@ -13589,6 +13826,13 @@
           "required": false,
           "type": "boolean | undefined",
           "description": "Mark the row selected (a ring + tint).",
+          "source": "src/ai/model-manager-card.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "\"row\" | \"card\" | undefined",
+          "description": "`card` (default) is the full admin card. `row` is one lean line for a long list inside a\nsettings group: icon, name + badges, ids, the capability glyphs inline, and `selectSlot`\n(a switch, say) at the end beside `actions`. `fields` are not shown in a row.",
           "source": "src/ai/model-manager-card.tsx"
         }
       ]
@@ -14077,6 +14321,230 @@
           "type": "string",
           "description": "",
           "source": "src/ai/model-icons.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "ModelUsageRow",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/ai/model-usage-row.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import { ModelUsageRow } from \"@yuhuanowo/yunui/ai\";",
+      "description": "One model's line in a usage list: its mark and name, what it did, and calls ·\ntokens · cost, formatted the way `GenerationStats` formats them. Presentational;\nthe host sums its own data.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ icon, name, detail, calls, tokens, usd, share, formatTokens, formatCost, labels, className }: ModelUsageRowProps): React.JSX.Element",
+      "props": "ModelUsageRowProps",
+      "propsFields": [
+        {
+          "name": "calls",
+          "required": false,
+          "type": "number | undefined",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "detail",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "A muted line after the name: what it was used for.",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "formatCost",
+          "required": false,
+          "type": "((usd: number | null) => string) | undefined",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "formatTokens",
+          "required": false,
+          "type": "((n: number) => string) | undefined",
+          "description": "Replace the number formatting (default: `formatTokenCount`, `formatCostUsd(usd, 2)`).",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "icon",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "The model's mark (an avatar in a rounded tile).",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "ModelUsageRowLabels | undefined",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "name",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "share",
+          "required": false,
+          "type": "number | undefined",
+          "description": "0–100: this row's share of the whole, drawn as a thin bar under the line.",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "tokens",
+          "required": false,
+          "type": "number | undefined",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "usd",
+          "required": false,
+          "type": "number | null | undefined",
+          "description": "Cost in USD; `null` means the price is unknown and shows \"—\". Omit to leave the cost out.",
+          "source": "src/ai/model-usage-row.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "ModelUsageRowLabels",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/model-usage-row.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { ModelUsageRowLabels } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "calls",
+          "required": false,
+          "type": "((n: number) => string) | undefined",
+          "description": "\"12 calls\". Default English with a singular.",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "tokens",
+          "required": false,
+          "type": "((n: number) => string) | undefined",
+          "description": "\"3.40K tokens\". Default `${formatTokenCount(n)} tokens`.",
+          "source": "src/ai/model-usage-row.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "ModelUsageRowProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/model-usage-row.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { ModelUsageRowProps } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "calls",
+          "required": false,
+          "type": "number | undefined",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "detail",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "A muted line after the name: what it was used for.",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "formatCost",
+          "required": false,
+          "type": "((usd: number | null) => string) | undefined",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "formatTokens",
+          "required": false,
+          "type": "((n: number) => string) | undefined",
+          "description": "Replace the number formatting (default: `formatTokenCount`, `formatCostUsd(usd, 2)`).",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "icon",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "The model's mark (an avatar in a rounded tile).",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "ModelUsageRowLabels | undefined",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "name",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "share",
+          "required": false,
+          "type": "number | undefined",
+          "description": "0–100: this row's share of the whole, drawn as a thin bar under the line.",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "tokens",
+          "required": false,
+          "type": "number | undefined",
+          "description": "",
+          "source": "src/ai/model-usage-row.tsx"
+        },
+        {
+          "name": "usd",
+          "required": false,
+          "type": "number | null | undefined",
+          "description": "Cost in USD; `null` means the price is unknown and shows \"—\". Omit to leave the cost out.",
+          "source": "src/ai/model-usage-row.tsx"
         }
       ]
     },
@@ -18543,6 +19011,40 @@
         }
       },
       "signature": "(sourceId: string): string"
+    },
+    {
+      "entry": "./chat",
+      "name": "formatCostUsd",
+      "kind": "function",
+      "typeOnly": false,
+      "source": "src/chat/generation-stats.tsx",
+      "declarationFile": "dist/chat.d.ts",
+      "import": "import { formatCostUsd } from \"@yuhuanowo/yunui/chat\";",
+      "description": "0.0123 → \"$0.0123\", 0 → \"$0.0000\"; `null`/`undefined` (no price known) → \"—\".",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "(usd: number | null | undefined, digits?: number): string"
+    },
+    {
+      "entry": "./chat",
+      "name": "formatTokenCount",
+      "kind": "function",
+      "typeOnly": false,
+      "source": "src/chat/generation-stats.tsx",
+      "declarationFile": "dist/chat.d.ts",
+      "import": "import { formatTokenCount } from \"@yuhuanowo/yunui/chat\";",
+      "description": "2570 → \"2.57K\", 1_200_000 → \"1.20M\". The one token-count format of every YunUI stat.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "(n: number): string"
     },
     {
       "entry": "./chat",
@@ -23666,7 +24168,7 @@
           "name": "icon",
           "required": false,
           "type": "ReactNode",
-          "description": "Leading icon; when omitted a small color dot (using `color`) is shown.",
+          "description": "Leading icon; when omitted a small color dot (using `color`) is shown; `false` shows nothing.",
           "source": "src/patterns/metric-bar.tsx"
         },
         {
@@ -23726,7 +24228,7 @@
           "name": "icon",
           "required": false,
           "type": "ReactNode",
-          "description": "Leading icon; when omitted a small color dot (using `color`) is shown.",
+          "description": "Leading icon; when omitted a small color dot (using `color`) is shown; `false` shows nothing.",
           "source": "src/patterns/metric-bar.tsx"
         },
         {
@@ -24724,7 +25226,7 @@
           "route": "/docs"
         }
       },
-      "signature": "({ icon: Icon, title, description, action }: PageEmptyStateProps): JSX.Element",
+      "signature": "({ icon: Icon, title, description, action, compact }: PageEmptyStateProps): JSX.Element",
       "props": "PageEmptyStateProps",
       "propsFields": [
         {
@@ -24732,6 +25234,13 @@
           "required": false,
           "type": "ReactNode",
           "description": "Action slot (e.g. a button) below the text.",
+          "source": "src/patterns/page-state.tsx"
+        },
+        {
+          "name": "compact",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "Less vertical room, for an empty line inside a panel or settings group.",
           "source": "src/patterns/page-state.tsx"
         },
         {
@@ -24772,9 +25281,16 @@
           "route": "/docs"
         }
       },
-      "signature": "({ message, onRetry, retryLabel }: PageErrorStateProps): JSX.Element",
+      "signature": "({ message, onRetry, retryLabel, compact }: PageErrorStateProps): JSX.Element",
       "props": "PageErrorStateProps",
       "propsFields": [
+        {
+          "name": "compact",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "Less vertical room, for an error inside a panel or settings group.",
+          "source": "src/patterns/page-state.tsx"
+        },
         {
           "name": "message",
           "required": true,
@@ -25014,9 +25530,16 @@
           "route": "/docs"
         }
       },
-      "signature": "({ message }: PageLoadingStateProps): JSX.Element",
+      "signature": "({ message, compact }: PageLoadingStateProps): JSX.Element",
       "props": "PageLoadingStateProps",
       "propsFields": [
+        {
+          "name": "compact",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "Less vertical room, for a loading line inside a panel or settings group.",
+          "source": "src/patterns/page-state.tsx"
+        },
         {
           "name": "message",
           "required": false,
@@ -25179,6 +25702,384 @@
         }
       ],
       "inheritsExternalProps": true
+    },
+    {
+      "entry": "./patterns",
+      "name": "QuotaLimit",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/patterns/quota-row.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import type { QuotaLimit } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "ariaLabel",
+          "required": true,
+          "type": "string",
+          "description": "Accessible name of the field (there is no visible label: the placeholder shows the default).",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "description": "",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "min",
+          "required": false,
+          "type": "number | undefined",
+          "description": "",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "onCommit",
+          "required": true,
+          "type": "(value: number | null) => void",
+          "description": "Called on blur with the new value (`null` when emptied).",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "placeholder",
+          "required": false,
+          "type": "string | undefined",
+          "description": "The default, shown greyed when `value` is empty.",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "step",
+          "required": false,
+          "type": "number | undefined",
+          "description": "",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "value",
+          "required": true,
+          "type": "number | null",
+          "description": "The person's own limit; `null` = use the default.",
+          "source": "src/patterns/quota-row.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./patterns",
+      "name": "QuotaRow",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/patterns/quota-row.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import { QuotaRow } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "One person's quota line: who they are, their per-day limits (blank = the default) and a pause switch.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ name, subtitle, badges, limits, blocked, onBlockedChange, blockLabel, blockText, className }: QuotaRowProps): React.JSX.Element",
+      "props": "QuotaRowProps",
+      "propsFields": [
+        {
+          "name": "badges",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Chips after the name (\"own key\").",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "blockLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name of the switch. Default \"Pause\".",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "blockText",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "The word beside the switch. Default \"Pause\".",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "blocked",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "limits",
+          "required": false,
+          "type": "readonly QuotaLimit[] | undefined",
+          "description": "",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "name",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "onBlockedChange",
+          "required": false,
+          "type": "((blocked: boolean) => void) | undefined",
+          "description": "Pause / resume. The switch shows only when given.",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "subtitle",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Secondary line: email, usage today.",
+          "source": "src/patterns/quota-row.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./patterns",
+      "name": "QuotaRowProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/patterns/quota-row.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import type { QuotaRowProps } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "badges",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Chips after the name (\"own key\").",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "blockLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name of the switch. Default \"Pause\".",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "blockText",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "The word beside the switch. Default \"Pause\".",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "blocked",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "limits",
+          "required": false,
+          "type": "readonly QuotaLimit[] | undefined",
+          "description": "",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "name",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "onBlockedChange",
+          "required": false,
+          "type": "((blocked: boolean) => void) | undefined",
+          "description": "Pause / resume. The switch shows only when given.",
+          "source": "src/patterns/quota-row.tsx"
+        },
+        {
+          "name": "subtitle",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Secondary line: email, usage today.",
+          "source": "src/patterns/quota-row.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./patterns",
+      "name": "RankedList",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/patterns/ranked-list.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import { RankedList } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "A numbered, divided ranking (\"top users\"): rank, title and subtitle, badges, value.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ items, ariaLabel, empty, className }: RankedListProps): React.JSX.Element | null",
+      "props": "RankedListProps",
+      "propsFields": [
+        {
+          "name": "ariaLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name of the list.",
+          "source": "src/patterns/ranked-list.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/patterns/ranked-list.tsx"
+        },
+        {
+          "name": "empty",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Shown when `items` is empty.",
+          "source": "src/patterns/ranked-list.tsx"
+        },
+        {
+          "name": "items",
+          "required": true,
+          "type": "readonly RankedListItem[]",
+          "description": "",
+          "source": "src/patterns/ranked-list.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./patterns",
+      "name": "RankedListItem",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/patterns/ranked-list.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import type { RankedListItem } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "badges",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Chips between the name and the value.",
+          "source": "src/patterns/ranked-list.tsx"
+        },
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "description": "",
+          "source": "src/patterns/ranked-list.tsx"
+        },
+        {
+          "name": "subtitle",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/patterns/ranked-list.tsx"
+        },
+        {
+          "name": "title",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/patterns/ranked-list.tsx"
+        },
+        {
+          "name": "value",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Right-aligned figure (\"12 calls · 3K tokens\").",
+          "source": "src/patterns/ranked-list.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./patterns",
+      "name": "RankedListProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/patterns/ranked-list.tsx",
+      "declarationFile": "dist/patterns.d.ts",
+      "import": "import type { RankedListProps } from \"@yuhuanowo/yunui/patterns\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "ariaLabel",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name of the list.",
+          "source": "src/patterns/ranked-list.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/patterns/ranked-list.tsx"
+        },
+        {
+          "name": "empty",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Shown when `items` is empty.",
+          "source": "src/patterns/ranked-list.tsx"
+        },
+        {
+          "name": "items",
+          "required": true,
+          "type": "readonly RankedListItem[]",
+          "description": "",
+          "source": "src/patterns/ranked-list.tsx"
+        }
+      ]
     },
     {
       "entry": "./patterns",

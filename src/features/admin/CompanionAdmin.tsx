@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { KeyRound, Search } from "lucide-react";
-import { Badge, Input, NumberInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch, toast } from "@yuhuanowo/yunui";
-import { ModelAvatar, getModelDeveloperId, getProviderName } from "@yuhuanowo/yunui/ai";
-import { IconTile, SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
+import { Cpu, KeyRound, Search, Sparkles, Users } from "lucide-react";
+import { Badge, Input, NumberInput, Switch, toast } from "@yuhuanowo/yunui";
+import { CapabilityIcon, ModelAvatar, ModelManagerCard, ModelSelect, getModelDeveloperId, getProviderName, type ModelSelectOption } from "@yuhuanowo/yunui/ai";
+import { IconTile, PageEmptyState, PageErrorState, PageLoadingState, QuotaRow, SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
+import { toModelOptions } from "@/features/agent/model-options";
 
 /*
  * The companion's admin settings, for /admin (mounted by the admin console; no props, it fetches
@@ -84,8 +85,8 @@ export function CompanionAdmin() {
     return [...m.entries()].sort((a, b) => providerName(a[0]).localeCompare(providerName(b[0])));
   }, [gateway]);
 
-  if (error) return <p className="py-6 text-sm text-muted-foreground">{error}</p>;
-  if (!site) return <p className="py-6 text-sm text-muted-foreground">載入中…</p>;
+  if (error) return <PageErrorState compact message={error} retryLabel="重新載入" onRetry={() => location.reload()} />;
+  if (!site) return <PageLoadingState compact message="載入中…" />;
 
   const open = (id: string) => site.models === null || site.models.includes(id) || id === site.defaultModel;
   const toggle = (id: string, on: boolean) => {
@@ -100,12 +101,12 @@ export function CompanionAdmin() {
         <SettingRow
           title="預設模型"
           description="每個人一開始用的模型（永遠開放）。"
-          control={<ModelSelect value={site.defaultModel} models={gateway} onChange={(v) => void save({ defaultModel: v })} label="預設模型" />}
+          control={<ModelPick value={site.defaultModel} models={gateway} onChange={(v) => void save({ defaultModel: v })} label="預設模型" />}
         />
         <SettingRow
           title="快速模型"
           description="標題、主動提醒、整理記憶、改簡答題。自動＝從清單挑便宜快速的。"
-          control={<ModelSelect value={site.fastModel ?? ""} models={gateway} auto onChange={(v) => void save({ fastModel: v || null })} label="快速模型" />}
+          control={<ModelPick value={site.fastModel ?? ""} models={gateway} auto onChange={(v) => void save({ fastModel: v || null })} label="快速模型" />}
         />
         <SettingRow
           title="每人每天的次數"
@@ -150,24 +151,39 @@ export function CompanionAdmin() {
         }
         footer="從閘道的 /v1/models 自動列出（略過 embedding、生圖、語音模型）。新上架的模型在「全部開放」時自動開放。"
       >
-        {!gateway.length && <p className="py-3 text-sm text-muted-foreground">閘道沒有回模型清單。</p>}
+        {!gateway.length && <PageEmptyState compact icon={Cpu} title="閘道沒有回模型清單。" />}
         {groups.map(([provider, list]) => (
           <div key={provider} className="py-2">
             <p className="px-0.5 pb-1 text-[11px] font-medium text-muted-foreground">{providerName(provider)}</p>
             <ul className="flex flex-col" aria-label={`${providerName(provider)} 的模型`}>
               {list.map((m) => (
-                <li key={m.id} className="flex items-center gap-3 py-1.5">
-                  <ModelAvatar developer={getModelDeveloperId(m.id, m.label)} provider={getModelDeveloperId(m.id, m.label)} size={24} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm">{m.label}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{m.id}</span>
-                  </span>
-                  {m.id === site.defaultModel && (
-                    <Badge variant="outline" className="text-[11px]">
-                      預設
-                    </Badge>
-                  )}
-                  <Switch label={`開放 ${m.label}（${m.id}）`} checked={open(m.id)} disabled={m.id === site.defaultModel} onCheckedChange={(v) => toggle(m.id, v)} />
+                <li key={m.id}>
+                  <ModelManagerCard
+                    variant="row"
+                    icon={<ModelAvatar developer={getModelDeveloperId(m.id, m.label)} provider={getModelDeveloperId(m.id, m.label)} size={24} />}
+                    name={m.label}
+                    ids={<span className="truncate">{m.id}</span>}
+                    capabilities={
+                      m.thinking || m.images
+                        ? {
+                            value: (
+                              <>
+                                {m.thinking && <CapabilityIcon capability="thinking" />}
+                                {m.images && <CapabilityIcon capability="vision" />}
+                              </>
+                            ),
+                          }
+                        : undefined
+                    }
+                    nameBadges={
+                      m.id === site.defaultModel ? (
+                        <Badge variant="outline" className="text-[11px]">
+                          預設
+                        </Badge>
+                      ) : undefined
+                    }
+                    selectSlot={<Switch label={`開放 ${m.label}（${m.id}）`} checked={open(m.id)} disabled={m.id === site.defaultModel} onCheckedChange={(v) => toggle(m.id, v)} />}
+                  />
                 </li>
               ))}
             </ul>
@@ -180,26 +196,35 @@ export function CompanionAdmin() {
   );
 }
 
-function ModelSelect({ value, models, onChange, auto, label }: { value: string; models: GatewayModel[]; onChange: (v: string) => void; auto?: boolean; label: string }) {
-  const known = models.some((m) => m.id === value);
+/** YunUI's model picker (search, makers, what each can do) over the gateway's list; "自動" and a model that has left the list stay choosable. */
+function ModelPick({ value, models, onChange, auto, label }: { value: string; models: GatewayModel[]; onChange: (v: string) => void; auto?: boolean; label: string }) {
+  const options = useMemo<ModelSelectOption[]>(() => {
+    const out = toModelOptions(models, { labels: { default: "預設", other: "其他" }, size: 20 });
+    if (value && !models.some((m) => m.id === value)) out.unshift({ id: value, label: value, group: "other", groupLabel: "其他" });
+    if (auto)
+      out.unshift({
+        id: "__auto",
+        label: "自動",
+        group: "auto",
+        groupLabel: "自動",
+        icon: (
+          <IconTile size={20}>
+            <Sparkles />
+          </IconTile>
+        ),
+      });
+    return out;
+  }, [models, value, auto]);
   return (
-    <Select value={value || "__auto"} onValueChange={(v) => onChange(v === "__auto" ? "" : v)}>
-      <SelectTrigger className="h-9 w-56 max-w-[60vw]" aria-label={label}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {auto && <SelectItem value="__auto">自動</SelectItem>}
-        {!known && value && <SelectItem value={value}>{value}</SelectItem>}
-        {models.map((m) => (
-          <SelectItem key={m.id} value={m.id}>
-            <span className="flex items-center gap-2">
-              <ModelAvatar developer={getModelDeveloperId(m.id, m.label)} provider={getModelDeveloperId(m.id, m.label)} size={16} />
-              {m.label}
-            </span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <div aria-label={label} role="group">
+      <ModelSelect
+        className="w-56 max-w-[60vw]"
+        options={options}
+        value={value || "__auto"}
+        onChange={(v) => onChange(v === "__auto" ? "" : v)}
+        labels={{ placeholder: "選一個模型", search: "找模型…", clearSearch: "清除", clearFilters: "清除篩選", all: "全部", noResults: "沒有符合的模型" }}
+      />
+    </div>
   );
 }
 
@@ -226,47 +251,31 @@ function People({ defaults }: { defaults: { turns: number; usd: number } }) {
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="找名字或 email" aria-label="找人" className="h-9 pl-8" />
       </div>
-      {people && !people.length && <p className="py-3 text-sm text-muted-foreground">沒有符合的人。</p>}
+      {!people && <PageLoadingState compact message="載入中…" />}
+      {people && !people.length && <PageEmptyState compact icon={Users} title="沒有符合的人。" />}
       <ul className="flex flex-col divide-y divide-border" aria-label="使用者">
         {(people ?? []).map((p) => (
-          <li key={p.id} className="flex flex-wrap items-center gap-3 py-2.5">
-            <div className="min-w-0 flex-1 basis-48">
-              <p className="flex items-center gap-2 truncate text-sm font-medium">
-                {p.name || "（沒有名字）"}
-                {p.ownKey && (
+          <li key={p.id}>
+            <QuotaRow
+              name={p.name || "（沒有名字）"}
+              badges={
+                p.ownKey ? (
                   <Badge variant="outline" className="gap-1 text-[11px]">
                     <KeyRound className="size-3" />
                     {p.useOwn ? "用自己的金鑰" : "有自己的金鑰"}
                   </Badge>
-                )}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">
-                {p.email} · 今天 {p.turnsToday} 次 · ${p.usdToday.toFixed(2)}
-              </p>
-            </div>
-            <Input
-              type="number"
-              min={0}
-              defaultValue={p.limitTurns ?? ""}
-              placeholder={String(defaults.turns)}
-              aria-label={`${p.name || p.email} 每天次數`}
-              className="h-8 w-20"
-              onBlur={(e) => void patch(p.id, { limitTurns: e.target.value === "" ? null : Number(e.target.value) })}
+                ) : undefined
+              }
+              subtitle={`${p.email} · 今天 ${p.turnsToday} 次 · $${p.usdToday.toFixed(2)}`}
+              limits={[
+                { id: "turns", ariaLabel: `${p.name || p.email} 每天次數`, value: p.limitTurns, placeholder: String(defaults.turns), onCommit: (v) => void patch(p.id, { limitTurns: v }) },
+                { id: "usd", ariaLabel: `${p.name || p.email} 每天花費上限`, value: p.limitUsd, placeholder: `$${defaults.usd}`, step: 0.1, onCommit: (v) => void patch(p.id, { limitUsd: v }) },
+              ]}
+              blocked={p.blocked}
+              onBlockedChange={(v) => void patch(p.id, { blocked: v })}
+              blockLabel={`暫停 ${p.name || p.email}`}
+              blockText="暫停"
             />
-            <Input
-              type="number"
-              min={0}
-              step={0.1}
-              defaultValue={p.limitUsd ?? ""}
-              placeholder={`$${defaults.usd}`}
-              aria-label={`${p.name || p.email} 每天花費上限`}
-              className="h-8 w-20"
-              onBlur={(e) => void patch(p.id, { limitUsd: e.target.value === "" ? null : Number(e.target.value) })}
-            />
-            <span className="flex items-center gap-2 text-xs text-muted-foreground">
-              暫停
-              <Switch label={`暫停 ${p.name || p.email}`} checked={p.blocked} onCheckedChange={(v) => void patch(p.id, { blocked: v })} />
-            </span>
           </li>
         ))}
       </ul>

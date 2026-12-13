@@ -1,10 +1,9 @@
 "use client";
 
-import { AudioLines, Brain, Eye, ImageIcon, MessageSquare, Mic, Trash2, Zap } from "lucide-react";
-import { ModelAvatar, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
-import { IconTile } from "@yuhuanowo/yunui/patterns";
-import { Badge, Button, IconButton, SegmentedSelect } from "@yuhuanowo/yunui";
-import { SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
+import { AudioLines, Brain, Eye, ImageIcon, MessageSquare, Mic, Zap } from "lucide-react";
+import { MemoryItem, MemoryList, ModelAvatar, ModelManagerCard, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
+import { Badge, Button, SegmentedSelect } from "@yuhuanowo/yunui";
+import { IconTile, PageEmptyState, SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { useCached, writeCache } from "@/lib/cache";
 import { dayKey } from "@/lib/db/types";
 import { useChat, type NudgeLevel, type Permission } from "./chat";
@@ -71,26 +70,36 @@ export function CompanionModels() {
         {value.roles.map((r) => {
           const R = ROLE[r.role];
           return (
-            <li key={r.role} className="flex items-start gap-3 py-2.5 text-sm">
-              <IconTile size={32}>
-                <R.icon />
-              </IconTile>
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{R.title}</p>
-                <p className="text-xs text-muted-foreground">{R.does}</p>
-                {!r.model && r.failed?.length ? <p className="mt-1 text-xs text-muted-foreground">{r.failed.map((f) => `${f.label}：${f.reason}`).join("；")}</p> : null}
-                {!r.model && !r.fallback && r.hint && !r.failed?.length && <p className="mt-1 text-xs text-muted-foreground">{r.hint}</p>}
-              </div>
-              {r.model ? (
-                <span className="flex max-w-[45%] shrink-0 items-center gap-2 text-xs">
-                  <ModelAvatar developer={getModelDeveloperId(r.model, r.label ?? undefined)} provider={getModelDeveloperId(r.model, r.label ?? undefined)} size={18} />
-                  <span className="truncate">{r.label}</span>
-                </span>
-              ) : (
-                <Badge variant="outline" className="shrink-0 text-[11px] text-muted-foreground">
-                  {r.role === "vision" ? "本機辨識" : r.role === "speech" ? "用瀏覽器的聲音" : r.role === "image" || r.role === "transcription" ? "暫停使用" : "沒有可用的模型"}
-                </Badge>
-              )}
+            <li key={r.role}>
+              <ModelManagerCard
+                variant="row"
+                className="items-start py-2.5"
+                icon={
+                  <IconTile size={32}>
+                    <R.icon />
+                  </IconTile>
+                }
+                name={<span className="font-medium">{R.title}</span>}
+                ids={
+                  <span className="flex w-full flex-col gap-1">
+                    <span>{R.does}</span>
+                    {!r.model && r.failed?.length ? <span>{r.failed.map((f) => `${f.label}：${f.reason}`).join("；")}</span> : null}
+                    {!r.model && !r.fallback && r.hint && !r.failed?.length && <span>{r.hint}</span>}
+                  </span>
+                }
+                selectSlot={
+                  r.model ? (
+                    <span className="flex max-w-[11rem] items-center gap-2 text-xs">
+                      <ModelAvatar developer={getModelDeveloperId(r.model, r.label ?? undefined)} provider={getModelDeveloperId(r.model, r.label ?? undefined)} size={18} />
+                      <span className="truncate">{r.label}</span>
+                    </span>
+                  ) : (
+                    <Badge variant="outline" className="shrink-0 text-[11px] text-muted-foreground">
+                      {r.role === "vision" ? "本機辨識" : r.role === "speech" ? "用瀏覽器的聲音" : r.role === "image" || r.role === "transcription" ? "暫停使用" : "沒有可用的模型"}
+                    </Badge>
+                  )
+                }
+              />
             </li>
           );
         })}
@@ -127,72 +136,55 @@ export function CompanionMemory() {
         ) : undefined
       }
     >
-      {empty && <p className="py-3 text-sm text-muted-foreground">還沒有。跟夥伴說你的考試日期、科系或讀書習慣，它會記下來，下次直接用上。</p>}
+      {empty && <PageEmptyState compact icon={Brain} title="還沒有。" description="跟夥伴說你的考試日期、科系或讀書習慣，它會記下來，下次直接用上。" />}
       {m.items.length > 0 && (
-        <ul className="divide-y divide-border" aria-label="記得的事">
+        <MemoryList ariaLabel="記得的事">
           {m.items.map((x) => (
-            <li key={x.key} className="flex items-start gap-2 py-2.5 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
-                    {KIND[x.kind] ?? x.kind}
-                  </Badge>
-                  {x.key}
-                </p>
-                <p className="break-words">{x.value}</p>
-              </div>
-              <IconButton label={`忘掉「${x.key}」`} icon={<Trash2 />} onClick={() => void del(`key=${encodeURIComponent(x.key)}`)} />
-            </li>
+            <MemoryItem key={x.key} kind={KIND[x.kind] ?? x.kind} title={x.key} value={x.value} onForget={() => void del(`key=${encodeURIComponent(x.key)}`)} forgetLabel={`忘掉「${x.key}」`} />
           ))}
-        </ul>
+        </MemoryList>
       )}
       {m.plan && (
-        <div className="flex items-start gap-2 border-t border-border py-2.5 text-sm">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted-foreground">讀書計畫（到 {m.plan.until}）</p>
-            <p>{m.plan.goal}</p>
-            <p className="text-xs text-muted-foreground">
-              到今天排了 {m.plan.planned} 分，讀了 {m.plan.done} 分{m.plan.behind.length ? ` · 落後 ${m.plan.behind.length} 項` : ""}
-            </p>
-          </div>
-          <IconButton label="刪掉計畫" icon={<Trash2 />} onClick={() => void del("plan=1")} />
+        <div className="border-t border-border">
+          <MemoryItem
+            title={`讀書計畫（到 ${m.plan.until}）`}
+            value={m.plan.goal}
+            meta={`到今天排了 ${m.plan.planned} 分，讀了 ${m.plan.done} 分${m.plan.behind.length ? ` · 落後 ${m.plan.behind.length} 項` : ""}`}
+            onForget={() => void del("plan=1")}
+            forgetLabel="刪掉計畫"
+          />
         </div>
       )}
       {m.followups.length > 0 && (
         <div className="border-t border-border py-2.5 text-sm">
           <p className="text-xs text-muted-foreground">說好要回頭問的</p>
-          <ul className="mt-1 space-y-1">
+          <MemoryList>
             {m.followups.map((f) => (
-              <li key={f.id} className="text-sm">
-                {f.why}
-                {f.at ? (
-                  <span className="text-xs text-muted-foreground">
-                    {" "}
-                    · {new Date(f.at).toLocaleString("zh-TW", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                  </span>
-                ) : null}
-              </li>
+              <MemoryItem
+                key={f.id}
+                title={f.at ? new Date(f.at).toLocaleString("zh-TW", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "說好的事"}
+                value={f.why}
+                className="py-2"
+              />
             ))}
-          </ul>
+          </MemoryList>
         </div>
       )}
       {m.episodes.length > 0 && (
         <div className="border-t border-border py-2.5">
           <p className="pb-1 text-xs text-muted-foreground">聊過的事</p>
-          <ul className="divide-y divide-border/60" aria-label="聊過的事">
+          <MemoryList ariaLabel="聊過的事" className="divide-border/60">
             {m.episodes.slice(0, 12).map((e) => (
-              <li key={e.id} className="flex items-start gap-2 py-2 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted-foreground">
-                    {e.day}
-                    {e.mood ? ` · ${e.mood}` : ""}
-                  </p>
-                  <p className="break-words">{e.summary}</p>
-                </div>
-                <IconButton label={`刪掉 ${e.day} 的紀錄`} icon={<Trash2 />} onClick={() => void del(`episode=${e.id}`)} />
-              </li>
+              <MemoryItem
+                key={e.id}
+                title={`${e.day}${e.mood ? ` · ${e.mood}` : ""}`}
+                value={e.summary}
+                className="py-2"
+                onForget={() => void del(`episode=${e.id}`)}
+                forgetLabel={`刪掉 ${e.day} 的紀錄`}
+              />
             ))}
-          </ul>
+          </MemoryList>
         </div>
       )}
     </SettingsGroup>

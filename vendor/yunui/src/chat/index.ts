@@ -33,6 +33,8 @@ export {
 
 export {
   GenerationStats,
+  formatTokenCount,
+  formatCostUsd,
   type GenerationStatsProps,
   type GenerationStatsLabels,
 } from "./generation-stats";

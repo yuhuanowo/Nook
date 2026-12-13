@@ -53,11 +53,17 @@ export interface GenerationStatsProps {
   className?: string;
 }
 
-/** 2570 → "2.57K", 1_200_000 → "1.2M". */
-function compactNumber(n: number): string {
+/** 2570 → "2.57K", 1_200_000 → "1.20M". The one token-count format of every YunUI stat. */
+export function formatTokenCount(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(2)}K`;
   return `${n}`;
+}
+const compactNumber = formatTokenCount;
+
+/** 0.0123 → "$0.0123", 0 → "$0.0000"; `null`/`undefined` (no price known) → "—". */
+export function formatCostUsd(usd: number | null | undefined, digits = 4): string {
+  return usd == null ? "—" : `$${usd.toFixed(digits)}`;
 }
 
 /**

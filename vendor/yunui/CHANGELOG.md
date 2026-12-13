@@ -11,6 +11,14 @@ patch = fixes, anything may change between 0.x releases).
 
 ## [Unreleased]
 
+### Usage, memory and admin rows (from Nook)
+
+- New: `ModelUsageRow` (`/ai`), `MemoryItem` / `MemoryList` (`/ai`), `RankedList` and `QuotaRow` (`/patterns`). English defaults, `labels` / formatter overrides.
+- `GenerationStats` file now also exports `formatTokenCount` and `formatCostUsd` (re-exported from `/chat`), so every stat formats tokens and cost the same way.
+- `ModelManagerCard` `variant="row"`: one lean line for a long list (icon, name, capability glyphs inline, ids, control at the end).
+- `PageEmptyState` / `PageLoadingState` / `PageErrorState` take `compact`; the empty state's icon now sits in a rounded-square tile. `MetricBar` `icon={false}` hides the leading mark.
+- `AgentTimeline` task rows show their state as an icon for every state (the word is screen-reader-only); previously only done/failed/cancelled printed a word.
+
 ### AgentJobCard, ChatNudgeBubble, ChatEmptyState (from Nook)
 
 - `AgentJobCard` (`/ai`): a background job in a thread: tile + title, one `AgentRunStatus` line, progress bar, `AgentTimeline` task steps (open while running), `onCancel`, and a `result` slot; `compact` for placing it inside an existing row. English default labels, `labels` overrides (also takes the timeline's labels).

@@ -12,8 +12,8 @@ import { cn } from "../lib/cn";
 // =====================================================
 
 export interface MetricBarProps {
-    /** Leading icon; when omitted a small color dot (using `color`) is shown. */
-    icon?: ReactNode;
+    /** Leading icon; when omitted a small color dot (using `color`) is shown; `false` shows nothing. */
+    icon?: ReactNode | false;
     label: ReactNode;
     /** Right-aligned value (e.g. "120 credits"). */
     value?: ReactNode;
@@ -27,7 +27,7 @@ export interface MetricBarProps {
 export function MetricBar({ icon, label, value, percentage, color, className }: MetricBarProps) {
     return (
         <div className={cn("flex items-center gap-3", className)}>
-            {icon != null ? (
+            {icon === false ? null : icon != null ? (
                 icon
             ) : (
                 <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: color }} />

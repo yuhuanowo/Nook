@@ -134,3 +134,6 @@ export {
     type AccountMenuItem,
 } from "./account-menu";
 export { ArtifactCard, QuizCard, type ArtifactCardProps, type QuizAnswer, type QuizCardLabels, type QuizCardProps, type QuizQuestionView, type QuizResultItem } from "./quiz-card";
+
+export { ModelUsageRow, type ModelUsageRowProps, type ModelUsageRowLabels } from "./model-usage-row";
+export { MemoryItem, MemoryList, type MemoryItemProps, type MemoryListProps } from "./memory-list";
