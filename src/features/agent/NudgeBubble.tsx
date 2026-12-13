@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { toast } from "@yuhuanowo/yunui";
 import { ChatNudgeBubble } from "@yuhuanowo/yunui/chat";
 import { useRoomUi } from "@/features/room/store";
@@ -14,12 +14,9 @@ export function NudgeBubble() {
   useEffect(() => {
     if (open && bubble) useChat.getState().set({ bubble: null });
   }, [open, bubble]);
-  // anchored to the companion's dock icon, but drawn over everything (the dock may be faded out while idle)
-  const [icon, setIcon] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    setIcon(bubble ? document.querySelector<HTMLElement>('[aria-controls="nook-companion"]') : null);
-  }, [bubble]);
   if (!bubble || open) return null;
+  // anchored to the companion's dock icon, but drawn over everything (the dock may be faded out while idle)
+  const icon = document.querySelector<HTMLElement>('[aria-controls="nook-companion"]');
   const dismiss = () => useChat.getState().set({ bubble: null });
   const reply = () => useRoomUi.getState().openPanel("companion");
   return (

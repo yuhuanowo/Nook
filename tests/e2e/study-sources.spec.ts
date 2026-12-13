@@ -78,7 +78,7 @@ for (const tag of ["", " @phone"])
       .or(panel.getByRole("button", { name: "來源" }))
       .first()
       .click();
-    const row = panel.locator("li").filter({ hasText: "連鎖律的直觀解釋" }).first();
+    const row = panel.locator("article").filter({ hasText: "連鎖律的直觀解釋" }).first();
     await expect(row).toContainText("127.0.0.1");
     await expect(row).toContainText("連鎖律的直觀解釋和例子");
     if (SHOT) await panel.screenshot({ path: `${SHOT}/${p}sources-tab.png` });

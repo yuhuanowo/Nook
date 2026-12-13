@@ -71,7 +71,7 @@ export function CompanionUsage() {
           label="今天的免費額度"
           value={<span className="text-xs tabular-nums">{q.blocked ? "已暫停" : `剩 ${Math.max(0, q.turns - q.usedTurns)} 次${q.usd > 0 ? ` · ${fmtUsd(Math.max(0, q.usd - q.usedUsd))}` : ""}`}</span>}
           percentage={Math.min(100, (q.usedTurns / Math.max(1, q.turns)) * 100)}
-          color="var(--primary)"
+
           icon={false}
         />
       </div>

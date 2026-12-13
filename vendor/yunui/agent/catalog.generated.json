@@ -11936,7 +11936,7 @@
           "route": "/docs"
         }
       },
-      "signature": "({ title, meta, icon, actions, onOpen, openLabel, className }: ArtifactCardProps): React.JSX.Element",
+      "signature": "({ title, kind, variant, meta, icon, actions, onOpen, openLabel, className }: ArtifactCardProps): React.JSX.Element",
       "props": "ArtifactCardProps",
       "propsFields": [
         {
@@ -11958,6 +11958,13 @@
           "required": false,
           "type": "React.ReactNode",
           "description": "the leading mark (an icon); a document icon by default",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "kind",
+          "required": false,
+          "type": "ArtifactKind | undefined",
+          "description": "What it is: its default mark (note, pack, quiz, source). `icon` wins when both are given.",
           "source": "src/ai/quiz-card.tsx"
         },
         {
@@ -11986,6 +11993,13 @@
           "required": true,
           "type": "React.ReactNode",
           "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "\"row\" | \"card\" | undefined",
+          "description": "`card` (default) is a bordered card; `row` is a borderless line for a list, with a smaller mark and a hover tint.",
           "source": "src/ai/quiz-card.tsx"
         }
       ]
@@ -12028,6 +12042,13 @@
           "source": "src/ai/quiz-card.tsx"
         },
         {
+          "name": "kind",
+          "required": false,
+          "type": "ArtifactKind | undefined",
+          "description": "What it is: its default mark (note, pack, quiz, source). `icon` wins when both are given.",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
           "name": "meta",
           "required": false,
           "type": "React.ReactNode",
@@ -12052,6 +12073,98 @@
           "name": "title",
           "required": true,
           "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "\"row\" | \"card\" | undefined",
+          "description": "`card` (default) is a bordered card; `row` is a borderless line for a list, with a smaller mark and a hover tint.",
+          "source": "src/ai/quiz-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "ArtifactKind",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { ArtifactKind } from \"@yuhuanowo/yunui/ai\";",
+      "description": "What a stored study artifact is; picks its default mark.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "inheritsExternalProps": true
+    },
+    {
+      "entry": "./ai",
+      "name": "ArtifactKindIcon",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import { ArtifactKindIcon } from \"@yuhuanowo/yunui/ai\";",
+      "description": "The mark of an artifact kind (a bare icon), for places that bring their own tile.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ kind }: { kind: ArtifactKind; }): React.JSX.Element",
+      "props": "{ kind: ArtifactKind; }",
+      "propsFields": [
+        {
+          "name": "kind",
+          "required": true,
+          "type": "ArtifactKind",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "ArtifactKindTile",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import { ArtifactKindTile } from \"@yuhuanowo/yunui/ai\";",
+      "description": "The mark of an artifact kind in YunUI's rounded-square tile: one place that knows a note from a pack from a quiz.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ kind, size, className }: { kind: ArtifactKind; size?: number; className?: string; }): React.JSX.Element",
+      "props": "{ kind: ArtifactKind; size?: number; className?: string; }",
+      "propsFields": [
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "kind",
+          "required": true,
+          "type": "ArtifactKind",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "size",
+          "required": false,
+          "type": "number | undefined",
           "description": "",
           "source": "src/ai/quiz-card.tsx"
         }
@@ -13289,6 +13402,216 @@
           "type": "React.ReactNode",
           "description": "Shown instead of the list when there are no children.",
           "source": "src/ai/memory-list.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "MistakeCard",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import { MistakeCard } from \"@yuhuanowo/yunui/ai\";",
+      "description": "One question the student got wrong: the prompt, what they answered and what was right (in the\nsame tinted boxes `QuizCard` grades with), and a way to say \"I know this now\".",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ prompt, given, answer, explanation, meta, onResolve, renderText, labels, className }: MistakeCardProps): React.JSX.Element",
+      "props": "MistakeCardProps",
+      "propsFields": [
+        {
+          "name": "answer",
+          "required": true,
+          "type": "string",
+          "description": "The correct answer, in the question's own terms.",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "explanation",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "given",
+          "required": false,
+          "type": "string | null | undefined",
+          "description": "What the student answered; empty = left blank.",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "MistakeCardLabels | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "meta",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "A muted line: how often it was missed, the subject.",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "onResolve",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "Mark it learned. The button shows only when given.",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "prompt",
+          "required": true,
+          "type": "string",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "renderText",
+          "required": false,
+          "type": "((text: string) => React.ReactNode) | undefined",
+          "description": "Render text (Markdown, math); plain by default.",
+          "source": "src/ai/quiz-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "MistakeCardLabels",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { MistakeCardLabels } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "answer",
+          "required": false,
+          "type": "string | undefined",
+          "description": "\"Answer\"",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "given",
+          "required": false,
+          "type": "string | undefined",
+          "description": "\"Your answer\"",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "noAnswer",
+          "required": false,
+          "type": "string | undefined",
+          "description": "shown when the question was left blank. Default \"(no answer)\".",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "resolve",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name of the resolve button. Default \"I know this now\".",
+          "source": "src/ai/quiz-card.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "MistakeCardProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/quiz-card.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { MistakeCardProps } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "answer",
+          "required": true,
+          "type": "string",
+          "description": "The correct answer, in the question's own terms.",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "explanation",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "given",
+          "required": false,
+          "type": "string | null | undefined",
+          "description": "What the student answered; empty = left blank.",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "labels",
+          "required": false,
+          "type": "MistakeCardLabels | undefined",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "meta",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "A muted line: how often it was missed, the subject.",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "onResolve",
+          "required": false,
+          "type": "(() => void) | undefined",
+          "description": "Mark it learned. The button shows only when given.",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "prompt",
+          "required": true,
+          "type": "string",
+          "description": "",
+          "source": "src/ai/quiz-card.tsx"
+        },
+        {
+          "name": "renderText",
+          "required": false,
+          "type": "((text: string) => React.ReactNode) | undefined",
+          "description": "Render text (Markdown, math); plain by default.",
+          "source": "src/ai/quiz-card.tsx"
         }
       ]
     },
@@ -17980,7 +18303,7 @@
           "route": "/docs"
         }
       },
-      "signature": "({ chunks, labels, className, onSourceOpen, onSelectionChange, ...props }: ContextCardsProps): React.JSX.Element",
+      "signature": "({ chunks, density, showHeader, labels, className, onSourceOpen, onSelectionChange, ...props }: ContextCardsProps): React.JSX.Element",
       "props": "ContextCardsProps",
       "propsFields": [
         {
@@ -17989,6 +18312,14 @@
           "type": "readonly ContextChunk[]",
           "description": "",
           "source": "src/chat/chat-context-cards.tsx"
+        },
+        {
+          "name": "density",
+          "required": false,
+          "type": "\"compact\" | \"comfortable\" | undefined",
+          "description": "`compact` is for a dense list: tighter padding, no divider under the title, the body clamped to two lines.",
+          "source": "src/chat/chat-context-cards.tsx",
+          "default": "\"comfortable\""
         },
         {
           "name": "labels",
@@ -18010,6 +18341,14 @@
           "type": "((chunk: ContextChunk) => void) | undefined",
           "description": "",
           "source": "src/chat/chat-context-cards.tsx"
+        },
+        {
+          "name": "showHeader",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "Draw the \"Retrieved context · N sources\" header. Turn it off when the surrounding panel already says it.",
+          "source": "src/chat/chat-context-cards.tsx",
+          "default": "true"
         }
       ],
       "inheritsExternalProps": true
@@ -18098,6 +18437,14 @@
           "source": "src/chat/chat-context-cards.tsx"
         },
         {
+          "name": "density",
+          "required": false,
+          "type": "\"compact\" | \"comfortable\" | undefined",
+          "description": "`compact` is for a dense list: tighter padding, no divider under the title, the body clamped to two lines.",
+          "source": "src/chat/chat-context-cards.tsx",
+          "default": "\"comfortable\""
+        },
+        {
           "name": "labels",
           "required": false,
           "type": "ContextCardsLabels | undefined",
@@ -18117,6 +18464,14 @@
           "type": "((chunk: ContextChunk) => void) | undefined",
           "description": "",
           "source": "src/chat/chat-context-cards.tsx"
+        },
+        {
+          "name": "showHeader",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "Draw the \"Retrieved context · N sources\" header. Turn it off when the surrounding panel already says it.",
+          "source": "src/chat/chat-context-cards.tsx",
+          "default": "true"
         }
       ],
       "inheritsExternalProps": true
@@ -18138,10 +18493,17 @@
       },
       "propsFields": [
         {
+          "name": "actions",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "Host controls at the end of the card's footer (delete, pin…).",
+          "source": "src/chat/chat-context-cards.tsx"
+        },
+        {
           "name": "badge",
-          "required": true,
-          "type": "string",
-          "description": "",
+          "required": false,
+          "type": "string | undefined",
+          "description": "A tiny tag before the source name (\"PDF\"). Leave it out for a page number or a plain site.",
           "source": "src/chat/chat-context-cards.tsx"
         },
         {
@@ -18166,10 +18528,24 @@
           "source": "src/chat/chat-context-cards.tsx"
         },
         {
+          "name": "domain",
+          "required": false,
+          "type": "string | undefined",
+          "description": "A web page's host. Without a `badge`, the source chip is marked with the site's initial (or a globe for an IP or localhost).",
+          "source": "src/chat/chat-context-cards.tsx"
+        },
+        {
           "name": "href",
           "required": false,
           "type": "string | undefined",
           "description": "",
+          "source": "src/chat/chat-context-cards.tsx"
+        },
+        {
+          "name": "icon",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "The card's leading mark, drawn in a rounded-square tile (a file-type icon, a globe). A generic text mark by default.",
           "source": "src/chat/chat-context-cards.tsx"
         },
         {
@@ -24161,7 +24537,7 @@
           "name": "color",
           "required": false,
           "type": "string | undefined",
-          "description": "CSS color for the bar fill (and the dot when there's no icon).",
+          "description": "CSS color for the bar fill (and the dot when there's no icon). Default: the primary color.",
           "source": "src/patterns/metric-bar.tsx"
         },
         {
@@ -24221,7 +24597,7 @@
           "name": "color",
           "required": false,
           "type": "string | undefined",
-          "description": "CSS color for the bar fill (and the dot when there's no icon).",
+          "description": "CSS color for the bar fill (and the dot when there's no icon). Default: the primary color.",
           "source": "src/patterns/metric-bar.tsx"
         },
         {
@@ -26482,9 +26858,16 @@
           "route": "/docs"
         }
       },
-      "signature": "({ icon, name, detail, ip, time, current, inactive, selected, running, onRevoke, revoking, labels, currentLabel, inactiveLabel, runningLabel, revokeLabel, className, }: SessionItemProps): JSX.Element",
+      "signature": "({ icon, name, detail, ip, time, current, inactive, selected, running, onRevoke, revoking, labels, currentLabel, inactiveLabel, runningLabel, revokeLabel, variant, actionIcon, className, }: SessionItemProps): JSX.Element",
       "props": "SessionItemProps",
       "propsFields": [
+        {
+          "name": "actionIcon",
+          "required": false,
+          "type": "ReactNode",
+          "description": "The action button's icon (default: log-out).",
+          "source": "src/patterns/session-item.tsx"
+        },
         {
           "name": "className",
           "required": false,
@@ -26602,6 +26985,13 @@
           "required": false,
           "type": "ReactNode",
           "description": "Host-formatted relative time (rendered after a clock glyph).",
+          "source": "src/patterns/session-item.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "\"row\" | \"card\" | undefined",
+          "description": "`card` (default) is the device card. `row` is one lean line for a list or menu: an optional mark\n(a check when `selected`), the name, `time` at the end, and the action button on hover or focus.\n`detail`, `ip` and the badges are not shown in a row.",
           "source": "src/patterns/session-item.tsx"
         }
       ]
@@ -26623,6 +27013,13 @@
       },
       "propsFields": [
         {
+          "name": "actionIcon",
+          "required": false,
+          "type": "ReactNode",
+          "description": "The action button's icon (default: log-out).",
+          "source": "src/patterns/session-item.tsx"
+        },
+        {
           "name": "className",
           "required": false,
           "type": "string | undefined",
@@ -26739,6 +27136,13 @@
           "required": false,
           "type": "ReactNode",
           "description": "Host-formatted relative time (rendered after a clock glyph).",
+          "source": "src/patterns/session-item.tsx"
+        },
+        {
+          "name": "variant",
+          "required": false,
+          "type": "\"row\" | \"card\" | undefined",
+          "description": "`card` (default) is the device card. `row` is one lean line for a list or menu: an optional mark\n(a check when `selected`), the name, `time` at the end, and the action button on hover or focus.\n`detail`, `ip` and the badges are not shown in a row.",
           "source": "src/patterns/session-item.tsx"
         }
       ]
@@ -27922,7 +28326,7 @@
         {
           "name": "surface",
           "required": false,
-          "type": "\"plain\" | \"card\" | undefined",
+          "type": "\"card\" | \"plain\" | undefined",
           "description": "Vertical padding. `card` also draws the card surface.",
           "source": "src/patterns/data-states.tsx",
           "default": "\"plain\""
@@ -27964,7 +28368,7 @@
         {
           "name": "surface",
           "required": false,
-          "type": "\"plain\" | \"card\" | undefined",
+          "type": "\"card\" | \"plain\" | undefined",
           "description": "Vertical padding. `card` also draws the card surface.",
           "source": "src/patterns/data-states.tsx",
           "default": "\"plain\""

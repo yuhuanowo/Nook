@@ -4,15 +4,16 @@ import { useMemo, useState } from "react";
 import {
   AudioLines,
   BookOpen,
-  Globe,
   ExternalLink,
   FileText,
   FileType,
   FolderInput,
   FolderOpen,
+  Globe,
   Image as ImageIcon,
   Loader2,
   MoreHorizontal,
+  NotebookPen,
   Presentation,
   Search,
   Sparkles,
@@ -36,7 +37,6 @@ import {
   FileDropzone,
   IconButton,
   Input,
-  Progress,
   Select,
   SelectContent,
   SelectItem,
@@ -47,7 +47,8 @@ import {
   toast,
 } from "@yuhuanowo/yunui";
 import { AgentJobCard, type AgentTimelineTaskBlock } from "@yuhuanowo/yunui/ai";
-import { IconTile } from "@yuhuanowo/yunui/patterns";
+import { ContextCards, ChatAttachment } from "@yuhuanowo/yunui/chat";
+import { IconTile, MetricBar, PageEmptyState, PageErrorState, PageLoadingState } from "@yuhuanowo/yunui/patterns";
 import { TIMELINE_LABELS } from "@/features/agent/steps";
 import { PanelHeader } from "@/features/room/panels/PanelHeader";
 import { useRoomUi } from "@/features/room/store";
@@ -58,6 +59,7 @@ import { useSessionUser } from "@/lib/auth/session-client";
 import { Kept } from "./Kept";
 import { useStudyDoc } from "./doc-store";
 import { plain } from "./plain";
+import { KIND_LABEL } from "./items";
 
 export { plain };
 import { cancelJob, fmtSize, moveFile, removeFile, searchLibrary, uploadFile, useLibrary, type Hit, type LibFile, type LibJob } from "./api";
@@ -217,27 +219,23 @@ function Folders() {
 
           <div className="-mx-1 mt-3 max-h-[min(44vh,380px)] overflow-y-auto px-1">
             {error && !lib ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">讀不到資料夾（{error}）</p>
+              <PageErrorState compact message={`讀不到資料夾（${error}）`} />
             ) : !lib ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="載入中" />
-              </div>
+              <PageLoadingState compact message="載入中…" />
             ) : hits ? (
-              <Results hits={hits} searching={searching} />
+              <Results hits={hits} searching={searching} files={files} />
             ) : files.length === 0 && uploading.length === 0 ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">{subject === ALL ? "還沒有資料。上傳之後，讀書夥伴就能照你的講義回答和出題。" : "這個科目還沒有資料。"}</p>
+              <PageEmptyState
+                compact
+                icon={FolderOpen}
+                title={subject === ALL ? "還沒有資料。" : "這個科目還沒有資料。"}
+                description={subject === ALL ? "上傳之後，讀書夥伴就能照你的講義回答和出題。" : undefined}
+              />
             ) : (
               <ul className="flex flex-col gap-1" aria-label="檔案">
                 {uploading.map((u) => (
-                  <li key={`up-${u.name}`} className="flex items-center gap-3 rounded-xl px-2 py-2">
-                    <IconTile size={36}>
-                      <Upload />
-                    </IconTile>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{u.name}</p>
-                      <p className="text-xs text-muted-foreground">上傳中 · {fmtSize(u.size)}</p>
-                    </div>
-                    <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />
+                  <li key={`up-${u.name}`} className="px-2 py-1">
+                    <ChatAttachment name={u.name} meta={`上傳中 · ${fmtSize(u.size)}`} status="loading" icon={<Upload className="size-4" aria-hidden />} className="bg-transparent" />
                   </li>
                 ))}
                 {files.map((f) => (
@@ -256,20 +254,15 @@ function Folders() {
 
           {lib && (
             <div className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
-              <div className="flex items-center justify-between gap-3">
-                <span>
-                  {fmtSize(lib.used)} / {fmtSize(lib.limits.total)}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Badge variant="outline" className="text-[10.5px]">
-                    {lib.can.semantic ? "語意搜尋" : "關鍵字搜尋"}
-                  </Badge>
-                  <Badge variant="outline" className="text-[10.5px]" title={lib.can.ocr === "model" ? `掃描檔和照片由 ${lib.can.ocrModel ?? "模型"} 辨識` : "掃描檔和照片在伺服器上用 Tesseract 辨識"}>
-                    {lib.can.ocr === "model" ? "模型辨識" : "本機辨識"}
-                  </Badge>
-                </span>
+              <div className="flex items-center justify-end gap-1.5">
+                <Badge variant="outline" className="text-[10.5px]">
+                  {lib.can.semantic ? "語意搜尋" : "關鍵字搜尋"}
+                </Badge>
+                <Badge variant="outline" className="text-[10.5px]" title={lib.can.ocr === "model" ? `掃描檔和照片由 ${lib.can.ocrModel ?? "模型"} 辨識` : "掃描檔和照片在伺服器上用 Tesseract 辨識"}>
+                  {lib.can.ocr === "model" ? "模型辨識" : "本機辨識"}
+                </Badge>
               </div>
-              <Progress value={Math.max(1, usedPct)} className="h-1 bg-foreground/10" aria-label="資料夾用量" />
+              <MetricBar icon={false} label="資料夾用量" value={<span className="text-xs tabular-nums">{`${fmtSize(lib.used)} / ${fmtSize(lib.limits.total)}`}</span>} percentage={usedPct} />
               {!lib.can.transcribe && <p>錄音：閘道還沒有語音辨識模型，暫時不能上傳。</p>}
             </div>
           )}
@@ -279,43 +272,37 @@ function Folders() {
   );
 }
 
-function Results({ hits, searching }: { hits: { q: string; hits: Hit[]; mode: string }; searching: boolean }) {
-  if (searching)
-    return (
-      <div className="flex justify-center py-8">
-        <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="搜尋中" />
-      </div>
-    );
-  if (!hits.hits.length) return <p className="py-6 text-center text-xs text-muted-foreground">資料裡找不到「{hits.q}」。</p>;
+function Results({ hits, searching, files }: { hits: { q: string; hits: Hit[]; mode: string }; searching: boolean; files: LibFile[] }) {
+  if (searching) return <PageLoadingState compact message="搜尋中…" />;
+  if (!hits.hits.length) return <PageEmptyState compact icon={Search} title={`資料裡找不到「${hits.q}」。`} />;
   return (
-    <ul className="flex flex-col gap-1" aria-label="搜尋結果">
-      {hits.hits.map((h, i) => (
-        <li key={i} className="rounded-xl px-2 py-2 hover:bg-muted/50">
-          <a
-            href={h.url ?? (h.fileId ? `/api/study/files/${h.fileId}/raw` : "#")}
-            target={h.itemId ? undefined : "_blank"}
-            rel="noreferrer"
-            onClick={(e) => {
-              // a note or pack opens in the viewer
-              if (h.itemId) {
-                e.preventDefault();
-                useStudyDoc.getState().open(h.itemId);
-              }
-            }}
-            className="block outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              {h.url ? <Globe className="size-3.5" aria-hidden /> : <BookOpen className="size-3.5" aria-hidden />}
-              <span className="truncate">{h.name}</span>
-              {h.fileId && <span className="shrink-0">· 第 {h.page} 頁</span>}
-              {h.url && <span className="shrink-0">· {new URL(h.url).hostname.replace(/^www\./, "")}</span>}
-            </p>
-            <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed">{plain(h.text)}</p>
-          </a>
-        </li>
-      ))}
-      <li className="px-2 pt-1 text-[11px] text-muted-foreground">{hits.mode === "semantic" ? "按意思找（embedding）＋關鍵字" : "按關鍵字找"}</li>
-    </ul>
+    <div role="region" aria-label="搜尋結果" className="flex flex-col gap-1.5">
+      <ContextCards
+        density="compact"
+        showHeader={false}
+        className="max-w-none"
+        labels={{ openSource: (source) => `打開 ${source}` }}
+        onSourceOpen={(c) => {
+          // a note or pack opens in the viewer
+          const h = hits.hits[Number(c.id)];
+          if (h?.itemId) useStudyDoc.getState().open(h.itemId);
+        }}
+        chunks={hits.hits.map((h, i) => {
+          // the mark says what it came from: the file's own type, a globe for a web page, a note for a note
+          const Icon = h.url ? Globe : h.fileId ? (KIND[files.find((f) => f.id === h.fileId)?.kind ?? "text"] ?? KIND.text).icon : NotebookPen;
+          return {
+            id: String(i),
+            title: h.name,
+            icon: <Icon />,
+            body: plain(h.text),
+            source: h.url ? new URL(h.url).hostname.replace(/^www\./, "") : h.fileId ? `第 ${h.page} 頁` : KIND_LABEL.note,
+            domain: h.url ? new URL(h.url).hostname : undefined,
+            href: h.itemId ? undefined : (h.url ?? (h.fileId ? `/api/study/files/${h.fileId}/raw` : undefined)),
+          };
+        })}
+      />
+      <p className="px-2 text-[11px] text-muted-foreground">{hits.mode === "semantic" ? "按意思找（embedding）＋關鍵字" : "按關鍵字找"}</p>
+    </div>
   );
 }
 

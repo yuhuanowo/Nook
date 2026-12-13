@@ -41,7 +41,7 @@ import {
   toast,
 } from "@yuhuanowo/yunui";
 import { ChatAttachment, ChatComposer, ChatHeader, ChatMessage, ChatMessageList, ChatNudgeBubble } from "@yuhuanowo/yunui/chat";
-import { Banner, IconTile } from "@yuhuanowo/yunui/patterns";
+import { Banner, IconTile, SessionItem } from "@yuhuanowo/yunui/patterns";
 import { openLogin } from "@/features/account/LoginDialog";
 import { useRoomUi } from "@/features/room/store";
 import { useSessionUser } from "@/lib/auth/session-client";
@@ -293,24 +293,17 @@ function Header({ status }: { status: CompanionStatus }) {
               {threads.length > 0 && <DropdownMenuLabel className="text-xs text-muted-foreground">之前的對話</DropdownMenuLabel>}
               <div className="max-h-72 overflow-y-auto">
                 {threads.slice(0, 30).map((t) => (
-                  <DropdownMenuItem key={t.id} onSelect={() => void openThread(t.id)} className="group/thread justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2">
-                      {t.id === threadId ? <Check className="size-3.5 shrink-0" /> : <span className="size-3.5 shrink-0" />}
-                      <span className="truncate">{t.title || "對話"}</span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1">
-                      <span className="text-[11px] text-muted-foreground">{ago(t.updatedAt)}</span>
-                      <IconButton
-                        label={`刪掉「${t.title || "對話"}」`}
-                        icon={<Trash2 className="size-3.5" />}
-                        className="size-6 p-0 text-muted-foreground opacity-0 hover:text-foreground group-hover/thread:opacity-100 focus-visible:opacity-100"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          void deleteThread(t.id);
-                        }}
-                      />
-                    </span>
+                  <DropdownMenuItem key={t.id} onSelect={() => void openThread(t.id)}>
+                    <SessionItem
+                      variant="row"
+                      className="w-full"
+                      name={t.title || "對話"}
+                      time={ago(t.updatedAt)}
+                      selected={t.id === threadId}
+                      actionIcon={<Trash2 className="size-3.5" />}
+                      labels={{ revoke: `刪掉「${t.title || "對話"}」` }}
+                      onRevoke={() => void deleteThread(t.id)}
+                    />
                   </DropdownMenuItem>
                 ))}
               </div>

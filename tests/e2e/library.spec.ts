@@ -53,7 +53,7 @@ for (const tag of ["", " @phone"])
 
       await panel.getByRole("textbox", { name: "搜尋資料" }).fill("連鎖律");
       await panel.getByRole("textbox", { name: "搜尋資料" }).press("Enter");
-      const results = panel.getByRole("list", { name: "搜尋結果" });
+      const results = panel.getByRole("region", { name: "搜尋結果" });
       await expect(results).toContainText("text-notes.pdf");
       await expect(results).toContainText("第 2 頁");
       if (SHOT) await panel.screenshot({ path: shot("lib-search.png") });
@@ -82,7 +82,7 @@ for (const tag of ["", " @phone"])
       await upload(page, ["scanned-page.pdf", "handwritten.jpg"]);
       // progress while it reads
       await expect(row(page, "scanned-page.pdf").getByRole("progressbar")).toBeVisible({ timeout: 20_000 });
-      await expect(row(page, "scanned-page.pdf").getByRole("list", { name: "讀取步驟" })).toContainText("辨識第 1 頁");
+      await expect(row(page, "scanned-page.pdf")).toContainText("辨識第 1 頁");
       if (SHOT) await panel.screenshot({ path: shot("lib-ocr-running.png") });
       await expect(row(page, "scanned-page.pdf")).toContainText(/(圖片|頁) · (模型|本機)辨識 · 把握 \d+%/, { timeout: 180_000 });
       await expect(row(page, "handwritten.jpg")).toContainText(/(圖片|頁) · (模型|本機)辨識 · 把握 \d+%/, { timeout: 180_000 });
@@ -108,10 +108,10 @@ for (const tag of ["", " @phone"])
       await panel.getByRole("textbox", { name: "搜尋資料" }).press("Enter");
       // finding it by meaning needs the embedding model to answer in time; when the gateway is slow
       // the search says it fell back to keywords (and this query has none in common)
-      const results = panel.getByRole("list", { name: "搜尋結果" }).or(panel.getByText(/資料裡找不到/));
+      const results = panel.getByRole("region", { name: "搜尋結果" }).or(panel.getByText(/資料裡找不到/));
       await expect(results).toBeVisible({ timeout: 20_000 });
       const semantic = await panel.getByText("按意思找（embedding）＋關鍵字").count();
-      if (semantic) await expect(panel.getByRole("list", { name: "搜尋結果" })).toContainText("scanned-page.pdf");
+      if (semantic) await expect(panel.getByRole("region", { name: "搜尋結果" })).toContainText("scanned-page.pdf");
       if (SHOT) await panel.screenshot({ path: shot("lib-semantic.png") });
     });
   });

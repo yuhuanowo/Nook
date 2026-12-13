@@ -151,7 +151,8 @@ export class LiveSession {
   private input = new Pushable();
   private turn: Turn | null = null;
   /** results of transcript-only appends (a nudge), which are not turns */
-  private silent = 0;
+  /** things the session should know before its next reply (a nudge it gave, a local command), carried in that reply's own message */
+  private notes: string[] = [];
   private alwaysAllow = new Set<string>();
   /** tool_use ids per tool name, in call order (PreToolUse), so a page result lands on its step */
   private calls = new Map<string, string[]>();
@@ -653,7 +654,6 @@ export class LiveSession {
       return;
     }
     if (!turn) {
-      if (m.type === "result" && this.silent > 0) this.silent--;
       return;
     }
     switch (m.type) {
@@ -734,10 +734,6 @@ export class LiveSession {
         return;
       }
       case "result": {
-        if (this.silent > 0 && !turn.text && turn.steps.size === 0 && Date.now() - turn.startedAt < 50) {
-          this.silent--;
-          return;
-        }
         turn.stats = { inputTokens: m.usage.input_tokens ?? 0, outputTokens: m.usage.output_tokens ?? 0, latencyMs: Date.now() - turn.startedAt, firstTokenMs: turn.firstToken };
         // cost and per-model usage are running totals for the whole session: this turn's share is worked out after it ends
         turn.totals = {
@@ -837,13 +833,20 @@ export class LiveSession {
     const slash = /^\/(nook:[a-z-]+)/.exec(req.message.text.trim());
     if (slash) this.stepOut({ id: `skill-${req.message.id}`, name: "Skill", kind: "skill", status: "done", input: { skill: slash[1] }, summary: `/${slash[1]}` });
     const images = req.images ?? [];
+    const notes = this.notes.splice(0);
     this.input.push({
       type: "user",
       message: {
         role: "user",
-        content: images.length
-          ? [...images.map((im) => ({ type: "image" as const, source: { type: "base64" as const, media_type: im.mediaType, data: im.data } })), { type: "text" as const, text: req.message.text }]
-          : req.message.text,
+        content:
+          images.length || notes.length
+            ? [
+                ...images.map((im) => ({ type: "image" as const, source: { type: "base64" as const, media_type: im.mediaType, data: im.data } })),
+                { type: "text" as const, text: req.message.text },
+                // after the student's own words, so a slash command still leads the message
+                ...(notes.length ? [{ type: "text" as const, text: `<notes>\n${notes.join("\n")}\n</notes>` }] : []),
+              ]
+            : req.message.text,
       },
       parent_tool_use_id: null,
       uuid: req.message.id as `${string}-${string}-${string}-${string}-${string}`,
@@ -904,10 +907,14 @@ export class LiveSession {
     };
   }
 
-  /** Put something into the session without asking for a reply (a nudge it gave, a local command). */
+  /**
+   * Tell the session something without asking for a reply (a nudge it gave, a local command). It rides along with the
+   * next message the student sends. It is not pushed as a message of its own: a message that asks for no reply still
+   * yields a result of its own, and that result is indistinguishable from the real turn's, so the real reply could be
+   * cut short (an empty answer) whenever the two raced.
+   */
   append(text: string) {
-    this.silent++;
-    this.input.push({ type: "user", message: { role: "user", content: text }, parent_tool_use_id: null, shouldQuery: false } as SDKUserMessage);
+    this.notes.push(text);
   }
 
   async interrupt() {

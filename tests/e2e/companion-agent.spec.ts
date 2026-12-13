@@ -201,6 +201,26 @@ test("a model that isn't offered any more is said, not quietly swapped", async (
   expect(await page.evaluate(() => (window as unknown as { __nook: { companion: { chat: { getState: () => { model: string } } } } }).__nook.companion.chat.getState().model)).toBe("");
 });
 
+test("a nudge stored before the thread's first message does not eat the reply", async ({ page }) => {
+  test.setTimeout(150_000);
+  await ready(page);
+  const sheet = await openSheet(page);
+  // the companion spoke up (the nudge is on the thread), then the student writes for the first time: the nudge rides
+  // along with that message, it is not a message of its own whose result could end the reply early
+  const nudge = await page.evaluate(async () => {
+    const { threadId } = (window as unknown as { __nook: { companion: { chat: { getState: () => { threadId: string } } } } }).__nook.companion.chat.getState();
+    const now = { now: "x", tz: -new Date().getTimezoneOffset(), page: "home", scene: "x", timer: { phase: "focus", status: "idle", remainingMin: 25 }, lang: "zh-TW" };
+    const body = { moment: { kind: "first_open", label: "今天第一次打開" }, level: "often", typing: false, focusRunning: false, now, threadId };
+    return (await fetch("/api/agent/nudge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
+  });
+  expect(nudge.say, JSON.stringify(nudge)).toBeTruthy();
+  const box = sheet.getByRole("textbox", { name: "跟夥伴說" });
+  await box.fill("嗨");
+  await box.press("Enter");
+  await expect(sheet.getByText("你好，我在。")).toBeVisible({ timeout: 60_000 });
+  await expect(sheet.getByText("夥伴這次沒有說話。")).toHaveCount(0);
+});
+
 for (const tag of ["", " @phone"])
   test(`parallel calls of one tool ask once: one block lists them, one answer covers both${tag}`, async ({ page }) => {
     test.setTimeout(150_000);

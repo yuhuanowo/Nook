@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode } from "react";
-import { Globe, Clock, LogOut, Loader2 } from "lucide-react";
+import { Globe, Clock, LogOut, Loader2, Check } from "lucide-react";
 import { cn } from "../lib/cn";
 import { NavStateIndicator } from "./nav-state-indicator";
 
@@ -55,6 +55,14 @@ export interface SessionItemProps {
         /** Accessible name of the revoke button. */
         revoke?: string;
     };
+    /**
+     * `card` (default) is the device card. `row` is one lean line for a list or menu: an optional mark
+     * (a check when `selected`), the name, `time` at the end, and the action button on hover or focus.
+     * `detail`, `ip` and the badges are not shown in a row.
+     */
+    variant?: "card" | "row";
+    /** The action button's icon (default: log-out). */
+    actionIcon?: ReactNode;
     className?: string;
 }
 
@@ -75,8 +83,44 @@ export function SessionItem({
     inactiveLabel,
     runningLabel,
     revokeLabel,
+    variant = "card",
+    actionIcon,
     className,
 }: SessionItemProps) {
+    if (variant === "row") {
+        const action = labels?.revoke ?? revokeLabel;
+        return (
+            <div
+                data-yunui="session-item-row"
+                data-selected={selected || undefined}
+                data-running={running || undefined}
+                aria-busy={running || undefined}
+                className={cn("group/session flex min-w-0 items-center gap-2", inactive && "opacity-50", className)}
+            >
+                <span className="flex size-4 shrink-0 items-center justify-center text-foreground">{icon ?? (selected ? <Check size={14} aria-hidden /> : null)}</span>
+                <span className="min-w-0 flex-1 truncate">{name}</span>
+                {running && (labels?.running ?? runningLabel) != null && <span className="sr-only">{labels?.running ?? runningLabel}</span>}
+                {time != null && <span className="shrink-0 text-[11px] text-(--text-tertiary)">{time}</span>}
+                {!current && onRevoke && (
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            // inside a menu or a link, the button is its own action
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onRevoke();
+                        }}
+                        disabled={revoking}
+                        aria-label={action}
+                        title={action}
+                        className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-(--text-tertiary) opacity-0 transition-colors outline-none hover:bg-error-soft hover:text-error focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/session:opacity-100 [@media(hover:none)]:opacity-100"
+                    >
+                        {revoking ? <Loader2 size={14} className="animate-spin" /> : (actionIcon ?? <LogOut size={14} />)}
+                    </button>
+                )}
+            </div>
+        );
+    }
     return (
         <div
             data-selected={selected || undefined}

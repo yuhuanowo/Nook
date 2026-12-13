@@ -1,7 +1,7 @@
 "use client";
 
 import { createElement, useCallback, useEffect, useMemo, useState } from "react";
-import { BookMarked, Download, GitBranch, NotebookPen, RotateCcw, Undo2 } from "lucide-react";
+import { Download, GitBranch, RotateCcw, Undo2 } from "lucide-react";
 import { Badge, Button, IconButton, toast } from "@yuhuanowo/yunui";
 import { ChatMessage, GenerationStats, StreamingText, parseCitationHref, type StreamingAction } from "@yuhuanowo/yunui/chat";
 import {
@@ -25,7 +25,7 @@ import { switchToNookKey } from "./byok";
 import { Quiz } from "@/features/library/Quiz";
 import { JobCard } from "@/features/library/Jobs";
 import { useStudyDoc } from "@/features/library/doc-store";
-import { exportUrl } from "@/features/library/items";
+import { exportUrl, kindLine } from "@/features/library/items";
 import { groupApprovals } from "./approvals";
 import { answerAsk, askCompanion, branchFrom, decideApprovals, regenerate, setFeedback, undo, useChat, type ChatMsg } from "./chat";
 
@@ -231,9 +231,9 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
           <ArtifactCard
             key={a.id}
             className="mt-3"
-            icon={a.kind === "pack" ? <BookMarked /> : <NotebookPen />}
+            kind={a.kind}
             title={a.title}
-            meta={`${a.kind === "pack" ? "複習包" : "筆記"}${a.subject ? ` · ${a.subject}` : ""} · 存在資料夾`}
+            meta={`${kindLine(a.kind)}${a.subject ? ` · ${a.subject}` : ""} · 存在資料夾`}
             onOpen={() => useStudyDoc.getState().open(a.id)}
             openLabel={`打開「${a.title}」`}
             actions={<IconButton label="匯出成 Markdown" icon={<Download className="size-4" />} className="p-1.5" onClick={() => window.open(exportUrl(a.id), "_blank")} />}

@@ -118,3 +118,14 @@ describe("MetricBar icon={false}", () => {
     expect(screen.getByRole("progressbar", { name: "Quota" })).toHaveAttribute("aria-valuenow", "30");
   });
 });
+
+describe("MetricBar minimum fill", () => {
+  it("a tiny but non-zero value still draws a sliver; zero draws none; the announced value stays real", () => {
+    const { rerender } = render(<MetricBar label="Q" percentage={1} icon={false} />);
+    const bar = () => screen.getByRole("progressbar", { name: "Q" });
+    expect(bar().style.width).toBe("3%");
+    expect(bar()).toHaveAttribute("aria-valuenow", "1");
+    rerender(<MetricBar label="Q" percentage={0} icon={false} />);
+    expect(bar().style.width).toBe("0%");
+  });
+});

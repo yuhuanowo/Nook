@@ -108,6 +108,9 @@ for (const tag of ["", " @phone"])
 
     // the thread has the result; the card shows it too
     await bubble.getByRole("button", { name: "回覆" }).click();
+    // and the companion's own reply to the request is still there (not an empty "沒有說話")
+    await expect(sheet.getByText("已經在背景開始整理，你可以先做別的，好了會跟你說。")).toBeVisible();
+    await expect(sheet.getByText("夥伴這次沒有說話。")).toHaveCount(0);
     await expect(sheet.getByText("背景工作完成：把 2 份資料整理成複習包「期中複習包」。")).toBeVisible({ timeout: 20_000 });
     await expect(card).toHaveAttribute("data-status", "done");
     await expect(sheet.getByRole("button", { name: "打開「期中複習包」" }).first()).toBeVisible();

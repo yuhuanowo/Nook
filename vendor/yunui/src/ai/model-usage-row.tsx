@@ -45,9 +45,10 @@ export function ModelUsageRow({ icon, name, detail, calls, tokens, usd, share, f
     <div data-yunui="model-usage-row" className={cn("min-w-0", className)}>
       <div className="flex items-center gap-2.5 text-sm">
         {icon != null && <span className="shrink-0">{icon}</span>}
-        <span className="min-w-0 flex-1 truncate">
-          {name}
-          {detail != null && <span className="ml-1.5 text-xs text-muted-foreground">{detail}</span>}
+        {/* wide: name and detail share one truncated line; narrow: the detail drops to a second line instead of being cut off */}
+        <span className="min-w-0 flex-1 truncate max-sm:whitespace-normal">
+          <span className="max-sm:block max-sm:truncate">{name}</span>
+          {detail != null && <span className="ml-1.5 text-xs text-muted-foreground max-sm:ml-0 max-sm:block max-sm:leading-4">{detail}</span>}
         </span>
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{parts.join(" · ")}</span>
       </div>

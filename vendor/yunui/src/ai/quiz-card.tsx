@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ClipboardCheck, FileText, X } from "lucide-react";
+import { BookMarked, Check, ClipboardCheck, FileText, Globe, NotebookPen, X } from "lucide-react";
 import { cn } from "../lib/cn";
 import { Badge, Button, Input } from "../primitives";
 import { Checkbox } from "../primitives/checkbox";
@@ -181,7 +181,7 @@ export function QuizCard({ title, intro, questions, answers, onAnswersChange, re
                 )}
               </div>
               {r && (
-                <div className={cn("mt-3 ml-7 rounded-lg border px-3 py-2 text-sm", r.correct ? "border-success-soft bg-success-soft" : "border-error-soft bg-error-soft")}>
+                <ResultNote correct={r.correct} className="mt-3 ml-7 text-sm">
                   {q.type === "short" && r.answer !== undefined && (
                     <p className="text-xs">
                       <span className="font-medium">{L.answerIs}：</span>
@@ -190,7 +190,7 @@ export function QuizCard({ title, intro, questions, answers, onAnswersChange, re
                   )}
                   {r.feedback && <p className="text-xs text-muted-foreground">{r.feedback}</p>}
                   {r.explanation && <div className="mt-1 text-[13px] leading-relaxed text-foreground/90 [&_p]:m-0">{text(r.explanation)}</div>}
-                </div>
+                </ResultNote>
               )}
             </li>
           );
@@ -214,6 +214,11 @@ export function QuizCard({ title, intro, questions, answers, onAnswersChange, re
   );
 }
 
+/** The tinted box a graded answer sits in: green when right, red when wrong. Shared by `QuizCard` and `MistakeCard`. */
+function ResultNote({ correct, className, children }: { correct: boolean; className?: string; children: React.ReactNode }) {
+  return <div className={cn("rounded-lg border px-3 py-2", correct ? "border-success-soft bg-success-soft" : "border-error-soft bg-error-soft", className)}>{children}</div>;
+}
+
 function Option({ id, chosen, isAnswer, wrongPick, mark, children }: { id: string; chosen: boolean; isAnswer: boolean; wrongPick: boolean; mark?: string; children: React.ReactNode }) {
   return (
     <label
@@ -233,8 +238,32 @@ function Option({ id, chosen, isAnswer, wrongPick, mark, children }: { id: strin
   );
 }
 
+/** What a stored study artifact is; picks its default mark. */
+export type ArtifactKind = "note" | "pack" | "quiz" | "source";
+
+const KIND_ICON: Record<ArtifactKind, React.ComponentType> = { note: NotebookPen, pack: BookMarked, quiz: ClipboardCheck, source: Globe };
+
+/** The mark of an artifact kind (a bare icon), for places that bring their own tile. */
+export function ArtifactKindIcon({ kind }: { kind: ArtifactKind }) {
+  const Icon = KIND_ICON[kind] ?? FileText;
+  return <Icon />;
+}
+
+/** The mark of an artifact kind in YunUI's rounded-square tile: one place that knows a note from a pack from a quiz. */
+export function ArtifactKindTile({ kind, size = 36, className }: { kind: ArtifactKind; size?: number; className?: string }) {
+  return (
+    <IconTile size={size} className={className}>
+      <ArtifactKindIcon kind={kind} />
+    </IconTile>
+  );
+}
+
 export interface ArtifactCardProps {
   title: React.ReactNode;
+  /** What it is: its default mark (note, pack, quiz, source). `icon` wins when both are given. */
+  kind?: ArtifactKind;
+  /** `card` (default) is a bordered card; `row` is a borderless line for a list, with a smaller mark and a hover tint. */
+  variant?: "card" | "row";
   /** "Study guide · 12 sections" */
   meta?: React.ReactNode;
   /** the leading mark (an icon); a document icon by default */
@@ -247,10 +276,15 @@ export interface ArtifactCardProps {
 }
 
 /** A compact card for something an assistant produced: a note, a study guide, a report. */
-export function ArtifactCard({ title, meta, icon, actions, onOpen, openLabel, className }: ArtifactCardProps) {
+export function ArtifactCard({ title, kind, variant = "card", meta, icon, actions, onOpen, openLabel, className }: ArtifactCardProps) {
+  const row = variant === "row";
   return (
-    <div className={cn("flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-card-foreground", className)} data-yunui="artifact-card">
-      <IconTile size={36}>{icon ?? <FileText />}</IconTile>
+    <div
+      className={cn("group flex items-center gap-3 rounded-xl text-card-foreground", row ? "px-2 py-2 transition-colors hover:bg-muted/40" : "border border-border bg-card px-3 py-2.5", className)}
+      data-yunui="artifact-card"
+      data-variant={variant}
+    >
+      <IconTile size={row ? 32 : 36}>{icon ?? (kind ? <ArtifactKindIcon kind={kind} /> : <FileText />)}</IconTile>
       {onOpen ? (
         <button type="button" onClick={onOpen} aria-label={openLabel} className="min-w-0 flex-1 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="block truncate text-sm font-medium">{title}</span>
@@ -263,6 +297,74 @@ export function ArtifactCard({ title, meta, icon, actions, onOpen, openLabel, cl
         </div>
       )}
       {actions != null && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+    </div>
+  );
+}
+
+
+export interface MistakeCardLabels {
+  /** "Your answer" */
+  given?: string;
+  /** "Answer" */
+  answer?: string;
+  /** shown when the question was left blank. Default "(no answer)". */
+  noAnswer?: string;
+  /** Accessible name of the resolve button. Default "I know this now". */
+  resolve?: string;
+}
+
+export interface MistakeCardProps {
+  prompt: string;
+  /** What the student answered; empty = left blank. */
+  given?: string | null;
+  /** The correct answer, in the question's own terms. */
+  answer: string;
+  explanation?: string;
+  /** A muted line: how often it was missed, the subject. */
+  meta?: React.ReactNode;
+  /** Mark it learned. The button shows only when given. */
+  onResolve?: () => void;
+  /** Render text (Markdown, math); plain by default. */
+  renderText?: (text: string) => React.ReactNode;
+  labels?: MistakeCardLabels;
+  className?: string;
+}
+
+/**
+ * One question the student got wrong: the prompt, what they answered and what was right (in the
+ * same tinted boxes `QuizCard` grades with), and a way to say "I know this now".
+ */
+export function MistakeCard({ prompt, given, answer, explanation, meta, onResolve, renderText, labels, className }: MistakeCardProps) {
+  const text = (s: string) => (renderText ? renderText(s) : s);
+  return (
+    <div data-yunui="mistake-card" className={cn("flex items-start gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-muted/40", className)}>
+      <IconTile size={32}>
+        <ClipboardCheck />
+      </IconTile>
+      <div className="min-w-0 flex-1">
+        <div className="line-clamp-2 text-sm [&_p]:m-0">{text(prompt)}</div>
+        <ResultNote correct={false} className="mt-1.5 py-1.5 text-xs">
+          <span className="font-medium">{labels?.given ?? "Your answer"}：</span>
+          {given ? text(given) : (labels?.noAnswer ?? "(no answer)")}
+        </ResultNote>
+        <ResultNote correct className="mt-1 py-1.5 text-xs">
+          <span className="font-medium">{labels?.answer ?? "Answer"}：</span>
+          {text(answer)}
+          {explanation && <div className="mt-1 text-foreground/90 [&_p]:m-0">{text(explanation)}</div>}
+        </ResultNote>
+        {meta != null && <p className="mt-1 text-[11px] text-muted-foreground">{meta}</p>}
+      </div>
+      {onResolve && (
+        <button
+          type="button"
+          aria-label={labels?.resolve ?? "I know this now"}
+          title={labels?.resolve ?? "I know this now"}
+          onClick={onResolve}
+          className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Check aria-hidden className="size-4" />
+        </button>
+      )}
     </div>
   );
 }

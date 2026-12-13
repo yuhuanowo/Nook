@@ -70,6 +70,9 @@ export const printUrl = (id: string) => `/study/print/${id}`;
 
 export const KIND_LABEL = { note: "筆記", pack: "複習包", quiz: "測驗" } as const;
 
+/** The one line that says what an artifact is: "複習包", "筆記", or "5 題" for a quiz. */
+export const kindLine = (kind: Item["kind"] | ItemSummary["kind"], size?: number) => (kind === "quiz" && size != null ? `${size} 題` : KIND_LABEL[kind]);
+
 /** "B、C" for an answer, in the question's own terms (for the mistake log). */
 export function showAnswer(q: QuizQuestion): string {
   const L = (i: number) => String.fromCharCode(65 + i);

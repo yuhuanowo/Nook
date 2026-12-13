@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookMarked, ClipboardCheck, NotebookPen } from "lucide-react";
 import { toast } from "@yuhuanowo/yunui";
-import { AgentJobCard, ArtifactCard, type AgentTimelineTaskBlock } from "@yuhuanowo/yunui/ai";
+import { AgentJobCard, ArtifactCard, ArtifactKindIcon, type AgentTimelineTaskBlock } from "@yuhuanowo/yunui/ai";
 import type { Artifact } from "@/lib/agent/protocol";
 import { refreshThread, useChat } from "@/features/agent/chat";
 import { TIMELINE_LABELS } from "@/features/agent/steps";
 import { useRoomUi } from "@/features/room/store";
 import { useSessionUser } from "@/lib/auth/session-client";
+import { kindLine } from "./items";
 import { typeOf, useWidgets } from "@/features/widgets/store";
 import { cancelJob, type LibJob } from "./api";
 import { useStudyDoc } from "./doc-store";
@@ -49,8 +49,6 @@ function useJob(id: string) {
   return job;
 }
 
-const ICON = { pack: <BookMarked />, note: <NotebookPen />, quiz: <ClipboardCheck /> } as const;
-
 /** The card a background job leaves in the thread. */
 export function JobCard({ id, title, kind }: { id: string; title: string; kind: "pack" | "note" | "quiz" }) {
   const job = useJob(id);
@@ -69,7 +67,7 @@ export function JobCard({ id, title, kind }: { id: string; title: string; kind: 
     <div className="mt-3" data-job={id} data-status={status}>
       <AgentJobCard
         title={title}
-        icon={status === "running" ? undefined : ICON[kind]}
+        icon={status === "running" ? undefined : <ArtifactKindIcon kind={kind} />}
         status={status}
         done={done}
         total={total}
@@ -97,9 +95,9 @@ export function JobCard({ id, title, kind }: { id: string; title: string; kind: 
           ) : a ? (
             <ArtifactCard
               className="border-0 bg-transparent"
-              icon={ICON[a.kind]}
+              kind={a.kind}
               title={a.title}
-              meta={`${a.kind === "pack" ? "複習包" : "筆記"} · 存在資料夾`}
+              meta={`${kindLine(a.kind)} · 存在資料夾`}
               onOpen={() => useStudyDoc.getState().open(a.id)}
               openLabel={`打開「${a.title}」`}
             />

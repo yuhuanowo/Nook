@@ -7,7 +7,7 @@ import { cn } from "../lib/cn";
 import { mergeLabels } from "../lib/merge-labels";
 import { useYunUI } from "../adapters/context";
 import { SuggestionList } from "./suggestion-list";
-import { encodeChatId, getSafeChatHref, getSafeChatImage } from "./chat-context-cards";
+import { encodeChatId, getSafeChatHref, getSafeChatImage, siteName } from "./chat-context-cards";
 
 /** A host-supplied piece of answer text. Text is rendered verbatim, including whitespace. */
 export interface StreamingToken {
@@ -259,14 +259,5 @@ function SourceImage({ Image, source, compact = false }: { Image: ReturnType<typ
   return <span aria-hidden="true" className={tile}>{(Array.from(name)[0] ?? "").toUpperCase()}</span>;
 }
 
-/** The registrable name of a host: "zh.wikipedia.org" → "wikipedia", "m.youtube.com" → "youtube",
- * "www.ntu.edu.tw" → "ntu"; an IP address or a single-label host (localhost) has none. */
-export function siteName(domain: string): string {
-  const host = domain.trim().toLowerCase().replace(/^[a-z]+:\/\//, "").split(/[/:?#]/)[0].replace(/\.$/, "");
-  if (!host || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes("[") || !host.includes(".")) return "";
-  const labels = host.split(".");
-  // a two-part public suffix such as co.uk, com.tw, edu.tw, ac.jp
-  const twoPart = labels.length >= 3 && labels.at(-1)!.length === 2 && /^(co|com|edu|ac|gov|org|net|or|ne|go)$/.test(labels.at(-2)!);
-  return labels[labels.length - (twoPart ? 3 : 2)] ?? "";
-}
+export { siteName };
 const sourceKey = (s: StreamingSource) => (s.domain ? siteName(s.domain) || s.domain : s.name);

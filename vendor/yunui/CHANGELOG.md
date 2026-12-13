@@ -11,6 +11,13 @@ patch = fixes, anything may change between 0.x releases).
 
 ## [Unreleased]
 
+### Study library rows (from Nook)
+
+- New `MistakeCard` (`/ai`; grades with the same tinted result boxes as `QuizCard`), `ArtifactKindTile` / `ArtifactKindIcon` and `ArtifactCard` `kind` + `variant="row"` (one mark per note / pack / quiz / source).
+- `ContextCards`: per-chunk `actions` slot and `showHeader`.
+- `SessionItem` `variant="row"` (+ `actionIcon`): a lean line for menus and lists.
+- `ModelUsageRow`: on narrow widths the detail drops to a second line instead of truncating.
+
 ### Usage, memory and admin rows (from Nook)
 
 - New: `ModelUsageRow` (`/ai`), `MemoryItem` / `MemoryList` (`/ai`), `RankedList` and `QuotaRow` (`/patterns`). English defaults, `labels` / formatter overrides.

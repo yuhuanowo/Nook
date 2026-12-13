@@ -1,15 +1,31 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BookMarked, Check, Globe, Trash2, ClipboardCheck, Download, Loader2, NotebookPen, Printer, Repeat2, Sparkles } from "lucide-react";
+import { ClipboardCheck, Download, Globe, Loader2, NotebookPen, Printer, Repeat2, Sparkles, Trash2 } from "lucide-react";
 import { Badge, Button, IconButton, toast } from "@yuhuanowo/yunui";
-import { IconTile } from "@yuhuanowo/yunui/patterns";
+import { ArtifactCard, MistakeCard } from "@yuhuanowo/yunui/ai";
+import { ContextCards } from "@yuhuanowo/yunui/chat";
+import { PageEmptyState, PageLoadingState } from "@yuhuanowo/yunui/patterns";
 import { useRoomUi } from "@/features/room/store";
 import { askCompanion } from "@/features/agent/chat";
 import { useSubjects } from "@/features/tasks/subjects";
 import { InlineMath } from "./InlineMath";
 import { useStudyDoc } from "./doc-store";
-import { clearMistake, deleteKeptSource, exportUrl, listItems, listKeptSources, listMistakes, printUrl, quizFromMistakes, showAnswer, type ItemSummary, type KeptSource, type Mistake } from "./items";
+import {
+  clearMistake,
+  deleteKeptSource,
+  exportUrl,
+  kindLine,
+  listItems,
+  listKeptSources,
+  listMistakes,
+  printUrl,
+  quizFromMistakes,
+  showAnswer,
+  type ItemSummary,
+  type KeptSource,
+  type Mistake,
+} from "./items";
 
 /*
  * 資料夾's other tabs: what the student keeps from studying with the companion.
@@ -61,25 +77,37 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
   if (tab === "sources") {
     const list = sources ? inSubject(sources) : null;
     return (
-      <List loading={!list} empty={list?.length === 0 ? "還沒有存下的網頁。請夥伴查資料時，它會把值得留的頁面存在這裡，附上為什麼留。" : null}>
-        {(list ?? []).map((src) => (
-          <li key={src.id} className="group flex items-start gap-3 rounded-xl px-2 py-2 hover:bg-muted/40">
-            <IconTile size={36}>
-              <Globe />
-            </IconTile>
-            <a href={src.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="block truncate text-sm font-medium">{src.title}</span>
-              <span className="block truncate text-xs text-muted-foreground">{[src.domain, subjectName(src.subjectId), ago(src.createdAt)].filter(Boolean).join(" · ")}</span>
-              {src.note && <span className="mt-0.5 block truncate text-xs text-foreground/80">{src.note}</span>}
-            </a>
-            <IconButton
-              label={`刪掉「${src.title}」`}
-              icon={<Trash2 className="size-4" />}
-              className="shrink-0 p-1.5 opacity-70 group-hover:opacity-100"
-              onClick={() => void deleteKeptSource(src.id).then(() => setSources((xs) => xs?.filter((x) => x.id !== src.id) ?? null))}
-            />
-          </li>
-        ))}
+      <List loading={!list} empty={list?.length === 0 ? "還沒有存下的網頁。請夥伴查資料時，它會把值得留的頁面存在這裡，附上為什麼留。" : null} icon={Globe} bare>
+        <ContextCards
+          density="compact"
+          showHeader={false}
+          className="max-h-[min(52vh,440px)] max-w-none overflow-y-auto"
+          aria-label="存下的網頁"
+          role="region"
+          labels={{ openSource: (source) => `打開 ${source}` }}
+          chunks={(list ?? []).map((src) => ({
+            id: src.id,
+            title: src.title,
+            body: (
+              <>
+                <span className="block text-xs">{[subjectName(src.subjectId), ago(src.createdAt)].filter(Boolean).join(" · ")}</span>
+                {src.note && <span className="mt-0.5 block text-foreground/80">{src.note}</span>}
+              </>
+            ),
+            source: src.domain || src.url,
+            domain: src.domain || undefined,
+            icon: <Globe />,
+            href: src.url,
+            actions: (
+              <IconButton
+                label={`刪掉「${src.title}」`}
+                icon={<Trash2 className="size-4" />}
+                className="p-1.5"
+                onClick={() => void deleteKeptSource(src.id).then(() => setSources((xs) => xs?.filter((x) => x.id !== src.id) ?? null))}
+              />
+            ),
+          }))}
+        />
       </List>
     );
   }
@@ -108,38 +136,22 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
             </Button>
           </div>
         )}
-        <List loading={!list} empty={list?.length === 0 ? "還沒有錯題。做測驗答錯的題目會自動記在這裡，連續答對兩次就畢業。" : null}>
+        <List loading={!list} empty={list?.length === 0 ? "還沒有錯題。做測驗答錯的題目會自動記在這裡，連續答對兩次就畢業。" : null} icon={ClipboardCheck}>
           {(list ?? []).map((m) => (
-            <li key={m.id} className="rounded-xl px-2 py-2.5 hover:bg-muted/40">
-              <div className="flex items-start gap-3">
-                <IconTile size={32}>
-                  <ClipboardCheck />
-                </IconTile>
-                <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-sm">
-                    <InlineMath text={m.question.prompt} />
-                  </p>
-                  <p className="mt-1 text-xs text-error">你答：{m.given ? <InlineMath text={m.given} /> : "（沒作答）"}</p>
-                  <p className="text-xs text-success">
-                    答案：
-                    <InlineMath text={showAnswer(m.question)} />
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    錯了 {m.times} 次{m.rightStreak ? ` · 已連續答對 ${m.rightStreak} 次` : ""}
-                    {subjectName(m.subjectId) ? ` · ${subjectName(m.subjectId)}` : ""}
-                  </p>
-                </div>
-                <IconButton
-                  label="已經會了"
-                  icon={<Check className="size-4" />}
-                  className="shrink-0 p-1.5"
-                  onClick={() =>
-                    void clearMistake(m.id).then(() => {
-                      setMistakes((xs) => xs?.filter((x) => x.id !== m.id) ?? null);
-                    })
-                  }
-                />
-              </div>
+            <li key={m.id}>
+              <MistakeCard
+                prompt={m.question.prompt}
+                given={m.given}
+                answer={showAnswer(m.question)}
+                renderText={(t) => <InlineMath text={t} />}
+                meta={`錯了 ${m.times} 次${m.rightStreak ? ` · 已連續答對 ${m.rightStreak} 次` : ""}${subjectName(m.subjectId) ? ` · ${subjectName(m.subjectId)}` : ""}`}
+                labels={{ given: "你答", answer: "答案", noAnswer: "（沒作答）", resolve: "已經會了" }}
+                onResolve={() =>
+                  void clearMistake(m.id).then(() => {
+                    setMistakes((xs) => xs?.filter((x) => x.id !== m.id) ?? null);
+                  })
+                }
+              />
             </li>
           ))}
         </List>
@@ -151,50 +163,45 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
   return (
     <List
       loading={!list}
+      icon={tab === "notes" ? NotebookPen : ClipboardCheck}
       empty={list?.length === 0 ? (tab === "notes" ? "還沒有筆記。請夥伴「整理這份講義的重點」或「把這幾份做成期中複習包」，就會存在這裡。" : "還沒有測驗。跟夥伴說「用這份講義出 5 題考我」。") : null}
     >
       {(list ?? []).map((it) => (
-        <li key={it.id} className="group flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted/40">
-          <IconTile size={36}>{it.kind === "pack" ? <BookMarked /> : it.kind === "quiz" ? <ClipboardCheck /> : <NotebookPen />}</IconTile>
-          <Button
-            variant="ghost"
-            className="h-auto min-w-0 flex-1 flex-col items-start gap-0 rounded-md bg-transparent px-0 py-0 text-left font-normal text-foreground hover:bg-transparent hover:text-foreground focus-visible:bg-transparent active:bg-transparent"
-            onClick={() => useStudyDoc.getState().open(it.id)}
-          >
-            <span className="block w-full truncate text-sm font-medium">{it.title}</span>
-            <span className="block w-full truncate text-xs text-muted-foreground">
-              {[it.kind === "pack" ? "複習包" : it.kind === "quiz" ? `${it.size} 題` : "筆記", subjectName(it.subjectId), ago(it.updatedAt)].filter(Boolean).join(" · ")}
-            </span>
-          </Button>
-          {it.kind === "quiz" ? (
-            it.tries ? (
-              <Badge variant="outline" className="shrink-0 text-[11px] tabular-nums">
-                最高 {Math.round((it.best ?? 0) * 100)} 分
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="shrink-0 text-[11px]">
-                還沒做
-              </Badge>
-            )
-          ) : (
-            <span className="flex shrink-0 items-center opacity-70 group-hover:opacity-100">
-              <IconButton label={`匯出「${it.title}」成 Markdown`} icon={<Download className="size-4" />} className="p-1.5" onClick={() => window.open(exportUrl(it.id), "_blank")} />
-              <IconButton label={`列印「${it.title}」／存成 PDF`} icon={<Printer className="size-4" />} className="p-1.5" onClick={() => window.open(printUrl(it.id), "_blank")} />
-            </span>
-          )}
+        <li key={it.id}>
+          <ArtifactCard
+            variant="row"
+            kind={it.kind}
+            title={it.title}
+            meta={[kindLine(it.kind, it.size), subjectName(it.subjectId), ago(it.updatedAt)].filter(Boolean).join(" · ")}
+            onOpen={() => useStudyDoc.getState().open(it.id)}
+            openLabel={`打開「${it.title}」`}
+            actions={
+              it.kind === "quiz" ? (
+                <Badge variant="outline" className="text-[11px] tabular-nums">
+                  {it.tries ? `最高 ${Math.round((it.best ?? 0) * 100)} 分` : "還沒做"}
+                </Badge>
+              ) : (
+                <span className="flex items-center opacity-70 group-hover:opacity-100">
+                  <IconButton label={`匯出「${it.title}」成 Markdown`} icon={<Download className="size-4" />} className="p-1.5" onClick={() => window.open(exportUrl(it.id), "_blank")} />
+                  <IconButton label={`列印「${it.title}」／存成 PDF`} icon={<Printer className="size-4" />} className="p-1.5" onClick={() => window.open(printUrl(it.id), "_blank")} />
+                </span>
+              )
+            }
+          />
         </li>
       ))}
     </List>
   );
 }
 
-function List({ loading, empty, children }: { loading: boolean; empty: string | null; children: React.ReactNode }) {
-  if (loading)
-    return (
-      <div className="flex justify-center py-8">
-        <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="載入中" />
-      </div>
-    );
-  if (empty) return <p className="px-2 py-6 text-center text-xs text-muted-foreground">{empty}</p>;
+function List({ loading, empty, icon, bare, children }: { loading: boolean; empty: string | null; icon: React.ElementType; bare?: boolean; children: React.ReactNode }) {
+  if (loading) return <PageLoadingState compact message="載入中…" />;
+  if (empty) {
+    // the first sentence is the heading, the rest says what to do
+    const [head, ...rest] = empty.split(/(?<=。)/);
+    return <PageEmptyState compact icon={icon} title={head.replace(/。$/, "")} description={rest.join("") || undefined} />;
+  }
+  // a card list (sources) brings its own container; rows are <li>s
+  if (bare) return <>{children}</>;
   return <ul className="-mx-1 flex max-h-[min(52vh,440px)] flex-col gap-1 overflow-y-auto px-1">{children}</ul>;
 }
