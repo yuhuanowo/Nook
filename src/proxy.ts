@@ -1,24 +1,32 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * /admin answers a real 404 to anyone who isn't an admin, before the page starts streaming
- * (the page checks again on its own). The decision is the server's /api/admin/whoami, asked on the
- * container's own loopback address:
- * - not req.nextUrl.origin: behind the reverse proxy that's the public URL, and the call never came back;
- * - not the session/env directly: the proxy bundle is built without the server's runtime settings
- *   (DATABASE_URL, NOOK_ADMIN_EMAILS), so it can't decide on its own.
+ * /admin answers a real 404 to anyone the server says isn't an admin, before the page starts streaming.
+ * The page checks again on its own and is the authority: if this early check can't reach
+ * /api/admin/whoami (on the container's loopback), it lets the page decide instead of guessing "no".
+ * `x-nook-admin-check` says which way it went (ok / denied / unreachable:<why>), for debugging a deploy.
  */
 const INTERNAL = `http://127.0.0.1:${process.env.PORT || "3000"}`;
 
 export async function proxy(req: NextRequest) {
-  const r = await fetch(new URL("/api/admin/whoami", INTERNAL), { headers: { cookie: req.headers.get("cookie") ?? "" }, cache: "no-store" }).catch((e) => {
+  let verdict: string;
+  try {
+    const r = await fetch(new URL("/api/admin/whoami", INTERNAL), { headers: { cookie: req.headers.get("cookie") ?? "" }, cache: "no-store", signal: AbortSignal.timeout(4000) });
+    const body = r.ok ? ((await r.json().catch(() => null)) as { admin?: boolean } | null) : null;
+    verdict = !body ? `unreachable:${r.status}` : body.admin ? "ok" : "denied";
+  } catch (e) {
+    verdict = `unreachable:${e instanceof Error ? e.name : "error"}`;
     console.error("[nook admin] whoami check failed", e instanceof Error ? e.message : e);
-    return null;
-  });
-  const ok = r?.ok && ((await r.json().catch(() => null)) as { admin?: boolean } | null)?.admin;
-  if (ok) return NextResponse.next();
-  // a path no route serves: Next's own 404 page, with status 404
-  return NextResponse.rewrite(new URL("/_nook-admin-not-found", req.url));
+  }
+  if (verdict === "denied") {
+    // a path no route serves: Next's own 404 page, with status 404
+    const res = NextResponse.rewrite(new URL("/_nook-admin-not-found", req.url));
+    res.headers.set("x-nook-admin-check", verdict);
+    return res;
+  }
+  const res = NextResponse.next();
+  res.headers.set("x-nook-admin-check", verdict);
+  return res;
 }
 
 export const config = { matcher: ["/admin", "/admin/:path*"] };
