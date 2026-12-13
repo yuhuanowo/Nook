@@ -9,6 +9,7 @@ import type { Artifact } from "@/lib/agent/protocol";
 import { refreshThread, useChat } from "@/features/agent/chat";
 import { useRoomUi } from "@/features/room/store";
 import { useSessionUser } from "@/lib/auth/session-client";
+import { typeOf, useWidgets } from "@/features/widgets/store";
 import { cancelJob, type LibJob } from "./api";
 import { useStudyDoc } from "./doc-store";
 import { Quiz } from "./Quiz";
@@ -189,3 +190,73 @@ async function announce(j: Job) {
   window.dispatchEvent(new Event("nook:study-changed"));
   await fetch(`/api/study/jobs/${j.id}`, { method: "PATCH" }).catch(() => {});
 }
+
+type Delivery = { id: string; kind: string; text: string; action: { label: string; kind: "mistakes_quiz" | "open_companion" | "open_cards" } | null; threadId: string | null };
+
+/** 單字卡 still 不熟 (on this device: the cards live in the widget). */
+function weakCards(): number {
+  const data = useWidgets.getState().data;
+  return Object.entries(data)
+    .filter(([k]) => typeOf(k) === "cards")
+    .reduce((n, [, v]) => n + (Array.isArray(v) ? (v as { known?: boolean }[]).filter((c) => !c.known).length : 0), 0);
+}
+
+const COMMAND = { mistakes_quiz: "mistakes", open_companion: "open", open_cards: "cards" } as const;
+
+/**
+ * Reminders the student turned on (每日回顧, 每週計畫檢查, 複習提醒): asks the server what they
+ * said (which also catches up on ones missed while no server ran), and shows the newest as the
+ * companion's bubble. A review reminder adds the 單字卡 still 不熟 on this device; with none due
+ * at all it stays quiet.
+ */
+export function ReminderWatcher() {
+  const signedIn = useSessionUser((s) => !!s.user);
+  useEffect(() => {
+    if (!signedIn) return;
+    let alive = true;
+    const check = async () => {
+      const r = await fetch("/api/study/schedules/inbox", { cache: "no-store" }).catch(() => null);
+      if (!alive || !r?.ok) return;
+      const { deliveries } = (await r.json()) as { deliveries: Delivery[] };
+      for (const d of deliveries.slice(1)) void seen(d.id);
+      const d = deliveries[0];
+      if (!d) return;
+      let text = d.text;
+      const action = d.action;
+      if (d.kind === "review_due") {
+        const n = weakCards();
+        if (action?.kind === "open_cards") {
+          if (!n) return void seen(d.id);
+          text = `還有 ${n} 張單字卡不熟，翻一輪吧。`;
+        } else if (n) text += `另外還有 ${n} 張單字卡不熟。`;
+      }
+      if (useChat.getState().bubble) return; // one at a time: the next check shows it
+      useChat
+        .getState()
+        .set({
+          bubble: {
+            id: d.id,
+            label: d.kind === "daily_review" ? "每日回顧" : d.kind === "weekly_plan" ? "每週計畫檢查" : "複習提醒",
+            text,
+            ...(action ? { action: { label: action.label, command: COMMAND[action.kind] } } : {}),
+          },
+        });
+      if (d.threadId && useChat.getState().threadId === d.threadId) void refreshThread();
+      void seen(d.id);
+    };
+    void check();
+    const t = setInterval(() => void check(), 5 * 60_000);
+    const focus = () => document.visibilityState === "visible" && void check();
+    document.addEventListener("visibilitychange", focus);
+    window.addEventListener("nook:reminders-check", check);
+    return () => {
+      alive = false;
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", focus);
+      window.removeEventListener("nook:reminders-check", check);
+    };
+  }, [signedIn]);
+  return null;
+}
+
+const seen = (id: string) => fetch("/api/study/schedules/inbox", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {});

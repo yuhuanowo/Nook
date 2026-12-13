@@ -16,6 +16,7 @@ import { useSessionUser } from "@/lib/auth/session-client";
 import { useCached, writeCache } from "@/lib/cache";
 import { CompanionBehaviour, CompanionMemory, CompanionModels } from "@/features/agent/CompanionSettings";
 import { CompanionKey } from "@/features/agent/CompanionKey";
+import { CompanionReminders } from "@/features/agent/CompanionReminders";
 import { CompanionUsage } from "@/features/agent/CompanionUsage";
 
 /** Brand marks (single colour, follow the button's text colour). */
@@ -94,6 +95,7 @@ export function AccountPane() {
       <ConnectedServices />
       {user && <CalendarServices userId={user.id} />}
       <CompanionBehaviour />
+      {user && <CompanionReminders />}
       {user && <CompanionKey />}
       {user && <CompanionUsage />}
       {user && <CompanionModels />}

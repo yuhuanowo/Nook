@@ -631,6 +631,9 @@ export const studyMistakes = pgTable(
     given: text("given").notNull().default(""),
     times: integer("times").notNull().default(1),
     rightStreak: integer("right_streak").notNull().default(0),
+    /** spaced repetition: when it's due again, and its Leitner box (0 = just missed) */
+    dueAt: bigint("due_at", { mode: "number" }),
+    box: integer("box").notNull().default(0),
     resolvedAt: bigint("resolved_at", { mode: "number" }),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
     updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
@@ -707,4 +710,50 @@ export const adminAudit = pgTable(
     detail: jsonb("detail").$type<Record<string, unknown>>(),
   },
   (t) => [index("admin_audit_at_idx").on(t.at)],
+);
+
+/* ------------------------------ scheduled reminders (B4) ------------------------------ */
+
+/**
+ * Reminders a student turned on: a daily review at a time they chose, a weekly plan check, and
+ * spaced-repetition reminders for mistakes and weak cards. Off unless they turn them on.
+ */
+export const studySchedules = pgTable(
+  "study_schedules",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"daily_review" | "weekly_plan" | "review_due">().notNull(),
+    enabled: boolean("enabled").notNull().default(false),
+    /** "HH:MM" in their time zone */
+    time: text("time").notNull().default("20:00"),
+    /** weekly_plan: 0 = Sunday … 6 = Saturday */
+    weekday: integer("weekday").notNull().default(0),
+    /** minutes east of UTC (Taiwan = 480), from the page */
+    tz: integer("tz").notNull().default(480),
+    /** the local day it last ran ("YYYY-MM-DD"), so it runs once */
+    lastDay: text("last_day"),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind] })],
+);
+
+/** What a reminder said, waiting for the student (shown once as a bubble, kept in the thread). */
+export const studyDeliveries = pgTable(
+  "study_deliveries",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    text: text("text").notNull(),
+    /** a one-tap follow-up ("做錯題複習") */
+    action: jsonb("action").$type<{ label: string; kind: "mistakes_quiz" | "open_companion" | "open_cards" }>(),
+    threadId: text("thread_id"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    seenAt: bigint("seen_at", { mode: "number" }),
+  },
+  (t) => [index("study_deliveries_user_idx").on(t.userId, t.seenAt, t.createdAt)],
 );

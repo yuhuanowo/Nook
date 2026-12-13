@@ -60,6 +60,7 @@ Note: the GHCR path is lowercased by CI. Use the lowercase form (for example `gh
    | `NOOK_AGENT_TTS_MODEL` | picked (`tts` / `speech`, probed) | Reads cards aloud; without one, the browser's voice. |
    | `NOOK_AGENT_FALLBACK_MODEL` | the next offered model | Used when the main one is overloaded. |
    | `NOOK_AGENT_DAILY_LIMIT` / `NOOK_AGENT_DAILY_USD` | 40 / 0.5 | Per person per day on Nook's key: turns and spend (from the SDK's cost reports). First defaults only: an admin changes them in /admin (stored in `site_settings`), with per-person overrides. People on their own key have no limit. |
+   | `NOOK_SCHEDULER` | on | The once-a-minute check for the reminders students turned on (每日回顧, 每週計畫檢查, 複習提醒). `0` turns it off; reminders then run when the student next opens Nook. |
    | `NOOK_ADMIN_EMAILS` | — | Comma list of admin emails (case-insensitive, checked on the server). Admins get the companion's admin pieces in /admin: open models, default and fast model, limits, per-person overrides, usage across everyone. |
    | `NOOK_AGENT_NUDGE_LIMIT` | 12 | Nudges per person per day. |
    | `NOOK_AGENT_SESSION_USD` | 3 | Spend cap per conversation session (`maxBudgetUsd`). |

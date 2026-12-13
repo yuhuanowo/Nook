@@ -48,6 +48,7 @@ const TasksPanel = lazy(() => loadTasks().then((m) => ({ default: m.TasksPanel }
 const TogetherPanel = lazy(() => loadTogether().then((m) => ({ default: m.TogetherPanel })));
 const LibraryPanel = lazy(() => loadLibrary().then((m) => ({ default: m.LibraryPanel })));
 const JobWatcher = lazy(() => import("@/features/library/Jobs").then((m) => ({ default: m.JobWatcher })));
+const ReminderWatcher = lazy(() => import("@/features/library/Jobs").then((m) => ({ default: m.ReminderWatcher })));
 const StudyDocViewer = lazy(() => import("@/features/library/StudyDoc").then((m) => ({ default: m.StudyDocViewer })));
 
 function SignedInOnly({ children }: { children: React.ReactNode }) {
@@ -157,6 +158,7 @@ function ToolBar() {
       <SignedInOnly>
         <Suspense fallback={null}>
           <JobWatcher />
+          <ReminderWatcher />
         </Suspense>
       </SignedInOnly>
       {panel === "companion" && (

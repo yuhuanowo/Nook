@@ -181,6 +181,10 @@ const norm = (s: string) =>
     .normalize("NFKC")
     .replace(/[\s，。,.、；;：:！!？?「」『』"'`()（）$\\]/g, "");
 
+/** Spaced repetition (Leitner): box 0 → 1 day, then 3, 7, 14 days. Pure, for tests. */
+export const BOX_DAYS = [1, 3, 7, 14];
+export const dueIn = (box: number, now = Date.now()) => now + BOX_DAYS[Math.min(box, BOX_DAYS.length - 1)] * 86_400_000;
+
 /** Exact grading for closed questions; short answers match when equal after normalising. Pure, for tests. */
 export function gradeLocal(q: QuizQuestion, a: Answer): boolean | null {
   if (a === null || a === undefined || a === "") return false;
@@ -253,7 +257,7 @@ export async function gradeQuiz(userId: string, quizId: string, answers: Record<
 
   // 錯題本: wrong → add (or count again); right on a question already logged → streak, cleared after two
   const open = await db
-    .select({ id: studyMistakes.id, question: studyMistakes.question, rightStreak: studyMistakes.rightStreak, times: studyMistakes.times })
+    .select({ id: studyMistakes.id, question: studyMistakes.question, rightStreak: studyMistakes.rightStreak, times: studyMistakes.times, box: studyMistakes.box })
     .from(studyMistakes)
     .where(and(eq(studyMistakes.userId, userId), isNull(studyMistakes.resolvedAt)));
   const key = (q: QuizQuestion) => norm(q.prompt).slice(0, 200);
@@ -265,14 +269,19 @@ export async function gradeQuiz(userId: string, quizId: string, answers: Record<
       if (m)
         await db
           .update(studyMistakes)
-          .set({ times: m.times + 1, rightStreak: 0, given: show(q, answers[q.id] ?? null), updatedAt: now })
+          // missed (again): back to the first box, due tomorrow
+          .set({ times: m.times + 1, rightStreak: 0, box: 0, dueAt: dueIn(0, now), given: show(q, answers[q.id] ?? null), updatedAt: now })
           .where(eq(studyMistakes.id, m.id));
-      else await db.insert(studyMistakes).values({ id: randomUUID(), userId, subjectId: quiz.subjectId, quizId, question: q, given: show(q, answers[q.id] ?? null), createdAt: now, updatedAt: now });
+      else
+        await db
+          .insert(studyMistakes)
+          .values({ id: randomUUID(), userId, subjectId: quiz.subjectId, quizId, question: q, given: show(q, answers[q.id] ?? null), box: 0, dueAt: dueIn(0, now), createdAt: now, updatedAt: now });
     } else if (m) {
       const streak = m.rightStreak + 1;
+      const box = (m.box ?? 0) + 1;
       await db
         .update(studyMistakes)
-        .set({ rightStreak: streak, updatedAt: now, ...(streak >= 2 ? { resolvedAt: now } : {}) })
+        .set({ rightStreak: streak, box, dueAt: dueIn(box, now), updatedAt: now, ...(streak >= 2 ? { resolvedAt: now } : {}) })
         .where(eq(studyMistakes.id, m.id));
     }
   }
@@ -289,7 +298,7 @@ export async function lastAttempt(userId: string, quizId: string) {
   return a ?? null;
 }
 
-export async function listMistakes(userId: string, opts: { subjectId?: string | null; resolved?: boolean; limit?: number } = {}) {
+export async function listMistakes(userId: string, opts: { subjectId?: string | null; resolved?: boolean; limit?: number; dueBy?: number } = {}) {
   return getServerDb()
     .select({
       id: studyMistakes.id,
@@ -300,6 +309,8 @@ export async function listMistakes(userId: string, opts: { subjectId?: string | 
       times: studyMistakes.times,
       rightStreak: studyMistakes.rightStreak,
       resolvedAt: studyMistakes.resolvedAt,
+      dueAt: studyMistakes.dueAt,
+      box: studyMistakes.box,
       updatedAt: studyMistakes.updatedAt,
     })
     .from(studyMistakes)
@@ -307,6 +318,7 @@ export async function listMistakes(userId: string, opts: { subjectId?: string | 
       and(
         eq(studyMistakes.userId, userId),
         opts.resolved ? sql`${studyMistakes.resolvedAt} is not null` : isNull(studyMistakes.resolvedAt),
+        ...(opts.dueBy !== undefined ? [sql`coalesce(${studyMistakes.dueAt}, 0) <= ${opts.dueBy}`] : []),
         ...(opts.subjectId !== undefined ? [opts.subjectId === null ? isNull(studyMistakes.subjectId) : eq(studyMistakes.subjectId, opts.subjectId)] : []),
       ),
     )
@@ -322,8 +334,11 @@ export async function resolveMistake(userId: string, id: string) {
 }
 
 /** A review quiz straight from the mistake log (no model needed): the most-missed open ones first. */
-export async function quizFromMistakes(userId: string, opts: { subjectId?: string | null; n?: number } = {}): Promise<Item | null> {
-  const ms = await listMistakes(userId, { subjectId: opts.subjectId, limit: opts.n ?? 10 });
+export async function quizFromMistakes(userId: string, opts: { subjectId?: string | null; n?: number; dueOnly?: boolean } = {}): Promise<Item | null> {
+  // the ones due for review first, then the most-missed of the rest
+  const n = opts.n ?? 10;
+  const due = await listMistakes(userId, { subjectId: opts.subjectId, limit: n, dueBy: Date.now() });
+  const ms = opts.dueOnly || due.length >= n ? due : [...due, ...(await listMistakes(userId, { subjectId: opts.subjectId, limit: n })).filter((m) => !due.some((d) => d.id === m.id))].slice(0, n);
   if (!ms.length) return null;
   return saveQuiz(userId, {
     title: `錯題複習 · ${ms.length} 題`,

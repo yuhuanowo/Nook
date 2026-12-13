@@ -61,6 +61,18 @@ export async function runCommand(command: string): Promise<string | null> {
     case "open":
       useRoomUi.getState().openPanel("companion");
       return null;
+    case "mistakes": {
+      // a review quiz from the mistakes that are due (spaced repetition), opened right away
+      const [{ quizFromMistakes }, { useStudyDoc }] = await Promise.all([import("@/features/library/items"), import("@/features/library/doc-store")]);
+      const r = await quizFromMistakes();
+      if (!r) return "錯題本是空的";
+      useStudyDoc.getState().open(r.quiz.id);
+      return null;
+    }
+    case "cards":
+      // the 單字卡 live on 主畫面
+      useRoomPrefs.getState().set({ mode: "desk" });
+      return "到主畫面翻單字卡";
   }
   return null;
 }

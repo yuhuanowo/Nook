@@ -60,6 +60,7 @@
    | `NOOK_AGENT_TTS_MODEL` | 自動挑（`tts`／`speech`，會探測） | 唸單字卡；沒有就用瀏覽器的聲音 |
    | `NOOK_AGENT_FALLBACK_MODEL` | 下一個可用模型 | 主要模型過載時用 |
    | `NOOK_AGENT_DAILY_LIMIT`／`NOOK_AGENT_DAILY_USD` | 40／0.5 | 用 Nook 金鑰時每人每天：次數與花費（依 SDK 回報的費用）。只是第一次的預設：管理員在 /admin 改（存在 `site_settings`），也能替個人設定。用自己金鑰的人不受限 |
+   | `NOOK_SCHEDULER` | 開 | 每分鐘檢查學生打開的提醒（每日回顧、每週計畫檢查、複習提醒）。設 `0` 關掉；提醒改在學生下次打開 Nook 時跑 |
    | `NOOK_ADMIN_EMAILS` | — | 管理員的 email，逗號分隔（不分大小寫，在伺服器檢查）。管理員在 /admin 看得到夥伴的管理：開放哪些模型、預設和快速模型、額度、個人設定、所有人的用量 |
    | `NOOK_AGENT_NUDGE_LIMIT` | 12 | 每人每天的主動提醒數 |
    | `NOOK_AGENT_SESSION_USD` | 3 | 每個對話 session 的花費上限（`maxBudgetUsd`） |

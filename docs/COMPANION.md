@@ -158,6 +158,18 @@ On the current gateway: vision = qwen4-35b-a3b (the chat model reads the probe),
 - **In the thread:** a job card (YunUI `AgentTimeline` task rows, progress, 停止) follows it; when it's done the card shows the result, a message 「背景工作完成：…」 with the note / pack / quiz lands in the thread, and the live session is told, so "改一下剛才那份" works.
 - **Elsewhere in Nook:** a watcher notices the job finishing and says so in the companion's bubble by its dock icon (or a toast while the panel is open); jobs that finished while the page was closed are announced on the next visit (`seen`). A job cut off by a restart is marked failed after 10 minutes.
 
+### 5f. Scheduled reminders (B4)
+
+- **Opt-in:** 設定 → 帳號 → 定時提醒, all off until turned on (`study_schedules`, per person, in their time zone):
+  - 每日回顧 at a chosen time: the fast model writes 2–3 sentences from today's synced numbers (focus minutes, tasks done and open, mistakes due). Uses a model.
+  - 每週計畫檢查 on a weekday and time: the plan's progress and the week's minutes by subject, and a question about next week. Uses a model.
+  - 複習提醒: mistakes whose spaced-repetition day has come, plus the 單字卡 still 不熟 on this device. No model.
+- **Spaced repetition:** each mistake has a Leitner box and a due time: missed → due in 1 day; right → 3, 7, 14 days; two right in a row graduates it. 用錯題出一份測驗 and the reminder's 做錯題複習 take the due ones first.
+- **When it runs:** a once-a-minute tick in the server (started from instrumentation in production; `NOOK_SCHEDULER=0` turns it off), and a catch-up when the student opens Nook (`/api/study/schedules/inbox`), so nothing is lost while no server runs. A run is claimed per local day, so it never repeats.
+- **Cost:** only the reminders a student turned on run a model. On Nook's key a model run counts as one turn and its cost against their quota; out of quota, the daily and weekly reminders fall back to the plain numbers. On their own key it's theirs.
+- **Where it lands:** a delivery shown once as the companion's bubble with a one-tap action (做錯題複習 opens a review quiz, 翻單字卡 goes to 主畫面, 跟夥伴聊聊), and a nudge in their latest thread. A review reminder with nothing due and no weak cards stays quiet.
+- Development: `POST /api/study/schedules/run {kind, daysAhead?}` runs one now, as if days had passed (404 in production).
+
 ### 5c. Keys, admin and usage
 
 - **Two modes side by side.** By default the companion runs on Nook's key (`ANTHROPIC_BASE_URL` + key) within the free quota. A student can instead bring their own key: 設定 → 帳號 → 用自己的金鑰 (an Anthropic-compatible key + gateway URL, 測試連線 calls its `/v1/models`).

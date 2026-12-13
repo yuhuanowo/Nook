@@ -147,7 +147,19 @@ export interface Moment {
   /** the chip ("剛專注完 25 分 · 微積分") */
   label: string;
 }
-export const MOMENT_KINDS = ["session_done", "break_over", "first_open", "evening_review", "exam_no_plan", "streak_risk", "followup", "plan_task_done"] as const;
+export const MOMENT_KINDS = [
+  "session_done",
+  "break_over",
+  "first_open",
+  "evening_review",
+  "exam_no_plan",
+  "streak_risk",
+  "followup",
+  "plan_task_done",
+  "scheduled_review",
+  "plan_check",
+  "review_due",
+] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
 /** A suggested action on a nudge: a local command the page can run without the model. */

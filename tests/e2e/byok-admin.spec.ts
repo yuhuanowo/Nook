@@ -33,7 +33,7 @@ test.afterAll(async () => {
 async function openAccount(page: Page) {
   await page.getByRole("button", { name: /帳號：/ }).first().click();
   const d = page.getByRole("dialog");
-  await expect(d.getByText("用自己的金鑰")).toBeVisible({ timeout: 20_000 });
+  await expect(d.getByText("用自己的金鑰", { exact: true })).toBeVisible({ timeout: 20_000 });
   return d;
 }
 

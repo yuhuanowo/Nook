@@ -1,0 +1,260 @@
+import { randomUUID } from "node:crypto";
+import { and, desc, eq, gte, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { getServerDb } from "@/lib/db/server";
+import { focusSessions, studyDeliveries, studyMistakes, studySchedules, subjects, tasks } from "@/lib/db/schema";
+
+/*
+ * Scheduled reminders (B4). All off until the student turns one on (設定 → 帳號 → 定時提醒):
+ *   daily_review  每日回顧 at a time they choose — the fast model writes 2–3 sentences from
+ *                 today's real numbers (focus minutes, tasks done, mistakes due). Uses a model.
+ *   weekly_plan   每週計畫檢查 on a weekday + time — the fast model looks at the plan and the
+ *                 week's minutes by subject. Uses a model.
+ *   review_due    複習提醒 — mistakes whose spaced-repetition day has come (no model; the page
+ *                 adds the 單字卡 it still has as 不熟).
+ * They run on the server's minute tick and, as a catch-up, when the student next opens Nook;
+ * a claimed run (last_day) never repeats. A model run goes through the student's credentials
+ * and counts against Nook's quota on Nook's key; out of quota, the daily review falls back to
+ * the plain numbers. What a reminder says is a delivery (shown once as the companion's bubble)
+ * and a nudge in their latest thread.
+ */
+
+export type ScheduleKind = "daily_review" | "weekly_plan" | "review_due";
+export const KINDS: ScheduleKind[] = ["daily_review", "weekly_plan", "review_due"];
+export const USES_MODEL: Record<ScheduleKind, boolean> = { daily_review: true, weekly_plan: true, review_due: false };
+const DEFAULTS: Record<ScheduleKind, { time: string; weekday: number }> = {
+  daily_review: { time: "21:30", weekday: 0 },
+  weekly_plan: { time: "20:00", weekday: 0 },
+  review_due: { time: "19:00", weekday: 0 },
+};
+
+export interface Schedule {
+  kind: ScheduleKind;
+  enabled: boolean;
+  time: string;
+  weekday: number;
+  tz: number;
+  lastDay: string | null;
+}
+
+/** The student's local day, time and weekday. Pure, for tests. */
+export function localNow(tz: number, now = Date.now()) {
+  const d = new Date(now + tz * 60_000);
+  return { day: d.toISOString().slice(0, 10), hhmm: d.toISOString().slice(11, 16), weekday: d.getUTCDay() };
+}
+
+/** Is it time (and not run yet today)? Pure, for tests. */
+export function isDue(s: Pick<Schedule, "enabled" | "kind" | "time" | "weekday" | "tz" | "lastDay">, now = Date.now()): boolean {
+  if (!s.enabled) return false;
+  const n = localNow(s.tz, now);
+  if (s.lastDay === n.day) return false;
+  if (s.kind === "weekly_plan" && n.weekday !== s.weekday) return false;
+  return n.hhmm >= s.time;
+}
+
+export async function getSchedules(userId: string): Promise<Schedule[]> {
+  const rows = await getServerDb().select().from(studySchedules).where(eq(studySchedules.userId, userId));
+  return KINDS.map((kind) => {
+    const r = rows.find((x) => x.kind === kind);
+    return r ? { kind, enabled: r.enabled, time: r.time, weekday: r.weekday, tz: r.tz, lastDay: r.lastDay } : { kind, enabled: false, ...DEFAULTS[kind], tz: 480, lastDay: null };
+  });
+}
+
+export async function saveSchedule(userId: string, kind: ScheduleKind, patch: Partial<Pick<Schedule, "enabled" | "time" | "weekday" | "tz">>): Promise<Schedule[]> {
+  const cur = (await getSchedules(userId)).find((s) => s.kind === kind)!;
+  const next = {
+    enabled: patch.enabled ?? cur.enabled,
+    time: /^\d{2}:\d{2}$/.test(patch.time ?? "") ? patch.time! : cur.time,
+    weekday: patch.weekday !== undefined && patch.weekday >= 0 && patch.weekday <= 6 ? Math.round(patch.weekday) : cur.weekday,
+    tz: patch.tz !== undefined && Math.abs(patch.tz) <= 14 * 60 ? Math.round(patch.tz) : cur.tz,
+  };
+  // turning one on (or moving its time) today shouldn't fire it for a time already past: it starts tomorrow
+  const today = localNow(next.tz).day;
+  const passed = localNow(next.tz).hhmm >= next.time;
+  const lastDay = next.enabled && (!cur.enabled || patch.time) && passed ? today : cur.lastDay;
+  await getServerDb()
+    .insert(studySchedules)
+    .values({ userId, kind, ...next, lastDay, updatedAt: Date.now() })
+    .onConflictDoUpdate({ target: [studySchedules.userId, studySchedules.kind], set: { ...next, lastDay, updatedAt: Date.now() } });
+  return getSchedules(userId);
+}
+
+/** Claim today's run (so two servers, or a tick and a visit, don't both run it). */
+async function claim(userId: string, kind: ScheduleKind, day: string): Promise<boolean> {
+  const r = await getServerDb()
+    .update(studySchedules)
+    .set({ lastDay: day, updatedAt: Date.now() })
+    .where(and(eq(studySchedules.userId, userId), eq(studySchedules.kind, kind), or(isNull(studySchedules.lastDay), sql`${studySchedules.lastDay} <> ${day}`)))
+    .returning({ kind: studySchedules.kind });
+  return r.length > 0;
+}
+
+/** Run whatever is due: for everyone (the minute tick) or one person (catch-up on a visit). */
+export async function runDue(onlyUser?: string, now = Date.now()): Promise<number> {
+  const db = getServerDb();
+  const rows = await db
+    .select()
+    .from(studySchedules)
+    .where(and(eq(studySchedules.enabled, true), ...(onlyUser ? [eq(studySchedules.userId, onlyUser)] : [])));
+  let ran = 0;
+  for (const r of rows) {
+    const s: Schedule = { kind: r.kind, enabled: r.enabled, time: r.time, weekday: r.weekday, tz: r.tz, lastDay: r.lastDay };
+    if (!isDue(s, now)) continue;
+    if (!(await claim(r.userId, r.kind, localNow(r.tz, now).day))) continue;
+    try {
+      const { asUser } = await import("@/lib/agent/creds");
+      await asUser(r.userId, () => runOne(r.userId, s, now));
+      ran++;
+    } catch (e) {
+      console.warn("[schedule]", r.kind, e instanceof Error ? e.message : e);
+    }
+  }
+  return ran;
+}
+
+/** What today looked like, from the synced rows (no model). */
+async function todayFacts(userId: string, tz: number, now: number) {
+  const db = getServerDb();
+  const { day } = localNow(tz, now);
+  const start = Date.parse(`${day}T00:00:00Z`) - tz * 60_000;
+  const [mins] = await db
+    .select({ ms: sql<number>`coalesce(sum(${focusSessions.durationMs}), 0)::bigint` })
+    .from(focusSessions)
+    .where(and(eq(focusSessions.userId, userId), eq(focusSessions.phase, "focus"), gte(focusSessions.endedAt, start), isNull(focusSessions.deletedAt)));
+  const done = await db
+    .select({ title: tasks.title })
+    .from(tasks)
+    .where(and(eq(tasks.userId, userId), isNotNull(tasks.completedAt), gte(tasks.completedAt, start), isNull(tasks.deletedAt)))
+    .limit(10);
+  const open = await db
+    .select({ title: tasks.title })
+    .from(tasks)
+    .where(and(eq(tasks.userId, userId), eq(tasks.day, day), isNull(tasks.completedAt), isNull(tasks.deletedAt)))
+    .limit(10);
+  return { day, minutes: Math.round(Number(mins?.ms ?? 0) / 60_000), done: done.map((t) => t.title), open: open.map((t) => t.title), due: await dueCount(userId, now) };
+}
+
+const dueCount = async (userId: string, now: number) => {
+  const [r] = await getServerDb()
+    .select({ n: sql<number>`count(*)::int` })
+    .from(studyMistakes)
+    .where(and(eq(studyMistakes.userId, userId), isNull(studyMistakes.resolvedAt), lte(sql`coalesce(${studyMistakes.dueAt}, 0)`, now)));
+  return Number(r?.n ?? 0);
+};
+
+async function runOne(userId: string, s: Schedule, now: number) {
+  if (s.kind === "review_due") {
+    const n = await dueCount(userId, now);
+    // no mistakes due: the page decides (it knows the 單字卡 still 不熟; with none either, it stays quiet)
+    if (!n) return deliver(userId, s.kind, "到了複習時間。", { label: "翻單字卡", kind: "open_cards" }, "複習提醒", false);
+    return deliver(userId, s.kind, `有 ${n} 題錯題到了該複習的時候，花幾分鐘做一下，記得會更牢。`, { label: "做錯題複習", kind: "mistakes_quiz" }, "複習提醒");
+  }
+  const facts = await todayFacts(userId, s.tz, now);
+  const { canTakeTurn, takeTurn, addCost } = await import("@/lib/agent/usage");
+  const budget = await canTakeTurn(userId);
+  if (s.kind === "daily_review") {
+    const plain = `今天專注了 ${facts.minutes} 分鐘${facts.done.length ? `，完成「${facts.done.slice(0, 3).join("」「")}」` : ""}。${facts.open.length ? `還有 ${facts.open.length} 項沒做完，可以排到明天。` : ""}${facts.due ? `有 ${facts.due} 題錯題該複習了。` : ""}`;
+    if (!budget.ok) return deliver(userId, s.kind, plain, facts.due ? { label: "做錯題複習", kind: "mistakes_quiz" } : { label: "跟夥伴聊聊", kind: "open_companion" }, "每日回顧");
+    const { structured } = await import("@/lib/agent/fast");
+    const r = await structured<{ say: string }>(
+      `今天（${facts.day}）：專注 ${facts.minutes} 分鐘；完成的任務：${facts.done.join("、") || "沒有"}；今天還沒做完的：${facts.open.join("、") || "沒有"}；到期的錯題：${facts.due} 題。`,
+      { type: "object", properties: { say: { type: "string", maxLength: 160 } }, required: ["say"] },
+      {
+        system: "你是溫暖、不囉嗦的讀書夥伴。用 2～3 句繁體中文幫學生回顧今天：先具體肯定做到的（用數字），再提一件明天可以接著做的事。不要說教，不要用驚嘆號堆疊。",
+        timeoutMs: 40_000,
+        kind: "nudge",
+      },
+    ).catch(() => ({ value: null, costUsd: 0 }));
+    await takeTurn(userId);
+    if (r.costUsd) await addCost(userId, r.costUsd, true);
+    return deliver(userId, s.kind, r.value?.say?.trim() || plain, facts.due ? { label: "做錯題複習", kind: "mistakes_quiz" } : { label: "跟夥伴聊聊", kind: "open_companion" }, "每日回顧");
+  }
+  // weekly_plan
+  const { getPlan, planStatus } = await import("@/lib/agent/plans");
+  const plan = await getPlan(userId);
+  const week = await weekBySubject(userId, s.tz, now);
+  const plain = plan
+    ? `這週的讀書計畫「${plan.goal}」：${(() => {
+        const st = planStatus(plan, facts.day);
+        return `排了 ${st.planned} 分鐘，讀了 ${st.done} 分鐘${st.behind.length ? `，落後 ${st.behind.length} 項` : ""}`;
+      })()}。要不要一起調整下週？`
+    : `這週專注了 ${week.reduce((n, x) => n + x.minutes, 0)} 分鐘。還沒有讀書計畫，要不要一起排下週？`;
+  if (!budget.ok) return deliver(userId, s.kind, plain, { label: "一起排下週", kind: "open_companion" }, "每週計畫檢查");
+  const { structured } = await import("@/lib/agent/fast");
+  const r = await structured<{ say: string }>(
+    `${plan ? `計畫：${plan.goal}（到 ${plan.until}）；${JSON.stringify(planStatus(plan, facts.day))}` : "還沒有讀書計畫"}\n這 7 天每科專注分鐘：${week.map((w) => `${w.subject} ${w.minutes}`).join("、") || "沒有紀錄"}`,
+    { type: "object", properties: { say: { type: "string", maxLength: 200 } }, required: ["say"] },
+    { system: "你是讀書夥伴，每週幫學生看一次計畫。用 2～3 句繁體中文：這週的進度（數字）、哪一科最需要補、問他要不要一起調整下週。語氣平實。", timeoutMs: 40_000, kind: "nudge" },
+  ).catch(() => ({ value: null, costUsd: 0 }));
+  await takeTurn(userId);
+  if (r.costUsd) await addCost(userId, r.costUsd, true);
+  return deliver(userId, s.kind, r.value?.say?.trim() || plain, { label: "一起排下週", kind: "open_companion" }, "每週計畫檢查");
+}
+
+async function weekBySubject(userId: string, tz: number, now: number) {
+  const db = getServerDb();
+  const since = now - 7 * 86_400_000;
+  const rows = await db
+    .select({ subject: subjects.name, ms: sql<number>`coalesce(sum(${focusSessions.durationMs}), 0)::bigint` })
+    .from(focusSessions)
+    .leftJoin(subjects, eq(subjects.id, focusSessions.subjectId))
+    .where(and(eq(focusSessions.userId, userId), eq(focusSessions.phase, "focus"), gte(focusSessions.endedAt, since), isNull(focusSessions.deletedAt)))
+    .groupBy(subjects.name);
+  void tz;
+  return rows.map((r) => ({ subject: r.subject ?? "未分類", minutes: Math.round(Number(r.ms) / 60_000) }));
+}
+
+/** Keep what a reminder says, and put it in their latest thread as a nudge. An empty text records nothing. */
+async function deliver(userId: string, kind: ScheduleKind, text: string, action: { label: string; kind: "mistakes_quiz" | "open_companion" | "open_cards" } | null, label: string, inThread = true) {
+  if (!text) return;
+  const { addMessage, ensureThread, listThreads } = await import("@/lib/agent/threads");
+  let threadId: string | null = null;
+  if (inThread) {
+    const [latest] = await listThreads(userId, 1);
+    threadId = latest?.id ?? randomUUID();
+    await ensureThread(userId, threadId);
+    const moment = { kind: kind === "daily_review" ? "scheduled_review" : kind === "weekly_plan" ? "plan_check" : "review_due", label } as const;
+    await addMessage(userId, threadId, { id: randomUUID(), role: "nudge", text, createdAt: Date.now(), data: { moment } });
+  }
+  await getServerDb().insert(studyDeliveries).values({ id: randomUUID(), userId, kind, text, action, threadId, createdAt: Date.now() });
+}
+
+/** Deliveries not shown yet (newest first). */
+export async function unseenDeliveries(userId: string) {
+  return getServerDb()
+    .select({
+      id: studyDeliveries.id,
+      kind: studyDeliveries.kind,
+      text: studyDeliveries.text,
+      action: studyDeliveries.action,
+      threadId: studyDeliveries.threadId,
+      createdAt: studyDeliveries.createdAt,
+    })
+    .from(studyDeliveries)
+    .where(and(eq(studyDeliveries.userId, userId), isNull(studyDeliveries.seenAt)))
+    .orderBy(desc(studyDeliveries.createdAt))
+    .limit(5);
+}
+
+export async function markDeliverySeen(userId: string, id: string) {
+  await getServerDb()
+    .update(studyDeliveries)
+    .set({ seenAt: Date.now() })
+    .where(and(eq(studyDeliveries.userId, userId), eq(studyDeliveries.id, id)));
+}
+
+/* ------------------------------ the server's minute tick ------------------------------ */
+
+const g = globalThis as { __nookScheduler?: ReturnType<typeof setInterval> };
+
+/** Start the once-a-minute check (instrumentation, production; NOOK_SCHEDULER=0 turns it off). */
+export function startScheduler() {
+  if (g.__nookScheduler || process.env.NOOK_SCHEDULER === "0" || !process.env.DATABASE_URL) return;
+  g.__nookScheduler = setInterval(() => void runDue().catch((e) => console.warn("[schedule]", e instanceof Error ? e.message : e)), 60_000);
+  g.__nookScheduler.unref?.();
+}
+
+/** Development and tests only: run one reminder now, whatever the time. */
+export async function runNow(userId: string, kind: ScheduleKind, at = Date.now()) {
+  const s = (await getSchedules(userId)).find((x) => x.kind === kind)!;
+  await runOne(userId, { ...s, enabled: true }, at);
+}
