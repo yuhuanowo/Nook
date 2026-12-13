@@ -143,6 +143,18 @@ On the current gateway: vision = qwen4-35b-a3b (the chat model reads the probe),
 - **Empty state:** a greeting that uses what it knows ("早，離微積分期中還有 6 天"), and 3 to 4 suggestions built from your real day, not generic ones.
 - **Nudges in the thread:** a slim row with the moment chip and the suggested action.
 
+### 5c. Keys, admin and usage
+
+- **Two modes side by side.** By default the companion runs on Nook's key (`ANTHROPIC_BASE_URL` + key) within the free quota. A student can instead bring their own key: 設定 → 帳號 → 用自己的金鑰 (an Anthropic-compatible key + gateway URL, 測試連線 calls its `/v1/models`).
+  - The key is sealed with AES-256-GCM (key derived from `BETTER_AUTH_SECRET`, purpose `nook-byok`, the CalDAV scheme) in `user_ai_settings`, never sent back (••••last4), replaceable and removable. The URL gets the CalDAV SSRF guard (https, no private addresses; `NOOK_CALDAV_ALLOW_PRIVATE=1` is development only) and redirects are refused.
+  - `src/lib/agent/creds.ts`: each request runs inside `withCreds()` (AsyncLocalStorage). The SDK session's `env`, model discovery, model roles, OCR, embeddings, fast jobs, web-search probes and the usage ledger read `creds()`, so a student on their own key gets their own model list and roles (cached per gateway + key) and every job started for them, background ones included, uses their key. A switch closes the live session so the next turn starts on the right key.
+  - Their own key's work never counts against Nook's quota. If their key fails, the error says so (`own_key`) with 改用 Nook 提供的; there is no silent fallback.
+- **Admin** (`NOOK_ADMIN_EMAILS`, `src/lib/auth/admin.ts`, routes `/api/admin/companion/*`, components `src/features/admin/CompanionAdmin.tsx` and `AiUsage.tsx`, mounted by the /admin console; a development preview is at `/dev/companion-admin`):
+  - which gateway models are open to everyone (ModelAvatar + switch per model, or 全部開放), the default and fast model, the default daily limits, per-person limits and a pause; stored in `site_settings` (env values are the first defaults) and read from a 30-second cache;
+  - usage across everyone: today / 7 / 30 days, by model, tokens and cost, Nook's key vs people's own, the top people, a daily chart.
+- **Usage, for the student** (設定 → 帳號 → 用量): today and this month, calls / tokens / cost by model, split into Nook 提供 and 你的金鑰, plus what is left of today's free quota.
+  - Ledger `ai_usage`: every model call with who paid. Turns record the SDK's `modelUsage` per model; the SDK reports it as running totals per session (a resumed session starts from its saved total), so the last totals are kept on the thread (`usage_totals`) and each turn records only its own share. Fast jobs (titles, nudges, memory, grading) record their `modelUsage`; OCR, embeddings and capability checks record tokens from the gateway's response, with no price (shown as —).
+
 ## Claude Agent SDK capabilities
 
 The companion is built on `@anthropic-ai/claude-agent-sdk` 0.3.333. Every capability the SDK offers is listed below, with how Nook uses it or why it doesn't. Code: `src/lib/agent/session.ts` (the session), `agents.ts`, `env.ts`, `session-store.ts`, `search.ts`, `fast.ts`, `agent-plugin/`.

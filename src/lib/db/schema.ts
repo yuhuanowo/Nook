@@ -4,7 +4,7 @@
  * from one global sequence (`sync_seq`) and re-drawn on each upsert.
  */
 import { sql } from "drizzle-orm";
-import { bigint, boolean, customType, doublePrecision, index, integer, jsonb, pgSequence, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, bigint, boolean, customType, doublePrecision, index, integer, jsonb, pgSequence, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /* ------------------------------ Better Auth ------------------------------ */
 
@@ -319,6 +319,11 @@ export const companionThreads = pgTable(
     distilledAt: bigint("distilled_at", { mode: "number" }),
     /** the Claude Agent SDK session that carries this conversation (resumed on any device or after a restart) */
     sessionId: text("session_id"),
+    /**
+     * The SDK reports cost and per-model usage cumulatively for a session (and a resumed one starts
+     * from its saved total); the last totals seen are kept here so each turn records only its own share.
+     */
+    usageTotals: jsonb("usage_totals").$type<{ cost: number; models: Record<string, { in: number; out: number; cost: number }> }>(),
   },
   (t) => [index("companion_threads_user_idx").on(t.userId, t.updatedAt)],
 );
@@ -510,6 +515,8 @@ export const studyChunks = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     fileId: text("file_id").references(() => studyFiles.id, { onDelete: "cascade" }),
+    /** a note or study pack's text (searchable like the files) */
+    itemId: text("item_id").references((): AnyPgColumn => studyItems.id, { onDelete: "cascade" }),
     subjectId: text("subject_id"),
     page: integer("page").notNull().default(1),
     ord: integer("ord").notNull().default(0),
@@ -547,4 +554,131 @@ export const studyJobs = pgTable(
     updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   },
   (t) => [index("study_jobs_user_idx").on(t.userId, t.createdAt)],
+);
+
+/* ------------------------------ what the student keeps ------------------------------ */
+
+export type QuizQuestion = {
+  id: string;
+  type: "single" | "multi" | "truefalse" | "short";
+  prompt: string;
+  choices?: string[];
+  /** index for single, indexes for multi, boolean for truefalse, the expected text for short */
+  answer: number | number[] | boolean | string;
+  explanation: string;
+  source?: { fileId?: string; name?: string; page?: number };
+};
+
+/** Notes, study packs (讀書指南 / 複習包) and quizzes the companion made with the student. */
+export const studyItems = pgTable(
+  "study_items",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    subjectId: text("subject_id"),
+    kind: text("kind").$type<"note" | "pack" | "quiz">().notNull(),
+    title: text("title").notNull(),
+    /** Markdown (notes and packs; a quiz's intro) */
+    body: text("body").notNull().default(""),
+    questions: jsonb("questions").$type<QuizQuestion[]>(),
+    sources: jsonb("sources").$type<{ fileId?: string; name?: string; page?: number }[]>().notNull().default([]),
+    threadId: text("thread_id"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("study_items_user_idx").on(t.userId, t.kind, t.createdAt)],
+);
+
+/** One try at a quiz: what was answered and how it was graded. */
+export const quizAttempts = pgTable(
+  "quiz_attempts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    quizId: text("quiz_id")
+      .notNull()
+      .references(() => studyItems.id, { onDelete: "cascade" }),
+    answers: jsonb("answers").$type<Record<string, unknown>>().notNull(),
+    results: jsonb("results").$type<{ id: string; correct: boolean; feedback?: string }[]>().notNull(),
+    score: doublePrecision("score").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("quiz_attempts_quiz_idx").on(t.quizId, t.createdAt)],
+);
+
+/** 錯題本: every question answered wrong, until it's answered right twice in a row. */
+export const studyMistakes = pgTable(
+  "study_mistakes",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    subjectId: text("subject_id"),
+    quizId: text("quiz_id").references(() => studyItems.id, { onDelete: "set null" }),
+    question: jsonb("question").$type<QuizQuestion>().notNull(),
+    given: text("given").notNull().default(""),
+    times: integer("times").notNull().default(1),
+    rightStreak: integer("right_streak").notNull().default(0),
+    resolvedAt: bigint("resolved_at", { mode: "number" }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("study_mistakes_user_idx").on(t.userId, t.resolvedAt, t.updatedAt)],
+);
+
+/* ------------------------------ site settings, own keys, usage ------------------------------ */
+
+/** Settings an admin changes in /admin (env values are only the first defaults). key → JSON value. */
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<Record<string, unknown>>().notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  updatedBy: text("updated_by"),
+});
+
+/** Per person: their own gateway key (BYOK, sealed), and limits an admin set for them. */
+export const userAiSettings = pgTable("user_ai_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** sealed with a key derived from BETTER_AUTH_SECRET; never sent to the browser */
+  ownKey: text("own_key"),
+  ownBase: text("own_base"),
+  ownLast4: text("own_last4"),
+  /** use their key for the companion (false = Nook's, the key stays saved) */
+  useOwn: boolean("use_own").notNull().default(false),
+  ownStatus: text("own_status").$type<"ok" | "failed">(),
+  ownError: text("own_error"),
+  ownCheckedAt: bigint("own_checked_at", { mode: "number" }),
+  /** admin overrides; null = the site default */
+  limitTurns: integer("limit_turns"),
+  limitUsd: doublePrecision("limit_usd"),
+  blocked: boolean("blocked").notNull().default(false),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+/** Every model call the companion makes, with who paid: conversation turns, fast jobs, OCR, embeddings. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    day: text("day").notNull(),
+    at: bigint("at", { mode: "number" }).notNull(),
+    /** "nook" = Nook's gateway key, "own" = the student's key */
+    source: text("source").$type<"nook" | "own">().notNull(),
+    /** chat · fast (titles, memory, grading) · nudge · ocr · embed · check (capability probes) */
+    kind: text("kind").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    /** null when the provider reports no price (direct gateway calls) */
+    costMicros: bigint("cost_micros", { mode: "number" }),
+  },
+  (t) => [index("ai_usage_day_idx").on(t.day), index("ai_usage_user_idx").on(t.userId, t.day)],
 );

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { searchTerms } from "@/lib/agent/memory";
 import { getServerDb } from "@/lib/db/server";
-import { studyBlobs, studyChunks, studyFiles, subjects } from "@/lib/db/schema";
+import { studyBlobs, studyChunks, studyFiles, studyItems, subjects } from "@/lib/db/schema";
 import { cosine, embed } from "./embed";
 import { chunk, kindOf, MAX_FILE, MAX_TOTAL, readDoc, readPdf, readSlides, readText, toJpeg, type Kind, type Page } from "./extract";
 import { startJob } from "./jobs";
@@ -256,7 +256,9 @@ export async function readPages(userId: string, id: string, from = 1, to = from 
 }
 
 export interface Hit {
+  /** a file's id, or "" for a note or pack (then itemId) */
   fileId: string;
+  itemId?: string;
   name: string;
   page: number;
   text: string;
@@ -279,7 +281,7 @@ export async function searchLibrary(
     ...(opts.subjectId !== undefined ? [opts.subjectId === null ? isNull(studyChunks.subjectId) : eq(studyChunks.subjectId, opts.subjectId)] : []),
     ...(opts.fileIds?.length ? [inArray(studyChunks.fileId, opts.fileIds)] : []),
   ];
-  const scores = new Map<string, { row: { id: string; fileId: string | null; page: number; text: string }; score: number }>();
+  const scores = new Map<string, { row: { id: string; fileId: string | null; itemId: string | null; page: number; text: string }; score: number }>();
 
   // keyword
   const terms = searchTerms(query);
@@ -289,7 +291,7 @@ export async function searchLibrary(
       sql` + `,
     )})::float / ${terms.length} + ts_rank(to_tsvector('simple', ${studyChunks.text}), plainto_tsquery('simple', ${query}))`;
     const rows = await db
-      .select({ id: studyChunks.id, fileId: studyChunks.fileId, page: studyChunks.page, text: studyChunks.text, score: hits })
+      .select({ id: studyChunks.id, fileId: studyChunks.fileId, itemId: studyChunks.itemId, page: studyChunks.page, text: studyChunks.text, score: hits })
       .from(studyChunks)
       .where(and(...scope, or(sql`to_tsvector('simple', ${studyChunks.text}) @@ plainto_tsquery('simple', ${query})`, ...terms.map((t) => ilike(studyChunks.text, `%${t}%`)))))
       .orderBy(desc(hits))
@@ -304,7 +306,7 @@ export async function searchLibrary(
     const q = await embed([query], { model });
     if (q) {
       const rows = await db
-        .select({ id: studyChunks.id, fileId: studyChunks.fileId, page: studyChunks.page, text: studyChunks.text, embedding: studyChunks.embedding })
+        .select({ id: studyChunks.id, fileId: studyChunks.fileId, itemId: studyChunks.itemId, page: studyChunks.page, text: studyChunks.text, embedding: studyChunks.embedding })
         .from(studyChunks)
         .where(and(...scope, eq(studyChunks.embedModel, q.model)));
       if (rows.length) mode = "semantic";
@@ -318,7 +320,19 @@ export async function searchLibrary(
 
   const top = [...scores.values()].sort((a, b) => b.score - a.score).slice(0, limit);
   const names = new Map((await db.select({ id: studyFiles.id, name: studyFiles.name }).from(studyFiles).where(eq(studyFiles.userId, userId))).map((f) => [f.id, f.name]));
-  return { hits: top.map(({ row, score }) => ({ fileId: row.fileId ?? "", name: names.get(row.fileId ?? "") ?? "", page: row.page, text: row.text, score: Math.round(score * 1000) / 1000 })), mode };
+  const itemIds = [...new Set(top.map((t) => t.row.itemId).filter((x): x is string => !!x))];
+  if (itemIds.length) for (const it of await db.select({ id: studyItems.id, title: studyItems.title }).from(studyItems).where(inArray(studyItems.id, itemIds))) names.set(it.id, it.title);
+  return {
+    hits: top.map(({ row, score }) => ({
+      fileId: row.fileId ?? "",
+      ...(row.itemId ? { itemId: row.itemId } : {}),
+      name: names.get(row.fileId ?? row.itemId ?? "") ?? "",
+      page: row.page,
+      text: row.text,
+      score: Math.round(score * 1000) / 1000,
+    })),
+    mode,
+  };
 }
 
 /** The student's subjects, id → name (synced rows; deleted ones are skipped). */

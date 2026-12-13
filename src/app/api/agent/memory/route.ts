@@ -1,10 +1,11 @@
 import { connection } from "next/server";
+import { withUserCreds } from "@/lib/agent/with-user";
 import { deleteEpisode, forget, openFollowups, readMemory, recentEpisodes } from "@/lib/agent/memory";
 import { deletePlan, getPlan, planStatus } from "@/lib/agent/plans";
 import { getUser } from "@/lib/auth/session";
 
 /** The student can see, and erase, everything the companion keeps about them: facts, episodes, the plan, follow-ups. */
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   await connection(); // per request, never the build-time answer
   if (!process.env.DATABASE_URL) return Response.json({ items: [], episodes: [], plan: null, followups: [] });
   const user = await getUser();
@@ -32,3 +33,5 @@ export async function DELETE(req: Request) {
   }
   return Response.json(await everything(user.id, q.get("today") ?? new Date().toISOString().slice(0, 10)));
 }
+
+export const GET = withUserCreds(handleGET);

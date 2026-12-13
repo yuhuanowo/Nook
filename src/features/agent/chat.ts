@@ -362,7 +362,7 @@ export async function undo(msgId: string, step: Step) {
     toast.success("復原了", note);
     save();
     if (signedIn())
-      void fetch(`/api/agent/threads/${st().threadId}/messages/${msgId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ undone: step.id }) });
+      void patchStored(st().threadId, msgId, { undone: step.id });
   } catch {
     toast.error("沒辦法復原");
   }
@@ -371,7 +371,7 @@ export async function undo(msgId: string, step: Step) {
 export function setFeedback(msgId: string, feedback: "positive" | "negative") {
   patch(msgId, (m) => ({ ...m, data: { ...m.data, feedback } }));
   save();
-  if (signedIn()) void fetch(`/api/agent/threads/${st().threadId}/messages/${msgId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ feedback }) });
+  if (signedIn()) void patchStored(st().threadId, msgId, { feedback });
 }
 
 /** Ask again: the same question once more, in the same session. */
@@ -456,3 +456,15 @@ export async function branchFrom(msgId: string) {
 }
 
 export type { AskQuestion };
+
+/**
+ * Change a stored reply (undo, feedback). The server saves a reply a few seconds after it ends
+ * (it waits for the suggested follow-up), so an early change retries until the reply is there.
+ */
+async function patchStored(threadId: string, msgId: string, body: object) {
+  for (let i = 0; i < 10; i++) {
+    const r = await fetch(`/api/agent/threads/${threadId}/messages/${msgId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    if (!r || r.status !== 404) return;
+    await new Promise((ok) => setTimeout(ok, 1500));
+  }
+}

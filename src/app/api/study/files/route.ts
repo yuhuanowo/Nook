@@ -1,10 +1,11 @@
 import { studyUser } from "../_auth";
+import { withUserCreds } from "@/lib/agent/with-user";
 import { addFile, LibraryError, listFiles, usedBytes } from "@/lib/study/library";
 import { MAX_FILE, MAX_TOTAL } from "@/lib/study/extract";
 import { modelRoles } from "@/lib/agent/roles";
 
 /** The subject folders: every file (or one subject's with ?subject=id, ?subject= for 未分類), and how full they are. */
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   const user = await studyUser();
   if (user instanceof Response) return user;
   const s = new URL(req.url).searchParams;
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
 }
 
 /** Upload one file (multipart: file, subjectId?, threadId?). Reading it continues in the background. */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const user = await studyUser();
   if (user instanceof Response) return user;
   const form = await req.formData().catch(() => null);
@@ -41,3 +42,7 @@ export async function POST(req: Request) {
     throw e;
   }
 }
+
+export const GET = withUserCreds(handleGET);
+
+export const POST = withUserCreds(handlePOST);

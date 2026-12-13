@@ -1,4 +1,6 @@
-import { gatewayBase, gatewayHeaders, roleModel } from "@/lib/agent/roles";
+import { anthropicHeaders } from "@/lib/agent/creds";
+import { recordUsage } from "@/lib/agent/usage";
+import { gatewayBase, roleModel } from "@/lib/agent/roles";
 
 /*
  * Reading a page image (a scan, a photo of notes) with the vision model. The answer comes back
@@ -58,12 +60,13 @@ export async function ocrPage(image: { data: Buffer; mime: string }, opts: { mod
   };
   const r = await fetch(`${gatewayBase()}/v1/messages`, {
     method: "POST",
-    headers: { ...gatewayHeaders(), "content-type": "application/json", "anthropic-version": "2023-06-01" },
+    headers: { ...anthropicHeaders(), "content-type": "application/json" },
     body: JSON.stringify(body),
     signal: opts.signal ?? AbortSignal.timeout(120_000),
   });
   if (!r.ok) throw new Error(`vision ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  const j = (await r.json()) as { content?: { type: string; name?: string; input?: Partial<OcrResult>; text?: string }[] };
+  const j = (await r.json()) as { content?: { type: string; name?: string; input?: Partial<OcrResult>; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } };
+  await recordUsage({ kind: "ocr", model, inputTokens: j.usage?.input_tokens, outputTokens: j.usage?.output_tokens, costUsd: null });
   const call = j.content?.find((c) => c.type === "tool_use" && c.name === "page")?.input;
   // a model that ignored the tool still answered: keep its text, but say we're less sure
   const markdown = (

@@ -24,7 +24,9 @@ import { MEMORY_RULES, PERSONA, SIGNED_OUT, buildContext, nowNote } from "./prom
 import type { AgentErrorCode, AgentEvent, AgentRequest, Approval, AskQuestion, Source, Step, StoredMessage, Todo, TurnStats } from "./protocol";
 import { providerWebSearch, searchBackend, searchWeb } from "./search";
 import { postgresSessionStore } from "./session-store";
-import { addCost } from "./usage";
+import { addCost, recordUsage, usageDelta } from "./usage";
+import { saveThreadTotals, threadTotals, type UsageTotals } from "./threads";
+import { creds } from "./creds";
 import { PAGE_TOOLS, PAGE_TOOL_NAMES, type PageToolName, type ShareId } from "./tool-specs";
 import { listFiles, readPages, searchLibrary, subjectNames } from "@/lib/study/library";
 
@@ -77,6 +79,7 @@ interface Turn {
   sources: Source[];
   suggestions: string[];
   stats?: TurnStats;
+  totals?: UsageTotals;
   costUsd?: number;
   failed: { message: string; code: AgentErrorCode } | null;
   startedAt: number;
@@ -129,6 +132,8 @@ const live: Map<string, LiveSession> = (g.__nookLive ??= new Map());
 const keyOf = (o: Owner) => `${o.userId ?? "guest"}:${o.threadId}`;
 
 export class LiveSession {
+  /** whose key this session runs on (a switch between Nook's and the student's own starts a new process) */
+  readonly credsId = creds().id;
   readonly key: string;
   readonly owner: Owner;
   sessionId: string;
@@ -721,8 +726,16 @@ export class LiveSession {
           return;
         }
         turn.stats = { inputTokens: m.usage.input_tokens ?? 0, outputTokens: m.usage.output_tokens ?? 0, latencyMs: Date.now() - turn.startedAt, firstTokenMs: turn.firstToken };
-        turn.costUsd = m.total_cost_usd;
-        turn.emit({ type: "stats", stats: turn.stats, costUsd: m.total_cost_usd });
+        // cost and per-model usage are running totals for the whole session: this turn's share is worked out after it ends
+        turn.totals = {
+          cost: m.total_cost_usd ?? 0,
+          models: Object.fromEntries(
+            Object.entries(m.modelUsage ?? {}).map(([k, v]) => [
+              k,
+              { in: (v.inputTokens ?? 0) + (v.cacheReadInputTokens ?? 0) + (v.cacheCreationInputTokens ?? 0), out: v.outputTokens ?? 0, cost: v.costUSD ?? 0 },
+            ]),
+          ),
+        };
         if (m.subtype === "error_max_turns") turn.failed ??= { code: "failed", message: "這次步驟太多，沒有做完。換個說法再問一次。" };
         else if (m.subtype === "error_max_budget_usd") turn.failed ??= { code: "quota", message: "這段對話的用量到上限了，開一個新對話繼續。" };
         else if (m.subtype !== "success" || m.is_error) turn.failed ??= explainFailure(m.subtype === "success" ? m.result : (m.errors ?? []).join("; "));
@@ -737,6 +750,21 @@ export class LiveSession {
   }
 
   private lastSuggestion: ((text: string) => void) | null = null;
+
+  /** The SDK's running totals of this session, as last recorded (per thread, so a resumed session doesn't count its past again). */
+  private totals: UsageTotals | null | undefined;
+
+  /** Record this turn's share of the session's usage: per model to the ledger, its cost on the turn. */
+  private async account(turn: Turn) {
+    if (!turn.totals) return;
+    const signedIn = !!this.owner.userId && !!process.env.DATABASE_URL;
+    if (this.totals === undefined) this.totals = signedIn ? await threadTotals(this.owner.userId!, this.owner.threadId).catch(() => null) : null;
+    const d = usageDelta(this.totals, turn.totals);
+    this.totals = turn.totals;
+    turn.costUsd = d.cost;
+    for (const [model, v] of Object.entries(d.models)) await recordUsage({ kind: "chat", model, inputTokens: v.in, outputTokens: v.out, costUsd: v.cost });
+    if (signedIn) await saveThreadTotals(this.owner.userId!, this.owner.threadId, turn.totals).catch(() => {});
+  }
 
   /* -------- driving it -------- */
 
@@ -810,6 +838,8 @@ export class LiveSession {
     await completed;
     signal.removeEventListener("abort", onAbort);
     this.stopThinking(turn);
+    await this.account(turn);
+    if (turn.stats) emit({ type: "stats", stats: turn.stats, costUsd: turn.costUsd });
     if (!turn.cancelled && turn.failed) emit({ type: "error", ...turn.failed });
     emit({ type: "complete" });
     this.turn = null;
@@ -892,13 +922,14 @@ export class LiveSession {
 export async function getSession(owner: Owner, opts: { sessionId: string | null; model: string; permission: PermissionPref; share: Set<ShareId>; history?: { role: string; text: string }[] }) {
   const key = keyOf(owner);
   const have = live.get(key);
-  if (have && !have.closed) return have;
+  if (have && !have.closed && have.credsId === creds().id) return have;
+  if (have && !have.closed) have.close();
   // make room: close the longest-idle sessions that are not in a turn
   const idle = [...live.values()].filter((s) => !s.busy).sort((a, b) => a.lastUsed - b.lastUsed);
   while (live.size >= MAX_LIVE && idle.length) idle.shift()!.close();
   await discover(); // the fast model and fallbacks are picked from the gateway's list
   const providerSearch = opts.model === TEST_MODEL ? false : await Promise.race([providerWebSearch(opts.model), new Promise<boolean>((r) => setTimeout(() => r(false), 8000))]);
-  if (live.get(key) && !live.get(key)!.closed) return live.get(key)!;
+  if (live.get(key) && !live.get(key)!.closed && live.get(key)!.credsId === creds().id) return live.get(key)!;
   const s = new LiveSession(owner, {
     sessionId: opts.sessionId ?? crypto.randomUUID(),
     resume: !!opts.sessionId,

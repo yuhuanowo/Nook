@@ -1,0 +1,22 @@
+import { connection } from "next/server";
+import { requireAdmin } from "@/lib/auth/admin";
+import { getServerDb } from "@/lib/db/server";
+import { userAiSettings } from "@/lib/db/schema";
+
+/** One person's overrides: { limitTurns, limitUsd } (null = the site default), { blocked }. */
+export async function PATCH(req: Request, { params }: RouteContext<"/api/admin/companion/users/[id]">) {
+  await connection();
+  const admin = await requireAdmin();
+  if (admin instanceof Response) return admin;
+  const { id } = await params;
+  const b = (await req.json().catch(() => ({}))) as { limitTurns?: number | null; limitUsd?: number | null; blocked?: boolean };
+  const set: Partial<typeof userAiSettings.$inferInsert> = { updatedAt: Date.now() };
+  if ("limitTurns" in b) set.limitTurns = b.limitTurns == null ? null : Math.max(0, Math.min(10_000, Math.round(b.limitTurns)));
+  if ("limitUsd" in b) set.limitUsd = b.limitUsd == null ? null : Math.max(0, Math.min(1000, b.limitUsd));
+  if ("blocked" in b) set.blocked = !!b.blocked;
+  await getServerDb()
+    .insert(userAiSettings)
+    .values({ userId: id, ...set, updatedAt: Date.now() })
+    .onConflictDoUpdate({ target: userAiSettings.userId, set });
+  return Response.json({ ok: true });
+}

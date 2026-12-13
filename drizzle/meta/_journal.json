@@ -57,6 +57,20 @@
       "when": 1797089771396,
       "tag": "0007_study",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797093625773,
+      "tag": "0008_study_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797093902364,
+      "tag": "0009_byok_usage",
+      "breakpoints": true
     }
   ]
 }

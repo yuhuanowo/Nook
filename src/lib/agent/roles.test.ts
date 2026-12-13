@@ -37,7 +37,8 @@ describe("probing", () => {
     resetRoles();
     (globalThis as { __nookVision?: Map<string, unknown> }).__nookVision?.clear();
     (globalThis as { __nookImageGen?: Map<string, unknown> }).__nookImageGen?.clear();
-    (globalThis as { __nookModels?: unknown }).__nookModels = undefined;
+    (globalThis as { __nookModelsBy?: Map<string, unknown> }).__nookModelsBy?.clear();
+    (globalThis as { __nookSite?: unknown }).__nookSite = undefined;
     process.env.ANTHROPIC_BASE_URL = "https://gw.test";
     process.env.ANTHROPIC_API_KEY = "k";
     process.env.NOOK_AGENT_MODEL = "qwen4-35b-a3b";

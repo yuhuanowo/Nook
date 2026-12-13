@@ -1,5 +1,6 @@
 import { defaultModel, fastModelId, gatewayIds, prettyModel, testModelOn, type RawModel } from "./models";
-import { agentKey } from "./usage";
+import { anthropicHeaders, creds, openaiHeaders } from "./creds";
+import { recordUsage } from "./usage";
 
 /*
  * Model roles: which model does what. Each role is resolved from the gateway's /v1/models
@@ -104,20 +105,21 @@ const VERDICT_TTL = { ok: 60 * 60_000, fail: 5 * 60_000 };
 
 /** The model's last vision check, if still fresh (sync, for the model menu). */
 export function visionVerdict(model: string): boolean | undefined {
-  const v = verdicts.get(model);
+  const v = verdicts.get(`${creds().id}|${model}`);
   return v && Date.now() - v.at < (v.ok ? VERDICT_TTL.ok : VERDICT_TTL.fail) ? v.ok : undefined;
 }
 
 /** Send the probe image and check the answer reads it. Cached per model. */
 export async function visionWorks(model: string): Promise<Verdict> {
-  const v = verdicts.get(model);
+  const vkey = `${creds().id}|${model}`;
+  const v = verdicts.get(vkey);
   if (v && Date.now() - v.at < (v.ok ? VERDICT_TTL.ok : VERDICT_TTL.fail)) return v;
   let out: Verdict;
   try {
     const png = await probeImage();
     const r = await fetch(`${gatewayBase()}/v1/messages`, {
       method: "POST",
-      headers: { ...gatewayHeaders(), "content-type": "application/json", "anthropic-version": "2023-06-01" },
+      headers: { ...anthropicHeaders(), "content-type": "application/json" },
       body: JSON.stringify({
         model,
         // room for a thinking model to think before it answers (40 tokens left Gemini with an empty reply)
@@ -138,7 +140,8 @@ export async function visionWorks(model: string): Promise<Verdict> {
       const body = (await r.text()).slice(0, 300);
       out = { ok: false, at: Date.now(), reason: r.status === 429 || /rate|quota|limit/i.test(body) ? "暫時被限流" : r.status === 400 ? "不接受圖片" : `HTTP ${r.status}` };
     } else {
-      const j = (await r.json()) as { content?: { type: string; text?: string }[] };
+      const j = (await r.json()) as { content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } };
+      await recordUsage({ kind: "check", model, inputTokens: j.usage?.input_tokens, outputTokens: j.usage?.output_tokens, costUsd: null });
       const text = (j.content ?? [])
         .filter((c) => c.type === "text")
         .map((c) => c.text)
@@ -148,7 +151,7 @@ export async function visionWorks(model: string): Promise<Verdict> {
   } catch (e) {
     out = { ok: false, at: Date.now(), reason: e instanceof Error && e.name === "TimeoutError" ? "逾時" : "連不上" };
   }
-  verdicts.set(model, out);
+  verdicts.set(vkey, out);
   return out;
 }
 
@@ -159,11 +162,9 @@ export function candidates(list: RawModel[], role: "embedding" | "image" | "tran
   return [...hits.filter(plain), ...hits.filter((m) => !plain(m))].map((m) => m.id);
 }
 
-export const gatewayBase = () => (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "");
-export const gatewayHeaders = (): Record<string, string> => {
-  const key = agentKey();
-  return key ? { authorization: `Bearer ${key}`, "x-api-key": key } : {};
-};
+export const gatewayBase = () => creds().base;
+/** OpenAI-style endpoints (/v1/embeddings, /v1/images, /v1/audio) on the current gateway. */
+export const gatewayHeaders = (): Record<string, string> => openaiHeaders();
 
 /**
  * Is this endpoint served? An empty body tells us without spending anything: 400/422 means the
@@ -200,7 +201,8 @@ const imageVerdicts = (ig.__nookImageGen ??= new Map());
 
 /** Does the image model actually produce an image? One small, low-quality request; trusted a day, a failure rechecked in an hour. */
 async function generates(model: string): Promise<Verdict> {
-  const v = imageVerdicts.get(model);
+  const ikey = `${creds().id}|${model}`;
+  const v = imageVerdicts.get(ikey);
   if (v && Date.now() - v.at < (v.ok ? 24 * 60 * 60_000 : 60 * 60_000)) return v;
   let out: Verdict;
   try {
@@ -215,17 +217,25 @@ async function generates(model: string): Promise<Verdict> {
   } catch (e) {
     out = { ok: false, at: Date.now(), reason: e instanceof Error && e.name === "TimeoutError" ? "逾時" : "連不上" };
   }
-  imageVerdicts.set(model, out);
+  imageVerdicts.set(ikey, out);
   return out;
 }
 
 type Cache = { at: number; ttl: number; roles: RoleInfo[] };
-const g = globalThis as { __nookRoles?: Cache; __nookRolesPending?: Promise<RoleInfo[]> };
+/** per gateway + key (Nook's, or a student's own) */
+const g = globalThis as { __nookRolesBy?: Map<string, Cache>; __nookRolesPendingBy?: Map<string, Promise<RoleInfo[]>> };
+const roleCache = (g.__nookRolesBy ??= new Map());
+const rolePending = (g.__nookRolesPendingBy ??= new Map());
 
 /** Forget the cached roles (tests, or after the gateway changed). */
-export const resetRoles = () => {
-  g.__nookRoles = undefined;
-  g.__nookRolesPending = undefined;
+export const resetRoles = (id?: string) => {
+  if (id) {
+    roleCache.delete(id);
+    rolePending.delete(id);
+  } else {
+    roleCache.clear();
+    rolePending.clear();
+  }
 };
 
 let labels = new Map<string, string>();
@@ -292,20 +302,24 @@ async function resolve(): Promise<RoleInfo[]> {
 
 /** Every role and its model, cached an hour (5 minutes when the gateway gave nothing). */
 export async function modelRoles(): Promise<RoleInfo[]> {
-  const c = g.__nookRoles;
+  const id = creds().id;
+  const c = roleCache.get(id);
   if (c && Date.now() - c.at < c.ttl) return c.roles;
   if (testModelOn() && process.env.NOOK_ROLES_FIXTURE) return JSON.parse(process.env.NOOK_ROLES_FIXTURE) as RoleInfo[];
-  g.__nookRolesPending ??= resolve()
-    .then((roles) => {
-      // nothing found, or a vision model that only failed for now (rate limit): look again soon
-      const empty = roles.every((r) => r.source === "missing" || r.role === "chat" || r.role === "fast") || roles.some((r) => r.role === "vision" && !r.model && r.failed?.length);
-      g.__nookRoles = { at: Date.now(), ttl: empty ? 5 * 60_000 : 60 * 60_000, roles };
-      return roles;
-    })
-    .finally(() => {
-      g.__nookRolesPending = undefined;
-    });
-  return g.__nookRolesPending;
+  const p =
+    rolePending.get(id) ??
+    resolve()
+      .then((roles) => {
+        // nothing found, or a vision model that only failed for now (rate limit): look again soon
+        const empty = roles.every((r) => r.source === "missing" || r.role === "chat" || r.role === "fast") || roles.some((r) => r.role === "vision" && !r.model && r.failed?.length);
+        roleCache.set(id, { at: Date.now(), ttl: empty ? 5 * 60_000 : 60 * 60_000, roles });
+        return roles;
+      })
+      .finally(() => {
+        rolePending.delete(id);
+      });
+  rolePending.set(id, p);
+  return p;
 }
 
 /** One role's model, or null when nothing can do it. */

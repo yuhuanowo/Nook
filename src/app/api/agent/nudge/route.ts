@@ -1,4 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
+import { withUserCreds } from "@/lib/agent/with-user";
 import { z } from "zod";
 import { structured } from "@/lib/agent/fast";
 import { gate, type NudgeLevel } from "@/lib/agent/gate";
@@ -44,7 +45,7 @@ const SYSTEM = `你是「窩 Nook」的讀書夥伴，坐在學生旁邊。系�
 不值得打擾、或你剛說過類似的話，就讓 say 是 null。`;
 
 /** Should the companion speak up now? Rules first, then the fast model writes a line (or stays silent). */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   if (!agentEnabled()) return Response.json({ say: null, reason: "off" });
   const body = Body.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
@@ -81,7 +82,10 @@ export async function POST(req: Request) {
 
   const [profile, episodes] = user ? await Promise.all([readMemory(user.id), recentEpisodes(user.id, 1)]) : [[], []];
   const prompt = `時刻：${b.moment.label}${b.moment.detail ? `\n細節：${b.moment.detail}` : ""}\n現在：${JSON.stringify(b.now)}${profile.length ? `\n你記得：${profile.map((p) => `${p.key}：${p.value}`).join("；")}` : ""}${episodes[0] ? `\n上次聊：${episodes[0].summary}` : ""}`;
-  const { value, costUsd } = await structured<{ say: string | null; action?: NudgeAction | null }>(prompt, SCHEMA, { system: SYSTEM, timeoutMs: 30_000 }).catch(() => ({ value: null, costUsd: 0 }));
+  const { value, costUsd } = await structured<{ say: string | null; action?: NudgeAction | null }>(prompt, SCHEMA, { system: SYSTEM, timeoutMs: 30_000, kind: "nudge" }).catch(() => ({
+    value: null,
+    costUsd: 0,
+  }));
   if (user) await addCost(user.id, costUsd, true).catch(() => {});
   const say = value?.say?.trim().slice(0, 200) || null;
   if (b.moment.followupId && user) await finishFollowup(user.id, b.moment.followupId).catch(() => {});
@@ -97,3 +101,5 @@ export async function POST(req: Request) {
   if (b.threadId) findSession({ userId: user?.id ?? null, threadId: b.threadId })?.append(`（你剛才主動對學生說：${say}）`);
   return Response.json({ say, action: action ?? null, id });
 }
+
+export const POST = withUserCreds(handlePOST);

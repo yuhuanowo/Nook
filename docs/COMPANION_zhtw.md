@@ -153,6 +153,18 @@ CompanionSheet（介面）                           /api/agent          （SSE�
 - **空白狀態**：用它知道的事打招呼（「早，離微積分期中還有 6 天」），三到四個依你今天實際狀況產生的建議，不放通用的句子。
 - **主動提醒在對話裡**：一列細的，附時機標籤和建議動作。
 
+### 5c. 金鑰、管理與用量
+
+- **兩種方式並存。** 預設用 Nook 的金鑰（`ANTHROPIC_BASE_URL`＋金鑰），在免費額度內。學生也可以用自己的金鑰：設定 → 帳號 → 用自己的金鑰（相容 Anthropic 的金鑰＋閘道網址，「測試連線」會呼叫它的 `/v1/models`）。
+  - 金鑰用 AES-256-GCM 加密（金鑰由 `BETTER_AUTH_SECRET` 推導、用途 `nook-byok`，跟 CalDAV 同一套）存在 `user_ai_settings`，不會傳回瀏覽器（只顯示 ••••後四碼），可以更換和移除。網址套用 CalDAV 的 SSRF 防護（https、不能是內部位址；`NOOK_CALDAV_ALLOW_PRIVATE=1` 只限開發），也不跟隨轉址。
+  - `src/lib/agent/creds.ts`：每個請求都在 `withCreds()`（AsyncLocalStorage）裡跑。SDK session 的 `env`、模型清單、模型分工、OCR、embedding、快速工作、網路搜尋探測、用量紀錄都讀 `creds()`，所以用自己金鑰的學生有自己的模型清單和分工（依閘道＋金鑰分開快取），替他啟動的工作（包括背景工作）都用他的金鑰。切換時會關掉正在跑的 session，下一輪就用對的金鑰。
+  - 自己金鑰的用量不算 Nook 的額度。他的金鑰失敗時會直接說（`own_key`），並提供「改用 Nook 提供的」；不會悄悄換回 Nook 的。
+- **管理**（`NOOK_ADMIN_EMAILS`、`src/lib/auth/admin.ts`、路由 `/api/admin/companion/*`、元件 `src/features/admin/CompanionAdmin.tsx` 和 `AiUsage.tsx`，由 /admin 主控台掛上；開發時的預覽在 `/dev/companion-admin`）：
+  - 開放哪些閘道模型（每個模型一個 ModelAvatar＋開關，或「全部開放」）、預設和快速模型、預設的每日額度、個人額度和暫停；存在 `site_settings`（環境變數是第一次的預設），讀取有 30 秒快取；
+  - 所有人的用量：今天／7 天／30 天，依模型、tokens 和費用、Nook 的金鑰 vs 自己的金鑰、用最多的人、每天的圖表。
+- **學生看得到的用量**（設定 → 帳號 → 用量）：今天和這個月，依模型的次數／tokens／費用，分成「Nook 提供」和「你的金鑰」，還有今天剩下的免費額度。
+  - 紀錄表 `ai_usage`：每次呼叫模型和誰付的。對話用 SDK 的 `modelUsage`（每個模型）；SDK 回報的是整個 session 的累計（接回的 session 從存下的總數開始），所以把上次的總數存在 thread 上（`usage_totals`），每輪只記自己那一份。快速工作（標題、主動提醒、記憶、改簡答）記它們的 `modelUsage`；OCR、embedding、能力檢查記閘道回應裡的 tokens，沒有價格（顯示 —）。
+
 ## Claude Agent SDK 能力對照
 
 夥伴建立在 `@anthropic-ai/claude-agent-sdk` 0.3.333 上。下表列出 SDK 的每一項能力：Nook 怎麼用，或為什麼刻意不用。程式碼在 `src/lib/agent/session.ts`（session 本體），以及 `agents.ts`、`env.ts`、`session-store.ts`、`search.ts`、`fast.ts`、`agent-plugin/`。

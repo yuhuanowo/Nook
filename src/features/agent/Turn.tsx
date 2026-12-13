@@ -9,6 +9,7 @@ import { MarkdownRenderer } from "@yuhuanowo/yunui/content";
 import { IconTile } from "@yuhuanowo/yunui/patterns";
 import type { AgentModel, Approval, Step } from "@/lib/agent/protocol";
 import { AGENT_LABEL_UI, describeStep, stepGlyph, stepIcon, stepVerb } from "./steps";
+import { switchToNookKey } from "./byok";
 import { answerAsk, askCompanion, branchFrom, decideApproval, regenerate, setFeedback, undo, useChat, type ChatMsg } from "./chat";
 
 /** One of the companion's turns: a single process row (thinking + what it did), the answer, its questions and approvals. */
@@ -139,10 +140,17 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
         />
       )}
       {(m.data.state === "error" || m.data.state === "cancelled") && last && !busy && (
-        <Button variant="secondary" size="sm" className="mt-2" onClick={() => void regenerate(m.id)}>
-          <RotateCcw className="size-3.5" />
-          再試一次
-        </Button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onClick={() => void regenerate(m.id)}>
+            <RotateCcw className="size-3.5" />
+            再試一次
+          </Button>
+          {m.data.errorCode === "own_key" && (
+            <Button variant="ghost" size="sm" onClick={() => void switchToNookKey().then(() => regenerate(m.id))}>
+              改用 Nook 提供的
+            </Button>
+          )}
+        </div>
       )}
       {(m.data.approvals ?? []).map((a) => (
         <ApprovalCard key={a.id} msgId={m.id} a={a} live={live} />

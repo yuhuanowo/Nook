@@ -1,0 +1,20 @@
+import { connection } from "next/server";
+import { testKey } from "@/lib/agent/byok";
+import { credsFor } from "@/lib/agent/creds";
+import { getUser } from "@/lib/auth/session";
+
+/** 測試連線: { base, key? } — call that gateway's /v1/models (key omitted = the saved one). Nothing is saved. */
+export async function POST(req: Request) {
+  await connection();
+  const user = process.env.DATABASE_URL ? await getUser().catch(() => null) : null;
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const b = (await req.json().catch(() => ({}))) as { base?: string; key?: string };
+  let key = b.key?.trim() ?? "";
+  if (!key) {
+    const c = await credsFor(user.id);
+    if (c.source === "own") key = c.key;
+  }
+  if (!b.base?.trim() || !key) return Response.json({ ok: false, error: "請填閘道網址和金鑰" }, { status: 400 });
+  const r = await testKey(b.base.trim(), key);
+  return Response.json(r.ok ? { ok: true, count: r.models.length, sample: r.models.slice(0, 6).map((m) => m.label) } : r);
+}

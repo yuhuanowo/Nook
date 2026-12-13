@@ -57,11 +57,35 @@ export function lastToolResult(messages: { role: string; content: unknown }[]) {
   return typeof c === "string" ? c : Array.isArray(c) ? c.map((x: { text?: string }) => x.text ?? "").join("") : JSON.stringify(c);
 }
 
-export function startScriptedModel(port: number, script: Script): Promise<Server> {
+/** Optional: a model list for GET /v1/models, and a key every request must carry (a stand-in for someone's own gateway). */
+export interface GatewayOpts {
+  models?: { id: string; display_name?: string }[];
+  key?: string;
+  /** every request seen (method, path, the key it carried) */
+  seen?: { method: string; path: string; key: string }[];
+}
+
+export function startScriptedModel(port: number, script: Script, opts: GatewayOpts = {}): Promise<Server> {
   const server = createServer((req, res) => {
     let body = "";
     req.on("data", (c) => (body += c));
     req.on("end", () => {
+      const key = String(req.headers["x-api-key"] ?? "") || String(req.headers.authorization ?? "").replace(/^Bearer /, "");
+      opts.seen?.push({ method: req.method ?? "", path: req.url ?? "", key });
+      if (opts.key && key !== opts.key) {
+        res.writeHead(401, { "content-type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }));
+        return;
+      }
+      if (req.method === "GET" && req.url?.startsWith("/v1/models")) {
+        const data = (opts.models ?? [{ id: "nook-scripted" }]).map((m) => ({
+          type: "model",
+          id: m.id,
+          display_name: m.display_name ?? m.id,
+          capabilities: { thinking: { supported: false }, image_input: { supported: false }, structured_outputs: { supported: false } },
+        }));
+        res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ data, has_more: false }));
+        return;
+      }
       if (req.method === "POST" && req.url?.startsWith("/v1/messages/count_tokens")) {
         res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ input_tokens: 100 }));
         return;

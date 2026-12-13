@@ -180,6 +180,7 @@
 - [x] T6 分流與額度：明顯的指令在本機直接做（不呼叫模型、不算次數），記到對話與 session；每日次數與花費（SDK 回報的費用）；提醒額度；每個 session 的 `maxBudgetUsd`；`fallbackModel`。
 - [x] T7 建立在 SDK 本身的能力上（對照表在 COMPANION）：子代理（規劃師、家教、記憶整理）、hooks、`canUseTool` 同意、AskUserQuestion、清單工具、WebFetch、模型有 provider 搜尋就用，否則 `search_web`（tavily／brave／searxng）、讀書技能做成 SDK plugin（/計畫 /拆任務 /考我 /解釋 /回顧）、prompt suggestions、權限模式。
 - [x] T9 模型分工（聊天、快速、看圖、語意搜尋、生圖、語音辨識、朗讀）從 `/v1/models` 加端點探測決定，可用環境變數指定，設定頁列出缺什麼；讀書資料（B1）：資料夾面板、PDF／PPTX／DOCX／圖片、掃描檔和手寫在背景辨識（每頁記下引擎和把握度）：看圖模型要先通過實測（qwen 通過），沒有或某頁失敗時用本機 Tesseract、關鍵字＋embedding 搜尋、`list_materials`／`read_material`／`search_materials`、recall 按意思找、朗讀（沒有模型用瀏覽器）。真閘道測試：掃描頁和手寫照片的 OCR、embedding。
+- [x] T11 金鑰與用量：自帶金鑰（加密、遮蔽、SSRF 防護、用 /v1/models 測試；session、模型清單、分工、OCR、embedding、背景工作都用它；不算額度；失敗時直接說並提供「改用 Nook 提供的」）、給 /admin 的管理元件（開放模型、預設和快速模型、額度、個人設定、所有人的用量和每日圖表），由 `NOOK_ADMIN_EMAILS` 控管；「用量」區塊（今天／這個月依模型、Nook 的 vs 自己的金鑰、剩下的額度）；`ai_usage` 紀錄，每輪只記 SDK 累計值中自己的那份。
 - [ ] T10 需要閘道：生圖（gpt-image-2 有列出但回 502）、`/v1/audio/transcriptions` 的語音辨識和 `/v1/audio/speech` 的語音合成（目前都 503）；錄音流程寫好了但還沒實際跑過。
 - [ ] T8 需要真的帳號或設定：閘道的 provider 網路搜尋（yuhuanstudio provider 目前不支援）、搜尋服務金鑰、閘道上的 Claude 模型（2027-01-01 前被限流）。
 

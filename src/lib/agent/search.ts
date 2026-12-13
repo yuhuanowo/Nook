@@ -1,4 +1,4 @@
-import { agentKey } from "./usage";
+import { anthropicHeaders, creds } from "./creds";
 
 /*
  * Searching the web, two ways:
@@ -29,16 +29,15 @@ export function saysNoWebSearch(status: number, body: string) {
 /** Does this model's provider run the web_search server tool? One tiny request, cached for a day. */
 export async function providerWebSearch(model: string): Promise<boolean> {
   if (process.env.NOOK_PROVIDER_WEB_SEARCH === "0") return false;
-  const hit = cache.get(model);
+  const ck = `${creds().id}|${model}`;
+  const hit = cache.get(ck);
   if (hit && Date.now() - hit.at < (hit.ok ? DAY : DAY / 4)) return hit.ok;
-  const base = (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "");
-  const key = agentKey();
-  const auth: Record<string, string> = process.env.ANTHROPIC_API_KEY ? { "x-api-key": key } : { authorization: `Bearer ${key}` };
+  const base = creds().base;
   let ok = false;
   try {
     const r = await fetch(`${base}/v1/messages`, {
       method: "POST",
-      headers: { ...auth, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      headers: { ...anthropicHeaders(), "content-type": "application/json" },
       body: JSON.stringify({
         model,
         max_tokens: 16,
@@ -54,7 +53,7 @@ export async function providerWebSearch(model: string): Promise<boolean> {
   } catch {
     return false;
   }
-  cache.set(model, { at: Date.now(), ok });
+  cache.set(ck, { at: Date.now(), ok });
   return ok;
 }
 

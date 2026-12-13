@@ -22,6 +22,17 @@ const PRIVATE = [
   /^::ffff:(10|127|169\.254|192\.168)\./i,
 ];
 
+/**
+ * The same guard for any server a person types in (a CalDAV server, their own model gateway):
+ * https only and no private addresses, unless NOOK_CALDAV_ALLOW_PRIVATE=1 (development only).
+ */
+export async function checkPublicUrl(raw: string, what = "伺服器"): Promise<string> {
+  const url = await checkCalDavUrl(raw).catch((e: Error) => {
+    throw new Error(e.message.replace("行事曆伺服器", what));
+  });
+  return url;
+}
+
 export async function checkCalDavUrl(raw: string): Promise<string> {
   let u: URL;
   try {

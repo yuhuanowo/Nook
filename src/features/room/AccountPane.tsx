@@ -15,6 +15,8 @@ import { CalendarServices } from "@/features/account/CalendarServices";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { useCached, writeCache } from "@/lib/cache";
 import { CompanionBehaviour, CompanionMemory, CompanionModels } from "@/features/agent/CompanionSettings";
+import { CompanionKey } from "@/features/agent/CompanionKey";
+import { CompanionUsage } from "@/features/agent/CompanionUsage";
 
 /** Brand marks (single colour, follow the button's text colour). */
 /** A sign-in method's mark in YunUI's rounded-square tile (a generic key for OpenID Connect). */
@@ -92,6 +94,8 @@ export function AccountPane() {
       <ConnectedServices />
       {user && <CalendarServices userId={user.id} />}
       <CompanionBehaviour />
+      {user && <CompanionKey />}
+      {user && <CompanionUsage />}
       {user && <CompanionModels />}
       {user && <CompanionMemory />}
       <DangerZone signedIn={!!user} onDone={after} />

@@ -98,7 +98,8 @@ export interface AgentModel {
   provider?: string;
 }
 
-export type AgentErrorCode = "quota" | "unavailable" | "model" | "failed";
+/** own_key: the student's own key failed (offer to switch back to Nook's) */
+export type AgentErrorCode = "quota" | "unavailable" | "model" | "failed" | "own_key";
 
 /** One thing the companion did (or looked at) in a turn. */
 export interface Step {

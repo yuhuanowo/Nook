@@ -1,11 +1,12 @@
 import { studyUser } from "../_auth";
+import { withUserCreds } from "@/lib/agent/with-user";
 import { gatewayBase, gatewayHeaders, roleModel } from "@/lib/agent/roles";
 
 /**
  * Read a card or an answer aloud with the speech model. Without one: 501 and
  * { fallback: "browser" }, and the page uses the browser's own voice (SpeechSynthesis).
  */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const user = await studyUser();
   if (user instanceof Response) return user;
   const { text, voice } = (await req.json().catch(() => ({}))) as { text?: string; voice?: string };
@@ -21,3 +22,5 @@ export async function POST(req: Request) {
   if (!r?.ok || !r.body) return Response.json({ fallback: "browser" }, { status: 502 });
   return new Response(r.body, { headers: { "content-type": r.headers.get("content-type") ?? "audio/mpeg", "cache-control": "private, max-age=86400" } });
 }
+
+export const POST = withUserCreds(handlePOST);

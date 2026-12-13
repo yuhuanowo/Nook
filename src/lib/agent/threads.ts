@@ -96,3 +96,21 @@ export async function copyThread(userId: string, fromId: string, upTo: string, n
   for (const m of keep) await addMessage(userId, newId, { ...m, id: crypto.randomUUID() });
   return keep.length;
 }
+
+export type UsageTotals = { cost: number; models: Record<string, { in: number; out: number; cost: number }> };
+
+/** The SDK session's running usage totals last seen for this thread (see LiveSession.account). */
+export async function threadTotals(userId: string, threadId: string): Promise<UsageTotals | null> {
+  const [r] = await getServerDb()
+    .select({ t: companionThreads.usageTotals })
+    .from(companionThreads)
+    .where(and(eq(companionThreads.userId, userId), eq(companionThreads.id, threadId)));
+  return r?.t ?? null;
+}
+
+export async function saveThreadTotals(userId: string, threadId: string, t: UsageTotals) {
+  await getServerDb()
+    .update(companionThreads)
+    .set({ usageTotals: t })
+    .where(and(eq(companionThreads.userId, userId), eq(companionThreads.id, threadId)));
+}

@@ -1,4 +1,5 @@
 import { AgentRequest, type AgentEvent, type StoredMessage } from "@/lib/agent/protocol";
+import { withUserCreds } from "@/lib/agent/with-user";
 import { explainFailure } from "@/lib/agent/errors";
 import { structured } from "@/lib/agent/fast";
 import { TEST_MODEL, pickModel } from "@/lib/agent/models";
@@ -26,7 +27,7 @@ function allow(ip: string) {
  * (or resumed) and the student's message pushed into it; tool calls for the page, questions
  * and approvals go out as events and come back through /api/agent/tool and /api/agent/decision.
  */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   if (!agentEnabled()) return Response.json({ error: "夥伴還沒啟用：這個網站沒有設定 Claude 的 API 金鑰。" }, { status: 503 });
   const user = process.env.DATABASE_URL ? await getUser().catch(() => null) : null;
   const body = AgentRequest.safeParse(await req.json().catch(() => null));
@@ -113,3 +114,5 @@ export async function POST(req: Request) {
   });
   return new Response(stream, { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache, no-transform", "x-accel-buffering": "no" } });
 }
+
+export const POST = withUserCreds(handlePOST);

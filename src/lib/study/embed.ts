@@ -1,4 +1,5 @@
 import { gatewayBase, gatewayHeaders, roleModel } from "@/lib/agent/roles";
+import { recordUsage } from "@/lib/agent/usage";
 
 /*
  * Meaning search: the embedding role turns text into vectors, compared by cosine in the app
@@ -33,7 +34,8 @@ export async function embed(texts: string[], opts: { model?: string | null } = {
         r = await call(false);
       }
       if (!r.ok) return null;
-      const j = (await r.json()) as { data?: { index: number; embedding: number[] }[] };
+      const j = (await r.json()) as { data?: { index: number; embedding: number[] }[]; usage?: { prompt_tokens?: number; total_tokens?: number } };
+      await recordUsage({ kind: "embed", model, inputTokens: j.usage?.prompt_tokens ?? j.usage?.total_tokens ?? 0, costUsd: null });
       const got = [...(j.data ?? [])].sort((a, b) => a.index - b.index).map((d) => d.embedding);
       if (got.length !== input.length) return null;
       vectors.push(...got);

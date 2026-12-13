@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { credsEnv } from "./creds";
 import { fastModel } from "./fast";
 import { defaultModel } from "./models";
 
@@ -48,5 +49,7 @@ export function agentEnv(): Record<string, string | undefined> {
     DISABLE_TELEMETRY: "1",
     DISABLE_AUTOUPDATER: "1",
     CLAUDE_AGENT_SDK_CLIENT_APP: "nook-companion/2",
+    // a student's own key and gateway (BYOK) replace Nook's for this session
+    ...credsEnv(),
   };
 }

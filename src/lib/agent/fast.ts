@@ -1,5 +1,6 @@
 import { discover, fastModelId } from "./models";
-import { agentKey } from "./usage";
+import { anthropicHeaders, creds } from "./creds";
+import { recordUsage } from "./usage";
 
 /*
  * One-shot calls to the fast model (nudges, distillation, thread titles): a plain
@@ -9,17 +10,15 @@ import { agentKey } from "./usage";
 export const fastModel = () => fastModelId();
 
 export async function fastText(system: string, user: string, { maxTokens = 600, timeoutMs = 25_000 } = {}): Promise<string> {
-  const base = (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/+$/, "");
-  const key = agentKey();
-  const auth: Record<string, string> = process.env.ANTHROPIC_API_KEY ? { "x-api-key": key } : { authorization: `Bearer ${key}` };
-  const r = await fetch(`${base}/v1/messages`, {
+  const r = await fetch(`${creds().base}/v1/messages`, {
     method: "POST",
-    headers: { ...auth, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    headers: { ...anthropicHeaders(), "content-type": "application/json" },
     body: JSON.stringify({ model: fastModel(), max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!r.ok) throw new Error(`fast model ${r.status}: ${(await r.text().catch(() => "")).slice(0, 200)}`);
-  const j = (await r.json()) as { content?: { type: string; text?: string }[] };
+  const j = (await r.json()) as { content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } };
+  await recordUsage({ kind: "fast", model: fastModel(), inputTokens: j.usage?.input_tokens, outputTokens: j.usage?.output_tokens, costUsd: null });
   return (j.content ?? [])
     .filter((b) => b.type === "text")
     .map((b) => b.text ?? "")
@@ -68,7 +67,11 @@ export async function fastJson<T>(system: string, user: string, opts?: { maxToke
  * distillation, titles. Falls back to reading JSON out of the text when the model
  * answered in prose instead.
  */
-export async function structured<T>(prompt: string, schema: Record<string, unknown>, opts: { system: string; model?: string; timeoutMs?: number }): Promise<{ value: T | null; costUsd: number }> {
+export async function structured<T>(
+  prompt: string,
+  schema: Record<string, unknown>,
+  opts: { system: string; model?: string; timeoutMs?: number; kind?: "fast" | "nudge" },
+): Promise<{ value: T | null; costUsd: number }> {
   const [{ query }, { agentDirs, agentEnv }] = await Promise.all([import("@anthropic-ai/claude-agent-sdk"), import("./env"), discover()]);
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), opts.timeoutMs ?? 40_000);
@@ -93,6 +96,14 @@ export async function structured<T>(prompt: string, schema: Record<string, unkno
     for await (const m of q) {
       if (m.type !== "result") continue;
       costUsd = m.total_cost_usd ?? 0;
+      for (const [model, v] of Object.entries(m.modelUsage ?? {}))
+        await recordUsage({
+          kind: opts.kind ?? "fast",
+          model,
+          inputTokens: (v.inputTokens ?? 0) + (v.cacheReadInputTokens ?? 0) + (v.cacheCreationInputTokens ?? 0),
+          outputTokens: v.outputTokens ?? 0,
+          costUsd: v.costUSD ?? null,
+        });
       if (m.subtype === "success") value = (m.structured_output as T | undefined) ?? parseJsonLoose<T>(m.result);
     }
   } finally {
