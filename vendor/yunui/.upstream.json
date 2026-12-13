@@ -121,7 +121,7 @@
     "src/chat/chat-header.tsx": "ff3ca64c82ddcdeb9df6b0034a69fbdde58ea5c8c14f6424f09368dc7d0f71e3",
     "src/chat/chat-message-list.tsx": "ac038ece1e9c1eb17cabc8ec176d7bb0e58809ac7193f22819c4d55a004a8e48",
     "src/chat/chat-message.tsx": "af28819a69cb02ea13ad79016bca39abc2c2fa9f4fe058949df8631ae5a0bc8e",
-    "src/chat/chat-streaming-text.tsx": "4e2ffec2b31b2bc8b8e8131297fce8768da9316e54ea86c8bc519780882c42c9",
+    "src/chat/chat-streaming-text.tsx": "d0f3795669446c9e2da515a47fac49a0cc4d2f8c796b306c72c5f15eb8a2d3cb",
     "src/chat/generation-stats.tsx": "45e8eddf876b84faf46d3c63cf10f5f17b116d00d9b151a0badeb50e1ea29569",
     "src/chat/index.ts": "e348609554ad4565db4d8217dd5b8dc77f45601c041a643b00c06a33c1d215d5",
     "src/content/callout-block.tsx": "7742603d66a244fc04d83eca96486bec3876c6458355bee6afcb3f8a9224d042",
@@ -877,6 +877,6 @@
     "src/__tests__/quiz-card.test.tsx": "dfe228369bafdd9b3bf1ade2ac517aa399b17baf2ca5f7e422979461d3649161",
     "src/ai/quiz-card.tsx": "23889e8829735a47537b4d22a43cd2299cf5fac98ba57878d6fa1a35c46f4c18",
     "src/__tests__/markdown-cjk.test.tsx": "8e3488bee86f1ed170978afbe3ccfde91382fe14d8f52be7efc38b6b69efc1a3",
-    "src/__tests__/streaming-sources.test.tsx": "2a22db7eff4a349a9d123d803244d4573eabd8bfe22a38e5c9b3bf1f740d6b27"
+    "src/__tests__/streaming-sources.test.tsx": "6710dba3f2b2f7a15ae394621f038b71aaa9bdfd6523b5ed0dd1647b291ed1e1"
   }
 }

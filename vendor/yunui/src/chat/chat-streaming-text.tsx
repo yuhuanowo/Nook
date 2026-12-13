@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useId, useState } from "react";
+import { Globe } from "lucide-react";
 import { cn } from "../lib/cn";
 import { mergeLabels } from "../lib/merge-labels";
 import { useYunUI } from "../adapters/context";
@@ -192,7 +193,7 @@ export function StreamingText({
             {hasSourceDisclosure ? (
               <button id={sourceToggleId} type="button" aria-expanded={isSourcesOpen} aria-controls={sourceListId} aria-label={`${sources.length} ${label.sources}`} disabled={!canChangeSourcesOpen} onClick={() => setSourcesOpen(!isSourcesOpen)} className="ml-1 flex min-h-7 items-center gap-1.5 rounded-md px-1.5 text-left text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50">
                 {/* one rounded-square tile per site (a favicon, or the site's initial), up to three; the count says how many sources */}
-                <span className="flex -space-x-1">{sources.filter((s, i) => sources.findIndex((o) => (o.domain || o.name) === (s.domain || s.name)) === i).slice(0, 3).map((source) => <SourceImage key={source.id} Image={Image} source={source} compact/>)}</span>
+                <span className="flex -space-x-1">{sources.filter((s, i, all) => all.findIndex((o) => sourceKey(o) === sourceKey(s)) === i).slice(0, 3).map((source) => <SourceImage key={source.id} Image={Image} source={source} compact/>)}</span>
                 <span>{sources.length} {label.sources}</span>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={cn("transition-transform", isSourcesOpen && "rotate-180")}><path d="m6 9 6 6 6-6"/></svg>
               </button>
@@ -232,7 +233,23 @@ function SourceImage({ Image, source, compact = false }: { Image: ReturnType<typ
   // surface colour so overlapping tiles stay distinct
   const className = cn("shrink-0 rounded-[4px] bg-tile", compact ? "size-[18px] ring-2 ring-background" : "size-4");
   const size = compact ? 18 : 16;
-  // the initial of the site (its domain), not of the title: one readable Latin letter, or a CJK character at a size it can be read
-  const initial = Array.from((source.domain || source.name).replace(/^www\./, "").trim())[0] ?? "";
-  return image && failedImage !== image ? <Image src={image} alt="" width={size} height={size} className={cn("source-avatar object-cover", className)} onError={() => setFailedImage(image)} /> : <span aria-hidden="true" className={cn("inline-flex items-center justify-center font-semibold leading-none text-muted-foreground", className, compact ? "text-[10px]" : "text-[9px]")}>{initial.toUpperCase()}</span>;
+  // the site's own name (wikipedia → W), not the host's first label (zh.wikipedia.org → Z), nor the title;
+  // an address with no name (an IP, localhost) gets a globe
+  const name = source.domain ? siteName(source.domain) : source.name.trim();
+  const tile = cn("inline-flex items-center justify-center font-semibold leading-none text-muted-foreground", className, compact ? "text-[10px]" : "text-[9px]");
+  if (image && failedImage !== image) return <Image src={image} alt="" width={size} height={size} className={cn("source-avatar object-cover", className)} onError={() => setFailedImage(image)} />;
+  if (!name) return <span aria-hidden="true" className={tile}><Globe className={compact ? "size-3" : "size-2.5"} /></span>;
+  return <span aria-hidden="true" className={tile}>{(Array.from(name)[0] ?? "").toUpperCase()}</span>;
 }
+
+/** The registrable name of a host: "zh.wikipedia.org" → "wikipedia", "m.youtube.com" → "youtube",
+ * "www.ntu.edu.tw" → "ntu"; an IP address or a single-label host (localhost) has none. */
+export function siteName(domain: string): string {
+  const host = domain.trim().toLowerCase().replace(/^[a-z]+:\/\//, "").split(/[/:?#]/)[0].replace(/\.$/, "");
+  if (!host || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes("[") || !host.includes(".")) return "";
+  const labels = host.split(".");
+  // a two-part public suffix such as co.uk, com.tw, edu.tw, ac.jp
+  const twoPart = labels.length >= 3 && labels.at(-1)!.length === 2 && /^(co|com|edu|ac|gov|org|net|or|ne|go)$/.test(labels.at(-2)!);
+  return labels[labels.length - (twoPart ? 3 : 2)] ?? "";
+}
+const sourceKey = (s: StreamingSource) => (s.domain ? siteName(s.domain) || s.domain : s.name);
