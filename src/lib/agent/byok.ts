@@ -1,5 +1,7 @@
 import { eq } from "drizzle-orm";
 import { checkPublicUrl } from "@/lib/calendar/safe-url";
+import { apiMessage, errorText } from "@/i18n/errors";
+import type { Lang } from "@/i18n/lang";
 import { seal } from "@/lib/calendar/secret";
 import { getServerDb } from "@/lib/db/server";
 import { userAiSettings } from "@/lib/db/schema";
@@ -37,25 +39,25 @@ export async function keyState(userId: string): Promise<KeyState> {
 }
 
 /** Call their /v1/models: does the key work, and which chat models does it have? */
-export async function testKey(base: string, key: string): Promise<{ ok: true; models: { id: string; label: string }[] } | { ok: false; error: string }> {
+export async function testKey(base: string, key: string, lang: Lang = "zh-TW"): Promise<{ ok: true; models: { id: string; label: string }[] } | { ok: false; error: string }> {
   let url: string;
   try {
-    url = await checkPublicUrl(base, "閘道");
+    url = await checkPublicUrl(base, "gateway");
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "網址不對" };
+    return { ok: false, error: errorText(lang, e, "agent.byok.badUrl") };
   }
   try {
     const c = ownCreds("test", url, key);
     const r = await fetch(`${c.base}/v1/models?limit=1000`, { headers: anthropicHeaders(c), signal: AbortSignal.timeout(10_000), redirect: "error" });
-    if (r.status === 401 || r.status === 403) return { ok: false, error: "金鑰被拒絕了（401/403），檢查有沒有打錯" };
-    if (r.status === 404) return { ok: false, error: "這個網址沒有 /v1/models（要填相容 Anthropic 的閘道網址，例如 https://api.anthropic.com）" };
-    if (!r.ok) return { ok: false, error: `閘道回 ${r.status}` };
+    if (r.status === 401 || r.status === 403) return { ok: false, error: apiMessage(lang, "agent.byok.rejected") };
+    if (r.status === 404) return { ok: false, error: apiMessage(lang, "agent.byok.noModels") };
+    if (!r.ok) return { ok: false, error: apiMessage(lang, "agent.byok.gatewayStatus", { status: r.status }) };
     const j = (await r.json().catch(() => null)) as { data?: { id: string; display_name?: string }[] } | null;
     const models = (j?.data ?? []).map((m) => ({ id: m.id, label: m.display_name?.trim() || prettyModel(m.id) })).filter(isChatModel);
-    if (!models.length) return { ok: false, error: "連上了，但沒有可以聊天的模型" };
+    if (!models.length) return { ok: false, error: apiMessage(lang, "agent.byok.noChat") };
     return { ok: true, models };
   } catch (e) {
-    return { ok: false, error: e instanceof Error && e.name === "TimeoutError" ? "連線逾時" : "連不上這個網址" };
+    return { ok: false, error: apiMessage(lang, e instanceof Error && e.name === "TimeoutError" ? "agent.byok.timeout" : "agent.byok.unreachable") };
   }
 }
 
@@ -69,22 +71,22 @@ async function forget(userId: string) {
 }
 
 /** Save (and start using) a key, after it passed the test. A missing key keeps the saved one (base URL change). */
-export async function saveKey(userId: string, base: string, key?: string | null): Promise<{ ok: true; state: KeyState; models: number } | { ok: false; error: string }> {
+export async function saveKey(userId: string, base: string, key?: string | null, lang: Lang = "zh-TW"): Promise<{ ok: true; state: KeyState; models: number } | { ok: false; error: string }> {
   const db = getServerDb();
   let plain = key?.trim() || null;
   if (!plain) {
     const c = await credsFor(userId);
     const [r] = await db.select({ k: userAiSettings.ownKey }).from(userAiSettings).where(eq(userAiSettings.userId, userId));
-    if (!r?.k) return { ok: false, error: "請輸入金鑰" };
+    if (!r?.k) return { ok: false, error: apiMessage(lang, "agent.byok.needKey") };
     plain = c.source === "own" ? c.key : (await import("@/lib/calendar/secret")).open(r.k, "nook-byok");
   }
-  const t = await testKey(base, plain);
+  const t = await testKey(base, plain, lang);
   const now = Date.now();
   if (!t.ok) {
     await db.update(userAiSettings).set({ ownStatus: "failed", ownError: t.error, ownCheckedAt: now, updatedAt: now }).where(eq(userAiSettings.userId, userId));
     return t;
   }
-  const url = await checkPublicUrl(base, "閘道");
+  const url = await checkPublicUrl(base, "gateway");
   const row = {
     ownKey: seal(plain, "nook-byok"),
     ownBase: url.replace(/\/+$/, ""),

@@ -10,6 +10,7 @@ import { useTimer } from "@/features/timer/store";
 import { useSessionUser } from "@/lib/auth/session-client";
 import type { AgentEvent, AgentModel, Approval, AskQuestion, NowBlock, Step, StoredMessage, ThreadSummary } from "@/lib/agent/protocol";
 import type { ShareId } from "@/lib/agent/tool-specs";
+import { tr } from "@/i18n/translator";
 import { routeLocal } from "./local-router";
 import { runPageTool, undoStep } from "./page-tools";
 
@@ -61,12 +62,8 @@ export interface CompanionStatus {
   search?: string | null;
 }
 
-export const SHARES: { id: ShareId; label: string; description: string }[] = [
-  { id: "tasks", label: "任務", description: "今天和之後的任務" },
-  { id: "exams", label: "考試", description: "考試倒數" },
-  { id: "sessions", label: "專注紀錄", description: "讀了多少、寫下的筆記" },
-  { id: "room", label: "房間", description: "場景、音景" },
-];
+/** What the companion can be shown about the page; its words are in the `companion` catalogue (share.<id>). */
+export const SHARES: { id: ShareId }[] = [{ id: "tasks" }, { id: "exams" }, { id: "sessions" }, { id: "room" }];
 
 export type Permission = "ask" | "auto" | "plan";
 export type NudgeLevel = "quiet" | "sometimes" | "often";
@@ -175,6 +172,7 @@ export function nowBlock(): NowBlock {
   const remaining = t.status === "running" && t.endsAt ? t.endsAt - Date.now() : t.remainingMs;
   const d = new Date();
   return {
+    // i18n: keep (context the model reads; the reply language is set by the prompt, not by this line)
     now: `${d.toLocaleString("zh-TW", { hour12: false })}（週${"日一二三四五六"[d.getDay()]}）`,
     tz: -d.getTimezoneOffset(),
     page: useRoomPrefs.getState().mode,
@@ -192,7 +190,7 @@ async function post(path: string, body: unknown) {
 
 /** Send one message (from the sheet, a suggestion, or ⌘K). Obvious commands run here without the model. */
 export async function askCompanion(text: string, pics: Pic[] = []) {
-  const t = text.trim() || (pics.length ? "看一下這張圖" : "");
+  const t = text.trim() || (pics.length ? tr("companion")("chat.lookAtImage") : "");
   const st = useChat.getState();
   if (!t || st.busy) return;
   const local = pics.length ? null : routeLocal(t);
@@ -239,7 +237,7 @@ async function turn(text: string, pics: Pic[] = []) {
     });
     if (!res.ok || !res.body) {
       const { error } = (await res.json().catch(() => ({}))) as { error?: string };
-      patch(id, (m) => ({ ...m, live: undefined, data: { ...m.data, state: "error", error: error ?? "夥伴暫時連不上，等一下再試。", errorCode: "failed" } }));
+      patch(id, (m) => ({ ...m, live: undefined, data: { ...m.data, state: "error", error: error ?? tr("companion")("chat.unreachable"), errorCode: "failed" } }));
       return;
     }
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -265,7 +263,7 @@ async function turn(text: string, pics: Pic[] = []) {
       }
     }
   } catch (err) {
-    if ((err as Error).name !== "AbortError") patch(id, (m) => ({ ...m, data: { ...m.data, state: "error", error: "連線中斷了，再試一次。", errorCode: "failed" } }));
+    if ((err as Error).name !== "AbortError") patch(id, (m) => ({ ...m, data: { ...m.data, state: "error", error: tr("companion")("chat.connectionLost"), errorCode: "failed" } }));
   } finally {
     const aborted = ac.signal.aborted;
     patch(id, (m) => ({
@@ -356,6 +354,7 @@ export async function answerAsk(msgId: string, answers: Record<string, string> |
   patch(msgId, (m) => (m.data.ask ? { ...m, data: { ...m.data, ask: { ...m.data.ask, ...(answers ? { answers } : { dismissed: true }) } } } : m));
   const ask = st().msgs.find((m) => m.id === msgId)?.data.ask;
   if (!run || !ask) return;
+  // i18n: keep (a reason the server records for the model, not shown to the student)
   await post("/api/agent/decision", { ...run, id: ask.id, decision: answers ? { kind: "answer", answers } : { kind: "deny", reason: "學生先不回答" } });
 }
 
@@ -380,11 +379,11 @@ export async function undo(msgId: string, step: Step) {
   try {
     const note = await undoStep(step.undo);
     patch(msgId, (m) => ({ ...m, data: { ...m.data, steps: (m.data.steps ?? []).map((s) => (s.id === step.id ? { ...s, undone: true } : s)) } }));
-    toast.success("復原了", note);
+    toast.success(tr("companion")("chat.undone"), note);
     save();
     if (signedIn()) void patchStored(st().threadId, msgId, { undone: step.id });
   } catch {
-    toast.error("沒辦法復原");
+    toast.error(tr("companion")("chat.undoFailed"));
   }
 }
 
@@ -402,7 +401,7 @@ export async function regenerate(msgId: string) {
     .slice(0, at)
     .reverse()
     .find((m) => m.role === "user");
-  if (q && !st().busy) await turn(`（請重新回答這一題，換個方式）${q.text}`);
+  if (q && !st().busy) await turn(`${tr("companion")("chat.retryQuestion")}${q.text}`);
 }
 
 export function abortCompanion() {
@@ -449,7 +448,7 @@ export async function loadThreads() {
     const local = st().local;
     st().set({
       threads: Object.entries(local)
-        .map(([id, t]) => ({ id, title: t.title || t.messages.find((m) => m.role === "user")?.text.slice(0, 20) || "對話", updatedAt: t.updatedAt }))
+        .map(([id, t]) => ({ id, title: t.title || t.messages.find((m) => m.role === "user")?.text.slice(0, 20) || tr("companion")("chat.untitled"), updatedAt: t.updatedAt }))
         .sort((a, b) => b.updatedAt - a.updatedAt),
     });
     return;
@@ -470,10 +469,10 @@ export async function deleteThread(id: string) {
 export async function branchFrom(msgId: string) {
   const r = await post(`/api/agent/threads/${st().threadId}/fork`, { messageId: msgId }).catch(() => null);
   const j = r ? ((await r.json().catch(() => ({}))) as { threadId?: string; error?: string }) : {};
-  if (!j.threadId) return toast.error("沒辦法分岔", j.error);
+  if (!j.threadId) return toast.error(tr("companion")("chat.branchFailed"), j.error);
   await loadThreads();
   await openThread(j.threadId);
-  toast.success("從這裡開了一個新的對話");
+  toast.success(tr("companion")("chat.branched"));
 }
 
 export type { AskQuestion };

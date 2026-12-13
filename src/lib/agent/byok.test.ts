@@ -33,15 +33,15 @@ describe("own keys are sealed", () => {
 describe("the gateway URL guard (SSRF)", () => {
   it("refuses http and private addresses", async () => {
     delete process.env.NOOK_CALDAV_ALLOW_PRIVATE;
-    await expect(checkPublicUrl("http://api.example.com", "閘道")).rejects.toThrow(/https/);
-    await expect(checkPublicUrl("https://127.0.0.1/v1", "閘道")).rejects.toThrow(/內部網路/);
-    await expect(checkPublicUrl("https://10.1.2.3", "閘道")).rejects.toThrow(/內部網路/);
-    await expect(checkPublicUrl("https://[::1]", "閘道")).rejects.toThrow(/內部網路/);
-    await expect(checkPublicUrl("https://user:pw@api.example.com", "閘道")).rejects.toThrow();
+    await expect(checkPublicUrl("http://api.example.com", "gateway")).rejects.toMatchObject({ key: "url.httpsOnly.gateway" });
+    await expect(checkPublicUrl("https://127.0.0.1/v1", "gateway")).rejects.toMatchObject({ key: "url.private" });
+    await expect(checkPublicUrl("https://10.1.2.3", "gateway")).rejects.toMatchObject({ key: "url.private" });
+    await expect(checkPublicUrl("https://[::1]", "gateway")).rejects.toMatchObject({ key: "url.private" });
+    await expect(checkPublicUrl("https://user:pw@api.example.com", "gateway")).rejects.toMatchObject({ key: "url.credentials" });
   });
   it("allows a local gateway only in development (NOOK_CALDAV_ALLOW_PRIVATE=1)", async () => {
     process.env.NOOK_CALDAV_ALLOW_PRIVATE = "1";
-    await expect(checkPublicUrl("http://127.0.0.1:3198", "閘道")).resolves.toBe("http://127.0.0.1:3198/");
+    await expect(checkPublicUrl("http://127.0.0.1:3198", "gateway")).resolves.toBe("http://127.0.0.1:3198/");
   });
 });
 

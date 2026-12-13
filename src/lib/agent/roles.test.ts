@@ -79,16 +79,16 @@ describe("probing", () => {
     expect(by.image).toMatchObject({ model: null, source: "missing" });
     expect(by.image.failed?.[0].reason).toMatch(/502/);
     expect(by.transcription).toMatchObject({ model: null, source: "missing" }); // 503: nothing behind it
-    expect(by.transcription.hint).toMatch(/audio\/transcriptions/);
+    expect(by.transcription.hint).toBe("roles.hint.transcription");
     expect(by.speech.source).toBe("missing");
   });
 
   it("skips a vision model that fails the real check and uses the next", async () => {
     process.env.NOOK_AGENT_MODEL = "gemma-4-31b-it";
     const v = (await modelRoles()).find((r) => r.role === "vision")!;
-    expect(v.failed?.[0]).toMatchObject({ model: "gemini-3.5-flash", reason: "暫時被限流" });
+    expect(v.failed?.[0]).toMatchObject({ model: "gemini-3.5-flash", reason: "roles.reason.rateLimited" });
     expect(v.model).toBe("gpt-6-luna");
-    expect(v.fallback).toMatch(/本機辨識/);
+    expect(v.fallback).toBe("roles.fallback.vision");
   });
 
   it("caches the probe", async () => {

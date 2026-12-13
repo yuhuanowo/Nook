@@ -68,18 +68,22 @@ export const quizFromMistakes = (subjectId?: string | null) =>
 export const exportUrl = (id: string) => `/api/study/items/${id}/export`;
 export const printUrl = (id: string) => `/study/print/${id}`;
 
-export const KIND_LABEL = { note: "筆記", pack: "複習包", quiz: "測驗" } as const;
+/** A translator for the `library` catalogue (next-intl's `t`, or `tr("library")`), typed loosely so both fit. */
+export type LibT = (key: string, values?: Record<string, string | number>) => string;
 
-/** The one line that says what an artifact is: "複習包", "筆記", or "5 題" for a quiz. */
-export const kindLine = (kind: Item["kind"] | ItemSummary["kind"], size?: number) => (kind === "quiz" && size != null ? `${size} 題` : KIND_LABEL[kind]);
+/** The kind's name: "Review pack", "Note", "Quiz". */
+export const kindName = (kind: Item["kind"] | ItemSummary["kind"], t: LibT) => t(`kind.${kind}`);
 
-/** "B、C" for an answer, in the question's own terms (for the mistake log). */
-export function showAnswer(q: QuizQuestion): string {
+/** The one line that says what an artifact is: "Review pack", "Note", or "5 questions" for a quiz. */
+export const kindLine = (kind: Item["kind"] | ItemSummary["kind"], t: LibT, size?: number) => (kind === "quiz" && size != null ? t("kind.questions", { count: size }) : kindName(kind, t));
+
+/** "B, C" for an answer, in the question's own terms (for the mistake log). */
+export function showAnswer(q: QuizQuestion, t: LibT): string {
   const L = (i: number) => String.fromCharCode(65 + i);
   if (q.answer === undefined) return "";
   if (q.type === "single") return `${L(q.answer as number)}. ${q.choices?.[q.answer as number] ?? ""}`;
-  if (q.type === "multi") return (q.answer as number[]).map((i) => `${L(i)}. ${q.choices?.[i] ?? ""}`).join("、");
-  if (q.type === "truefalse") return q.answer ? "對" : "錯";
+  if (q.type === "multi") return (q.answer as number[]).map((i) => `${L(i)}. ${q.choices?.[i] ?? ""}`).join(t("answer.sep"));
+  if (q.type === "truefalse") return q.answer ? t("kind.true") : t("kind.false");
   return String(q.answer);
 }
 

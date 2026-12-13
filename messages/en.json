@@ -2421,6 +2421,1015 @@
       "hoursMinutes": "{h} h {m} min",
       "minutes": "{m} min",
       "brand": "Nook"
+    },
+    "url": {
+      "badFormat": "That isn't a valid web address.",
+      "httpsOnly": {
+        "calendar": "The calendar server must use https://",
+        "server": "The server must use https://",
+        "gateway": "The gateway must use https://",
+        "page": "The page must use https://"
+      },
+      "credentials": "Put the username and password in the fields below, not in the address.",
+      "notFound": "Couldn't find that server.",
+      "private": "Can't connect to an address on a private network."
+    },
+    "agent": {
+      "disabled": "The companion isn't on yet. This site has no Claude API key set.",
+      "loginRequired": "Sign in to chat with the companion.",
+      "rateLimited": "That's a lot of questions this hour. Take a break and come back.",
+      "busy": "The companion is still answering. Wait for it, or press stop.",
+      "modelFallback": "The model you picked, {model}, isn't available right now, so {used} is answering this time.",
+      "testModel": "Scripted (test)",
+      "forkNotAllowed": "This reply can't be branched. It's too old or not saved yet.",
+      "forkTitle": "{title} (branch)",
+      "untitled": "Chat",
+      "byok": {
+        "needBase": "Enter the gateway address.",
+        "needBoth": "Enter the gateway address and key.",
+        "needKey": "Enter the key.",
+        "rejected": "The key was refused (401/403). Check it for typos.",
+        "noModels": "This address has no /v1/models. Use a gateway address compatible with the Anthropic API, such as https://api.anthropic.com",
+        "gatewayStatus": "The gateway answered {status}",
+        "noChat": "Connected, but there are no chat models.",
+        "timeout": "The connection timed out",
+        "unreachable": "Couldn't reach this address",
+        "badUrl": "That address isn't right"
+      },
+      "err": {
+        "quota": "This model is out of quota. Try another model, or come back later.",
+        "model": "This model isn't available right now. Try another one.",
+        "unavailable": "This model can't be reached right now. Try another one, or wait a moment.",
+        "failed": "The companion didn't finish this reply. Try again.",
+        "tooManySteps": "This took too many steps and didn't finish. Try asking in another way.",
+        "budget": "This chat has hit its usage limit. Start a new chat to keep going."
+      },
+      "why": {
+        "quota": "This model is out of quota",
+        "model": "This model isn't available right now",
+        "unavailable": "This model can't be reached right now",
+        "failed": "The companion didn't finish this reply",
+        "rejected": "The key was refused (it may be mistyped or expired)",
+        "unreadable": "The key can't be read. Enter it again."
+      },
+      "ownKey": "Your key: {why}. Check it in Settings, or switch to Nook's key.",
+      "usage": {
+        "blocked": "An admin has paused the companion on Nook's key for you. You can use your own key in Settings.",
+        "turns": "Today's {limit, plural, one {# question} other {# questions}} are used up. Come back tomorrow, or use your own key in Settings.",
+        "spent": "Today's usage has hit its limit. Come back tomorrow, or use your own key in Settings."
+      }
+    },
+    "study": {
+      "notFound": "Not found.",
+      "noAnswers": "No answers were sent.",
+      "gradeFailed": "Couldn't grade this.",
+      "noFile": "No file was received.",
+      "tooBig": "That file is too big. The limit is {max} MB.",
+      "untitledFile": "Untitled",
+      "fileNotFound": "Couldn't find that file.",
+      "mistakesEmpty": "The mistake log is empty.",
+      "unsupported": "Only PDF, PowerPoint (.pptx), Word (.docx), images, text files and recordings are accepted.",
+      "full": "The folder is full ({max} MB per person). Delete some older files first.",
+      "noAsr": "The gateway has no speech-to-text model yet, so recordings can't be turned into text."
+    },
+    "schedule": {
+      "reviewNone": "It's time to review.",
+      "reviewDue": "{count, plural, one {# mistake is} other {# mistakes are}} due for review. Spend a few minutes on them and they'll stick better.",
+      "emptyOpen": "No focus sessions today, and {count, plural, one {# item} other {# items}} still open. Want to move one to tomorrow?",
+      "emptyNone": "No focus sessions today. Which subject do you want to start with tomorrow?",
+      "dailyLine": "You focused for {minutes} min today{done}.",
+      "dailyDone": ", finished \"{list}\"",
+      "dailyOpen": "{count, plural, one {# item} other {# items}} still open. You can move it to tomorrow.",
+      "dailyDue": "{count, plural, one {# mistake is} other {# mistakes are}} due for review.",
+      "joiner": " ",
+      "quoteSep": "\", \"",
+      "weeklyPlan": "This week's study plan, \"{goal}\": {status}. Want to adjust next week together?",
+      "weeklyStatus": "{planned} min planned, {done} min done{behind}",
+      "weeklyBehind": ", {count} behind",
+      "weeklyNoPlan": "You focused for {minutes} min this week. You don't have a study plan yet. Want to plan next week together?",
+      "actionFlashcards": "Flip flashcards",
+      "actionMistakes": "Review mistakes",
+      "actionCompanion": "Talk with the companion",
+      "actionNextWeek": "Plan next week together",
+      "labelReview": "Review reminder",
+      "labelDaily": "Daily review",
+      "labelWeekly": "Weekly plan check"
+    },
+    "roles": {
+      "hint": {
+        "vision": "Add a chat model that can read images to the gateway (such as Gemini Flash, GPT or Claude), or set NOOK_AGENT_VISION_MODEL",
+        "embedding": "Add an embedding model to the gateway (such as gemini-embedding-2 or text-embedding-3-small), or set NOOK_AGENT_EMBED_MODEL",
+        "image": "Add an image generation model to the gateway (such as gpt-image-2), or set NOOK_AGENT_IMAGE_MODEL",
+        "transcription": "Connect speech-to-text to /v1/audio/transcriptions on the gateway (such as whisper-1 or gpt-4o-transcribe), or set NOOK_AGENT_ASR_MODEL",
+        "speech": "Connect text-to-speech to /v1/audio/speech on the gateway (such as tts-1 or gpt-4o-mini-tts), or set NOOK_AGENT_TTS_MODEL. Until then, the browser's voice is used"
+      },
+      "reason": {
+        "rateLimited": "Rate limited for now",
+        "notImage": "The model doesn't accept images",
+        "http": "HTTP {status}",
+        "cantSee": "Can't see images (it couldn't read the test image)",
+        "timeout": "Timed out",
+        "unreachable": "Can't reach it",
+        "noImage": "No image came back",
+        "imageNotWired": "Image generation isn't connected yet ({status})",
+        "noProvider": "This endpoint has no provider connected on the gateway yet"
+      },
+      "fallback": {
+        "vision": "Local reading (Tesseract)"
+      }
+    }
+  },
+  "companion": {
+    "agents": {
+      "planner": "Planner",
+      "tutor": "Tutor",
+      "curator": "Memory",
+      "fallback": "Helper"
+    },
+    "sounds": {
+      "rain": "Rain",
+      "thunder": "Thunder",
+      "fire": "Fire",
+      "waves": "Waves",
+      "wind": "Wind",
+      "stream": "Stream",
+      "birds": "Birds",
+      "crickets": "Crickets",
+      "cafe": "Café",
+      "keyboard": "Keyboard",
+      "pages": "Pages",
+      "white": "White noise",
+      "pink": "Pink noise",
+      "brown": "Brown noise"
+    },
+    "step": {
+      "cards": "{count, plural, one {# card} other {# cards}}",
+      "tasks": "{count, plural, one {# task} other {# tasks}}",
+      "pomodoros": "{count, plural, one {# pomodoro} other {# pomodoros}}",
+      "listSep": ", ",
+      "planDay": "{day}: {items}",
+      "planItem": "{subject} {minutes} min"
+    },
+    "timeline": {
+      "stepCount": "{count, plural, one {# step} other {# steps}}",
+      "process": "Process",
+      "completed": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "pending": "Waiting",
+      "running": "Running",
+      "error": "Failed",
+      "waitingForHost": "Waiting for you",
+      "toolOutput": "{verb} result",
+      "showDiff": "Show changes to {file}"
+    },
+    "titles": {
+      "readPage": "Read a web page",
+      "readPages": "Read these web pages",
+      "search": "Search the web",
+      "searchMany": "Search the web a few times",
+      "saveSource": "Save a web page as a source",
+      "saveSources": "Save these web pages as sources",
+      "reschedule": "Move {count, plural, one {# task} other {# tasks}} to {day}",
+      "addMany": "Add {count} tasks at once",
+      "planNew": "Make a study plan: {goal}",
+      "planRewrite": "Rewrite the study plan: {goal}",
+      "todoDay": "the to-do list"
+    },
+    "tools": {
+      "get_today": "Checked today",
+      "get_tasks": "Checked tasks",
+      "get_sessions": "Checked focus sessions",
+      "get_exams": "Checked exams",
+      "get_subjects": "Checked subjects",
+      "get_room": "Checked the room",
+      "add_tasks": "Added tasks",
+      "update_task": "Updated a task",
+      "complete_task": "Completed a task",
+      "reschedule": "Rescheduled",
+      "start_focus": "Started focus",
+      "pause_timer": "Paused the timer",
+      "set_soundscape": "Changed the sounds",
+      "set_scene": "Changed the scene",
+      "add_exam": "Added an exam",
+      "set_alarm": "Set a reminder",
+      "pin_note": "Pinned a note",
+      "remember": "Remembered",
+      "forget": "Forgot",
+      "recall": "Recalled",
+      "get_plan": "Checked the plan",
+      "save_plan": "Made a plan",
+      "mark_plan_progress": "Logged progress",
+      "set_followup": "Noted a follow-up",
+      "list_materials": "Checked the folders",
+      "read_material": "Read a material",
+      "search_materials": "Searched the materials",
+      "save_note": "Saved a note",
+      "save_pack": "Saved a review pack",
+      "make_quiz": "Made a quiz",
+      "list_study_items": "Checked notes and quizzes",
+      "read_study_item": "Read a note",
+      "get_mistakes": "Checked the mistake log",
+      "add_flashcards": "Added flashcards",
+      "start_study_job": "Started background work",
+      "save_source": "Saved a source",
+      "list_sources": "Checked the sources",
+      "read_source": "Read a source",
+      "search_web": "Searched the web",
+      "WebSearch": "Searched the web",
+      "WebFetch": "Read a web page",
+      "Skill": "Used a skill",
+      "Agent": "Handed off to a helper",
+      "Task": "Handed off to a helper",
+      "TaskCreate": "Made a checklist",
+      "TaskUpdate": "Updated the checklist",
+      "TaskList": "Checked the checklist",
+      "TaskGet": "Checked the checklist",
+      "TaskStop": "Stopped a helper",
+      "TaskOutput": "Checked a helper's progress",
+      "TodoWrite": "Made a checklist",
+      "AskUserQuestion": "Asked you",
+      "ExitPlanMode": "Presented the plan",
+      "Read": "Read a file",
+      "Write": "Wrote a file",
+      "Edit": "Edited a file",
+      "MultiEdit": "Edited a file",
+      "NotebookEdit": "Edited a notebook",
+      "Glob": "Found files",
+      "Grep": "Searched the contents",
+      "Bash": "Ran a command",
+      "BashOutput": "Checked the command output",
+      "KillShell": "Stopped a command",
+      "KillBash": "Stopped a command",
+      "ListMcpResources": "Checked what's available",
+      "ListMcpResourcesTool": "Checked what's available",
+      "ReadMcpResource": "Read a resource",
+      "ReadMcpResourceTool": "Read a resource",
+      "ToolSearch": "Looked for a tool",
+      "Monitor": "Waited for a result",
+      "fallback": "Used a tool"
+    },
+    "doing": {
+      "get_today": "Checking today…",
+      "get_tasks": "Checking tasks…",
+      "get_sessions": "Checking focus sessions…",
+      "get_exams": "Checking exams…",
+      "get_subjects": "Checking subjects…",
+      "get_room": "Checking the room…",
+      "add_tasks": "Adding tasks…",
+      "update_task": "Updating a task…",
+      "complete_task": "Completing a task…",
+      "reschedule": "Rescheduling…",
+      "start_focus": "Starting focus…",
+      "pause_timer": "Pausing the timer…",
+      "set_soundscape": "Changing the sounds…",
+      "set_scene": "Changing the scene…",
+      "add_exam": "Adding an exam…",
+      "set_alarm": "Setting a reminder…",
+      "pin_note": "Pinning a note…",
+      "remember": "Remembering…",
+      "forget": "Forgetting…",
+      "recall": "Recalling…",
+      "get_plan": "Checking the plan…",
+      "save_plan": "Making a plan…",
+      "mark_plan_progress": "Logging progress…",
+      "set_followup": "Noting a follow-up…",
+      "list_materials": "Checking the folders…",
+      "read_material": "Reading a material…",
+      "search_materials": "Searching the materials…",
+      "save_note": "Saving a note…",
+      "save_pack": "Making a review pack…",
+      "make_quiz": "Making a quiz…",
+      "list_study_items": "Checking notes and quizzes…",
+      "read_study_item": "Reading a note…",
+      "get_mistakes": "Checking the mistake log…",
+      "add_flashcards": "Adding flashcards…",
+      "start_study_job": "Working in the background…",
+      "save_source": "Saving a source…",
+      "list_sources": "Checking the sources…",
+      "read_source": "Reading a source…",
+      "search_web": "Searching the web…",
+      "WebSearch": "Searching the web…",
+      "WebFetch": "Reading a web page…",
+      "Skill": "Using a skill…",
+      "Agent": "Handing off to a helper…",
+      "Task": "Handing off to a helper…",
+      "TaskCreate": "Making a checklist…",
+      "TaskUpdate": "Updating the checklist…",
+      "TaskList": "Checking the checklist…",
+      "TaskGet": "Checking the checklist…",
+      "TaskStop": "Stopping a helper…",
+      "TaskOutput": "Checking a helper's progress…",
+      "TodoWrite": "Making a checklist…",
+      "AskUserQuestion": "Asking you…",
+      "ExitPlanMode": "Presenting the plan…",
+      "Read": "Reading a file…",
+      "Write": "Writing a file…",
+      "Edit": "Editing a file…",
+      "MultiEdit": "Editing a file…",
+      "NotebookEdit": "Editing a notebook…",
+      "Glob": "Finding files…",
+      "Grep": "Searching the contents…",
+      "Bash": "Running a command…",
+      "BashOutput": "Checking the command output…",
+      "KillShell": "Stopping a command…",
+      "KillBash": "Stopping a command…",
+      "ListMcpResources": "Checking what's available…",
+      "ListMcpResourcesTool": "Checking what's available…",
+      "ReadMcpResource": "Reading a resource…",
+      "ReadMcpResourceTool": "Reading a resource…",
+      "ToolSearch": "Looking for a tool…",
+      "Monitor": "Waiting for a result…",
+      "fallback": "Using a tool…"
+    },
+    "turn": {
+      "reasoning": "Reasoning",
+      "thinking": "Thinking…",
+      "thinkingNow": "Thinking it over…",
+      "working": "Thinking",
+      "retryAttempt": "The gateway didn't respond. Retrying (attempt {attempt})…",
+      "retryAttemptStatus": "The gateway didn't respond ({status}). Retrying (attempt {attempt})…",
+      "slow": "The gateway is slow. Still waiting…",
+      "thought": "Thought for {secs} s",
+      "acted": "Did {count, plural, one {# thing} other {# things}}",
+      "seconds": "{secs} s",
+      "fastModel": "Fast model",
+      "fallbackName": "Companion",
+      "undone": "Undone",
+      "undoneSummary": "{summary} (undone)",
+      "undo": "Undo",
+      "copied": "Copied",
+      "copyFailed": "Couldn't copy",
+      "feedbackPositive": "Thanks, noted",
+      "feedbackNegative": "Noted. It'll do better next time",
+      "retry": "Try again",
+      "useNookKey": "Use Nook's key instead",
+      "branch": "Branch a new chat from here",
+      "open": "Open \"{title}\"",
+      "savedInFolder": "Saved in folder",
+      "export": "Export as Markdown",
+      "checklist": "Checklist {done}/{total}",
+      "followUps": "Ask next",
+      "actions": "This reply",
+      "copyAnswer": "Copy",
+      "retryAnswer": "Regenerate",
+      "helpful": "Helpful",
+      "helpfulPicked": "Helpful (selected)",
+      "notHelpful": "Not helpful",
+      "notHelpfulPicked": "Not helpful (selected)",
+      "streaming": "The companion is replying",
+      "errorDefault": "This reply didn't finish.",
+      "cancelled": "You stopped this reply.",
+      "empty": "The companion didn't reply this time.",
+      "stats": {
+        "details": "Details for this reply",
+        "model": "Model",
+        "input": "Input",
+        "output": "Output",
+        "tokens": "tokens",
+        "latency": "Latency",
+        "firstToken": "First token",
+        "cost": "Cost"
+      },
+      "sourceOne": "source",
+      "sourceMany": "sources"
+    },
+    "approval": {
+      "allow": "Allow once",
+      "deny": "Don't allow",
+      "always": "Allow for this chat",
+      "question": "Can I {title}?",
+      "all": "Answer all at once",
+      "noAnswer": "No answer",
+      "rejected": "You didn't allow it",
+      "allowedAlways": "Allowed for this chat",
+      "allowedOnce": "You allowed it"
+    },
+    "ask": {
+      "answered": "You answered: {answers}",
+      "skipped": "(No answer: {questions})",
+      "sep": "; ",
+      "recommended": " (Recommended)",
+      "other": "Other",
+      "otherPlaceholder": "Your own answer…",
+      "dismiss": "Skip for now",
+      "back": "Back",
+      "next": "Next",
+      "skip": "Skip",
+      "submit": "Answer",
+      "submitting": "Sending…"
+    },
+    "chat": {
+      "lookAtImage": "Take a look at this image",
+      "unreachable": "The companion can't be reached right now. Try again in a moment.",
+      "connectionLost": "The connection dropped. Try again.",
+      "retryQuestion": "(Answer this question again, another way) ",
+      "untitled": "Chat",
+      "undone": "Undone",
+      "undoFailed": "Couldn't undo",
+      "branchFailed": "Couldn't branch",
+      "branched": "Started a new chat from here"
+    },
+    "share": {
+      "tasks": {
+        "label": "Tasks",
+        "description": "Today's and upcoming tasks"
+      },
+      "exams": {
+        "label": "Exams",
+        "description": "Countdown to your exams"
+      },
+      "sessions": {
+        "label": "Focus log",
+        "description": "How much you studied, and your notes"
+      },
+      "room": {
+        "label": "Room",
+        "description": "Scene and sounds"
+      }
+    },
+    "sheet": {
+      "title": "Companion",
+      "loading": "Loading the companion",
+      "noKey": "This site doesn't have a Claude API key yet, so the companion can't talk right now. Everything else works as usual.",
+      "resize": "Drag to resize",
+      "caps": {
+        "remember": {
+          "title": "Remembers you",
+          "line": "Exam dates, study habits and what you've said. It uses them next time."
+        },
+        "plan": {
+          "title": "Plans with you",
+          "line": "Study plans for several days, today's tasks, and starting a timer."
+        },
+        "check": {
+          "title": "Checks in on you",
+          "line": "A quick word after a focus session or before an exam."
+        }
+      },
+      "intro": "A study partner that sits beside you. Sign in to start. It picks up on any device.",
+      "signIn": "Sign in or sign up",
+      "newChat": "New chat",
+      "earlier": "Earlier chats",
+      "untitled": "Chat",
+      "switchChat": "Chat: {title} (switch)",
+      "deleteChat": "Delete \"{title}\"",
+      "left": "{left, plural, one {# question left today} other {# questions left today}}",
+      "settings": "Companion settings",
+      "howFar": "How far it can act on its own",
+      "perm": {
+        "ask": {
+          "label": "Ask before big changes",
+          "hint": "It asks first before changing many tasks, making a plan, or searching the web."
+        },
+        "auto": {
+          "label": "Act freely",
+          "hint": "It acts right away. You can undo afterwards (it still asks before searching the web)."
+        },
+        "plan": {
+          "label": "Advice only",
+          "hint": "It only looks things up and suggests. It doesn't change anything of yours."
+        }
+      },
+      "memory": "What it remembers, reminders…",
+      "reminders": "Reminders…",
+      "ago": {
+        "now": "Just now",
+        "min": "{count} min",
+        "hour": "{count} h",
+        "day": "{count} d"
+      },
+      "imageName": "Image {n}",
+      "defaultModel": "the default model",
+      "commands": {
+        "plan": {
+          "label": "/plan",
+          "description": "Plan today or the run-up to an exam"
+        },
+        "split": {
+          "label": "/split",
+          "description": "Break one thing into small tasks on your list"
+        },
+        "quiz": {
+          "label": "/quiz",
+          "description": "The tutor asks questions and checks answers"
+        },
+        "explain": {
+          "label": "/explain",
+          "description": "The tutor explains it in plain words"
+        },
+        "review": {
+          "label": "/review",
+          "description": "What you studied today or this week"
+        }
+      },
+      "noMoreToday": "Out of questions for today",
+      "comeBackTomorrow": "Come back tomorrow.",
+      "imageUnreadable": "Couldn't read that image",
+      "goneModel": "The model you picked, {name}, isn't available right now. Sending will use {fallback}.",
+      "useDefault": "Use the default"
+    },
+    "composer": {
+      "placeholder": "Message the companion… (/ for commands)",
+      "image": "Image",
+      "cantSeeImage": "This model can't see images",
+      "remove": "Remove {name}",
+      "attach": "Attach images (notes, questions, timetables)",
+      "attachOff": "This model can't see images",
+      "deepOn": "Deep thinking: on (thinks longer before answering)",
+      "deepOff": "Deep thinking: off",
+      "modelDefault": "Default",
+      "modelOther": "Other",
+      "noThinking": "Thinking hidden",
+      "noImages": "No images",
+      "send": "Send",
+      "stop": "Stop",
+      "prompt": "Message the companion",
+      "sources": "Let it see",
+      "commands": "Commands",
+      "model": "Choose a model",
+      "noSources": "Nothing to share",
+      "noCommands": "No commands",
+      "noModels": "No models available",
+      "noMatchingSources": "No matches",
+      "noMatchingCommands": "No matching command",
+      "removeSource": "Stop letting it see {label}"
+    },
+    "empty": {
+      "hello": "{part}, {name}",
+      "partLate": "It's late",
+      "partMorning": "Good morning",
+      "partNoon": "Good afternoon",
+      "partAfternoon": "Good afternoon",
+      "partEvening": "Good evening",
+      "friend": "friend",
+      "examToday": "{name} is today. Good luck.",
+      "examAhead": "{days, plural, one {# day} other {# days}} until {name}.",
+      "studied": "You studied {minutes} min today{streak}.",
+      "streakPart": ", {days} days in a row",
+      "onList": "You have {count, plural, one {# thing} other {# things}} on your list today.",
+      "askToday": "What do you want to study first today?",
+      "sugExam": "Plan my study before {name}",
+      "sugOpen": "What's the best order for today's {count} tasks?",
+      "sugNoOpen": "Break what I'm studying today into small tasks",
+      "sugReview": "Review what I studied today",
+      "sugTired": "I'm a bit tired",
+      "sugStuck": "I can't keep studying",
+      "sugQuiz": "Quiz me on a few questions",
+      "ways": "Ways to start"
+    },
+    "key": {
+      "title": "Use your own key",
+      "footer": "The key is encrypted on the server and never sent back to the browser. Using your own key doesn't count against Nook's free quota, and your account pays for it. Memory, notes recognition and search use your key too.",
+      "failed": "Can't connect",
+      "inUse": "In use",
+      "use": "Use",
+      "useLabel": "Use your own key",
+      "change": "Change key",
+      "remove": "Remove",
+      "gateway": "Gateway URL (compatible with the Anthropic Messages API)",
+      "gatewayPlaceholder": "https://api.anthropic.com (leave blank to use this)",
+      "keyLabel": "API key",
+      "keyLabelHas": "API key (leave blank to keep {masked})",
+      "connected": "Connected. {count, plural, one {# chat model} other {# chat models}} found.",
+      "connectedSample": "Connected. {count, plural, one {# chat model} other {# chat models}} found ({sample}…).",
+      "saveFailed": "Couldn't save the key",
+      "saved": "Now using your key ({count, plural, one {# model} other {# models}})",
+      "test": "Test connection",
+      "save": "Save and use",
+      "cancel": "Cancel",
+      "offline": "Can't reach Nook"
+    },
+    "nudge": {
+      "dismiss": "Dismiss",
+      "reply": "Reply"
+    },
+    "reminders": {
+      "title": "Scheduled reminders",
+      "footer": "These only run once you turn them on. Reminders marked “Uses the model” count as one use each time (on Nook's quota; with your own key, your account pays). Without quota, they only give numbers, no comments.",
+      "usesModel": "Uses the model",
+      "noModel": "No model",
+      "weekdayLabel": "{title}: day of the week",
+      "timeLabel": "{title}: time",
+      "switch": "{title}: {state}",
+      "on": "on",
+      "off": "off",
+      "daily_review": {
+        "title": "Daily review",
+        "on": "When it's time, the companion writes two or three sentences of review from today's numbers: focus minutes, finished tasks, and mistakes due for review.",
+        "off": "At a fixed time each day, the companion reviews your day with you."
+      },
+      "weekly_plan": {
+        "title": "Weekly plan check",
+        "on": "Checks your study plan's progress and how much of each subject you did this week, then asks whether to adjust next week.",
+        "off": "Once a week, checks whether you're keeping up with your plan."
+      },
+      "review_due": {
+        "title": "Review reminders",
+        "on": "Reminds you when mistakes are due for review (1, 3, 7 and 14 days later), or when flashcards aren't solid yet.",
+        "off": "Reminds you to review mistakes and flashcards on the forgetting curve."
+      },
+      "day": {
+        "sun": "Sunday",
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday"
+      }
+    },
+    "settings": {
+      "behaviour": {
+        "title": "Companion"
+      },
+      "nudge": {
+        "title": "Speaks up"
+      },
+      "level": {
+        "quiet": "Quiet",
+        "sometimes": "Sometimes",
+        "often": "Often"
+      },
+      "levelHint": {
+        "quiet": "It only speaks when you call on it.",
+        "sometimes": "It says a word after a focus session, in the evening, or when an exam is near and there's no plan yet. A few times a day at most, and no more than once every half hour.",
+        "often": "It also speaks up after a long break or when something in your plan is done."
+      },
+      "perm": {
+        "title": "How far it can act on its own",
+        "ask": "Ask before big changes",
+        "auto": "Act freely",
+        "plan": "Advice only",
+        "askHint": "It asks you first before changing many tasks, making a plan, or searching the web.",
+        "autoHint": "It acts right away, and you can undo afterwards. It still asks before searching the web.",
+        "planHint": "It only looks things up and suggests. It doesn't change anything of yours."
+      },
+      "models": {
+        "title": "Models the companion uses",
+        "footer": "Found automatically from the gateway's model list. Each one can be set with an environment variable (see the deploy notes).",
+        "aria": "Model roles",
+        "sep": "; ",
+        "reason": "{label}: {reason}",
+        "role": {
+          "chat": {
+            "title": "Chat",
+            "does": "Talks with you, makes plans, writes quizzes"
+          },
+          "fast": {
+            "title": "Fast",
+            "does": "Titles, reminders and sorting memory"
+          },
+          "vision": {
+            "title": "Images (OCR)",
+            "does": "Reads scanned handouts and photos of notes. Without a model, it uses Tesseract on the server."
+          },
+          "embedding": {
+            "title": "Meaning search",
+            "does": "Finds materials and past chats by meaning"
+          },
+          "image": {
+            "title": "Image generation",
+            "does": "Draws diagrams for review packs (asks first)"
+          },
+          "transcription": {
+            "title": "Speech to text",
+            "does": "Turns class recordings into transcripts"
+          },
+          "speech": {
+            "title": "Read aloud",
+            "does": "Reads flashcards and answers aloud"
+          }
+        },
+        "local": "Runs locally",
+        "browserVoice": "Uses the browser's voice",
+        "paused": "Paused",
+        "none": "No model available"
+      },
+      "memory": {
+        "title": "What the companion remembers",
+        "footer": "It writes these down from your chats, and sorts them out after a quiet spell. Anything you delete, it stops using.",
+        "forgetAll": "Forget everything",
+        "emptyTitle": "Nothing yet.",
+        "emptyDesc": "Tell the companion your exam dates, your major or how you study. It'll remember them for next time.",
+        "list": "Things it remembers",
+        "kind": {
+          "fact": "Fact",
+          "preference": "Preference",
+          "goal": "Goal"
+        },
+        "forget": "Forget \"{key}\"",
+        "planTitle": "Study plan (until {until})",
+        "planMeta": "Planned {planned} min so far, studied {done} min",
+        "planBehind": " · {count} behind",
+        "deletePlan": "Delete the plan",
+        "followups": "Follow-ups it promised",
+        "promised": "Promised",
+        "episodes": "Past conversations",
+        "deleteEpisode": "Delete the record from {day}"
+      }
+    },
+    "usage": {
+      "title": "Usage",
+      "today": "Today",
+      "month": "This month",
+      "footer": "Costs are estimates reported by the model service. Jobs that call the gateway directly (recognition, indexing) show “—” when there's no price, but their calls and tokens still count.",
+      "quota": "Free quota today",
+      "paused": "Paused",
+      "left": "{left, plural, one {# use} other {# uses}} left",
+      "leftUsd": "{left, plural, one {# use} other {# uses}} left · {usd}",
+      "emptyToday": "Nothing used today.",
+      "emptyMonth": "Nothing used this month.",
+      "nook": "Provided by Nook",
+      "own": "Your key",
+      "summary": "{calls, plural, one {# call} other {# calls}} · {tokens} tokens · {cost}",
+      "nookAria": "Usage from Nook",
+      "ownAria": "Usage from your key",
+      "calls": "{count, plural, one {# call} other {# calls}}",
+      "sep": ", ",
+      "kind": {
+        "chat": "Chat",
+        "job": "Background job",
+        "fast": "Quick task",
+        "nudge": "Check-in",
+        "ocr": "Reading handouts",
+        "embed": "Search index",
+        "check": "Capability check"
+      }
+    },
+    "page": {
+      "getToday": "Checked today's tasks and timer",
+      "getTasks": "Found {count, plural, one {# task} other {# tasks}}",
+      "otherSubject": "Other",
+      "noSubject": "No subject",
+      "getSessions": "{from}–{to}: {total} min in all",
+      "getExams": "Checked {count, plural, one {# exam} other {# exams}}",
+      "getSubjects": "Checked {count, plural, one {# subject} other {# subjects}}",
+      "getRoom": "Checked the room",
+      "addTasks": "Added {count, plural, one {# task} other {# tasks}}",
+      "taskMissing": "Couldn't find task {id}",
+      "updated": "Updated \"{title}\"",
+      "notFound": "Couldn't find \"{title}\"",
+      "alreadyDone": "\"{title}\" was already done",
+      "completed": "Completed \"{title}\"",
+      "noneFound": "None of those tasks were found",
+      "moved": "Moved {count, plural, one {# task} other {# tasks}} to {day}",
+      "hostSetsTimer": "In a study-together room, the host sets the timer length.",
+      "startedFocus": "Started focus for {minutes} min",
+      "wasNotRunning": "The timer wasn't running",
+      "paused": "Paused the timer",
+      "soundsChanged": "Changed the sounds",
+      "sceneChanged": "Switched to {name}",
+      "badDate": "Couldn't read that date",
+      "examAdded": "Added the exam \"{name}\"",
+      "reminderSet": "{time} reminder: {label}",
+      "pinned": "Pinned \"{text}\"",
+      "cardsAdded": "Added {count, plural, one {# flashcard} other {# flashcards}}{where}",
+      "onHome": " (on Home)",
+      "noTool": "This page has no {name} tool",
+      "badInput": "Invalid input: {message}",
+      "failed": "Something went wrong"
+    },
+    "undo": {
+      "deletedTasks": "Deleted the {count, plural, one {# task} other {# tasks}} just added",
+      "tasksRestored": "Tasks put back the way they were",
+      "examDeleted": "Deleted the exam just added",
+      "timerRestored": "Timer back the way it was",
+      "soundsRestored": "Sounds switched back",
+      "sceneRestored": "Scene switched back",
+      "reminderRemoved": "Deleted the reminder just set",
+      "pinRemoved": "Unpinned the note",
+      "cardsRestored": "Flashcards put back the way they were"
+    },
+    "local": {
+      "focus": "Started focus for {minutes} min",
+      "break": "Break for {minutes} min",
+      "soundOff": "Sound off",
+      "rain": "Switched to rain",
+      "pause": "Paused the timer",
+      "resume": "Resumed the timer",
+      "next": "Next track",
+      "prev": "Previous track",
+      "mistakesEmpty": "The mistake log is empty",
+      "cards": "Flip through flashcards on Home"
+    },
+    "moment": {
+      "sessionDone": "Just finished {min} min of focus",
+      "wrote": "They wrote: {note}",
+      "breakOver": "Break ran over by {min} min",
+      "firstOpen": "First time opening today",
+      "planTaskDone": "Finished one item · {goal}",
+      "eveningReview": "Studied {min} min today · evening review",
+      "streakRisk": "{days}-day streak, nothing studied yet today",
+      "examNoPlan": "{name} in {days} days · no plan yet",
+      "followup": "Something you agreed on"
+    }
+  },
+  "library": {
+    "title": "Folder",
+    "loading": "Loading…",
+    "signedOut": {
+      "title": "Put your handouts in subject folders",
+      "desc": "Sign in to upload PDFs, slides, Word files and photos of notes. The companion can then quiz you on your handouts and pull out the key points.",
+      "signIn": "Sign in"
+    },
+    "tabs": {
+      "files": "Files",
+      "notes": "Notes",
+      "quizzes": "Quizzes",
+      "mistakes": "Mistakes",
+      "sources": "Sources"
+    },
+    "subject": {
+      "label": "Subject",
+      "all": "All subjects",
+      "none": "Unsorted"
+    },
+    "drop": {
+      "toFolder": "Add to \"{name}\"",
+      "any": "Drop handouts, slides or photos of notes here",
+      "hint": "PDF · PPTX · DOCX · images{audio} · up to {mb} MB each",
+      "audio": " · audio"
+    },
+    "search": {
+      "placeholder": "Search your files… (e.g. chain rule)",
+      "label": "Search files",
+      "clear": "Clear search",
+      "searching": "Searching…",
+      "none": "Nothing in your files matches \"{q}\".",
+      "region": "Search results",
+      "byMeaning": "By meaning (embeddings) plus keywords",
+      "byKeyword": "By keyword",
+      "openSource": "Open {source}",
+      "page": "Page {page}"
+    },
+    "error": "Couldn't load the folder ({error})",
+    "empty": {
+      "allTitle": "No files yet.",
+      "subjectTitle": "No files in this subject yet.",
+      "desc": "After you upload, the companion can answer questions and quiz you from your handouts."
+    },
+    "files": {
+      "label": "Files",
+      "uploading": "Uploading · {size}",
+      "reading": "Reading · {pct}%",
+      "readingLabel": "Reading",
+      "actions": "Actions for {name}",
+      "progress": "{name} reading progress",
+      "steps": "Reading steps",
+      "preparing": "Getting ready",
+      "unreadable": "Couldn't read it",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "slides": "{count, plural, one {# slide} other {# slides}}",
+      "ocrLocal": "Read locally",
+      "ocrPartLocal": "Partly read locally",
+      "ocrModel": "Read by a model",
+      "sure": "{conf}% sure",
+      "pageLine": "Page {page} · {how} · {chars} characters",
+      "howOcr": "{engine} ({conf}% sure)",
+      "howFailed": "failed",
+      "howTranscript": "transcript",
+      "howText": "text",
+      "askSummary": "Summarize the key points of \"{name}\"",
+      "askQuiz": "Quiz me with 5 questions from \"{name}\"",
+      "menu": {
+        "summarize": "Ask the companion to summarize",
+        "quiz": "Ask the companion to quiz me",
+        "open": "Open the original",
+        "move": "Move to…",
+        "subject": "Subject",
+        "delete": "Delete"
+      },
+      "deleted": "Deleted \"{name}\"",
+      "cancel": "Stop",
+      "noSpeech": "The gateway has no speech-to-text model yet, so recordings can't be turned into text",
+      "fileError": "{name}: {error}"
+    },
+    "fileKind": {
+      "pdf": "PDF",
+      "slides": "Slides",
+      "doc": "Word",
+      "image": "Image",
+      "audio": "Audio",
+      "text": "Text"
+    },
+    "footer": {
+      "semantic": "Meaning search",
+      "keyword": "Keyword search",
+      "byModel": "Read by a model",
+      "byLocal": "Read locally",
+      "ocrModelTitle": "Scanned files and photos are read by {model}",
+      "ocrLocalTitle": "Scanned files and photos are read on the server with Tesseract",
+      "modelFallback": "the model",
+      "usage": "Folder usage",
+      "noAudio": "Audio: the gateway has no speech-to-text model yet, so recordings can't be uploaded for now."
+    },
+    "api": {
+      "offline": "Can't reach the server",
+      "uploadFailed": "Upload failed ({status})",
+      "cantLoad": "Couldn't load the folder"
+    },
+    "kind": {
+      "note": "Note",
+      "pack": "Review pack",
+      "quiz": "Quiz",
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "sep": ", ",
+      "true": "True",
+      "false": "False"
+    },
+    "savedInFolder": "Saved in folder",
+    "open": "Open \"{title}\"",
+    "jobs": {
+      "running": "Working in the background · {done}/{total} · You can do other things. The companion will let you know when it's done.",
+      "done": "All done",
+      "stopped": "Stopped",
+      "failed": "Didn't finish: {error}",
+      "summaryRunning": "On step {step} of {total}",
+      "summaryDone": "{total, plural, one {# step} other {# steps}}",
+      "progress": "{title} progress",
+      "announceDone": "\"{title}\" is ready. It's in your folder.",
+      "announceStopped": "\"{title}\" stopped.",
+      "announceFailed": "\"{title}\" didn't finish: {error}",
+      "somethingWrong": "Something went wrong",
+      "bubble": "Background job"
+    },
+    "reminder": {
+      "dailyReview": "Daily review",
+      "weeklyPlan": "Weekly plan check",
+      "review": "Review reminder",
+      "cardsDue": "{count, plural, one {# flashcard} other {# flashcards}} still need work. Go through them once.",
+      "moreCards": " {count, plural, one {# flashcard} other {# flashcards}} still need work."
+    },
+    "quiz": {
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "submit": "Submit",
+      "submitting": "Grading…",
+      "retry": "Try again",
+      "score": "{right} of {total} correct",
+      "correct": "Correct",
+      "wrong": "Wrong",
+      "answerIs": "Answer",
+      "yourAnswer": "Your answer",
+      "trueLabel": "True",
+      "falseLabel": "False",
+      "shortPlaceholder": "Write your answer",
+      "unanswered": "{count, plural, one {# question} other {# questions}} still unanswered",
+      "multiHint": "You can pick more than one",
+      "gone": "This quiz was deleted.",
+      "loading": "Loading the quiz",
+      "submitFailed": "Couldn't submit. Try again.",
+      "sourcePage": "{name}, page {page}",
+      "exportLabel": "Export as Markdown (with answers)"
+    },
+    "viewer": {
+      "close": "Close",
+      "loading": "Loading…",
+      "deleted": "Deleted \"{title}\"",
+      "sources": "Sources",
+      "material": "Material",
+      "pageShort": " p.{page}",
+      "pageMeta": "Page {page}",
+      "exportMd": "Export Markdown",
+      "print": "Print or save as PDF",
+      "delete": "Delete"
+    },
+    "kept": {
+      "empty": {
+        "sourcesTitle": "No saved web pages yet.",
+        "sourcesDesc": "When the companion looks things up, it saves the pages worth keeping here, with a note on why.",
+        "mistakesTitle": "No mistakes yet.",
+        "mistakesDesc": "Questions you get wrong in quizzes are logged here. Get them right twice in a row and they graduate.",
+        "notesTitle": "No notes yet.",
+        "notesDesc": "Ask the companion to \"summarize the key points of this handout\" or \"make a midterm review pack from these\", and it'll be saved here.",
+        "quizzesTitle": "No quizzes yet.",
+        "quizzesDesc": "Tell the companion \"quiz me with 5 questions from this handout\"."
+      },
+      "ago": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "days": "{count, plural, one {# day ago} other {# days ago}}"
+      },
+      "openSource": "Open {source}",
+      "deleteSource": "Delete \"{title}\"",
+      "noMistakes": "The mistake log is empty",
+      "reviewQuiz": "Make a quiz from mistakes",
+      "explain": "Ask the companion to explain",
+      "explainAsk": "Look at my mistake log, explain the ideas I keep getting wrong, then quiz me on a few similar ones",
+      "wrongTimes": "Missed {times, plural, one {# time} other {# times}}",
+      "rightStreak": " · {count} right in a row",
+      "given": "Your answer",
+      "answer": "Answer",
+      "noAnswer": "(no answer)",
+      "resolve": "Got it",
+      "best": "Best {score}",
+      "notTaken": "Not taken yet",
+      "exportItem": "Export \"{title}\" as Markdown",
+      "printItem": "Print \"{title}\" or save as PDF",
+      "sourcesRegion": "Saved web pages"
+    },
+    "answer": {
+      "sep": ", "
     }
   }
 }

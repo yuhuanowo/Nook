@@ -6,6 +6,8 @@ import { REQUIRE_LOGIN, agentEnabled, limitsFor, usage } from "@/lib/agent/usage
 import { credsFor, withCreds } from "@/lib/agent/creds";
 import { loadSite } from "@/lib/agent/site";
 import { getUser } from "@/lib/auth/session";
+import { requestLang } from "@/i18n/server";
+import { apiMessage } from "@/i18n/errors";
 
 /** What the companion panel needs before anyone types: can it talk, must you sign in, today's budget, the models. */
 export async function GET() {
@@ -15,6 +17,7 @@ export async function GET() {
   const db = !!process.env.DATABASE_URL;
   const user = db ? await getUser().catch(() => null) : null;
   await loadSite();
+  const lang = await requestLang();
   const c = await credsFor(user?.id ?? null);
   return withCreds(c, async () => {
     const own = c.source === "own";
@@ -29,7 +32,7 @@ export async function GET() {
       // also warms the cache the fast model is picked from; in development with the scripted test model, that model is offered too
       models: [
         ...(enabled || own ? await listModels().catch(() => []) : []),
-        ...(testModelOn() && !own ? [{ id: TEST_MODEL, label: "Scripted（測試）", thinking: false, images: false, structured: false, provider: "other" }] : []),
+        ...(testModelOn() && !own ? [{ id: TEST_MODEL, label: apiMessage(lang, "agent.testModel"), thinking: false, images: false, structured: false, provider: "other" }] : []),
       ],
       model: defaultModel(),
       fastModel: fastModel(),

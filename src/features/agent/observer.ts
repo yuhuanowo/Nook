@@ -9,6 +9,8 @@ import type { MomentKind, NudgeAction } from "@/lib/agent/protocol";
 import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
 import { nowBlock, refreshThread, saveThread, useChat, type ChatMsg } from "./chat";
+import { tr } from "@/i18n/translator";
+import type { StepT } from "./steps";
 
 /*
  * Noticing. The page watches the room for moments worth a word (a session just ended, a
@@ -19,6 +21,9 @@ import { nowBlock, refreshThread, saveThread, useChat, type ChatMsg } from "./ch
 
 /** Is the student typing to the companion right now (the composer sets it). */
 export const typing = { now: false };
+
+/** The moment's words, in the room's language at the time it's raised (the bubble and the thread show them). */
+const mt = (key: string, values?: Record<string, string | number>) => (tr("companion") as unknown as StepT)(key, values);
 
 const LOCAL = "nook.companion.nudges";
 interface Seen {
@@ -117,7 +122,7 @@ export function useCompanionObserver() {
         // give them a moment to write what they finished
         setTimeout(async () => {
           const note = (await getDb().sessions.where("startedAt").equals(s.startedAt).first())?.note;
-          void raise("session_done", `剛專注完 ${min} 分${task ? ` · ${task.title}` : ""}`, note ? { detail: `他寫下：${note}` } : {});
+          void raise("session_done", `${mt("moment.sessionDone", { min })}${task ? ` · ${task.title}` : ""}`, note ? { detail: mt("moment.wrote", { note }) } : {});
         }, 20_000);
       } else breakEnded = Date.now();
     });
@@ -126,7 +131,7 @@ export function useCompanionObserver() {
       if (breakEnded && timer.status !== "running" && Date.now() - breakEnded > 5 * 60_000) {
         const over = Math.round((Date.now() - breakEnded) / 60_000);
         breakEnded = null;
-        void raise("break_over", `休息超過 ${over} 分了`);
+        void raise("break_over", mt("moment.breakOver", { min: over }));
       }
     }, 30_000);
     return () => {
@@ -138,7 +143,7 @@ export function useCompanionObserver() {
   // first open of the day, the evening review, an exam with no plan, a streak at risk, follow-ups
   useEffect(() => {
     const signed = () => !!useSessionUser.getState().user;
-    const first = setTimeout(() => void raise("first_open", "今天第一次打開", { once: "first_open" }), 25_000);
+    const first = setTimeout(() => void raise("first_open", mt("moment.firstOpen"), { once: "first_open" }), 25_000);
     let doneBefore: number | null = null;
     const tick = async () => {
       const h = new Date().getHours();
@@ -147,21 +152,21 @@ export function useCompanionObserver() {
       if (doneBefore != null && d.done > doneBefore && signed()) {
         const r = await fetch("/api/agent/memory").catch(() => null);
         const plan = r?.ok ? ((await r.json()) as { plan: { goal: string } | null }).plan : null;
-        if (plan) void raise("plan_task_done", `完成一項 · ${plan.goal}`);
+        if (plan) void raise("plan_task_done", mt("moment.planTaskDone", { goal: plan.goal }));
       }
       doneBefore = d.done;
-      if (h >= 21 && d.minutes > 0) void raise("evening_review", `今天讀了 ${d.minutes} 分 · 晚上回顧`, { once: "evening_review" });
-      if (h >= 20 && d.minutes === 0 && d.streakYesterday >= 2) void raise("streak_risk", `連續 ${d.streakYesterday} 天，今天還沒讀`, { once: "streak_risk" });
+      if (h >= 21 && d.minutes > 0) void raise("evening_review", mt("moment.eveningReview", { min: d.minutes }), { once: "evening_review" });
+      if (h >= 20 && d.minutes === 0 && d.streakYesterday >= 2) void raise("streak_risk", mt("moment.streakRisk", { days: d.streakYesterday }), { once: "streak_risk" });
       if (d.exam && d.exam.at - Date.now() < 7 * 86_400_000 && signed()) {
         const r = await fetch("/api/agent/memory").catch(() => null);
         const plan = r?.ok ? ((await r.json()) as { plan: unknown }).plan : null;
         const days = Math.ceil((d.exam.at - Date.now()) / 86_400_000);
-        if (!plan) void raise("exam_no_plan", `${d.exam.name} 還有 ${days} 天 · 還沒有計畫`, { once: `exam:${d.exam.id}` });
+        if (!plan) void raise("exam_no_plan", mt("moment.examNoPlan", { name: d.exam.name, days }), { once: `exam:${d.exam.id}` });
       }
       if (signed()) {
         const r = await fetch("/api/agent/followups").catch(() => null);
         const due = r?.ok ? ((await r.json()) as { due: { id: string; why: string }[] }).due : [];
-        if (due[0]) void raise("followup", "你們說好的", { detail: due[0].why, followupId: due[0].id, once: `followup:${due[0].id}` });
+        if (due[0]) void raise("followup", mt("moment.followup"), { detail: due[0].why, followupId: due[0].id, once: `followup:${due[0].id}` });
       }
     };
     const t = setInterval(() => void tick(), 5 * 60_000);

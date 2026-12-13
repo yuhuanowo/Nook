@@ -29,6 +29,7 @@ const Body = z.object({
 /** Suggested actions are local commands the page runs itself (see local-router.ts). */
 const COMMAND = /^(focus:\d{1,3}|break:\d{1,2}|open|plan|review|sounds:rain|sounds:off)$/;
 
+// i18n: keep-block (the schema and the prompts are for the model; the reply language follows the student, see langLine)
 const SCHEMA = {
   type: "object",
   properties: {
@@ -42,9 +43,12 @@ const SCHEMA = {
   required: ["say"],
 };
 
-const SYSTEM = (lang?: Lang) => `你是「窩 Nook」的讀書夥伴，坐在學生旁邊。系統注意到一個時刻，問你要不要主動說一句話。
+// i18n: keep-block (the system prompt of the nudge: a model prompt, it stays as written)
+function SYSTEM(lang?: Lang) {
+  return `你是「窩 Nook」的讀書夥伴，坐在學生旁邊。系統注意到一個時刻，問你要不要主動說一句話。
 規則：最多兩句，${langLine(lang)}溫和具體，不說教，不用表情符號。可以附一個建議動作（例如「開始下一個 25 分」對應 focus:25）。
 不值得打擾、或你剛說過類似的話，就讓 say 是 null。`;
+}
 
 /** Should the companion speak up now? Rules first, then the fast model writes a line (or stays silent). */
 async function handlePOST(req: Request) {
@@ -83,6 +87,7 @@ async function handlePOST(req: Request) {
   if (!verdict.ok) return Response.json({ say: null, reason: verdict.reason });
 
   const [profile, episodes] = user ? await Promise.all([readMemory(user.id), recentEpisodes(user.id, 1)]) : [[], []];
+  // i18n: keep (the prompt the nudge is written from: a model prompt)
   const prompt = `時刻：${b.moment.label}${b.moment.detail ? `\n細節：${b.moment.detail}` : ""}\n現在：${JSON.stringify(b.now)}${profile.length ? `\n你記得：${profile.map((p) => `${p.key}：${p.value}`).join("；")}` : ""}${episodes[0] ? `\n上次聊：${episodes[0].summary}` : ""}`;
   const { value, costUsd } = await structured<{ say: string | null; action?: NudgeAction | null }>(prompt, SCHEMA, { system: SYSTEM(b.now.lang), timeoutMs: 30_000, kind: "nudge" }).catch(() => ({
     value: null,
@@ -100,6 +105,7 @@ async function handlePOST(req: Request) {
     await addMessage(user.id, b.threadId, { id, role: "nudge", text: say, createdAt: Date.now(), data: { moment: { kind: b.moment.kind, label: b.moment.label }, ...(action ? { action } : {}) } });
   }
   // the session remembers it spoke (a live one now; otherwise on its next turn)
+  // i18n: keep (a line in the model's session history)
   if (b.threadId) findSession({ userId: user?.id ?? null, threadId: b.threadId })?.append(`（你剛才主動對學生說：${say}）`);
   return Response.json({ say, action: action ?? null, id });
 }

@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, gte, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { apiMessage } from "@/i18n/errors";
+import type { Lang } from "@/i18n/lang";
 import { userLang } from "@/i18n/server";
 import { langLine } from "@/lib/agent/prompt";
 import { getServerDb } from "@/lib/db/server";
@@ -168,12 +170,28 @@ const dueCount = async (userId: string, now: number) => {
   return Number(r?.n ?? 0);
 };
 
+// i18n: keep-block (the system prompts of the reminders: model prompts; the reply language comes from langLine)
+function dailySystem(lang: Lang) {
+  return (
+    "你是溫暖、不囉嗦的讀書夥伴。用 2～3 句話幫學生回顧今天（" +
+    langLine(lang) +
+    "）：先具體說做到的（用數字），再提一件明天可以接著做的事。規則：只寫資料裡真的有的事；數字是 0 的項目不要提，也不要把沒做的事包裝成優點（不要「沈澱」「休息也很好」之類的話）；不說教，不堆驚嘆號，不用表情符號。"
+  );
+}
+// i18n: keep-block (a model prompt)
+function weeklySystem(lang: Lang) {
+  return "你是讀書夥伴，每週幫學生看一次計畫。用 2～3 句話（" + langLine(lang) + "）：這週的進度（數字）、哪一科最需要補、問他要不要一起調整下週。語氣平實。";
+}
+
 async function runOne(userId: string, s: Schedule, now: number) {
+  // the reminder is written in the student's saved language (background: no request to read it from)
+  const lang = await userLang(userId);
+  const T = (key: string, values?: Record<string, string | number>) => apiMessage(lang, `schedule.${key}`, values);
   if (s.kind === "review_due") {
     const n = await dueCount(userId, now);
-    // no mistakes due: the page decides (it knows the 單字卡 still 不熟; with none either, it stays quiet)
-    if (!n) return deliver(userId, s.kind, "到了複習時間。", { label: "翻單字卡", kind: "open_cards" }, "複習提醒", false);
-    return deliver(userId, s.kind, `有 ${n} 題錯題到了該複習的時候，花幾分鐘做一下，記得會更牢。`, { label: "做錯題複習", kind: "mistakes_quiz" }, "複習提醒");
+    // no mistakes due: the page decides (it knows the flashcards still not solid; with none either, it stays quiet)
+    if (!n) return deliver(userId, s.kind, T("reviewNone"), { label: T("actionFlashcards"), kind: "open_cards" }, T("labelReview"), false);
+    return deliver(userId, s.kind, T("reviewDue", { count: n }), { label: T("actionMistakes"), kind: "mistakes_quiz" }, T("labelReview"));
   }
   const facts = await todayFacts(userId, s.timeZone, now);
   const { canTakeTurn, takeTurn, addCost } = await import("@/lib/agent/usage");
@@ -181,55 +199,58 @@ async function runOne(userId: string, s: Schedule, now: number) {
   if (s.kind === "daily_review") {
     // an empty day: no model, no filler — one plain, honest line (nothing to praise or count)
     if (!facts.minutes && !facts.done.length && !facts.due) {
-      return deliver(
-        userId,
-        s.kind,
-        facts.open.length ? `今天沒有專注紀錄，還有 ${facts.open.length} 項沒做。要不要挑一項排到明天？` : "今天沒有專注紀錄。明天想從哪一科開始？",
-        { label: "跟夥伴聊聊", kind: "open_companion" },
-        "每日回顧",
-      );
+      return deliver(userId, s.kind, facts.open.length ? T("emptyOpen", { count: facts.open.length }) : T("emptyNone"), { label: T("actionCompanion"), kind: "open_companion" }, T("labelDaily"));
     }
-    const plain = `今天專注了 ${facts.minutes} 分鐘${facts.done.length ? `，完成「${facts.done.slice(0, 3).join("」「")}」` : ""}。${facts.open.length ? `還有 ${facts.open.length} 項沒做完，可以排到明天。` : ""}${facts.due ? `有 ${facts.due} 題錯題該複習了。` : ""}`;
-    if (!budget.ok) return deliver(userId, s.kind, plain, facts.due ? { label: "做錯題複習", kind: "mistakes_quiz" } : { label: "跟夥伴聊聊", kind: "open_companion" }, "每日回顧");
+    const done = facts.done.length ? T("dailyDone", { list: facts.done.slice(0, 3).join(T("quoteSep")) }) : "";
+    const open = facts.open.length ? T("dailyOpen", { count: facts.open.length }) : "";
+    const due = facts.due ? T("dailyDue", { count: facts.due }) : "";
+    const plain = `${T("dailyLine", { minutes: facts.minutes, done })}${[open, due].filter(Boolean).join(T("joiner"))}`;
+    if (!budget.ok) return deliver(userId, s.kind, plain, facts.due ? { label: T("actionMistakes"), kind: "mistakes_quiz" } : { label: T("actionCompanion"), kind: "open_companion" }, T("labelDaily"));
     const { structured } = await import("@/lib/agent/fast");
-    const lang = await userLang(userId);
     const r = await structured<{ say: string }>(
+      // i18n: keep (the facts the model reads: a model prompt)
       `今天（${facts.day}）：專注 ${facts.minutes} 分鐘；完成的任務：${facts.done.join("、") || "沒有"}；今天還沒做完的：${facts.open.join("、") || "沒有"}；到期的錯題：${facts.due} 題。`,
       { type: "object", properties: { say: { type: "string", maxLength: 160 } }, required: ["say"] },
       {
-        system:
-          "你是溫暖、不囉嗦的讀書夥伴。用 2～3 句話幫學生回顧今天（" +
-          langLine(lang) +
-          "）：先具體說做到的（用數字），再提一件明天可以接著做的事。規則：只寫資料裡真的有的事；數字是 0 的項目不要提，也不要把沒做的事包裝成優點（不要「沈澱」「休息也很好」之類的話）；不說教，不堆驚嘆號，不用表情符號。",
+        system: dailySystem(lang),
         timeoutMs: 40_000,
         kind: "nudge",
       },
     ).catch(() => ({ value: null, costUsd: 0 }));
     await takeTurn(userId);
     if (r.costUsd) await addCost(userId, r.costUsd, true);
-    return deliver(userId, s.kind, r.value?.say?.trim() || plain, facts.due ? { label: "做錯題複習", kind: "mistakes_quiz" } : { label: "跟夥伴聊聊", kind: "open_companion" }, "每日回顧");
+    return deliver(
+      userId,
+      s.kind,
+      r.value?.say?.trim() || plain,
+      facts.due ? { label: T("actionMistakes"), kind: "mistakes_quiz" } : { label: T("actionCompanion"), kind: "open_companion" },
+      T("labelDaily"),
+    );
   }
   // weekly_plan
   const { getPlan, planStatus } = await import("@/lib/agent/plans");
   const plan = await getPlan(userId);
   const week = await weekBySubject(userId, now);
   const plain = plan
-    ? `這週的讀書計畫「${plan.goal}」：${(() => {
-        const st = planStatus(plan, facts.day);
-        return `排了 ${st.planned} 分鐘，讀了 ${st.done} 分鐘${st.behind.length ? `，落後 ${st.behind.length} 項` : ""}`;
-      })()}。要不要一起調整下週？`
-    : `這週專注了 ${week.reduce((n, x) => n + x.minutes, 0)} 分鐘。還沒有讀書計畫，要不要一起排下週？`;
-  if (!budget.ok) return deliver(userId, s.kind, plain, { label: "一起排下週", kind: "open_companion" }, "每週計畫檢查");
+    ? T("weeklyPlan", {
+        goal: plan.goal,
+        status: (() => {
+          const st = planStatus(plan, facts.day);
+          return T("weeklyStatus", { planned: st.planned, done: st.done, behind: st.behind.length ? T("weeklyBehind", { count: st.behind.length }) : "" });
+        })(),
+      })
+    : T("weeklyNoPlan", { minutes: week.reduce((n, x) => n + x.minutes, 0) });
+  if (!budget.ok) return deliver(userId, s.kind, plain, { label: T("actionNextWeek"), kind: "open_companion" }, T("labelWeekly"));
   const { structured } = await import("@/lib/agent/fast");
-  const lang = await userLang(userId);
   const r = await structured<{ say: string }>(
+    // i18n: keep (the facts the model reads: a model prompt)
     `${plan ? `計畫：${plan.goal}（到 ${plan.until}）；${JSON.stringify(planStatus(plan, facts.day))}` : "還沒有讀書計畫"}\n這 7 天每科專注分鐘：${week.map((w) => `${w.subject} ${w.minutes}`).join("、") || "沒有紀錄"}`,
     { type: "object", properties: { say: { type: "string", maxLength: 200 } }, required: ["say"] },
-    { system: "你是讀書夥伴，每週幫學生看一次計畫。用 2～3 句話（" + langLine(lang) + "）：這週的進度（數字）、哪一科最需要補、問他要不要一起調整下週。語氣平實。", timeoutMs: 40_000, kind: "nudge" },
+    { system: weeklySystem(lang), timeoutMs: 40_000, kind: "nudge" },
   ).catch(() => ({ value: null, costUsd: 0 }));
   await takeTurn(userId);
   if (r.costUsd) await addCost(userId, r.costUsd, true);
-  return deliver(userId, s.kind, r.value?.say?.trim() || plain, { label: "一起排下週", kind: "open_companion" }, "每週計畫檢查");
+  return deliver(userId, s.kind, r.value?.say?.trim() || plain, { label: T("actionNextWeek"), kind: "open_companion" }, T("labelWeekly"));
 }
 
 async function weekBySubject(userId: string, now: number) {
@@ -241,6 +262,7 @@ async function weekBySubject(userId: string, now: number) {
     .leftJoin(subjects, eq(subjects.id, focusSessions.subjectId))
     .where(and(eq(focusSessions.userId, userId), eq(focusSessions.phase, "focus"), gte(focusSessions.endedAt, since), isNull(focusSessions.deletedAt)))
     .groupBy(subjects.name);
+  // i18n: keep (a subject label inside the model's input, not shown to the student)
   return rows.map((r) => ({ subject: r.subject ?? "未分類", minutes: Math.round(Number(r.ms) / 60_000) }));
 }
 

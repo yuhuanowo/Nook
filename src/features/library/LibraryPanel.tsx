@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
 import {
   AudioLines,
   BookOpen,
@@ -49,7 +51,7 @@ import {
 import { AgentJobCard, type AgentTimelineTaskBlock } from "@yuhuanowo/yunui/ai";
 import { ContextCards, ChatAttachment } from "@yuhuanowo/yunui/chat";
 import { IconTile, MetricBar, PageEmptyState, PageErrorState, PageLoadingState } from "@yuhuanowo/yunui/patterns";
-import { TIMELINE_LABELS } from "@/features/agent/steps";
+import { timelineLabels, type StepT } from "@/features/agent/steps";
 import { PanelHeader } from "@/features/room/panels/PanelHeader";
 import { useRoomUi } from "@/features/room/store";
 import { SubjectDot, useSubjects } from "@/features/tasks/subjects";
@@ -59,7 +61,7 @@ import { useSessionUser } from "@/lib/auth/session-client";
 import { Kept } from "./Kept";
 import { useStudyDoc } from "./doc-store";
 import { plain } from "./plain";
-import { KIND_LABEL } from "./items";
+import type { LibT } from "./items";
 
 export { plain };
 import { cancelJob, fmtSize, moveFile, removeFile, searchLibrary, uploadFile, useLibrary, type Hit, type LibFile, type LibJob } from "./api";
@@ -70,31 +72,33 @@ import { cancelJob, fmtSize, moveFile, removeFile, searchLibrary, uploadFile, us
  * model, page by page); the companion reads and searches them with its tools.
  */
 
+/** the icon of each kind of file; the names come from the `library` catalogue (fileKind.<kind>) */
 const KIND = {
-  pdf: { icon: FileText, label: "PDF" },
-  slides: { icon: Presentation, label: "投影片" },
-  doc: { icon: FileType, label: "Word" },
-  image: { icon: ImageIcon, label: "圖片" },
-  audio: { icon: AudioLines, label: "錄音" },
-  text: { icon: FileText, label: "文字" },
+  pdf: { icon: FileText },
+  slides: { icon: Presentation },
+  doc: { icon: FileType },
+  image: { icon: ImageIcon },
+  audio: { icon: AudioLines },
+  text: { icon: FileText },
 } as const;
 
 const ALL = "__all";
 const NONE = "__none";
 
 export function LibraryPanel() {
+  const t = useTranslations("library");
   const signedIn = useSessionUser((s) => !!s.user);
   if (!signedIn)
     return (
       <>
-        <PanelHeader title="資料夾" />
+        <PanelHeader title={t("title")} />
         <EmptyState
           icon={<FolderOpen className="size-5" />}
-          title="把講義放進科目資料夾"
-          description="登入後上傳 PDF、投影片、Word 和筆記照片，讀書夥伴就能照你的講義出題、整理重點。"
+          title={t("signedOut.title")}
+          description={t("signedOut.desc")}
           action={
             <Button variant="primary" size="sm" onClick={openLogin}>
-              登入
+              {t("signedOut.signIn")}
             </Button>
           }
         />
@@ -104,6 +108,8 @@ export function LibraryPanel() {
 }
 
 function Folders() {
+  const t = useTranslations("library");
+  const tl = t as unknown as LibT;
   const [tab, setTab] = useState<"files" | "notes" | "quizzes" | "mistakes" | "sources">("files");
   const { lib, jobs, error, refresh } = useLibrary(true);
   const { active, byId } = useSubjects();
@@ -120,13 +126,13 @@ function Folders() {
 
   const onFiles = async (list: File[]) => {
     const audio = list.filter((f) => f.type.startsWith("audio/") || /\.(m4a|mp3|wav|aac|ogg)$/i.test(f.name));
-    if (audio.length && !lib?.can.transcribe) toast.error("閘道還沒有語音辨識模型，錄音沒辦法轉成文字");
+    if (audio.length && !lib?.can.transcribe) toast.error(t("files.noSpeech"));
     const ok = list.filter((f) => !audio.includes(f) || lib?.can.transcribe);
     setUploading((u) => [...u, ...ok.map((f) => ({ name: f.name, size: f.size }))]);
     for (const f of ok) {
       const r = await uploadFile(f, target);
       setUploading((u) => u.filter((x) => x.name !== f.name));
-      if (!r.ok) toast.error(`${f.name}：${r.error}`);
+      if (!r.ok) toast.error(t("files.fileError", { name: f.name, error: r.error }));
       await refresh();
     }
   };
@@ -145,26 +151,26 @@ function Folders() {
   return (
     <div className="flex flex-col">
       <PanelHeader
-        title="資料夾"
+        title={t("title")}
         tabs={{
           options: [
-            { value: "files", label: "資料" },
-            { value: "notes", label: "筆記" },
-            { value: "quizzes", label: "測驗" },
-            { value: "mistakes", label: "錯題" },
-            { value: "sources", label: "來源" },
+            { value: "files", label: t("tabs.files") },
+            { value: "notes", label: t("tabs.notes") },
+            { value: "quizzes", label: t("tabs.quizzes") },
+            { value: "mistakes", label: t("tabs.mistakes") },
+            { value: "sources", label: t("tabs.sources") },
           ],
           value: tab,
           onChange: setTab,
         }}
         action={
           <Select value={subject} onValueChange={setSubject}>
-            <SelectTrigger className="h-8 w-36" aria-label="科目">
+            <SelectTrigger className="h-8 w-36" aria-label={t("subject.label")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>全部科目</SelectItem>
-              <SelectItem value={NONE}>未分類</SelectItem>
+              <SelectItem value={ALL}>{t("subject.all")}</SelectItem>
+              <SelectItem value={NONE}>{t("subject.none")}</SelectItem>
               {active.length > 0 && <SelectSeparator />}
               {active.map((s) => (
                 <SelectItem key={s.id} value={s.id}>
@@ -187,8 +193,8 @@ function Folders() {
             accept={accept}
             onFiles={(f) => void onFiles(f)}
             icon={<Upload className="size-5" />}
-            label={target ? `放進「${byId.get(target)?.name ?? ""}」` : "拖進講義、投影片、筆記照片"}
-            hint={`PDF · PPTX · DOCX · 圖片${lib?.can.transcribe ? " · 錄音" : ""} · 每個 ${lib ? Math.round(lib.limits.file / 1024 / 1024) : 25} MB 內`}
+            label={target ? t("drop.toFolder", { name: byId.get(target)?.name ?? "" }) : t("drop.any")}
+            hint={t("drop.hint", { audio: lib?.can.transcribe ? t("drop.audio") : "", mb: lib ? Math.round(lib.limits.file / 1024 / 1024) : 25 })}
             className="py-5"
           />
 
@@ -201,11 +207,11 @@ function Folders() {
               }}
             >
               <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="在資料裡找…（例如：連鎖律）" aria-label="搜尋資料" className="h-9 pr-9 pl-8" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search.placeholder")} aria-label={t("search.label")} className="h-9 pr-9 pl-8" />
               {(query || hits) && (
                 <IconButton
                   type="button"
-                  label="清除搜尋"
+                  label={t("search.clear")}
                   icon={<X className="size-4" />}
                   className="absolute top-1/2 right-1 -translate-y-1/2 p-1.5"
                   onClick={() => {
@@ -219,23 +225,18 @@ function Folders() {
 
           <div className="-mx-1 mt-3 max-h-[min(44vh,380px)] overflow-y-auto px-1">
             {error && !lib ? (
-              <PageErrorState compact message={`讀不到資料夾（${error}）`} />
+              <PageErrorState compact message={t("error", { error })} />
             ) : !lib ? (
-              <PageLoadingState compact message="載入中…" />
+              <PageLoadingState compact message={t("loading")} />
             ) : hits ? (
               <Results hits={hits} searching={searching} files={files} />
             ) : files.length === 0 && uploading.length === 0 ? (
-              <PageEmptyState
-                compact
-                icon={FolderOpen}
-                title={subject === ALL ? "還沒有資料。" : "這個科目還沒有資料。"}
-                description={subject === ALL ? "上傳之後，讀書夥伴就能照你的講義回答和出題。" : undefined}
-              />
+              <PageEmptyState compact icon={FolderOpen} title={subject === ALL ? t("empty.allTitle") : t("empty.subjectTitle")} description={subject === ALL ? t("empty.desc") : undefined} />
             ) : (
-              <ul className="flex flex-col gap-1" aria-label="檔案">
+              <ul className="flex flex-col gap-1" aria-label={t("files.label")}>
                 {uploading.map((u) => (
                   <li key={`up-${u.name}`} className="px-2 py-1">
-                    <ChatAttachment name={u.name} meta={`上傳中 · ${fmtSize(u.size)}`} status="loading" icon={<Upload className="size-4" aria-hidden />} className="bg-transparent" />
+                    <ChatAttachment name={u.name} meta={t("files.uploading", { size: fmtSize(u.size) })} status="loading" icon={<Upload className="size-4" aria-hidden />} className="bg-transparent" />
                   </li>
                 ))}
                 {files.map((f) => (
@@ -256,14 +257,18 @@ function Folders() {
             <div className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
               <div className="flex items-center justify-end gap-1.5">
                 <Badge variant="outline" className="text-[10.5px]">
-                  {lib.can.semantic ? "語意搜尋" : "關鍵字搜尋"}
+                  {lib.can.semantic ? t("footer.semantic") : t("footer.keyword")}
                 </Badge>
-                <Badge variant="outline" className="text-[10.5px]" title={lib.can.ocr === "model" ? `掃描檔和照片由 ${lib.can.ocrModel ?? "模型"} 辨識` : "掃描檔和照片在伺服器上用 Tesseract 辨識"}>
-                  {lib.can.ocr === "model" ? "模型辨識" : "本機辨識"}
+                <Badge
+                  variant="outline"
+                  className="text-[10.5px]"
+                  title={lib.can.ocr === "model" ? t("footer.ocrModelTitle", { model: lib.can.ocrModel ?? t("footer.modelFallback") }) : t("footer.ocrLocalTitle")}
+                >
+                  {lib.can.ocr === "model" ? t("footer.byModel") : t("footer.byLocal")}
                 </Badge>
               </div>
-              <MetricBar icon={false} label="資料夾用量" value={<span className="text-xs tabular-nums">{`${fmtSize(lib.used)} / ${fmtSize(lib.limits.total)}`}</span>} percentage={usedPct} />
-              {!lib.can.transcribe && <p>錄音：閘道還沒有語音辨識模型，暫時不能上傳。</p>}
+              <MetricBar icon={false} label={t("footer.usage")} value={<span className="text-xs tabular-nums">{`${fmtSize(lib.used)} / ${fmtSize(lib.limits.total)}`}</span>} percentage={usedPct} />
+              {!lib.can.transcribe && <p>{t("footer.noAudio")}</p>}
             </div>
           )}
         </>
@@ -273,15 +278,16 @@ function Folders() {
 }
 
 function Results({ hits, searching, files }: { hits: { q: string; hits: Hit[]; mode: string }; searching: boolean; files: LibFile[] }) {
-  if (searching) return <PageLoadingState compact message="搜尋中…" />;
-  if (!hits.hits.length) return <PageEmptyState compact icon={Search} title={`資料裡找不到「${hits.q}」。`} />;
+  const t = useTranslations("library");
+  if (searching) return <PageLoadingState compact message={t("search.searching")} />;
+  if (!hits.hits.length) return <PageEmptyState compact icon={Search} title={t("search.none", { q: hits.q })} />;
   return (
-    <div role="region" aria-label="搜尋結果" className="flex flex-col gap-1.5">
+    <div role="region" aria-label={t("search.region")} className="flex flex-col gap-1.5">
       <ContextCards
         density="compact"
         showHeader={false}
         className="max-w-none"
-        labels={{ openSource: (source) => `打開 ${source}` }}
+        labels={{ openSource: (source) => t("search.openSource", { source }) }}
         onSourceOpen={(c) => {
           // a note or pack opens in the viewer
           const h = hits.hits[Number(c.id)];
@@ -295,34 +301,39 @@ function Results({ hits, searching, files }: { hits: { q: string; hits: Hit[]; m
             title: h.name,
             icon: <Icon />,
             body: plain(h.text),
-            source: h.url ? new URL(h.url).hostname.replace(/^www\./, "") : h.fileId ? `第 ${h.page} 頁` : KIND_LABEL.note,
+            source: h.url ? new URL(h.url).hostname.replace(/^www\./, "") : h.fileId ? t("search.page", { page: h.page }) : t("kind.note"),
             domain: h.url ? new URL(h.url).hostname : undefined,
             href: h.itemId ? undefined : (h.url ?? (h.fileId ? `/api/study/files/${h.fileId}/raw` : undefined)),
           };
         })}
       />
-      <p className="px-2 text-[11px] text-muted-foreground">{hits.mode === "semantic" ? "按意思找（embedding）＋關鍵字" : "按關鍵字找"}</p>
+      <p className="px-2 text-[11px] text-muted-foreground">{hits.mode === "semantic" ? t("search.byMeaning") : t("search.byKeyword")}</p>
     </div>
   );
 }
 
 function FileRow({ f, job, subjectName, showSubject, onChange }: { f: LibFile; job?: LibJob; subjectName?: string; showSubject: boolean; onChange: () => void }) {
+  const t = useTranslations("library");
+  const tc = useTranslations("companion") as unknown as StepT;
   const { active } = useSubjects();
   const K = KIND[f.kind] ?? KIND.text;
+  const kindLabel = t(`fileKind.${f.kind in KIND ? f.kind : "text"}` as "fileKind.text");
   const [open, setOpen] = useState(false);
   const ocr = f.pageInfo.filter((p) => p.method === "ocr");
   const conf = ocr.length ? Math.round((ocr.reduce((n, p) => n + (p.confidence ?? 0), 0) / ocr.length) * 100) : null;
   const running = f.status === "processing";
   const current = job?.steps.find((s) => s.state === "running") ?? job?.steps.find((s) => s.state === "pending");
   const meta = running
-    ? (current?.label ?? "準備中") + (job && job.steps.length > 1 ? ` · ${job.steps.filter((s) => s.state === "done").length}/${job.steps.length}` : "")
+    ? (current?.label ?? t("files.preparing")) + (job && job.steps.length > 1 ? ` · ${job.steps.filter((s) => s.state === "done").length}/${job.steps.length}` : "")
     : f.status === "failed"
-      ? (f.error ?? "讀不出來")
+      ? (f.error ?? t("files.unreadable"))
       : [
-          showSubject && (subjectName ?? "未分類"),
-          K.label,
-          f.kind === "image" ? null : `${f.pages} ${f.kind === "slides" ? "張" : "頁"}`,
-          conf != null ? `${ocr.every((p) => p.engine === "local") ? "本機辨識" : ocr.some((p) => p.engine === "local") ? "部分本機辨識" : "模型辨識"} · 把握 ${conf}%` : null,
+          showSubject && (subjectName ?? t("subject.none")),
+          kindLabel,
+          f.kind === "image" ? null : f.kind === "slides" ? t("files.slides", { count: f.pages }) : t("files.pages", { count: f.pages }),
+          conf != null
+            ? `${ocr.every((p) => p.engine === "local") ? t("files.ocrLocal") : ocr.some((p) => p.engine === "local") ? t("files.ocrPartLocal") : t("files.ocrModel")} · ${t("files.sure", { conf })}`
+            : null,
           f.error,
         ]
           .filter(Boolean)
@@ -334,7 +345,7 @@ function FileRow({ f, job, subjectName, showSubject, onChange }: { f: LibFile; j
   };
   const del = async () => {
     await removeFile(f.id);
-    toast.success(`刪掉了「${f.name}」`);
+    toast.success(t("files.deleted", { name: f.name }));
     onChange();
   };
 
@@ -354,22 +365,22 @@ function FileRow({ f, job, subjectName, showSubject, onChange }: { f: LibFile; j
           <span className={cn("block w-full truncate text-xs text-muted-foreground", f.status === "failed" && "text-warning")}>{meta}</span>
         </Button>
         {running ? (
-          <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-label="讀取中" />
+          <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-label={t("files.readingLabel")} />
         ) : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <IconButton label={`${f.name} 的動作`} icon={<MoreHorizontal className="size-4" />} className="shrink-0 p-1.5 opacity-70 group-hover:opacity-100" />
+              <IconButton label={t("files.actions", { name: f.name })} icon={<MoreHorizontal className="size-4" />} className="shrink-0 p-1.5 opacity-70 group-hover:opacity-100" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               {f.status === "ready" && (
                 <>
-                  <DropdownMenuItem onSelect={() => ask(`幫我整理「${f.name}」的重點`)}>
+                  <DropdownMenuItem onSelect={() => ask(t("files.askSummary", { name: f.name }))}>
                     <Sparkles />
-                    請夥伴整理重點
+                    {t("files.menu.summarize")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => ask(`用「${f.name}」出 5 題考我`)}>
+                  <DropdownMenuItem onSelect={() => ask(t("files.askQuiz", { name: f.name }))}>
                     <BookOpen />
-                    請夥伴出題
+                    {t("files.menu.quiz")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                 </>
@@ -377,17 +388,17 @@ function FileRow({ f, job, subjectName, showSubject, onChange }: { f: LibFile; j
               <DropdownMenuItem asChild>
                 <a href={`/api/study/files/${f.id}/raw`} target="_blank" rel="noreferrer">
                   <ExternalLink />
-                  開啟原檔
+                  {t("files.menu.open")}
                 </a>
               </DropdownMenuItem>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <FolderInput />
-                  移到…
+                  {t("files.menu.move")}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  <DropdownMenuLabel className="text-xs">科目</DropdownMenuLabel>
-                  <DropdownMenuItem onSelect={() => void moveFile(f.id, null).then(onChange)}>未分類</DropdownMenuItem>
+                  <DropdownMenuLabel className="text-xs">{t("files.menu.subject")}</DropdownMenuLabel>
+                  <DropdownMenuItem onSelect={() => void moveFile(f.id, null).then(onChange)}>{t("subject.none")}</DropdownMenuItem>
                   {active.map((s) => (
                     <DropdownMenuItem key={s.id} onSelect={() => void moveFile(f.id, s.id).then(onChange)}>
                       <SubjectDot color={s.color} />
@@ -399,7 +410,7 @@ function FileRow({ f, job, subjectName, showSubject, onChange }: { f: LibFile; j
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => void del()} className="text-error focus:text-error">
                 <Trash2 />
-                刪除
+                {t("files.menu.delete")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -413,10 +424,10 @@ function FileRow({ f, job, subjectName, showSubject, onChange }: { f: LibFile; j
           status="running"
           done={job.steps.filter((x) => x.state === "done").length}
           total={job.steps.length}
-          statusText={`正在讀 · ${Math.round(job.progress * 100)}%`}
+          statusText={t("files.reading", { pct: Math.round(job.progress * 100) })}
           onCancel={() => void cancelJob(job.id).then(onChange)}
           steps={job.steps.length > 1 ? jobBlocks(job) : []}
-          labels={{ ...TIMELINE_LABELS, cancel: "停止", progress: `${f.name} 讀取進度`, summary: () => "讀取步驟" }}
+          labels={{ ...timelineLabels(tc), cancel: t("files.cancel"), progress: t("files.progress", { name: f.name }), summary: () => t("files.steps") }}
         />
       )}
       {open && !running && f.pageInfo.length > 0 && <PageList f={f} />}
@@ -436,19 +447,21 @@ function jobBlocks(job: LibJob): AgentTimelineTaskBlock[] {
 }
 
 function PageList({ f }: { f: LibFile }) {
+  const t = useTranslations("library");
   return (
     <ol className="mx-2 mb-2 ml-[3.75rem] flex flex-col gap-1 text-xs text-muted-foreground">
-      {f.pageInfo.slice(0, 30).map((p) => (
-        <li key={p.page}>
-          第 {p.page} 頁 ·{" "}
-          {p.method === "ocr"
-            ? `${p.engine === "local" ? "本機辨識" : "模型辨識"}${p.chars ? `（把握 ${Math.round((p.confidence ?? 0) * 100)}%）` : "失敗"}`
+      {f.pageInfo.slice(0, 30).map((p) => {
+        const engine = p.engine === "local" ? t("files.ocrLocal") : t("files.ocrModel");
+        const how =
+          p.method === "ocr"
+            ? p.chars
+              ? t("files.howOcr", { engine, conf: Math.round((p.confidence ?? 0) * 100) })
+              : t("files.howFailed")
             : p.method === "transcript"
-              ? "逐字稿"
-              : "文字"}{" "}
-          · {p.chars} 字
-        </li>
-      ))}
+              ? t("files.howTranscript")
+              : t("files.howText");
+        return <li key={p.page}>{t("files.pageLine", { page: p.page, how, chars: p.chars })}</li>;
+      })}
     </ol>
   );
 }

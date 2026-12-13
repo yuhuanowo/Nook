@@ -2302,7 +2302,7 @@
     "roomCode": "房間碼",
     "linkCopied": "已複製邀請連結",
     "copyByHand": "請手動複製",
-    "peopleInRoom": "{n, plural, one {# person} other {# people}} in the room",
+    "peopleInRoom": "{n} 人在房間",
     "connecting": "連線中…",
     "you": "你",
     "host": "房主",
@@ -2421,6 +2421,1015 @@
       "hoursMinutes": "{h} 小時 {m} 分",
       "minutes": "{m} 分鐘",
       "brand": "窩 Nook"
+    },
+    "url": {
+      "badFormat": "網址格式不對",
+      "httpsOnly": {
+        "calendar": "行事曆伺服器要用 https://",
+        "server": "伺服器要用 https://",
+        "gateway": "閘道要用 https://",
+        "page": "網頁要用 https://"
+      },
+      "credentials": "帳號密碼請填在下面的欄位，不要放在網址裡",
+      "notFound": "找不到這個伺服器",
+      "private": "不能連到內部網路的位址"
+    },
+    "agent": {
+      "disabled": "夥伴還沒啟用：這個網站沒有設定 Claude 的 API 金鑰。",
+      "loginRequired": "登入後才能跟夥伴聊。",
+      "rateLimited": "這一小時問得有點多了，休息一下再來。",
+      "busy": "夥伴還在回上一則，等它說完或按停止。",
+      "modelFallback": "你選的 {model} 現在沒有提供，這次改用 {used} 回答。",
+      "testModel": "Scripted（測試）",
+      "forkNotAllowed": "這則回覆不能分岔（太舊或還沒存好）。",
+      "forkTitle": "{title}（分岔）",
+      "untitled": "對話",
+      "byok": {
+        "needBase": "請輸入閘道網址",
+        "needBoth": "請填閘道網址和金鑰",
+        "needKey": "請輸入金鑰",
+        "rejected": "金鑰被拒絕了（401/403），檢查有沒有打錯",
+        "noModels": "這個網址沒有 /v1/models（要填相容 Anthropic 的閘道網址，例如 https://api.anthropic.com）",
+        "gatewayStatus": "閘道回 {status}",
+        "noChat": "連上了，但沒有可以聊天的模型",
+        "timeout": "連線逾時",
+        "unreachable": "連不上這個網址",
+        "badUrl": "網址不對"
+      },
+      "err": {
+        "quota": "這個模型的額度用完了，換一個模型或晚點再試。",
+        "model": "這個模型現在不能用，換一個試試。",
+        "unavailable": "這個模型現在連不上，換一個或等一下再試。",
+        "failed": "夥伴這次沒有回完，再試一次看看。",
+        "tooManySteps": "這次步驟太多，沒有做完。換個說法再問一次。",
+        "budget": "這段對話的用量到上限了，開一個新對話繼續。"
+      },
+      "why": {
+        "quota": "這個模型的額度用完了",
+        "model": "這個模型現在不能用",
+        "unavailable": "這個模型現在連不上",
+        "failed": "夥伴這次沒有回完",
+        "rejected": "金鑰被拒絕了（可能打錯或已失效）",
+        "unreadable": "金鑰讀不出來，請重新輸入"
+      },
+      "ownKey": "你的金鑰：{why}。可以到設定檢查，或改用 Nook 提供的。",
+      "usage": {
+        "blocked": "管理員暫停了你使用 Nook 提供的夥伴。可以在設定裡改用自己的金鑰。",
+        "turns": "今天的 {limit} 次用完了，明天再聊（或在設定裡改用自己的金鑰）。",
+        "spent": "今天的用量到上限了，明天再聊（或在設定裡改用自己的金鑰）。"
+      }
+    },
+    "study": {
+      "notFound": "找不到",
+      "noAnswers": "沒有答案",
+      "gradeFailed": "改不了",
+      "noFile": "沒有收到檔案",
+      "tooBig": "檔案太大了（上限 {max} MB）",
+      "untitledFile": "未命名",
+      "fileNotFound": "找不到這個檔案",
+      "mistakesEmpty": "錯題本是空的",
+      "unsupported": "只收 PDF、PowerPoint（.pptx）、Word（.docx）、圖片、文字檔和錄音",
+      "full": "資料夾滿了（每人 {max} MB），先刪掉一些舊檔案",
+      "noAsr": "閘道還沒有語音辨識模型，錄音沒辦法轉成文字"
+    },
+    "schedule": {
+      "reviewNone": "到了複習時間。",
+      "reviewDue": "有 {count} 題錯題到了該複習的時候，花幾分鐘做一下，記得會更牢。",
+      "emptyOpen": "今天沒有專注紀錄，還有 {count} 項沒做。要不要挑一項排到明天？",
+      "emptyNone": "今天沒有專注紀錄。明天想從哪一科開始？",
+      "dailyLine": "今天專注了 {minutes} 分鐘{done}。",
+      "dailyDone": "，完成「{list}」",
+      "dailyOpen": "還有 {count} 項沒做完，可以排到明天。",
+      "dailyDue": "有 {count} 題錯題該複習了。",
+      "joiner": "",
+      "quoteSep": "」「",
+      "weeklyPlan": "這週的讀書計畫「{goal}」：{status}。要不要一起調整下週？",
+      "weeklyStatus": "排了 {planned} 分鐘，讀了 {done} 分鐘{behind}",
+      "weeklyBehind": "，落後 {count} 項",
+      "weeklyNoPlan": "這週專注了 {minutes} 分鐘。還沒有讀書計畫，要不要一起排下週？",
+      "actionFlashcards": "翻單字卡",
+      "actionMistakes": "做錯題複習",
+      "actionCompanion": "跟夥伴聊聊",
+      "actionNextWeek": "一起排下週",
+      "labelReview": "複習提醒",
+      "labelDaily": "每日回顧",
+      "labelWeekly": "每週計畫檢查"
+    },
+    "roles": {
+      "hint": {
+        "vision": "在閘道加一個能看圖的聊天模型（如 Gemini Flash、GPT、Claude），或設定 NOOK_AGENT_VISION_MODEL",
+        "embedding": "在閘道加一個 embedding 模型（如 gemini-embedding-2、text-embedding-3-small），或設定 NOOK_AGENT_EMBED_MODEL",
+        "image": "在閘道加一個生圖模型（如 gpt-image-2），或設定 NOOK_AGENT_IMAGE_MODEL",
+        "transcription": "在閘道替 /v1/audio/transcriptions 接上語音辨識（如 whisper-1、gpt-4o-transcribe），或設定 NOOK_AGENT_ASR_MODEL",
+        "speech": "在閘道替 /v1/audio/speech 接上語音合成（如 tts-1、gpt-4o-mini-tts），或設定 NOOK_AGENT_TTS_MODEL；沒有時用瀏覽器的聲音"
+      },
+      "reason": {
+        "rateLimited": "暫時被限流",
+        "notImage": "不接受圖片",
+        "http": "HTTP {status}",
+        "cantSee": "看不到圖（沒讀出測試圖的字）",
+        "timeout": "逾時",
+        "unreachable": "連不上",
+        "noImage": "沒有回傳圖片",
+        "imageNotWired": "生圖還沒接上（{status}）",
+        "noProvider": "閘道上這個端點還沒接供應商"
+      },
+      "fallback": {
+        "vision": "本機辨識（Tesseract）"
+      }
+    }
+  },
+  "companion": {
+    "agents": {
+      "planner": "規劃師",
+      "tutor": "家教",
+      "curator": "記憶整理",
+      "fallback": "助手"
+    },
+    "sounds": {
+      "rain": "雨",
+      "thunder": "雷",
+      "fire": "火",
+      "waves": "海浪",
+      "wind": "風",
+      "stream": "溪流",
+      "birds": "鳥",
+      "crickets": "蟲鳴",
+      "cafe": "咖啡廳",
+      "keyboard": "鍵盤",
+      "pages": "翻書",
+      "white": "白噪音",
+      "pink": "粉紅噪音",
+      "brown": "棕噪音"
+    },
+    "step": {
+      "cards": "{count} 張",
+      "tasks": "{count} 項",
+      "pomodoros": "{count} 個番茄",
+      "listSep": "、",
+      "planDay": "{day}：{items}",
+      "planItem": "{subject} {minutes} 分"
+    },
+    "timeline": {
+      "stepCount": "{count} 步",
+      "process": "過程",
+      "completed": "完成",
+      "failed": "失敗",
+      "cancelled": "取消",
+      "pending": "等待中",
+      "running": "進行中",
+      "error": "失敗",
+      "waitingForHost": "等你決定",
+      "toolOutput": "{verb} 的結果",
+      "showDiff": "看 {file} 的變動"
+    },
+    "titles": {
+      "readPage": "讀一個網頁",
+      "readPages": "讀這幾個網頁",
+      "search": "上網搜尋",
+      "searchMany": "上網搜尋這幾次",
+      "saveSource": "把網頁存成資料來源",
+      "saveSources": "把這幾個網頁存成資料來源",
+      "reschedule": "把 {count} 項任務移到{day}",
+      "addMany": "一次加 {count} 項任務",
+      "planNew": "建立讀書計畫：{goal}",
+      "planRewrite": "改寫讀書計畫：{goal}",
+      "todoDay": "待辦"
+    },
+    "tools": {
+      "get_today": "看今天",
+      "get_tasks": "查任務",
+      "get_sessions": "看專注紀錄",
+      "get_exams": "看考試",
+      "get_subjects": "看科目",
+      "get_room": "看房間",
+      "add_tasks": "新增任務",
+      "update_task": "改任務",
+      "complete_task": "勾掉任務",
+      "reschedule": "改日期",
+      "start_focus": "開始專注",
+      "pause_timer": "暫停計時",
+      "set_soundscape": "換音景",
+      "set_scene": "換場景",
+      "add_exam": "新增考試",
+      "set_alarm": "設提醒",
+      "pin_note": "釘一句話",
+      "remember": "記住",
+      "forget": "忘掉",
+      "recall": "回想",
+      "get_plan": "看計畫",
+      "save_plan": "排計畫",
+      "mark_plan_progress": "記進度",
+      "set_followup": "記下要回頭問",
+      "list_materials": "看資料夾",
+      "read_material": "讀資料",
+      "search_materials": "翻資料",
+      "save_note": "存筆記",
+      "save_pack": "做複習包",
+      "make_quiz": "出測驗",
+      "list_study_items": "看筆記和測驗",
+      "read_study_item": "讀筆記",
+      "get_mistakes": "看錯題本",
+      "add_flashcards": "加單字卡",
+      "start_study_job": "背景整理",
+      "save_source": "存來源",
+      "list_sources": "看來源",
+      "read_source": "讀來源",
+      "search_web": "上網搜尋",
+      "WebSearch": "上網搜尋",
+      "WebFetch": "讀網頁",
+      "Skill": "用技能",
+      "Agent": "交給助手",
+      "Task": "交給助手",
+      "TaskCreate": "列清單",
+      "TaskUpdate": "更新清單",
+      "TaskList": "看清單",
+      "TaskGet": "看清單",
+      "TaskStop": "停下助手",
+      "TaskOutput": "看助手進度",
+      "TodoWrite": "列清單",
+      "AskUserQuestion": "問你",
+      "ExitPlanMode": "交出計畫",
+      "Read": "讀檔案",
+      "Write": "寫檔案",
+      "Edit": "改檔案",
+      "MultiEdit": "改檔案",
+      "NotebookEdit": "改筆記本",
+      "Glob": "找檔案",
+      "Grep": "搜尋內容",
+      "Bash": "執行指令",
+      "BashOutput": "看指令結果",
+      "KillShell": "停下指令",
+      "KillBash": "停下指令",
+      "ListMcpResources": "看可用資料",
+      "ListMcpResourcesTool": "看可用資料",
+      "ReadMcpResource": "讀資料",
+      "ReadMcpResourceTool": "讀資料",
+      "ToolSearch": "找工具",
+      "Monitor": "等待結果",
+      "fallback": "用工具"
+    },
+    "doing": {
+      "get_today": "正在看今天…",
+      "get_tasks": "正在查任務…",
+      "get_sessions": "正在看專注紀錄…",
+      "get_exams": "正在看考試…",
+      "get_subjects": "正在看科目…",
+      "get_room": "正在看房間…",
+      "add_tasks": "正在新增任務…",
+      "update_task": "正在改任務…",
+      "complete_task": "正在勾掉任務…",
+      "reschedule": "正在改日期…",
+      "start_focus": "正在開始專注…",
+      "pause_timer": "正在暫停計時…",
+      "set_soundscape": "正在換音景…",
+      "set_scene": "正在換場景…",
+      "add_exam": "正在新增考試…",
+      "set_alarm": "正在設提醒…",
+      "pin_note": "正在釘一句話…",
+      "remember": "正在記住…",
+      "forget": "正在忘掉…",
+      "recall": "正在回想…",
+      "get_plan": "正在看計畫…",
+      "save_plan": "正在排計畫…",
+      "mark_plan_progress": "正在記進度…",
+      "set_followup": "正在記下要回頭問…",
+      "list_materials": "正在看資料夾…",
+      "read_material": "正在讀資料…",
+      "search_materials": "正在翻資料…",
+      "save_note": "正在存筆記…",
+      "save_pack": "正在做複習包…",
+      "make_quiz": "正在出測驗…",
+      "list_study_items": "正在看筆記和測驗…",
+      "read_study_item": "正在讀筆記…",
+      "get_mistakes": "正在看錯題本…",
+      "add_flashcards": "正在加單字卡…",
+      "start_study_job": "正在背景整理…",
+      "save_source": "正在存來源…",
+      "list_sources": "正在看來源…",
+      "read_source": "正在讀來源…",
+      "search_web": "正在上網搜尋…",
+      "WebSearch": "正在上網搜尋…",
+      "WebFetch": "正在讀網頁…",
+      "Skill": "正在用技能…",
+      "Agent": "正在交給助手…",
+      "Task": "正在交給助手…",
+      "TaskCreate": "正在列清單…",
+      "TaskUpdate": "正在更新清單…",
+      "TaskList": "正在看清單…",
+      "TaskGet": "正在看清單…",
+      "TaskStop": "正在停下助手…",
+      "TaskOutput": "正在看助手進度…",
+      "TodoWrite": "正在列清單…",
+      "AskUserQuestion": "正在問你…",
+      "ExitPlanMode": "正在交出計畫…",
+      "Read": "正在讀檔案…",
+      "Write": "正在寫檔案…",
+      "Edit": "正在改檔案…",
+      "MultiEdit": "正在改檔案…",
+      "NotebookEdit": "正在改筆記本…",
+      "Glob": "正在找檔案…",
+      "Grep": "正在搜尋內容…",
+      "Bash": "正在執行指令…",
+      "BashOutput": "正在看指令結果…",
+      "KillShell": "正在停下指令…",
+      "KillBash": "正在停下指令…",
+      "ListMcpResources": "正在看可用資料…",
+      "ListMcpResourcesTool": "正在看可用資料…",
+      "ReadMcpResource": "正在讀資料…",
+      "ReadMcpResourceTool": "正在讀資料…",
+      "ToolSearch": "正在找工具…",
+      "Monitor": "正在等待結果…",
+      "fallback": "正在用工具…"
+    },
+    "turn": {
+      "reasoning": "思考過程",
+      "thinking": "思考中…",
+      "thinkingNow": "正在想…",
+      "working": "正在想",
+      "retryAttempt": "閘道沒有回應，正在重試第 {attempt} 次…",
+      "retryAttemptStatus": "閘道沒有回應（{status}），正在重試第 {attempt} 次…",
+      "slow": "閘道回應很慢，還在等…",
+      "thought": "想了 {secs} 秒",
+      "acted": "做了 {count} 件事",
+      "seconds": "{secs} 秒",
+      "fastModel": "快速模型",
+      "fallbackName": "夥伴",
+      "undone": "已復原",
+      "undoneSummary": "{summary}（已復原）",
+      "undo": "復原",
+      "copied": "複製好了",
+      "copyFailed": "沒辦法複製",
+      "feedbackPositive": "收到，謝謝",
+      "feedbackNegative": "收到，它會再改進",
+      "retry": "再試一次",
+      "useNookKey": "改用 Nook 提供的",
+      "branch": "從這裡分岔一個新對話",
+      "open": "打開「{title}」",
+      "savedInFolder": "存在資料夾",
+      "export": "匯出成 Markdown",
+      "checklist": "清單 {done}/{total}",
+      "followUps": "接著問",
+      "actions": "這則回答",
+      "copyAnswer": "複製",
+      "retryAnswer": "重新回答",
+      "helpful": "有幫助",
+      "helpfulPicked": "覺得有幫助（已選）",
+      "notHelpful": "沒幫助",
+      "notHelpfulPicked": "沒幫助（已選）",
+      "streaming": "夥伴正在回答",
+      "errorDefault": "這則沒有回完。",
+      "cancelled": "你停下了這則回答。",
+      "empty": "夥伴這次沒有說話。",
+      "stats": {
+        "details": "這則的細節",
+        "model": "模型",
+        "input": "輸入",
+        "output": "輸出",
+        "tokens": "tokens",
+        "latency": "耗時",
+        "firstToken": "首字",
+        "cost": "費用"
+      },
+      "sourceOne": "個來源",
+      "sourceMany": "個來源"
+    },
+    "approval": {
+      "allow": "這次可以",
+      "deny": "不要",
+      "always": "這個對話都可以",
+      "question": "可以{title}嗎？",
+      "all": "一次回答全部",
+      "noAnswer": "沒有回答",
+      "rejected": "你沒有同意",
+      "allowedAlways": "這個對話都可以",
+      "allowedOnce": "你同意了"
+    },
+    "ask": {
+      "answered": "你回答了：{answers}",
+      "skipped": "（沒回答：{questions}）",
+      "sep": "；",
+      "recommended": "（建議）",
+      "other": "其他",
+      "otherPlaceholder": "自己說…",
+      "dismiss": "先不回答",
+      "back": "上一題",
+      "next": "下一題",
+      "skip": "跳過",
+      "submit": "回答",
+      "submitting": "送出中"
+    },
+    "chat": {
+      "lookAtImage": "看一下這張圖",
+      "unreachable": "夥伴暫時連不上，等一下再試。",
+      "connectionLost": "連線中斷了，再試一次。",
+      "retryQuestion": "（請重新回答這一題，換個方式）",
+      "untitled": "對話",
+      "undone": "復原了",
+      "undoFailed": "沒辦法復原",
+      "branchFailed": "沒辦法分岔",
+      "branched": "從這裡開了一個新的對話"
+    },
+    "share": {
+      "tasks": {
+        "label": "任務",
+        "description": "今天和之後的任務"
+      },
+      "exams": {
+        "label": "考試",
+        "description": "考試倒數"
+      },
+      "sessions": {
+        "label": "專注紀錄",
+        "description": "讀了多少、寫下的筆記"
+      },
+      "room": {
+        "label": "房間",
+        "description": "場景、音景"
+      }
+    },
+    "sheet": {
+      "title": "讀書夥伴",
+      "loading": "載入讀書夥伴",
+      "noKey": "這個網站還沒設定 Claude 的 API 金鑰，所以夥伴現在不能說話。其他功能都照常。",
+      "resize": "拖曳調整高度",
+      "caps": {
+        "remember": {
+          "title": "記得你",
+          "line": "考試日期、讀書習慣、你說過的話，下次直接用上"
+        },
+        "plan": {
+          "title": "幫你排",
+          "line": "好幾天的讀書計畫、今天的任務、開始計時"
+        },
+        "check": {
+          "title": "會主動陪你",
+          "line": "專注完、考試前，在旁邊說一句"
+        }
+      },
+      "intro": "坐在你旁邊一起讀書的夥伴。登入後就能開始，換裝置也接得上。",
+      "signIn": "登入或註冊",
+      "newChat": "新對話",
+      "earlier": "之前的對話",
+      "untitled": "對話",
+      "switchChat": "對話：{title}（切換）",
+      "deleteChat": "刪掉「{title}」",
+      "left": "今天還能問 {left} 次",
+      "settings": "夥伴的設定",
+      "howFar": "它可以動手到什麼程度",
+      "perm": {
+        "ask": {
+          "label": "大改動先問我",
+          "hint": "一次改很多任務、排計畫、上網前會先問"
+        },
+        "auto": {
+          "label": "放手做",
+          "hint": "直接做，做完你可以復原（上網還是會問）"
+        },
+        "plan": {
+          "label": "只給建議",
+          "hint": "只查資料、提建議，不動你的任何東西"
+        }
+      },
+      "memory": "它記得的事、主動提醒…",
+      "reminders": "主動提醒…",
+      "ago": {
+        "now": "剛剛",
+        "min": "{count} 分",
+        "hour": "{count} 小時",
+        "day": "{count} 天"
+      },
+      "imageName": "圖片 {n}",
+      "defaultModel": "預設模型",
+      "commands": {
+        "plan": {
+          "label": "/計畫",
+          "description": "排今天或考前的讀書計畫"
+        },
+        "split": {
+          "label": "/拆任務",
+          "description": "把一件事拆成小任務加進清單"
+        },
+        "quiz": {
+          "label": "/考我",
+          "description": "家教出題、批改"
+        },
+        "explain": {
+          "label": "/解釋",
+          "description": "家教用簡單的話講懂"
+        },
+        "review": {
+          "label": "/回顧",
+          "description": "今天或這週讀了什麼"
+        }
+      },
+      "noMoreToday": "今天的次數用完了",
+      "comeBackTomorrow": "明天再聊。",
+      "imageUnreadable": "讀不了這張圖",
+      "goneModel": "你選的 {name} 現在沒有提供，送出會改用 {fallback}。",
+      "useDefault": "改用預設"
+    },
+    "composer": {
+      "placeholder": "跟夥伴說…（/ 看指令）",
+      "image": "圖片",
+      "cantSeeImage": "這個模型看不到圖",
+      "remove": "拿掉 {name}",
+      "attach": "附上圖片（筆記、題目、課表）",
+      "attachOff": "這個模型看不到圖片",
+      "deepOn": "深入想：開（想久一點再回答）",
+      "deepOff": "深入想：關",
+      "modelDefault": "預設",
+      "modelOther": "其他",
+      "noThinking": "不顯示思考",
+      "noImages": "看不到圖",
+      "send": "送出",
+      "stop": "停止",
+      "prompt": "跟夥伴說",
+      "sources": "讓它看",
+      "commands": "指令",
+      "model": "選模型",
+      "noSources": "沒有可分享的",
+      "noCommands": "沒有指令",
+      "noModels": "沒有可用的模型",
+      "noMatchingSources": "找不到",
+      "noMatchingCommands": "找不到這個指令",
+      "removeSource": "不讓它看{label}"
+    },
+    "empty": {
+      "hello": "{part}，{name}",
+      "partLate": "夜深了",
+      "partMorning": "早",
+      "partNoon": "午安",
+      "partAfternoon": "下午好",
+      "partEvening": "晚上好",
+      "friend": "同學",
+      "examToday": "今天就是{name}，加油。",
+      "examAhead": "離{name}還有 {days} 天。",
+      "studied": "今天讀了 {minutes} 分鐘{streak}。",
+      "streakPart": "，連續 {days} 天",
+      "onList": "今天清單上有 {count} 件事。",
+      "askToday": "今天想先讀什麼？",
+      "sugExam": "幫我排{name}的考前計畫",
+      "sugOpen": "今天這 {count} 件怎麼排比較好？",
+      "sugNoOpen": "幫我把今天要讀的拆成小任務",
+      "sugReview": "回顧一下今天讀的",
+      "sugTired": "我有點累了",
+      "sugStuck": "我讀不下去了",
+      "sugQuiz": "考我幾題",
+      "ways": "可以這樣開始"
+    },
+    "key": {
+      "title": "用自己的金鑰",
+      "footer": "金鑰加密存在伺服器上，不會再傳回瀏覽器。用你的金鑰時不算 Nook 的免費額度，費用由你的帳號付；整理記憶、辨識講義、搜尋也一起用你的金鑰。",
+      "failed": "連不上",
+      "inUse": "使用中",
+      "use": "使用",
+      "useLabel": "使用自己的金鑰",
+      "change": "換金鑰",
+      "remove": "移除",
+      "gateway": "閘道網址（相容 Anthropic Messages API）",
+      "gatewayPlaceholder": "https://api.anthropic.com（留空用這個）",
+      "keyLabel": "API 金鑰",
+      "keyLabelHas": "API 金鑰（留空＝沿用 {masked}）",
+      "connected": "連上了，有 {count} 個聊天模型",
+      "connectedSample": "連上了，有 {count} 個聊天模型（{sample}…）",
+      "saveFailed": "沒存成功",
+      "saved": "已改用你的金鑰（{count} 個模型）",
+      "test": "測試連線",
+      "save": "儲存並使用",
+      "cancel": "取消",
+      "offline": "連不上 Nook"
+    },
+    "nudge": {
+      "dismiss": "收起",
+      "reply": "回覆"
+    },
+    "reminders": {
+      "title": "定時提醒",
+      "footer": "都是你打開才會有。標「用模型」的每次算一次用量（用 Nook 的額度時；用自己的金鑰則由你的帳號付），沒額度時只給數字不寫評語。",
+      "usesModel": "用模型",
+      "noModel": "不用模型",
+      "weekdayLabel": "{title}：星期幾",
+      "timeLabel": "{title}：時間",
+      "switch": "{title}：{state}",
+      "on": "開",
+      "off": "關",
+      "daily_review": {
+        "title": "每日回顧",
+        "on": "到了時間，夥伴用今天的數字（專注分鐘、完成的任務、該複習的錯題）寫兩三句回顧。",
+        "off": "每天固定時間，夥伴幫你回顧今天。"
+      },
+      "weekly_plan": {
+        "title": "每週計畫檢查",
+        "on": "看讀書計畫的進度和這週每科讀了多少，問你要不要調整下週。",
+        "off": "每週一次，看看計畫跟上了沒。"
+      },
+      "review_due": {
+        "title": "複習提醒",
+        "on": "錯題到了該複習的日子（1、3、7、14 天後）、或單字卡還不熟時提醒你。",
+        "off": "照遺忘曲線提醒你複習錯題和單字卡。"
+      },
+      "day": {
+        "sun": "週日",
+        "mon": "週一",
+        "tue": "週二",
+        "wed": "週三",
+        "thu": "週四",
+        "fri": "週五",
+        "sat": "週六"
+      }
+    },
+    "settings": {
+      "behaviour": {
+        "title": "讀書夥伴"
+      },
+      "nudge": {
+        "title": "主動說話"
+      },
+      "level": {
+        "quiet": "安靜",
+        "sometimes": "偶爾",
+        "often": "常常"
+      },
+      "levelHint": {
+        "quiet": "它只在你找它時說話。",
+        "sometimes": "專注完、晚上回顧、考試快到了還沒計畫時說一句（一天最多幾次，半小時最多一次）。",
+        "often": "也會在休息太久、完成計畫裡的事時說一句。"
+      },
+      "perm": {
+        "title": "可以動手到什麼程度",
+        "ask": "大改動先問",
+        "auto": "放手做",
+        "plan": "只給建議",
+        "askHint": "一次改很多任務、排計畫、上網前會先問你。",
+        "autoHint": "直接做，做完可以復原；上網前還是會問。",
+        "planHint": "只查資料、提建議，不改你的任何東西。"
+      },
+      "models": {
+        "title": "夥伴用的模型",
+        "footer": "從閘道的模型清單自動找；每一項都能用環境變數指定（見部署說明）。",
+        "aria": "模型分工",
+        "sep": "；",
+        "reason": "{label}：{reason}",
+        "role": {
+          "chat": {
+            "title": "聊天",
+            "does": "跟你對話、排計畫、出題"
+          },
+          "fast": {
+            "title": "快速",
+            "does": "取標題、主動提醒、整理記憶"
+          },
+          "vision": {
+            "title": "看圖（OCR）",
+            "does": "讀掃描講義和筆記照片；沒有模型時在伺服器上用 Tesseract"
+          },
+          "embedding": {
+            "title": "語意搜尋",
+            "does": "按意思找資料和以前的對話"
+          },
+          "image": {
+            "title": "生圖",
+            "does": "替複習包畫示意圖（會先問你）"
+          },
+          "transcription": {
+            "title": "語音辨識",
+            "does": "把上課錄音轉成逐字稿"
+          },
+          "speech": {
+            "title": "朗讀",
+            "does": "唸單字卡和答案"
+          }
+        },
+        "local": "本機辨識",
+        "browserVoice": "用瀏覽器的聲音",
+        "paused": "暫停使用",
+        "none": "沒有可用的模型"
+      },
+      "memory": {
+        "title": "讀書夥伴記得的事",
+        "footer": "它從對話裡記下這些（對話安靜一陣子後會整理一次）。刪掉的事它就不會再用。",
+        "forgetAll": "全部忘掉",
+        "emptyTitle": "還沒有。",
+        "emptyDesc": "跟夥伴說你的考試日期、科系或讀書習慣，它會記下來，下次直接用上。",
+        "list": "記得的事",
+        "kind": {
+          "fact": "事實",
+          "preference": "偏好",
+          "goal": "目標"
+        },
+        "forget": "忘掉「{key}」",
+        "planTitle": "讀書計畫（到 {until}）",
+        "planMeta": "到今天排了 {planned} 分，讀了 {done} 分",
+        "planBehind": " · 落後 {count} 項",
+        "deletePlan": "刪掉計畫",
+        "followups": "說好要回頭問的",
+        "promised": "說好的事",
+        "episodes": "聊過的事",
+        "deleteEpisode": "刪掉 {day} 的紀錄"
+      }
+    },
+    "usage": {
+      "title": "用量",
+      "today": "今天",
+      "month": "這個月",
+      "footer": "費用是模型服務回報的估計值；直接呼叫閘道的工作（辨識、索引）沒有價格時顯示「—」，但次數和 token 照算。",
+      "quota": "今天的免費額度",
+      "paused": "已暫停",
+      "left": "剩 {left} 次",
+      "leftUsd": "剩 {left} 次 · {usd}",
+      "emptyToday": "今天還沒用到。",
+      "emptyMonth": "這個月還沒用到。",
+      "nook": "Nook 提供",
+      "own": "你的金鑰",
+      "summary": "{calls} 次 · {tokens} tokens · {cost}",
+      "nookAria": "Nook 提供的用量",
+      "ownAria": "你的金鑰用量",
+      "calls": "{count} 次",
+      "sep": "、",
+      "kind": {
+        "chat": "對話",
+        "job": "背景工作",
+        "fast": "快速工作",
+        "nudge": "主動提醒",
+        "ocr": "辨識講義",
+        "embed": "搜尋索引",
+        "check": "能力檢查"
+      }
+    },
+    "page": {
+      "getToday": "看了今天的任務和計時",
+      "getTasks": "查了 {count} 項任務",
+      "otherSubject": "其他",
+      "noSubject": "沒標科目",
+      "getSessions": "{from}–{to} 共 {total} 分鐘",
+      "getExams": "看了 {count} 場考試",
+      "getSubjects": "看了 {count} 個科目",
+      "getRoom": "看了房間",
+      "addTasks": "加了 {count} 項任務",
+      "taskMissing": "找不到任務 {id}",
+      "updated": "改了「{title}」",
+      "notFound": "找不到「{title}」",
+      "alreadyDone": "「{title}」本來就勾了",
+      "completed": "勾掉「{title}」",
+      "noneFound": "一項都找不到",
+      "moved": "把 {count} 項移到{day}",
+      "hostSetsTimer": "在一起讀的房間裡，計時長度由房主決定。",
+      "startedFocus": "開始專注 {minutes} 分",
+      "wasNotRunning": "計時器本來就沒在跑",
+      "paused": "暫停計時",
+      "soundsChanged": "換了音景",
+      "sceneChanged": "換到{name}",
+      "badDate": "日期看不懂",
+      "examAdded": "加了考試「{name}」",
+      "reminderSet": "{time} 提醒：{label}",
+      "pinned": "釘上「{text}」",
+      "cardsAdded": "加了 {count} 張單字卡{where}",
+      "onHome": "（放在主畫面）",
+      "noTool": "這個頁面沒有 {name}",
+      "badInput": "參數不對：{message}",
+      "failed": "執行失敗"
+    },
+    "undo": {
+      "deletedTasks": "刪掉了剛加的 {count} 項任務",
+      "tasksRestored": "任務改回原本的樣子",
+      "examDeleted": "刪掉了剛加的考試",
+      "timerRestored": "計時器回到原本的樣子",
+      "soundsRestored": "音景換回來了",
+      "sceneRestored": "場景換回來了",
+      "reminderRemoved": "刪掉了剛設的提醒",
+      "pinRemoved": "拿掉了剛釘的話",
+      "cardsRestored": "單字卡改回原本的樣子"
+    },
+    "local": {
+      "focus": "開始專注 {minutes} 分",
+      "break": "休息 {minutes} 分",
+      "soundOff": "關掉聲音",
+      "rain": "換成雨聲",
+      "pause": "暫停計時",
+      "resume": "繼續計時",
+      "next": "下一首",
+      "prev": "上一首",
+      "mistakesEmpty": "錯題本是空的",
+      "cards": "到主畫面翻單字卡"
+    },
+    "moment": {
+      "sessionDone": "剛專注完 {min} 分",
+      "wrote": "他寫下：{note}",
+      "breakOver": "休息超過 {min} 分了",
+      "firstOpen": "今天第一次打開",
+      "planTaskDone": "完成一項 · {goal}",
+      "eveningReview": "今天讀了 {min} 分 · 晚上回顧",
+      "streakRisk": "連續 {days} 天，今天還沒讀",
+      "examNoPlan": "{name} 還有 {days} 天 · 還沒有計畫",
+      "followup": "你們說好的"
+    }
+  },
+  "library": {
+    "title": "資料夾",
+    "loading": "載入中…",
+    "signedOut": {
+      "title": "把講義放進科目資料夾",
+      "desc": "登入後上傳 PDF、投影片、Word 和筆記照片，讀書夥伴就能照你的講義出題、整理重點。",
+      "signIn": "登入"
+    },
+    "tabs": {
+      "files": "資料",
+      "notes": "筆記",
+      "quizzes": "測驗",
+      "mistakes": "錯題",
+      "sources": "來源"
+    },
+    "subject": {
+      "label": "科目",
+      "all": "全部科目",
+      "none": "未分類"
+    },
+    "drop": {
+      "toFolder": "放進「{name}」",
+      "any": "拖進講義、投影片、筆記照片",
+      "hint": "PDF · PPTX · DOCX · 圖片{audio} · 每個 {mb} MB 內",
+      "audio": " · 錄音"
+    },
+    "search": {
+      "placeholder": "在資料裡找…（例如：連鎖律）",
+      "label": "搜尋資料",
+      "clear": "清除搜尋",
+      "searching": "搜尋中…",
+      "none": "資料裡找不到「{q}」。",
+      "region": "搜尋結果",
+      "byMeaning": "按意思找（embedding）＋關鍵字",
+      "byKeyword": "按關鍵字找",
+      "openSource": "打開 {source}",
+      "page": "第 {page} 頁"
+    },
+    "error": "讀不到資料夾（{error}）",
+    "empty": {
+      "allTitle": "還沒有資料。",
+      "subjectTitle": "這個科目還沒有資料。",
+      "desc": "上傳之後，讀書夥伴就能照你的講義回答和出題。"
+    },
+    "files": {
+      "label": "檔案",
+      "uploading": "上傳中 · {size}",
+      "reading": "正在讀 · {pct}%",
+      "readingLabel": "讀取中",
+      "actions": "{name} 的動作",
+      "progress": "{name} 讀取進度",
+      "steps": "讀取步驟",
+      "preparing": "準備中",
+      "unreadable": "讀不出來",
+      "pages": "{count} 頁",
+      "slides": "{count} 張",
+      "ocrLocal": "本機辨識",
+      "ocrPartLocal": "部分本機辨識",
+      "ocrModel": "模型辨識",
+      "sure": "把握 {conf}%",
+      "pageLine": "第 {page} 頁 · {how} · {chars} 字",
+      "howOcr": "{engine}（把握 {conf}%）",
+      "howFailed": "失敗",
+      "howTranscript": "逐字稿",
+      "howText": "文字",
+      "askSummary": "幫我整理「{name}」的重點",
+      "askQuiz": "用「{name}」出 5 題考我",
+      "menu": {
+        "summarize": "請夥伴整理重點",
+        "quiz": "請夥伴出題",
+        "open": "開啟原檔",
+        "move": "移到…",
+        "subject": "科目",
+        "delete": "刪除"
+      },
+      "deleted": "刪掉了「{name}」",
+      "cancel": "停止",
+      "noSpeech": "閘道還沒有語音辨識模型，錄音沒辦法轉成文字",
+      "fileError": "{name}：{error}"
+    },
+    "fileKind": {
+      "pdf": "PDF",
+      "slides": "投影片",
+      "doc": "Word",
+      "image": "圖片",
+      "audio": "錄音",
+      "text": "文字"
+    },
+    "footer": {
+      "semantic": "語意搜尋",
+      "keyword": "關鍵字搜尋",
+      "byModel": "模型辨識",
+      "byLocal": "本機辨識",
+      "ocrModelTitle": "掃描檔和照片由 {model} 辨識",
+      "ocrLocalTitle": "掃描檔和照片在伺服器上用 Tesseract 辨識",
+      "modelFallback": "模型",
+      "usage": "資料夾用量",
+      "noAudio": "錄音：閘道還沒有語音辨識模型，暫時不能上傳。"
+    },
+    "api": {
+      "offline": "連不上伺服器",
+      "uploadFailed": "上傳失敗（{status}）",
+      "cantLoad": "讀不到資料夾"
+    },
+    "kind": {
+      "note": "筆記",
+      "pack": "複習包",
+      "quiz": "測驗",
+      "questions": "{count} 題",
+      "sep": "、",
+      "true": "對",
+      "false": "錯"
+    },
+    "savedInFolder": "存在資料夾",
+    "open": "打開「{title}」",
+    "jobs": {
+      "running": "在背景整理 · {done}/{total} · 你可以先做別的，好了會跟你說",
+      "done": "整理好了",
+      "stopped": "停下來了",
+      "failed": "沒做完：{error}",
+      "summaryRunning": "做到第 {step} 步，共 {total} 步",
+      "summaryDone": "{total} 個步驟",
+      "progress": "{title} 進度",
+      "announceDone": "「{title}」整理好了，放在資料夾。",
+      "announceStopped": "「{title}」停下來了。",
+      "announceFailed": "「{title}」沒做完：{error}",
+      "somethingWrong": "出了點問題",
+      "bubble": "背景工作"
+    },
+    "reminder": {
+      "dailyReview": "每日回顧",
+      "weeklyPlan": "每週計畫檢查",
+      "review": "複習提醒",
+      "cardsDue": "還有 {count} 張單字卡不熟，翻一輪吧。",
+      "moreCards": "另外還有 {count} 張單字卡不熟。"
+    },
+    "quiz": {
+      "questions": "{count} 題",
+      "submit": "交卷",
+      "submitting": "改考卷中…",
+      "retry": "再做一次",
+      "score": "答對 {right} / {total}",
+      "correct": "答對",
+      "wrong": "答錯",
+      "answerIs": "答案",
+      "yourAnswer": "你的答案",
+      "trueLabel": "對",
+      "falseLabel": "錯",
+      "shortPlaceholder": "寫下你的答案",
+      "unanswered": "還有 {count} 題沒答",
+      "multiHint": "可以選不只一個",
+      "gone": "這份測驗刪掉了。",
+      "loading": "測驗載入中",
+      "submitFailed": "交卷失敗，再試一次",
+      "sourcePage": "{name} 第 {page} 頁",
+      "exportLabel": "匯出成 Markdown（含答案）"
+    },
+    "viewer": {
+      "close": "關閉",
+      "loading": "載入中…",
+      "deleted": "刪掉了「{title}」",
+      "sources": "出處",
+      "material": "資料",
+      "pageShort": " p.{page}",
+      "pageMeta": "第 {page} 頁",
+      "exportMd": "匯出 Markdown",
+      "print": "列印／存成 PDF",
+      "delete": "刪除"
+    },
+    "kept": {
+      "empty": {
+        "sourcesTitle": "還沒有存下的網頁。",
+        "sourcesDesc": "請夥伴查資料時，它會把值得留的頁面存在這裡，附上為什麼留。",
+        "mistakesTitle": "還沒有錯題。",
+        "mistakesDesc": "做測驗答錯的題目會自動記在這裡，連續答對兩次就畢業。",
+        "notesTitle": "還沒有筆記。",
+        "notesDesc": "請夥伴「整理這份講義的重點」或「把這幾份做成期中複習包」，就會存在這裡。",
+        "quizzesTitle": "還沒有測驗。",
+        "quizzesDesc": "跟夥伴說「用這份講義出 5 題考我」。"
+      },
+      "ago": {
+        "today": "今天",
+        "yesterday": "昨天",
+        "days": "{count} 天前"
+      },
+      "openSource": "打開 {source}",
+      "deleteSource": "刪掉「{title}」",
+      "noMistakes": "錯題本是空的",
+      "reviewQuiz": "用錯題出一份測驗",
+      "explain": "請夥伴講解",
+      "explainAsk": "看我的錯題本，幫我把常錯的觀念講清楚，再出幾題類似的考我",
+      "wrongTimes": "錯了 {times} 次",
+      "rightStreak": " · 已連續答對 {count} 次",
+      "given": "你答",
+      "answer": "答案",
+      "noAnswer": "（沒作答）",
+      "resolve": "已經會了",
+      "best": "最高 {score} 分",
+      "notTaken": "還沒做",
+      "exportItem": "匯出「{title}」成 Markdown",
+      "printItem": "列印「{title}」／存成 PDF",
+      "sourcesRegion": "存下的網頁"
+    },
+    "answer": {
+      "sep": "、"
     }
   }
 }

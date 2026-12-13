@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { openRoom, signUp } from "./helpers";
 
 /**
@@ -28,10 +28,19 @@ async function pickLanguage(page: Page, name: "English" | "繁體中文") {
   await d.getByRole("button", { name, exact: true }).click();
 }
 
+/** a settings section: its button, or, on a phone, the dropdown that lists them */
+async function pickSection(page: Page, name: RegExp) {
+  const d = page.getByRole("dialog");
+  const button = d.getByRole("button", { name }).first();
+  if (await button.isVisible().catch(() => false)) return button.click();
+  await d.getByRole("combobox").first().click();
+  await page.getByRole("option", { name }).first().click();
+}
+
 async function toEnglish(page: Page) {
   await page.getByRole("button", { name: /^設定/ }).click();
   const d = page.getByRole("dialog");
-  await d.getByRole("button", { name: /^外觀/ }).click();
+  await pickSection(page, /^外觀/);
   await pickLanguage(page, "English");
   await expect(d.getByRole("heading", { name: "Appearance" })).toBeVisible();
   return d;
@@ -152,3 +161,92 @@ test("English: widgets, the exam pill, the tool panels and the widget gallery sh
   await expect(gallery).toBeVisible();
   expect(await chrome(page, ".nook-gallery")).not.toMatch(HAN);
 });
+
+/*
+ * The companion, the folder and the companion settings in English: an empty companion, a scripted turn with its steps,
+ * each folder tab, and the companion's settings under Account. Only the chrome is checked (user content and model
+ * output are not); screenshots for a visual pass go to NOOK_I18N_SHOTS when it is set.
+ */
+async function englishCompanionChrome(page: Page, testInfo: TestInfo) {
+  test.setTimeout(180_000);
+  const { startScriptedModel, lastToolResult } = await import("./scripted-model");
+  const model = await startScriptedModel(3199, ({ messages }) => {
+    if (lastToolResult(messages)) return [{ type: "text", text: "All set." }];
+    return [{ type: "tool_use", name: "mcp__nook__get_today", input: {} }];
+  });
+  const shots = process.env.NOOK_I18N_SHOTS;
+  const shot = async (name: string) => {
+    if (shots) await page.screenshot({ path: `${shots}/${testInfo.project.name}-${name}.png` });
+  };
+  try {
+    await openRoom(page);
+    const email = await signUp(page, "Language tester");
+    test.skip(!email, "needs DATABASE_URL and email sign-in");
+    await page.reload();
+    await openRoom(page);
+    await toEnglish(page);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !!(window as unknown as { __nook?: { companion?: unknown } }).__nook?.companion);
+    await page.evaluate(() =>
+      (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({
+        model: "nook-scripted",
+        msgs: [],
+        threadId: crypto.randomUUID(),
+      }),
+    );
+
+    // empty state
+    await page
+      .getByRole("button", { name: /^Companion/ })
+      .first()
+      .click();
+    const sheet = page.locator("#nook-companion");
+    await expect(sheet.getByRole("textbox", { name: /Message the companion/ })).toBeVisible({ timeout: 20_000 });
+    expect(await chrome(page, "#nook-companion")).not.toMatch(HAN);
+    await shot("companion-empty");
+
+    // a scripted turn with a step
+    await sheet.getByRole("textbox", { name: /Message the companion/ }).fill("What's on today?");
+    await sheet.getByRole("textbox", { name: /Message the companion/ }).press("Enter");
+    await expect(sheet.getByText("All set.")).toBeVisible({ timeout: 30_000 });
+    await expect(sheet.getByText("Checked today", { exact: false }).first()).toBeVisible();
+    expect(await chrome(page, "#nook-companion")).not.toMatch(HAN);
+    await shot("companion-turn");
+    await page.keyboard.press("Escape");
+
+    // folder tabs
+    await page
+      .getByRole("button", { name: /^Folder/ })
+      .first()
+      .click();
+    const panel = page.locator("#nook-panel");
+    await expect(panel.getByRole("heading", { name: "Folder", exact: true })).toBeVisible();
+    expect(await chrome(page, "#nook-panel")).not.toMatch(HAN);
+    for (const tab of ["Notes", "Quizzes", "Mistakes", "Sources"]) {
+      await panel.getByText(tab, { exact: true }).first().click();
+      await expect(panel.getByText(tab, { exact: true }).first()).toBeVisible();
+      expect(await chrome(page, "#nook-panel")).not.toMatch(HAN);
+      await shot(`folder-${tab.toLowerCase()}`);
+    }
+    await page.keyboard.press("Escape");
+
+    // account → companion settings
+    await page.getByRole("button", { name: /^Settings/ }).click();
+    const d = page.getByRole("dialog");
+    await pickSection(page, /^Account/);
+    await expect(d.getByText("Companion", { exact: true }).first()).toBeVisible();
+    const text = (await d.innerText()).replace(/語言|繁體中文/g, "");
+    expect(text).not.toMatch(HAN);
+    await d.getByText("Companion", { exact: true }).first().scrollIntoViewIfNeeded();
+    await shot("account-companion");
+    await d.getByText("Models the companion uses", { exact: true }).first().scrollIntoViewIfNeeded();
+    await shot("account-models");
+    await d.getByText("Usage", { exact: true }).first().scrollIntoViewIfNeeded();
+    await shot("account-usage");
+  } finally {
+    await new Promise((r) => model.close(r));
+  }
+}
+
+test("English companion, folder tabs and companion settings show no Chinese chrome", ({ page }, testInfo) => englishCompanionChrome(page, testInfo));
+test("English companion, folder tabs and companion settings show no Chinese chrome @phone", ({ page }, testInfo) => englishCompanionChrome(page, testInfo));

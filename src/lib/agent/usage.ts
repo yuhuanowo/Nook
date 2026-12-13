@@ -43,9 +43,10 @@ export async function limitsFor(userId: string): Promise<{ turns: number; usd: n
 export async function canTakeTurn(userId: string) {
   if (creds().source === "own") return { ok: true as const };
   const [u, l] = await Promise.all([usage(userId), limitsFor(userId)]);
-  if (l.blocked) return { ok: false as const, why: "管理員暫停了你使用 Nook 提供的夥伴。可以在設定裡改用自己的金鑰。" };
-  if (u.turns >= l.turns) return { ok: false as const, why: `今天的 ${l.turns} 次用完了，明天再聊（或在設定裡改用自己的金鑰）。` };
-  if (l.usd > 0 && u.usd >= l.usd) return { ok: false as const, why: "今天的用量到上限了，明天再聊（或在設定裡改用自己的金鑰）。" };
+  // `key` is a path in the `api` catalogue: the route says it in the student's language
+  if (l.blocked) return { ok: false as const, key: "agent.usage.blocked", values: undefined };
+  if (u.turns >= l.turns) return { ok: false as const, key: "agent.usage.turns", values: { limit: l.turns } };
+  if (l.usd > 0 && u.usd >= l.usd) return { ok: false as const, key: "agent.usage.spent", values: undefined };
   return { ok: true as const };
 }
 

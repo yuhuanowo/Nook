@@ -1,6 +1,9 @@
 "use client";
 
 import { writeCache } from "@/lib/cache";
+import { tr } from "@/i18n/translator";
+
+const offline = () => tr("companion")("key.offline");
 
 /** Your own key, as the page may see it (the key itself never comes back: ••••last4). */
 export interface KeyState {
@@ -30,13 +33,13 @@ export async function loadKey(): Promise<KeyState | undefined> {
 
 export async function testKey(base: string, key: string): Promise<{ ok: boolean; count?: number; sample?: string[]; error?: string }> {
   const r = await fetch("/api/agent/byok/test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ base, key }) }).catch(() => null);
-  if (!r) return { ok: false, error: "連不上 Nook" };
+  if (!r) return { ok: false, error: offline() };
   return r.json();
 }
 
 export async function saveKey(base: string, key: string): Promise<{ ok: boolean; error?: string; models?: number }> {
   const r = await fetch("/api/agent/byok", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ base, key }) }).catch(() => null);
-  if (!r) return { ok: false, error: "連不上 Nook" };
+  if (!r) return { ok: false, error: offline() };
   const j = await r.json();
   if (r.ok) changed(j.state);
   return r.ok ? { ok: true, models: j.models } : { ok: false, error: j.error };

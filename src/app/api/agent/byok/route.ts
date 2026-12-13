@@ -1,6 +1,8 @@
 import { connection } from "next/server";
 import { keyState, removeKey, saveKey, setUseOwn } from "@/lib/agent/byok";
 import { getUser } from "@/lib/auth/session";
+import { requestLang } from "@/i18n/server";
+import { apiMessage } from "@/i18n/errors";
 
 async function me() {
   await connection();
@@ -22,8 +24,9 @@ export async function PUT(req: Request) {
   const user = await me();
   if (!user) return unauthorized();
   const b = (await req.json().catch(() => ({}))) as { base?: string; key?: string };
-  if (!b.base?.trim()) return Response.json({ error: "請輸入閘道網址" }, { status: 400 });
-  const r = await saveKey(user.id, b.base.trim(), b.key);
+  const lang = await requestLang(req);
+  if (!b.base?.trim()) return Response.json({ error: apiMessage(lang, "agent.byok.needBase") }, { status: 400 });
+  const r = await saveKey(user.id, b.base.trim(), b.key, lang);
   return r.ok ? Response.json(r) : Response.json({ error: r.error }, { status: 400 });
 }
 

@@ -5,7 +5,7 @@ import { MESSAGES } from "./messages";
 type Values = Record<string, string | number>;
 
 /** Is `key` (relative to the `api` namespace, e.g. "calendar.googleNotLinked") in this language's catalogue? */
-function hasKey(lang: Lang, key: string): boolean {
+export function hasKey(lang: Lang, key: string): boolean {
   let node: unknown = (MESSAGES[lang] as Record<string, unknown>).api;
   for (const part of key.split(".")) {
     if (!node || typeof node !== "object") return false;

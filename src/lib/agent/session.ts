@@ -17,6 +17,8 @@ import { awaitDecision, callPage, closeRun, openRun } from "./bridge";
 import { dayAt, distillStale, distillThread, parseLocalTime, scheduleDistill } from "./distill";
 import { agentDirs, agentEnv, pluginDir } from "./env";
 import { explainFailure } from "./errors";
+import { apiMessage } from "@/i18n/errors";
+import type { Lang } from "@/i18n/lang";
 import { addFollowup, dueFollowups, forget, openFollowups, readMemory, recall, recentEpisodes, remember } from "./memory";
 import { TEST_MODEL, allowedModels, discover, listModels, pickModel, testModelOn } from "./models";
 import { PlanInput, getPlan, markProgress, planStatus, savePlan } from "./plans";
@@ -150,6 +152,8 @@ export class LiveSession {
   private q: Query;
   private input = new Pushable();
   private turn: Turn | null = null;
+  /** the student's language for the words that reach them (set from each turn's request) */
+  private lang: Lang = "zh-TW";
   /** results of transcript-only appends (a nudge), which are not turns */
   /** things the session should know before its next reply (a nudge it gave, a local command), carried in that reply's own message */
   private notes: string[] = [];
@@ -632,7 +636,7 @@ export class LiveSession {
       const turn = this.turn;
       if (turn && !turn.cancelled) {
         console.error("[agent] session", e instanceof Error ? e.message : e);
-        turn.failed ??= explainFailure(e);
+        turn.failed ??= explainFailure(e, this.lang);
         turn.finish();
       }
     } finally {
@@ -722,7 +726,7 @@ export class LiveSession {
         if (m.subtype === "api_retry") {
           turn.emit({ type: "retry", attempt: m.attempt, max: m.max_retries, ...(m.error_status ? { status: m.error_status } : {}) });
           if (m.attempt >= 3 && !turn.text) {
-            turn.failed = explainFailure(`${m.error_status ?? "network"}`);
+            turn.failed = explainFailure(`${m.error_status ?? "network"}`, this.lang);
             void this.interrupt();
           }
         } else if (m.subtype === "task_progress") {
@@ -745,9 +749,9 @@ export class LiveSession {
             ]),
           ),
         };
-        if (m.subtype === "error_max_turns") turn.failed ??= { code: "failed", message: "這次步驟太多，沒有做完。換個說法再問一次。" };
-        else if (m.subtype === "error_max_budget_usd") turn.failed ??= { code: "quota", message: "這段對話的用量到上限了，開一個新對話繼續。" };
-        else if (m.subtype !== "success" || m.is_error) turn.failed ??= explainFailure(m.subtype === "success" ? m.result : (m.errors ?? []).join("; "));
+        if (m.subtype === "error_max_turns") turn.failed ??= { code: "failed", message: apiMessage(this.lang, "agent.err.tooManySteps") };
+        else if (m.subtype === "error_max_budget_usd") turn.failed ??= { code: "quota", message: apiMessage(this.lang, "agent.err.budget") };
+        else if (m.subtype !== "success" || m.is_error) turn.failed ??= explainFailure(m.subtype === "success" ? m.result : (m.errors ?? []).join("; "), this.lang);
         turn.finish();
         return;
       }
@@ -779,6 +783,7 @@ export class LiveSession {
 
   /** Run one turn: push the student's message, stream until the result. */
   async send(req: AgentRequest, emit: (e: AgentEvent) => void, signal: AbortSignal): Promise<StoredMessage> {
+    this.lang = req.now.lang ?? "zh-TW";
     this.lastUsed = Date.now();
     const { runId, token } = openRun(emit);
     const messageId = crypto.randomUUID();

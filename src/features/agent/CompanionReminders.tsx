@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Badge, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { useCached, writeCache } from "@/lib/cache";
@@ -19,14 +20,12 @@ interface State {
 }
 
 const KEY = "account.companion-reminders.v1";
-const ROWS: Record<Kind, { title: string; on: string; off: string }> = {
-  daily_review: { title: "每日回顧", on: "到了時間，夥伴用今天的數字（專注分鐘、完成的任務、該複習的錯題）寫兩三句回顧。", off: "每天固定時間，夥伴幫你回顧今天。" },
-  weekly_plan: { title: "每週計畫檢查", on: "看讀書計畫的進度和這週每科讀了多少，問你要不要調整下週。", off: "每週一次，看看計畫跟上了沒。" },
-  review_due: { title: "複習提醒", on: "錯題到了該複習的日子（1、3、7、14 天後）、或單字卡還不熟時提醒你。", off: "照遺忘曲線提醒你複習錯題和單字卡。" },
-};
-const DAYS = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+/** weekday ids, Sunday first (the value is the index; the name comes from `companion.reminders.day.<id>`) */
+const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 export function CompanionReminders() {
+  const t = useTranslations("companion");
+  const ts = t as unknown as (key: string, values?: Record<string, string | number>) => string;
   const { value: s } = useCached<State>(KEY, () => fetch("/api/study/schedules").then((r) => (r.ok ? r.json() : undefined)));
   if (!s) return null;
   const save = async (kind: Kind, patch: Partial<Schedule>) => {
@@ -39,33 +38,33 @@ export function CompanionReminders() {
     if (r.ok) writeCache(KEY, { ...s, schedules: (await r.json()).schedules });
   };
   return (
-    <SettingsGroup title="定時提醒" footer="都是你打開才會有。標「用模型」的每次算一次用量（用 Nook 的額度時；用自己的金鑰則由你的帳號付），沒額度時只給數字不寫評語。">
+    <SettingsGroup title={t("reminders.title")} footer={t("reminders.footer")}>
       {s.schedules.map((x) => (
         <SettingRow
           key={x.kind}
           title={
             <span className="flex items-center gap-2">
-              {ROWS[x.kind].title}
+              {ts(`reminders.${x.kind}.title`)}
               <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
-                {s.usesModel[x.kind] ? "用模型" : "不用模型"}
+                {s.usesModel[x.kind] ? t("reminders.usesModel") : t("reminders.noModel")}
               </Badge>
             </span>
           }
           description={
             <>
-              {x.enabled ? ROWS[x.kind].on : ROWS[x.kind].off}
+              {x.enabled ? ts(`reminders.${x.kind}.on`) : ts(`reminders.${x.kind}.off`)}
               {/* when: on its own line under the text, so the row fits a phone */}
               {x.enabled && (
                 <span className="mt-2 flex flex-wrap items-center gap-2">
                   {x.kind === "weekly_plan" && (
                     <Select value={String(x.weekday)} onValueChange={(v) => void save(x.kind, { weekday: Number(v) })}>
-                      <SelectTrigger className="h-8 w-20" aria-label={`${ROWS[x.kind].title}：星期幾`}>
+                      <SelectTrigger className="h-8 w-20" aria-label={t("reminders.weekdayLabel", { title: ts(`reminders.${x.kind}.title`) })}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {DAYS.map((d, i) => (
-                          <SelectItem key={i} value={String(i)}>
-                            {d}
+                          <SelectItem key={d} value={String(i)}>
+                            {t(`reminders.day.${d}`)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -75,14 +74,20 @@ export function CompanionReminders() {
                     type="time"
                     value={x.time}
                     onChange={(e) => e.target.value && void save(x.kind, { time: e.target.value })}
-                    aria-label={`${ROWS[x.kind].title}：時間`}
+                    aria-label={t("reminders.timeLabel", { title: ts(`reminders.${x.kind}.title`) })}
                     className="h-8 w-36 tabular-nums"
                   />
                 </span>
               )}
             </>
           }
-          control={<Switch label={`${ROWS[x.kind].title}：${x.enabled ? "開" : "關"}`} checked={x.enabled} onCheckedChange={(v) => void save(x.kind, { enabled: v })} />}
+          control={
+            <Switch
+              label={t("reminders.switch", { title: ts(`reminders.${x.kind}.title`), state: x.enabled ? t("reminders.on") : t("reminders.off") })}
+              checked={x.enabled}
+              onCheckedChange={(v) => void save(x.kind, { enabled: v })}
+            />
+          }
         />
       ))}
     </SettingsGroup>

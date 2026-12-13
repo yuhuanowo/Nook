@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
 import { ClipboardCheck, Download, Globe, Loader2, NotebookPen, Printer, Repeat2, Sparkles, Trash2 } from "lucide-react";
 import { Badge, Button, IconButton, toast } from "@yuhuanowo/yunui";
 import { ArtifactCard, MistakeCard } from "@yuhuanowo/yunui/ai";
@@ -17,6 +19,7 @@ import {
   exportUrl,
   kindLine,
   listItems,
+  type LibT,
   listKeptSources,
   listMistakes,
   printUrl,
@@ -36,9 +39,10 @@ import {
 
 type Tab = "notes" | "quizzes" | "mistakes" | "sources";
 
-const ago = (t: number) => {
-  const d = Math.floor((Date.now() - t) / 86_400_000);
-  return d <= 0 ? "今天" : d === 1 ? "昨天" : `${d} 天前`;
+/** "Today", "Yesterday", "3 days ago" */
+const agoText = (at: number, t: LibT) => {
+  const d = Math.floor((Date.now() - at) / 86_400_000);
+  return d <= 0 ? t("kept.ago.today") : d === 1 ? t("kept.ago.yesterday") : t("kept.ago.days", { count: d });
 };
 
 const ask = (text: string) => {
@@ -47,6 +51,9 @@ const ask = (text: string) => {
 };
 
 export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
+  const t = useTranslations("library");
+  const tl = t as unknown as LibT;
+  const ago = (at: number) => agoText(at, tl);
   const [items, setItems] = useState<ItemSummary[] | null>(null);
   const [mistakes, setMistakes] = useState<Mistake[] | null>(null);
   const [sources, setSources] = useState<KeptSource[] | null>(null);
@@ -77,14 +84,14 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
   if (tab === "sources") {
     const list = sources ? inSubject(sources) : null;
     return (
-      <List loading={!list} empty={list?.length === 0 ? "還沒有存下的網頁。請夥伴查資料時，它會把值得留的頁面存在這裡，附上為什麼留。" : null} icon={Globe} bare>
+      <List loading={!list} empty={list?.length === 0 ? { title: t("kept.empty.sourcesTitle"), description: t("kept.empty.sourcesDesc") } : null} icon={Globe} bare>
         <ContextCards
           density="compact"
           showHeader={false}
           className="max-h-[min(52vh,440px)] max-w-none overflow-y-auto"
-          aria-label="存下的網頁"
+          aria-label={t("kept.sourcesRegion")}
           role="region"
-          labels={{ openSource: (source) => `打開 ${source}` }}
+          labels={{ openSource: (source) => t("kept.openSource", { source }) }}
           chunks={(list ?? []).map((src) => ({
             id: src.id,
             title: src.title,
@@ -100,7 +107,7 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
             href: src.url,
             actions: (
               <IconButton
-                label={`刪掉「${src.title}」`}
+                label={t("kept.deleteSource", { title: src.title })}
                 icon={<Trash2 className="size-4" />}
                 className="p-1.5"
                 onClick={() => void deleteKeptSource(src.id).then(() => setSources((xs) => xs?.filter((x) => x.id !== src.id) ?? null))}
@@ -118,7 +125,7 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
       setMaking(true);
       const r = await quizFromMistakes(subject);
       setMaking(false);
-      if (!r) return toast.error("錯題本是空的");
+      if (!r) return toast.error(t("kept.noMistakes"));
       useStudyDoc.getState().open(r.quiz.id);
       window.dispatchEvent(new Event("nook:study-changed"));
     };
@@ -128,24 +135,24 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
           <div className="mb-2 flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" onClick={() => void review()} disabled={making}>
               {making ? <Loader2 className="size-3.5 animate-spin" /> : <Repeat2 className="size-3.5" />}
-              用錯題出一份測驗
+              {t("kept.reviewQuiz")}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => ask("看我的錯題本，幫我把常錯的觀念講清楚，再出幾題類似的考我")}>
+            <Button size="sm" variant="ghost" onClick={() => ask(t("kept.explainAsk"))}>
               <Sparkles className="size-3.5" />
-              請夥伴講解
+              {t("kept.explain")}
             </Button>
           </div>
         )}
-        <List loading={!list} empty={list?.length === 0 ? "還沒有錯題。做測驗答錯的題目會自動記在這裡，連續答對兩次就畢業。" : null} icon={ClipboardCheck}>
+        <List loading={!list} empty={list?.length === 0 ? { title: t("kept.empty.mistakesTitle"), description: t("kept.empty.mistakesDesc") } : null} icon={ClipboardCheck}>
           {(list ?? []).map((m) => (
             <li key={m.id}>
               <MistakeCard
                 prompt={m.question.prompt}
                 given={m.given}
-                answer={showAnswer(m.question)}
-                renderText={(t) => <InlineMath text={t} />}
-                meta={`錯了 ${m.times} 次${m.rightStreak ? ` · 已連續答對 ${m.rightStreak} 次` : ""}${subjectName(m.subjectId) ? ` · ${subjectName(m.subjectId)}` : ""}`}
-                labels={{ given: "你答", answer: "答案", noAnswer: "（沒作答）", resolve: "已經會了" }}
+                answer={showAnswer(m.question, tl)}
+                renderText={(text) => <InlineMath text={text} />}
+                meta={`${t("kept.wrongTimes", { times: m.times })}${m.rightStreak ? t("kept.rightStreak", { count: m.rightStreak }) : ""}${subjectName(m.subjectId) ? ` · ${subjectName(m.subjectId)}` : ""}`}
+                labels={{ given: t("kept.given"), answer: t("kept.answer"), noAnswer: t("kept.noAnswer"), resolve: t("kept.resolve") }}
                 onResolve={() =>
                   void clearMistake(m.id).then(() => {
                     setMistakes((xs) => xs?.filter((x) => x.id !== m.id) ?? null);
@@ -164,7 +171,13 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
     <List
       loading={!list}
       icon={tab === "notes" ? NotebookPen : ClipboardCheck}
-      empty={list?.length === 0 ? (tab === "notes" ? "還沒有筆記。請夥伴「整理這份講義的重點」或「把這幾份做成期中複習包」，就會存在這裡。" : "還沒有測驗。跟夥伴說「用這份講義出 5 題考我」。") : null}
+      empty={
+        list?.length === 0
+          ? tab === "notes"
+            ? { title: t("kept.empty.notesTitle"), description: t("kept.empty.notesDesc") }
+            : { title: t("kept.empty.quizzesTitle"), description: t("kept.empty.quizzesDesc") }
+          : null
+      }
     >
       {(list ?? []).map((it) => (
         <li key={it.id}>
@@ -172,18 +185,18 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
             variant="row"
             kind={it.kind}
             title={it.title}
-            meta={[kindLine(it.kind, it.size), subjectName(it.subjectId), ago(it.updatedAt)].filter(Boolean).join(" · ")}
+            meta={[kindLine(it.kind, tl, it.size), subjectName(it.subjectId), ago(it.updatedAt)].filter(Boolean).join(" · ")}
             onOpen={() => useStudyDoc.getState().open(it.id)}
-            openLabel={`打開「${it.title}」`}
+            openLabel={t("open", { title: it.title })}
             actions={
               it.kind === "quiz" ? (
                 <Badge variant="outline" className="text-[11px] tabular-nums">
-                  {it.tries ? `最高 ${Math.round((it.best ?? 0) * 100)} 分` : "還沒做"}
+                  {it.tries ? t("kept.best", { score: Math.round((it.best ?? 0) * 100) }) : t("kept.notTaken")}
                 </Badge>
               ) : (
                 <span className="flex items-center opacity-70 group-hover:opacity-100">
-                  <IconButton label={`匯出「${it.title}」成 Markdown`} icon={<Download className="size-4" />} className="p-1.5" onClick={() => window.open(exportUrl(it.id), "_blank")} />
-                  <IconButton label={`列印「${it.title}」／存成 PDF`} icon={<Printer className="size-4" />} className="p-1.5" onClick={() => window.open(printUrl(it.id), "_blank")} />
+                  <IconButton label={t("kept.exportItem", { title: it.title })} icon={<Download className="size-4" />} className="p-1.5" onClick={() => window.open(exportUrl(it.id), "_blank")} />
+                  <IconButton label={t("kept.printItem", { title: it.title })} icon={<Printer className="size-4" />} className="p-1.5" onClick={() => window.open(printUrl(it.id), "_blank")} />
                 </span>
               )
             }
@@ -194,13 +207,21 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
   );
 }
 
-function List({ loading, empty, icon, bare, children }: { loading: boolean; empty: string | null; icon: React.ElementType; bare?: boolean; children: React.ReactNode }) {
-  if (loading) return <PageLoadingState compact message="載入中…" />;
-  if (empty) {
-    // the first sentence is the heading, the rest says what to do
-    const [head, ...rest] = empty.split(/(?<=。)/);
-    return <PageEmptyState compact icon={icon} title={head.replace(/。$/, "")} description={rest.join("") || undefined} />;
-  }
+function List({
+  loading,
+  empty,
+  icon,
+  bare,
+  children,
+}: {
+  loading: boolean;
+  empty: { title: string; description?: string } | null;
+  icon: React.ElementType;
+  bare?: boolean;
+  children: React.ReactNode;
+}) {
+  if (loading) return <PageLoadingState compact message={tr("library")("loading")} />;
+  if (empty) return <PageEmptyState compact icon={icon} title={empty.title} description={empty.description} />;
   // a card list (sources) brings its own container; rows are <li>s
   if (bare) return <>{children}</>;
   return <ul className="-mx-1 flex max-h-[min(52vh,440px)] flex-col gap-1 overflow-y-auto px-1">{children}</ul>;

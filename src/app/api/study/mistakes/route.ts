@@ -1,5 +1,7 @@
 import { studyUser } from "../_auth";
 import { listMistakes, quizFromMistakes } from "@/lib/study/items";
+import { requestLang } from "@/i18n/server";
+import { apiMessage } from "@/i18n/errors";
 
 /** 錯題本: open mistakes (?subject=), most-missed first; ?resolved=1 for the ones already cleared. */
 export async function GET(req: Request) {
@@ -15,5 +17,7 @@ export async function POST(req: Request) {
   if (user instanceof Response) return user;
   const b = (await req.json().catch(() => ({}))) as { subjectId?: string | null };
   const quiz = await quizFromMistakes(user.id, { subjectId: b.subjectId, n: 10 });
-  return quiz ? Response.json({ quiz: { id: quiz.id, title: quiz.title, count: quiz.questions?.length ?? 0 } }) : Response.json({ error: "錯題本是空的" }, { status: 404 });
+  return quiz
+    ? Response.json({ quiz: { id: quiz.id, title: quiz.title, count: quiz.questions?.length ?? 0 } })
+    : Response.json({ error: apiMessage(await requestLang(req), "study.mistakesEmpty") }, { status: 404 });
 }

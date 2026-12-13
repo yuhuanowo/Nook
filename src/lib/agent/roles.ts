@@ -1,6 +1,8 @@
 import { defaultModel, fastModelId, gatewayIds, prettyModel, testModelOn, type RawModel } from "./models";
 import { anthropicHeaders, creds, openaiHeaders } from "./creds";
 import { recordUsage } from "./usage";
+import { apiMessage, hasKey } from "@/i18n/errors";
+import type { Lang } from "@/i18n/lang";
 
 /*
  * Model roles: which model does what. Each role is resolved from the gateway's /v1/models
@@ -46,11 +48,11 @@ const ENV: Record<Role, string> = {
 const HINT: Record<Role, string> = {
   chat: "",
   fast: "",
-  vision: "在閘道加一個能看圖的聊天模型（如 Gemini Flash、GPT、Claude），或設定 NOOK_AGENT_VISION_MODEL",
-  embedding: "在閘道加一個 embedding 模型（如 gemini-embedding-2、text-embedding-3-small），或設定 NOOK_AGENT_EMBED_MODEL",
-  image: "在閘道加一個生圖模型（如 gpt-image-2），或設定 NOOK_AGENT_IMAGE_MODEL",
-  transcription: "在閘道替 /v1/audio/transcriptions 接上語音辨識（如 whisper-1、gpt-4o-transcribe），或設定 NOOK_AGENT_ASR_MODEL",
-  speech: "在閘道替 /v1/audio/speech 接上語音合成（如 tts-1、gpt-4o-mini-tts），或設定 NOOK_AGENT_TTS_MODEL；沒有時用瀏覽器的聲音",
+  vision: "roles.hint.vision",
+  embedding: "roles.hint.embedding",
+  image: "roles.hint.image",
+  transcription: "roles.hint.transcription",
+  speech: "roles.hint.speech",
 };
 
 const plain = (m: RawModel) => !m.id.includes("/");
@@ -138,7 +140,11 @@ export async function visionWorks(model: string): Promise<Verdict> {
     });
     if (!r.ok) {
       const body = (await r.text()).slice(0, 300);
-      out = { ok: false, at: Date.now(), reason: r.status === 429 || /rate|quota|limit/i.test(body) ? "暫時被限流" : r.status === 400 ? "不接受圖片" : `HTTP ${r.status}` };
+      out = {
+        ok: false,
+        at: Date.now(),
+        reason: r.status === 429 || /rate|quota|limit/i.test(body) ? "roles.reason.rateLimited" : r.status === 400 ? "roles.reason.notImage" : `roles.reason.http|${r.status}`,
+      };
     } else {
       const j = (await r.json()) as { content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } };
       await recordUsage({ kind: "check", model, inputTokens: j.usage?.input_tokens, outputTokens: j.usage?.output_tokens, costUsd: null });
@@ -146,10 +152,10 @@ export async function visionWorks(model: string): Promise<Verdict> {
         .filter((c) => c.type === "text")
         .map((c) => c.text)
         .join(" ");
-      out = /483/.test(text) ? { ok: true, at: Date.now(), reason: "" } : { ok: false, at: Date.now(), reason: "看不到圖（沒讀出測試圖的字）" };
+      out = /483/.test(text) ? { ok: true, at: Date.now(), reason: "" } : { ok: false, at: Date.now(), reason: "roles.reason.cantSee" };
     }
   } catch (e) {
-    out = { ok: false, at: Date.now(), reason: e instanceof Error && e.name === "TimeoutError" ? "逾時" : "連不上" };
+    out = { ok: false, at: Date.now(), reason: e instanceof Error && e.name === "TimeoutError" ? "roles.reason.timeout" : "roles.reason.unreachable" };
   }
   verdicts.set(vkey, out);
   return out;
@@ -213,9 +219,12 @@ async function generates(model: string): Promise<Verdict> {
       signal: AbortSignal.timeout(90_000),
     });
     const j = r.ok ? ((await r.json().catch(() => null)) as { data?: { b64_json?: string; url?: string }[] } | null) : null;
-    out = j?.data?.[0]?.b64_json || j?.data?.[0]?.url ? { ok: true, at: Date.now(), reason: "" } : { ok: false, at: Date.now(), reason: r.ok ? "沒有回傳圖片" : `生圖還沒接上（${r.status}）` };
+    out =
+      j?.data?.[0]?.b64_json || j?.data?.[0]?.url
+        ? { ok: true, at: Date.now(), reason: "" }
+        : { ok: false, at: Date.now(), reason: r.ok ? "roles.reason.noImage" : `roles.reason.imageNotWired|${r.status}` };
   } catch (e) {
-    out = { ok: false, at: Date.now(), reason: e instanceof Error && e.name === "TimeoutError" ? "逾時" : "連不上" };
+    out = { ok: false, at: Date.now(), reason: e instanceof Error && e.name === "TimeoutError" ? "roles.reason.timeout" : "roles.reason.unreachable" };
   }
   imageVerdicts.set(ikey, out);
   return out;
@@ -273,7 +282,7 @@ async function resolve(): Promise<RoleInfo[]> {
   }
   const cv = await chatCheck;
   if (cv && !cv.ok && !failed.some((f) => f.model === chat)) failed.push({ model: chat, label: labels.get(chat) ?? prettyModel(chat), reason: cv.reason });
-  out.push({ ...info("vision", vision, env("vision") ? "env" : vision ? "found" : "missing"), fallback: "本機辨識（Tesseract）", ...(failed.length ? { failed } : {}) });
+  out.push({ ...info("vision", vision, env("vision") ? "env" : vision ? "found" : "missing"), fallback: "roles.fallback.vision", ...(failed.length ? { failed } : {}) });
 
   // the endpoint roles: env wins; else the first named candidate whose route is served
   const probes = await Promise.all(
@@ -287,8 +296,7 @@ async function resolve(): Promise<RoleInfo[]> {
         return info(role, null, "missing");
       }
       const path = { image: "/v1/images/generations", transcription: "/v1/audio/transcriptions", speech: "/v1/audio/speech" }[role];
-      if (!(await routeServed(path)))
-        return { ...info(role, null, "missing"), failed: [{ model: names[0], label: labels.get(names[0]) ?? prettyModel(names[0]), reason: "閘道上這個端點還沒接供應商" }] };
+      if (!(await routeServed(path))) return { ...info(role, null, "missing"), failed: [{ model: names[0], label: labels.get(names[0]) ?? prettyModel(names[0]), reason: "roles.reason.noProvider" }] };
       // an empty request only proves the route validates; image generation is checked for real (one small image, a day)
       if (role === "image") {
         const v = await generates(names[0]);
@@ -325,4 +333,34 @@ export async function modelRoles(): Promise<RoleInfo[]> {
 /** One role's model, or null when nothing can do it. */
 export async function roleModel(role: Role): Promise<string | null> {
   return (await modelRoles()).find((r) => r.role === role)?.model ?? null;
+}
+
+/** The texts an earlier probe stored before the keys existed (still in memory until it is probed again), as keys. */
+const LEGACY: [RegExp, string][] = [
+  [/^生圖還沒接上（(\d+)）$/, "roles.reason.imageNotWired|$1"],
+  [/^暫時被限流$/, "roles.reason.rateLimited"],
+  [/^不接受圖片$/, "roles.reason.notImage"],
+  [/^看不到圖/, "roles.reason.cantSee"],
+  [/^逾時$/, "roles.reason.timeout"],
+  [/^連不上$/, "roles.reason.unreachable"],
+  [/^沒有回傳圖片$/, "roles.reason.noImage"],
+  [/^閘道上這個端點還沒接供應商$/, "roles.reason.noProvider"],
+  [/^HTTP (\d+)$/, "roles.reason.http|$1"],
+];
+
+/** The keys stored above, in the request's language ("roles.reason.imageNotWired|503" carries one argument). */
+export function localizeRoles(roles: RoleInfo[], lang: Lang): RoleInfo[] {
+  const say = (v?: string) => {
+    if (!v) return v;
+    const legacy = LEGACY.find(([re]) => re.test(v));
+    const [key, arg] = legacy ? v.replace(legacy[0], legacy[1]).split("|") : v.split("|");
+    return hasKey(lang, key) ? apiMessage(lang, key, arg ? { status: arg } : undefined) : v;
+  };
+  return roles.map((r) => ({
+    ...r,
+    // a hint depends only on its role, so an old Chinese one still gets the right English
+    ...(r.hint ? { hint: hasKey(lang, r.hint) || r.hint.startsWith("roles.") ? say(r.hint) : say(`roles.hint.${r.role}`) } : {}),
+    ...(r.fallback ? { fallback: say(r.fallback) } : {}),
+    ...(r.failed ? { failed: r.failed.map((f) => ({ ...f, reason: say(f.reason) ?? f.reason })) } : {}),
+  }));
 }

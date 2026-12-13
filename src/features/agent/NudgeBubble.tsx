@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "@yuhuanowo/yunui";
 import { ChatNudgeBubble } from "@yuhuanowo/yunui/chat";
 import { useRoomUi } from "@/features/room/store";
@@ -9,6 +10,7 @@ import { runCommand } from "./local-router";
 
 /** When the companion speaks up: a small bubble by its dock icon, like someone beside you, not a banner. */
 export function NudgeBubble() {
+  const t = useTranslations("companion");
   const bubble = useChat((s) => s.bubble);
   const open = useRoomUi((s) => s.panel === "companion");
   useEffect(() => {
@@ -43,7 +45,7 @@ export function NudgeBubble() {
             }
           : undefined
       }
-      labels={{ dismiss: "收起", reply: "回覆" }}
+      labels={{ dismiss: t("nudge.dismiss"), reply: t("nudge.reply") }}
     />
   );
 }

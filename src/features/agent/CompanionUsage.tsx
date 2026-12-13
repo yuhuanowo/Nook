@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { BarChart3 } from "lucide-react";
 import { Badge, SegmentedSelect } from "@yuhuanowo/yunui";
 import { ModelAvatar, ModelUsageRow, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
@@ -8,7 +9,7 @@ import { formatCostUsd, formatTokenCount } from "@yuhuanowo/yunui/chat";
 import { MetricBar, PageEmptyState, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { useCached } from "@/lib/cache";
 
-/** 設定 → 帳號 → 用量: what the companion used for you, by model and by who paid, and what's left of the free quota. */
+/** Settings → Account → Usage: what the companion used for you, by model and by who paid, and what's left of the free quota. */
 
 export interface UsageRow {
   source: "nook" | "own";
@@ -25,6 +26,7 @@ interface MyUsage {
   quota: { turns: number; usd: number; usedTurns: number; usedUsd: number; blocked: boolean };
 }
 
+// i18n: keep (the admin console reads these; it stays Chinese. The companion's own view uses the usage.kind.* keys)
 export const KIND_LABEL: Record<string, string> = { chat: "對話", job: "背景工作", fast: "快速工作", nudge: "主動提醒", ocr: "辨識講義", embed: "搜尋索引", check: "能力檢查" };
 /** YunUI's own token and cost formats (the same as a turn's stats); a price under a cent reads "< $0.01". */
 export const fmtTokens = formatTokenCount;
@@ -45,57 +47,71 @@ export function byModel(rows: UsageRow[]) {
 }
 
 export function CompanionUsage() {
+  const t = useTranslations("companion");
   const { value: u } = useCached<MyUsage>("account.companion-usage.v1", () => fetch("/api/agent/usage").then((r) => (r.ok ? r.json() : undefined)));
   const [range, setRange] = useState<"today" | "month">("today");
   if (!u) return null;
   const rows = u[range];
   const parts = (["nook", "own"] as const).map((src) => ({ src, list: byModel(rows.filter((r) => r.source === src)) })).filter((p) => p.list.length);
+  const tk = t as unknown as (key: string) => string;
+  const kindName = (k: string) => (KIND_LABEL[k] ? tk(`usage.kind.${k}`) : k);
   const q = u.quota;
   return (
     <SettingsGroup
-      title="用量"
+      title={t("usage.title")}
       action={
         <SegmentedSelect
           options={[
-            { value: "today", label: "今天" },
-            { value: "month", label: "這個月" },
+            { value: "today", label: t("usage.today") },
+            { value: "month", label: t("usage.month") },
           ]}
           value={range}
           onChange={(v) => setRange(v as "today" | "month")}
         />
       }
-      footer="費用是模型服務回報的估計值；直接呼叫閘道的工作（辨識、索引）沒有價格時顯示「—」，但次數和 token 照算。"
+      footer={t("usage.footer")}
     >
       <div className="py-3">
         <MetricBar
-          label="今天的免費額度"
-          value={<span className="text-xs tabular-nums">{q.blocked ? "已暫停" : `剩 ${Math.max(0, q.turns - q.usedTurns)} 次${q.usd > 0 ? ` · ${fmtUsd(Math.max(0, q.usd - q.usedUsd))}` : ""}`}</span>}
+          label={t("usage.quota")}
+          value={
+            <span className="text-xs tabular-nums">
+              {q.blocked
+                ? t("usage.paused")
+                : q.usd > 0
+                  ? t("usage.leftUsd", { left: Math.max(0, q.turns - q.usedTurns), usd: fmtUsd(Math.max(0, q.usd - q.usedUsd)) })
+                  : t("usage.left", { left: Math.max(0, q.turns - q.usedTurns) })}
+            </span>
+          }
           percentage={Math.min(100, (q.usedTurns / Math.max(1, q.turns)) * 100)}
 
           icon={false}
         />
       </div>
-      {!parts.length && <PageEmptyState compact icon={BarChart3} title={range === "today" ? "今天還沒用到。" : "這個月還沒用到。"} />}
+      {!parts.length && <PageEmptyState compact icon={BarChart3} title={range === "today" ? t("usage.emptyToday") : t("usage.emptyMonth")} />}
       {parts.map((p) => (
         <div key={p.src} className="border-t border-border py-2.5">
           <p className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
             <Badge variant="outline" className="text-[11px]">
-              {p.src === "nook" ? "Nook 提供" : "你的金鑰"}
+              {p.src === "nook" ? t("usage.nook") : t("usage.own")}
             </Badge>
-            {p.list.reduce((n, x) => n + x.calls, 0)} 次 · {fmtTokens(p.list.reduce((n, x) => n + x.tokens, 0))} tokens ·{" "}
-            {fmtUsd(p.list.some((x) => x.usd != null) ? p.list.reduce((n, x) => n + (x.usd ?? 0), 0) : null)}
+            {t("usage.summary", {
+              calls: p.list.reduce((n, x) => n + x.calls, 0),
+              tokens: fmtTokens(p.list.reduce((n, x) => n + x.tokens, 0)),
+              cost: fmtUsd(p.list.some((x) => x.usd != null) ? p.list.reduce((n, x) => n + (x.usd ?? 0), 0) : null),
+            })}
           </p>
-          <ul className="flex flex-col gap-1.5" aria-label={p.src === "nook" ? "Nook 提供的用量" : "你的金鑰用量"}>
+          <ul className="flex flex-col gap-1.5" aria-label={p.src === "nook" ? t("usage.nookAria") : t("usage.ownAria")}>
             {p.list.map((x) => (
               <li key={x.model}>
                 <ModelUsageRow
                   icon={<ModelAvatar developer={getModelDeveloperId(x.model)} provider={getModelDeveloperId(x.model)} size={20} />}
                   name={x.model}
-                  detail={[...x.kinds].map((k) => KIND_LABEL[k] ?? k).join("、")}
+                  detail={[...x.kinds].map(kindName).join(t("usage.sep"))}
                   calls={x.calls}
                   tokens={x.tokens}
                   usd={x.usd}
-                  labels={{ calls: (n) => `${n} 次`, tokens: (n) => fmtTokens(n) }}
+                  labels={{ calls: (n) => t("usage.calls", { count: n }), tokens: (n) => fmtTokens(n) }}
                   formatCost={fmtUsd}
                 />
               </li>

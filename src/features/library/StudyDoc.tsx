@@ -1,18 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import { Download, Printer, Trash2 } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogTitle, toast } from "@yuhuanowo/yunui";
 import { ArtifactKindTile } from "@yuhuanowo/yunui/ai";
 import { InlineCitation, MarkdownRenderer } from "@yuhuanowo/yunui/content";
 import { PageLoadingState } from "@yuhuanowo/yunui/patterns";
 import "katex/dist/katex.min.css";
-import { deleteItem, exportUrl, getItem, KIND_LABEL, printUrl, type Item } from "./items";
+import { deleteItem, exportUrl, getItem, kindName, printUrl, type Item, type LibT } from "./items";
 import { Quiz } from "./Quiz";
 import { useStudyDoc } from "./doc-store";
 
 /** The viewer: a note or study pack rendered with YunUI's Markdown (formulas, tables), or a quiz to take; export as Markdown or print to PDF. */
 export function StudyDocViewer() {
+  const t = useTranslations("library");
+  const tl = t as unknown as LibT;
+  const format = useFormatter();
   const id = useStudyDoc((s) => s.id);
   const [item, setItem] = useState<Item | null>(null);
   useEffect(() => {
@@ -26,34 +30,34 @@ export function StudyDocViewer() {
   const del = async () => {
     if (!shown) return;
     await deleteItem(shown.id);
-    toast.success(`刪掉了「${shown.title}」`);
+    toast.success(t("viewer.deleted", { title: shown.title }));
     useStudyDoc.getState().close();
     window.dispatchEvent(new Event("nook:study-changed"));
   };
   return (
     <Dialog open={!!id} onOpenChange={(o) => !o && useStudyDoc.getState().close()}>
-      <DialogContent closeLabel="關閉" aria-describedby={undefined} className="flex max-h-[min(88vh,900px)] w-[min(760px,calc(100vw-24px))] max-w-none flex-col gap-0 overflow-hidden p-0">
+      <DialogContent closeLabel={t("viewer.close")} aria-describedby={undefined} className="flex max-h-[min(88vh,900px)] w-[min(760px,calc(100vw-24px))] max-w-none flex-col gap-0 overflow-hidden p-0">
         <div className="flex items-center gap-3 border-b border-border px-5 py-3 pr-12">
           <ArtifactKindTile kind={shown?.kind ?? "note"} size={32} />
           <div className="min-w-0 flex-1">
-            <DialogTitle className="truncate text-base">{shown?.title ?? "載入中…"}</DialogTitle>
+            <DialogTitle className="truncate text-base">{shown?.title ?? t("viewer.loading")}</DialogTitle>
             {shown && (
               <p className="truncate text-xs text-muted-foreground">
-                {KIND_LABEL[shown.kind]} · {new Date(shown.updatedAt).toLocaleDateString("zh-TW")}
+                {kindName(shown.kind, tl)} · {format.dateTime(new Date(shown.updatedAt), { year: "numeric", month: "numeric", day: "numeric" })}
               </p>
             )}
           </div>
         </div>
         {shown && shown.sources.length > 0 && (
           // where it came from: one chip per file and page, hovering shows which
-          <div className="flex flex-wrap items-center gap-y-1 border-b border-border px-4 py-2" aria-label="出處" role="group">
-            <span className="px-1 text-xs text-muted-foreground">出處</span>
+          <div className="flex flex-wrap items-center gap-y-1 border-b border-border px-4 py-2" aria-label={t("viewer.sources")} role="group">
+            <span className="px-1 text-xs text-muted-foreground">{t("viewer.sources")}</span>
             {shown.sources.map((src, i) => (
               <InlineCitation
                 key={i}
-                label={`${src.name ?? "資料"}${src.page ? ` p.${src.page}` : ""}`}
-                title={src.name ?? "資料"}
-                meta={src.page ? `第 ${src.page} 頁` : undefined}
+                label={`${src.name ?? t("viewer.material")}${src.page ? t("viewer.pageShort", { page: src.page }) : ""}`}
+                title={src.name ?? t("viewer.material")}
+                meta={src.page ? t("viewer.pageMeta", { page: src.page }) : undefined}
                 onOpen={src.fileId ? () => window.open(`/api/study/files/${src.fileId}/raw${src.page ? `#page=${src.page}` : ""}`, "_blank") : undefined}
               />
             ))}
@@ -66,15 +70,15 @@ export function StudyDocViewer() {
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">
             <Button size="sm" variant="secondary" onClick={() => window.open(exportUrl(shown.id), "_blank")}>
               <Download className="size-3.5" />
-              匯出 Markdown
+              {t("viewer.exportMd")}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => window.open(printUrl(shown.id), "_blank")}>
               <Printer className="size-3.5" />
-              列印／存成 PDF
+              {t("viewer.print")}
             </Button>
             <Button size="sm" variant="ghost" className="ml-auto text-error" onClick={() => void del()}>
               <Trash2 className="size-3.5" />
-              刪除
+              {t("viewer.delete")}
             </Button>
           </div>
         )}

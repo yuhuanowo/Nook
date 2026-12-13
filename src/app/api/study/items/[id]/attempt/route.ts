@@ -1,20 +1,23 @@
 import { withUserCreds } from "@/lib/agent/with-user";
 import { studyUser } from "../../../_auth";
 import { getItem, gradeQuiz, type Answer } from "@/lib/study/items";
+import { requestLang } from "@/i18n/server";
+import { apiMessage, errorText } from "@/i18n/errors";
 
 /** Hand in a quiz ({ answers: { [questionId]: answer } }): graded (short answers by the fast model), kept, mistakes logged. */
 async function handlePOST(req: Request, { params }: RouteContext<"/api/study/items/[id]/attempt">) {
   const user = await studyUser();
   if (user instanceof Response) return user;
+  const lang = await requestLang(req);
   const { id } = await params;
   const b = (await req.json().catch(() => ({}))) as { answers?: Record<string, Answer> };
-  if (!b.answers || typeof b.answers !== "object") return Response.json({ error: "沒有答案" }, { status: 400 });
+  if (!b.answers || typeof b.answers !== "object") return Response.json({ error: apiMessage(lang, "study.noAnswers") }, { status: 400 });
   try {
     const graded = await gradeQuiz(user.id, id, b.answers);
     const it = await getItem(user.id, id);
     return Response.json({ ...graded, questions: it?.questions ?? [] });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "改不了" }, { status: 404 });
+    return Response.json({ error: errorText(lang, e, "study.gradeFailed") }, { status: 404 });
   }
 }
 

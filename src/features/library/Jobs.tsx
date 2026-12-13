@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "@yuhuanowo/yunui";
 import { AgentJobCard, ArtifactCard, ArtifactKindIcon, type AgentTimelineTaskBlock } from "@yuhuanowo/yunui/ai";
 import type { Artifact } from "@/lib/agent/protocol";
 import { refreshThread, useChat } from "@/features/agent/chat";
-import { TIMELINE_LABELS } from "@/features/agent/steps";
+import { timelineLabels, type StepT } from "@/features/agent/steps";
+import { tr } from "@/i18n/translator";
 import { useRoomUi } from "@/features/room/store";
 import { useSessionUser } from "@/lib/auth/session-client";
-import { kindLine } from "./items";
+import { kindLine, type LibT } from "./items";
 import { typeOf, useWidgets } from "@/features/widgets/store";
 import { cancelJob, type LibJob } from "./api";
 import { useStudyDoc } from "./doc-store";
@@ -51,6 +53,8 @@ function useJob(id: string) {
 
 /** The card a background job leaves in the thread. */
 export function JobCard({ id, title, kind }: { id: string; title: string; kind: "pack" | "note" | "quiz" }) {
+  const t = useTranslations("library");
+  const tc = useTranslations("companion") as unknown as StepT;
   const job = useJob(id);
   const done = job?.steps.filter((s) => s.state === "done").length ?? 0;
   const total = job?.steps.length ?? 0;
@@ -73,21 +77,21 @@ export function JobCard({ id, title, kind }: { id: string; title: string; kind: 
         total={total}
         statusText={
           status === "running"
-            ? `在背景整理 · ${done}/${total || "…"} · 你可以先做別的，好了會跟你說`
+            ? t("jobs.running", { done, total: total || "…" })
             : status === "done"
-              ? "整理好了"
+              ? t("jobs.done")
               : status === "cancelled"
-                ? "停下來了"
-                : `沒做完：${job?.error ?? ""}`
+                ? t("jobs.stopped")
+                : t("jobs.failed", { error: job?.error ?? "" })
         }
         onCancel={() => void cancelJob(id)}
         steps={blocks}
         labels={{
-          ...TIMELINE_LABELS,
-          cancelled: "停止",
-          cancel: "停止",
-          progress: `${title} 進度`,
-          summary: () => (status === "running" ? `做到第 ${Math.min(done + 1, total)} 步，共 ${total} 步` : `${total} 個步驟`),
+          ...timelineLabels(tc),
+          cancelled: t("files.cancel"),
+          cancel: t("files.cancel"),
+          progress: t("jobs.progress", { title }),
+          summary: () => (status === "running" ? t("jobs.summaryRunning", { step: Math.min(done + 1, total), total }) : t("jobs.summaryDone", { total })),
         }}
         result={
           a && a.kind === "quiz" ? (
@@ -97,9 +101,9 @@ export function JobCard({ id, title, kind }: { id: string; title: string; kind: 
               className="border-0 bg-transparent"
               kind={a.kind}
               title={a.title}
-              meta={`${kindLine(a.kind)} · 存在資料夾`}
+              meta={`${kindLine(a.kind, t as LibT)} · ${t("savedInFolder")}`}
               onOpen={() => useStudyDoc.getState().open(a.id)}
-              openLabel={`打開「${a.title}」`}
+              openLabel={t("open", { title: a.title })}
             />
           ) : undefined
         }
@@ -160,11 +164,16 @@ export function JobWatcher() {
 }
 
 async function announce(j: Job) {
+  const L = tr("library");
   const ok = j.status === "done";
-  const text = ok ? `「${j.title}」整理好了，放在資料夾。` : j.status === "cancelled" ? `「${j.title}」停下來了。` : `「${j.title}」沒做完：${j.error ?? "出了點問題"}`;
+  const text = ok
+    ? L("jobs.announceDone", { title: j.title })
+    : j.status === "cancelled"
+      ? L("jobs.announceStopped", { title: j.title })
+      : L("jobs.announceFailed", { title: j.title, error: j.error ?? L("jobs.somethingWrong") });
   const open = useRoomUi.getState().panel === "companion";
   if (open) toast.success(text);
-  else useChat.getState().set({ bubble: { id: j.id, label: "背景工作", text } });
+  else useChat.getState().set({ bubble: { id: j.id, label: L("jobs.bubble"), text } });
   if (j.threadId && useChat.getState().threadId === j.threadId) await refreshThread();
   window.dispatchEvent(new Event("nook:study-changed"));
   await fetch(`/api/study/jobs/${j.id}`, { method: "PATCH" }).catch(() => {});
@@ -172,7 +181,7 @@ async function announce(j: Job) {
 
 type Delivery = { id: string; kind: string; text: string; action: { label: string; kind: "mistakes_quiz" | "open_companion" | "open_cards" } | null; threadId: string | null };
 
-/** 單字卡 still 不熟 (on this device: the cards live in the widget). */
+/** the flashcards still not solid (on this device: the cards live in the widget). */
 function weakCards(): number {
   const data = useWidgets.getState().data;
   return Object.entries(data)
@@ -200,20 +209,21 @@ export function ReminderWatcher() {
       for (const d of deliveries.slice(1)) void seen(d.id);
       const d = deliveries[0];
       if (!d) return;
+      const L = tr("library");
       let text = d.text;
       const action = d.action;
       if (d.kind === "review_due") {
         const n = weakCards();
         if (action?.kind === "open_cards") {
           if (!n) return void seen(d.id);
-          text = `還有 ${n} 張單字卡不熟，翻一輪吧。`;
-        } else if (n) text += `另外還有 ${n} 張單字卡不熟。`;
+          text = L("reminder.cardsDue", { count: n });
+        } else if (n) text += L("reminder.moreCards", { count: n });
       }
       if (useChat.getState().bubble) return; // one at a time: the next check shows it
       useChat.getState().set({
         bubble: {
           id: d.id,
-          label: d.kind === "daily_review" ? "每日回顧" : d.kind === "weekly_plan" ? "每週計畫檢查" : "複習提醒",
+          label: d.kind === "daily_review" ? L("reminder.dailyReview") : d.kind === "weekly_plan" ? L("reminder.weeklyPlan") : L("reminder.review"),
           text,
           ...(action ? { action: { label: action.label, command: COMMAND[action.kind] } } : {}),
         },

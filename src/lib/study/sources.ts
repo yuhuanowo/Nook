@@ -28,7 +28,7 @@ export class SourceError extends Error {}
 
 /** Fetch a page and keep its readable text (articles via Readability; PDFs via the text layer). */
 export async function fetchReadable(raw: string): Promise<{ url: string; title: string; text: string }> {
-  let url = await checkPublicUrl(raw, "網頁").catch((e: Error) => {
+  let url = await checkPublicUrl(raw, "page").catch((e: Error) => {
     throw new SourceError(e.message);
   });
   let r: Response | null = null;
@@ -39,7 +39,7 @@ export async function fetchReadable(raw: string): Promise<{ url: string; title: 
     if (!r) throw new SourceError("連不上這個網頁");
     if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
       // every hop goes through the guard again (a public page must not bounce us inside)
-      url = await checkPublicUrl(new URL(r.headers.get("location")!, url).href, "網頁").catch((e: Error) => {
+      url = await checkPublicUrl(new URL(r.headers.get("location")!, url).href, "page").catch((e: Error) => {
         throw new SourceError(e.message);
       });
       continue;

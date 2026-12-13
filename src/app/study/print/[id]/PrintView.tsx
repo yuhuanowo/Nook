@@ -6,7 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useMounted } from "@/engines/scene/text-hooks";
 import { MarkdownRenderer } from "@yuhuanowo/yunui/content";
 import "katex/dist/katex.min.css";
-import { getItem, showAnswer, type Item } from "@/features/library/items";
+import { getItem, showAnswer, type Item, type LibT } from "@/features/library/items";
 
 const L = (i: number) => String.fromCharCode(65 + i);
 
@@ -14,6 +14,7 @@ const L = (i: number) => String.fromCharCode(65 + i);
 export function PrintView() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations("print");
+  const tl = useTranslations("library") as unknown as LibT;
   const format = useFormatter();
   // the loading line is the one thing drawn before the item arrives, so it waits for mount
   const mounted = useMounted();
@@ -78,7 +79,7 @@ export function PrintView() {
               <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm">
                 {qs.map((q) => (
                   <li key={q.id}>
-                    <span className="font-medium">{showAnswer(q)}</span>
+                    <span className="font-medium">{showAnswer(q, tl)}</span>
                     {q.explanation ? `　${q.explanation}` : ""}
                   </li>
                 ))}

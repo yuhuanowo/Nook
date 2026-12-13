@@ -1,12 +1,14 @@
 import { studyUser } from "../../_auth";
 import { deleteItem, getItem, lastAttempt, saveDoc } from "@/lib/study/items";
+import { requestLang } from "@/i18n/server";
+import { apiMessage } from "@/i18n/errors";
 
 /** One note, pack or quiz. A quiz comes without its answers until it has been answered once. */
-export async function GET(_req: Request, { params }: RouteContext<"/api/study/items/[id]">) {
+export async function GET(req: Request, { params }: RouteContext<"/api/study/items/[id]">) {
   const user = await studyUser();
   if (user instanceof Response) return user;
   const it = await getItem(user.id, (await params).id);
-  if (!it) return Response.json({ error: "找不到" }, { status: 404 });
+  if (!it) return Response.json({ error: apiMessage(await requestLang(req), "study.notFound") }, { status: 404 });
   if (it.kind !== "quiz") return Response.json({ item: it });
   const last = await lastAttempt(user.id, it.id);
   // the answer key stays on the server until there is an attempt to show it against
@@ -19,7 +21,7 @@ export async function PATCH(req: Request, { params }: RouteContext<"/api/study/i
   const user = await studyUser();
   if (user instanceof Response) return user;
   const it = await getItem(user.id, (await params).id);
-  if (!it || it.kind === "quiz") return Response.json({ error: "找不到" }, { status: 404 });
+  if (!it || it.kind === "quiz") return Response.json({ error: apiMessage(await requestLang(req), "study.notFound") }, { status: 404 });
   const b = (await req.json().catch(() => ({}))) as { title?: string; body?: string };
   return Response.json({
     item: await saveDoc(user.id, { id: it.id, kind: it.kind, title: b.title?.trim() || it.title, body: b.body ?? it.body, subjectId: it.subjectId, sources: it.sources, threadId: it.threadId }),

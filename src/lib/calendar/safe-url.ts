@@ -1,5 +1,23 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { apiMessage } from "@/i18n/errors";
+
+/**
+ * A guard refusal: `key` is a path in the `api` catalogue (errorText() renders it in the request's language). The message is the
+ * Chinese text, for logs and for lib callers that only need a string.
+ */
+export class UrlError extends Error {
+  readonly key: string;
+  readonly values?: Record<string, string | number>;
+  constructor(key: string, values?: Record<string, string | number>) {
+    super(apiMessage("zh-TW", key, values));
+    this.key = key;
+    this.values = values;
+  }
+}
+
+/** Whose address is being checked, for the https message (the noun in the catalogue). */
+export type UrlWhat = "server" | "gateway" | "page";
 
 /**
  * A CalDAV server URL is typed by the user and fetched by our server, so it must
@@ -23,31 +41,32 @@ const PRIVATE = [
 ];
 
 /**
- * The same guard for any server a person types in (a CalDAV server, their own model gateway):
+ * The same guard for any server a person types in (a CalDAV server, their own model gateway, a web page):
  * https only and no private addresses, unless NOOK_CALDAV_ALLOW_PRIVATE=1 (development only).
  */
-export async function checkPublicUrl(raw: string, what = "伺服器"): Promise<string> {
-  const url = await checkCalDavUrl(raw).catch((e: Error) => {
-    throw new Error(e.message.replace("行事曆伺服器", what));
-  });
-  return url;
+export async function checkPublicUrl(raw: string, what: UrlWhat = "server"): Promise<string> {
+  return checkUrl(raw, what);
 }
 
 export async function checkCalDavUrl(raw: string): Promise<string> {
+  return checkUrl(raw, "calendar");
+}
+
+async function checkUrl(raw: string, what: UrlWhat | "calendar"): Promise<string> {
   let u: URL;
   try {
     u = new URL(raw);
   } catch {
-    throw new Error("網址格式不對");
+    throw new UrlError("url.badFormat");
   }
   const allowPrivate = process.env.NOOK_CALDAV_ALLOW_PRIVATE === "1";
-  if (u.protocol !== "https:" && !(allowPrivate && u.protocol === "http:")) throw new Error("行事曆伺服器要用 https://");
-  if (u.username || u.password) throw new Error("帳號密碼請填在下面的欄位，不要放在網址裡");
+  if (u.protocol !== "https:" && !(allowPrivate && u.protocol === "http:")) throw new UrlError(`url.httpsOnly.${what}`);
+  if (u.username || u.password) throw new UrlError("url.credentials");
   if (!allowPrivate) {
     const host = u.hostname.replace(/^\[|\]$/g, "");
     const addrs = isIP(host) ? [host] : (await lookup(host, { all: true }).catch(() => [])).map((a) => a.address);
-    if (!addrs.length) throw new Error("找不到這個伺服器");
-    if (addrs.some((a) => PRIVATE.some((r) => r.test(a)))) throw new Error("不能連到內部網路的位址");
+    if (!addrs.length) throw new UrlError("url.notFound");
+    if (addrs.some((a) => PRIVATE.some((r) => r.test(a)))) throw new UrlError("url.private");
   }
   return u.href;
 }

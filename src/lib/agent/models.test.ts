@@ -54,9 +54,9 @@ describe("model discovery", () => {
 
 describe("explainFailure", () => {
   it("tells quota, missing model, outage and anything else apart", () => {
-    expect(explainFailure(new Error("API Error: 400 You have reached your specified API usage limits.")).code).toBe("quota");
-    expect(explainFailure(new Error("not_found_error: model foo")).code).toBe("model");
-    expect(explainFailure("502")).toMatchObject({ code: "unavailable" });
-    expect(explainFailure(new Error("something odd")).code).toBe("failed");
+    expect(explainFailure(new Error("API Error: 400 You have reached your specified API usage limits."), "en").code).toBe("quota");
+    expect(explainFailure(new Error("not_found_error: model foo"), "en").code).toBe("model");
+    expect(explainFailure("502", "en")).toMatchObject({ code: "unavailable" });
+    expect(explainFailure(new Error("something odd"), "en").code).toBe("failed");
   });
 });

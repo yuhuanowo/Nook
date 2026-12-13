@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { tr } from "@/i18n/translator";
+
+const t = (key: string, values?: Record<string, string | number>) => tr("library")(key as never, values as never) as string;
 
 /** The subject folders as the page sees them (see /api/study/files). */
 export interface LibFile {
@@ -65,7 +68,7 @@ export function useLibrary(enabled: boolean) {
         });
       }
     } catch (e) {
-      if (alive.current) setError(e instanceof Error ? e.message : "讀不到資料夾");
+      if (alive.current) setError(e instanceof Error ? e.message : t("api.cantLoad"));
     }
   }, []);
 
@@ -94,9 +97,9 @@ export async function uploadFile(file: File, subjectId: string | null): Promise<
   form.append("file", file);
   if (subjectId) form.append("subjectId", subjectId);
   const r = await fetch("/api/study/files", { method: "POST", body: form }).catch(() => null);
-  if (!r) return { ok: false, error: "連不上伺服器" };
+  if (!r) return { ok: false, error: t("api.offline") };
   const j = await r.json().catch(() => ({}));
-  return r.ok ? { ok: true, file: j.file } : { ok: false, error: j.error ?? `上傳失敗（${r.status}）` };
+  return r.ok ? { ok: true, file: j.file } : { ok: false, error: j.error ?? t("api.uploadFailed", { status: r.status }) };
 }
 
 export const removeFile = (id: string) => fetch(`/api/study/files/${id}`, { method: "DELETE" });

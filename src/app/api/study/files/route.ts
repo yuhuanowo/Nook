@@ -3,6 +3,9 @@ import { withUserCreds } from "@/lib/agent/with-user";
 import { addFile, LibraryError, listFiles, usedBytes } from "@/lib/study/library";
 import { MAX_FILE, MAX_TOTAL } from "@/lib/study/extract";
 import { modelRoles } from "@/lib/agent/roles";
+import { requestLang } from "@/i18n/server";
+import { apiMessage } from "@/i18n/errors";
+import { libraryText } from "../_errors";
 
 /** The subject folders: every file (or one subject's with ?subject=id, ?subject= for 未分類), and how full they are. */
 async function handleGET(req: Request) {
@@ -26,11 +29,12 @@ async function handlePOST(req: Request) {
   if (user instanceof Response) return user;
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
-  if (!(file instanceof File)) return Response.json({ error: "沒有收到檔案" }, { status: 400 });
-  if (file.size > MAX_FILE) return Response.json({ error: `檔案太大了（上限 ${MAX_FILE / 1024 / 1024} MB）`, code: "too-big" }, { status: 413 });
+  const lang = await requestLang(req);
+  if (!(file instanceof File)) return Response.json({ error: apiMessage(lang, "study.noFile") }, { status: 400 });
+  if (file.size > MAX_FILE) return Response.json({ error: apiMessage(lang, "study.tooBig", { max: MAX_FILE / 1024 / 1024 }), code: "too-big" }, { status: 413 });
   try {
     const row = await addFile(user.id, {
-      name: file.name || "未命名",
+      name: file.name || apiMessage(lang, "study.untitledFile"),
       mime: file.type,
       bytes: Buffer.from(await file.arrayBuffer()),
       subjectId: (form!.get("subjectId") as string | null) || null,
@@ -38,7 +42,7 @@ async function handlePOST(req: Request) {
     });
     return Response.json({ file: row });
   } catch (e) {
-    if (e instanceof LibraryError) return Response.json({ error: e.message, code: e.code }, { status: e.code === "too-big" ? 413 : 400 });
+    if (e instanceof LibraryError) return Response.json({ error: libraryText(lang, e), code: e.code }, { status: e.code === "too-big" ? 413 : 400 });
     throw e;
   }
 }

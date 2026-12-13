@@ -42,6 +42,8 @@ import {
 } from "@yuhuanowo/yunui";
 import { ChatAttachment, ChatComposer, ChatHeader, ChatMessage, ChatMessageList, ChatNudgeBubble } from "@yuhuanowo/yunui/chat";
 import { Banner, IconTile, SessionItem } from "@yuhuanowo/yunui/patterns";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
 import { openLogin } from "@/features/account/LoginDialog";
 import { useRoomUi } from "@/features/room/store";
 import { useSessionUser } from "@/lib/auth/session-client";
@@ -67,6 +69,7 @@ import {
 import { runCommand } from "./local-router";
 import { typing } from "./observer";
 import { toComposerModelItems } from "./model-options";
+import { type StepT } from "./steps";
 
 /*
  * The companion's sheet: the full height of the room on the right (the clock steps aside),
@@ -93,6 +96,7 @@ function useCompanionStatus() {
 const close = () => useRoomUi.getState().openPanel(null);
 
 export function CompanionSheet() {
+  const t = useTranslations("companion");
   const status = useCompanionStatus();
   const ref = useRef<HTMLElement>(null);
   // like the other tool panels: Escape or a press outside closes it (not the dock, menus, dialogs or its own bubble)
@@ -132,21 +136,21 @@ export function CompanionSheet() {
       ref={ref}
       id="nook-companion"
       role="region"
-      aria-label="讀書夥伴"
+      aria-label={t("sheet.title")}
       className="nook-companion nook-ui flex flex-col rounded-2xl border border-border bg-popover/85 p-4 text-sm text-popover-foreground shadow-lg shadow-black/5 backdrop-blur-2xl"
       style={talking && height ? { height } : undefined}
       data-state="open"
     >
       {talking && <ResizeEdge panel={ref} height={height} />}
       {!status ? (
-        <div aria-busy aria-label="載入讀書夥伴">
-          <PanelHeader title="讀書夥伴" />
+        <div aria-busy aria-label={t("sheet.loading")}>
+          <PanelHeader title={t("sheet.title")} />
           <Skeleton className="h-24 rounded-xl" />
         </div>
       ) : !status.enabled ? (
         <div>
-          <PanelHeader title="讀書夥伴" />
-          <p className="text-sm text-muted-foreground">這個網站還沒設定 Claude 的 API 金鑰，所以夥伴現在不能說話。其他功能都照常。</p>
+          <PanelHeader title={t("sheet.title")} />
+          <p className="text-sm text-muted-foreground">{t("sheet.noKey")}</p>
         </div>
       ) : status.needsLogin ? (
         <SignedOut />
@@ -182,6 +186,7 @@ function usePanelHeight(ref: React.RefObject<HTMLElement | null>, on: boolean) {
 
 /** The top edge: drag to make the panel taller or shorter (arrow keys too; double-click resets). */
 function ResizeEdge({ panel, height }: { panel: React.RefObject<HTMLElement | null>; height: number }) {
+  const t = useTranslations("companion");
   const set = (h: number) => {
     const max = maxHeight(panel.current);
     useChat.getState().set({ panelH: Math.round(Math.max(Math.min(MIN_H, max), Math.min(h, max))) });
@@ -190,7 +195,7 @@ function ResizeEdge({ panel, height }: { panel: React.RefObject<HTMLElement | nu
     <div
       role="separator"
       aria-orientation="horizontal"
-      aria-label="拖曳調整高度"
+      aria-label={t("sheet.resize")}
       aria-valuenow={height}
       aria-valuemin={MIN_H}
       tabIndex={0}
@@ -225,33 +230,35 @@ function ResizeEdge({ panel, height }: { panel: React.RefObject<HTMLElement | nu
 }
 
 const CAPS = [
-  { icon: Brain, title: "記得你", line: "考試日期、讀書習慣、你說過的話，下次直接用上" },
-  { icon: CalendarClock, title: "幫你排", line: "好幾天的讀書計畫、今天的任務、開始計時" },
-  { icon: MessageCircleHeart, title: "會主動陪你", line: "專注完、考試前，在旁邊說一句" },
+  { icon: Brain, id: "remember" },
+  { icon: CalendarClock, id: "plan" },
+  { icon: MessageCircleHeart, id: "check" },
 ];
 
 /** Signed out: what it is, in three lines, and one way in. */
 function SignedOut() {
+  const t = useTranslations("companion");
+  const ts = t as unknown as StepT;
   return (
     <div>
-      <PanelHeader title="讀書夥伴" />
-      <p className="text-sm text-muted-foreground">坐在你旁邊一起讀書的夥伴。登入後就能開始，換裝置也接得上。</p>
+      <PanelHeader title={t("sheet.title")} />
+      <p className="text-sm text-muted-foreground">{t("sheet.intro")}</p>
       <ul className="my-4 space-y-3">
         {CAPS.map((c) => (
-          <li key={c.title} className="flex items-start gap-3">
+          <li key={c.id} className="flex items-start gap-3">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-tile text-foreground">
               <c.icon className="size-4" aria-hidden />
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-semibold">{c.title}</span>
-              <span className="block text-xs text-muted-foreground">{c.line}</span>
+              <span className="block text-sm font-semibold">{ts(`sheet.caps.${c.id}.title`)}</span>
+              <span className="block text-xs text-muted-foreground">{ts(`sheet.caps.${c.id}.line`)}</span>
             </span>
           </li>
         ))}
       </ul>
       <Button variant="primary" className="w-full" onClick={openLogin}>
         <LogIn className="size-4" />
-        登入或註冊
+        {t("sheet.signIn")}
       </Button>
     </div>
   );
@@ -259,16 +266,14 @@ function SignedOut() {
 
 /* ---------------- header: thread switcher + quiet menu ---------------- */
 
-const PERMISSIONS: { value: Permission; label: string; hint: string }[] = [
-  { value: "ask", label: "大改動先問我", hint: "一次改很多任務、排計畫、上網前會先問" },
-  { value: "auto", label: "放手做", hint: "直接做，做完你可以復原（上網還是會問）" },
-  { value: "plan", label: "只給建議", hint: "只查資料、提建議，不動你的任何東西" },
-];
+const PERMISSIONS: { value: Permission }[] = [{ value: "ask" }, { value: "auto" }, { value: "plan" }];
 
 function Header({ status }: { status: CompanionStatus }) {
+  const t = useTranslations("companion");
+  const ts = t as unknown as StepT;
   const { threads, threadId, busy, permission, set } = useChat();
   const signedIn = useSessionUser((s) => !!s.user);
-  const title = threads.find((t) => t.id === threadId)?.title || useChat.getState().local[threadId]?.title || "新對話";
+  const title = threads.find((x) => x.id === threadId)?.title || useChat.getState().local[threadId]?.title || t("sheet.newChat");
   const left = status.limit != null && status.used != null ? Math.max(0, status.limit - status.used) : null;
   return (
     <ChatHeader
@@ -276,10 +281,10 @@ function Header({ status }: { status: CompanionStatus }) {
       className="mb-3 h-auto min-h-8 flex-nowrap gap-x-1 border-0 bg-transparent px-0 py-0 sm:h-auto sm:px-0 sm:py-0"
       left={
         <>
-          <h2 className="shrink-0 pr-1 text-sm font-semibold">讀書夥伴</h2>
+          <h2 className="shrink-0 pr-1 text-sm font-semibold">{t("sheet.title")}</h2>
           <DropdownMenu onOpenChange={(o) => o && void loadThreads()}>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-7 min-w-0 gap-1 px-2 text-xs font-normal text-muted-foreground" disabled={busy} aria-label={`對話：${title}（切換）`}>
+              <Button variant="ghost" size="sm" className="h-7 min-w-0 gap-1 px-2 text-xs font-normal text-muted-foreground" disabled={busy} aria-label={t("sheet.switchChat", { title })}>
                 <span className="truncate">{title}</span>
                 <ChevronDown className="size-3 shrink-0" />
               </Button>
@@ -287,22 +292,22 @@ function Header({ status }: { status: CompanionStatus }) {
             <DropdownMenuContent align="start" className="w-72">
               <DropdownMenuItem onSelect={newConversation}>
                 <MessageSquarePlus className="size-4" />
-                新對話
+                {t("sheet.newChat")}
               </DropdownMenuItem>
               {threads.length > 0 && <DropdownMenuSeparator />}
-              {threads.length > 0 && <DropdownMenuLabel className="text-xs text-muted-foreground">之前的對話</DropdownMenuLabel>}
+              {threads.length > 0 && <DropdownMenuLabel className="text-xs text-muted-foreground">{t("sheet.earlier")}</DropdownMenuLabel>}
               <div className="max-h-72 overflow-y-auto">
-                {threads.slice(0, 30).map((t) => (
-                  <DropdownMenuItem key={t.id} onSelect={() => void openThread(t.id)}>
+                {threads.slice(0, 30).map((x) => (
+                  <DropdownMenuItem key={x.id} onSelect={() => void openThread(x.id)}>
                     <SessionItem
                       variant="row"
                       className="w-full"
-                      name={t.title || "對話"}
-                      time={ago(t.updatedAt)}
-                      selected={t.id === threadId}
+                      name={x.title || t("sheet.untitled")}
+                      time={ago(x.updatedAt, ts)}
+                      selected={x.id === threadId}
                       actionIcon={<Trash2 className="size-3.5" />}
-                      labels={{ revoke: `刪掉「${t.title || "對話"}」` }}
-                      onRevoke={() => void deleteThread(t.id)}
+                      labels={{ revoke: t("sheet.deleteChat", { title: x.title || t("sheet.untitled") }) }}
+                      onRevoke={() => void deleteThread(x.id)}
                     />
                   </DropdownMenuItem>
                 ))}
@@ -311,28 +316,28 @@ function Header({ status }: { status: CompanionStatus }) {
           </DropdownMenu>
         </>
       }
-      status={left != null && <span className={cn("shrink-0 whitespace-nowrap text-[11px] tabular-nums", left === 0 ? "text-warning" : "text-muted-foreground")}>今天還能問 {left} 次</span>}
+      status={left != null && <span className={cn("shrink-0 whitespace-nowrap text-[11px] tabular-nums", left === 0 ? "text-warning" : "text-muted-foreground")}>{t("sheet.left", { left })}</span>}
       actions={
         <>
-          <IconButton label="新對話" icon={<MessageSquarePlus className="size-4" />} className="p-1.5" onClick={newConversation} disabled={busy} />
+          <IconButton label={t("sheet.newChat")} icon={<MessageSquarePlus className="size-4" />} className="p-1.5" onClick={newConversation} disabled={busy} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="size-7 p-0" aria-label="夥伴的設定">
+              <Button variant="ghost" size="sm" className="size-7 p-0" aria-label={t("sheet.settings")}>
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">
-              <DropdownMenuLabel className="text-xs text-muted-foreground">它可以動手到什麼程度</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs text-muted-foreground">{t("sheet.howFar")}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={permission} onValueChange={(v) => set({ permission: v as Permission })}>
                 {PERMISSIONS.map((p) => (
                   <DropdownMenuRadioItem key={p.value} value={p.value} className="flex-col items-start gap-0">
-                    <span>{p.label}</span>
-                    <span className="text-xs text-muted-foreground">{p.hint}</span>
+                    <span>{t(`sheet.perm.${p.value}.label`)}</span>
+                    <span className="text-xs text-muted-foreground">{t(`sheet.perm.${p.value}.hint`)}</span>
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => useRoomUi.getState().setSettings(true, "account")}>{signedIn ? "它記得的事、主動提醒…" : "主動提醒…"}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => useRoomUi.getState().setSettings(true, "account")}>{signedIn ? t("sheet.memory") : t("sheet.reminders")}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </>
@@ -341,12 +346,12 @@ function Header({ status }: { status: CompanionStatus }) {
   );
 }
 
-function ago(t: number) {
-  const m = Math.round((Date.now() - t) / 60_000);
-  if (m < 1) return "剛剛";
-  if (m < 60) return `${m} 分`;
-  if (m < 1440) return `${Math.round(m / 60)} 小時`;
-  return `${Math.round(m / 1440)} 天`;
+function ago(at: number, t: (key: string, values?: Record<string, string | number>) => string) {
+  const m = Math.round((Date.now() - at) / 60_000);
+  if (m < 1) return t("sheet.ago.now");
+  if (m < 60) return t("sheet.ago.min", { count: m });
+  if (m < 1440) return t("sheet.ago.hour", { count: Math.round(m / 60) });
+  return t("sheet.ago.day", { count: Math.round(m / 1440) });
 }
 
 /* ---------------- the conversation ---------------- */
@@ -407,6 +412,7 @@ function Conversation({ status }: { status: CompanionStatus }) {
 }
 
 function UserBubble({ m }: { m: ChatMsg }) {
+  const t = useTranslations("companion");
   // sent pictures are the same attachment chips the composer showed (a thread loaded from the server has the count, not the pixels)
   const pics = m.previews?.length ? m.previews : Array.from({ length: m.data.pics ?? 0 }, () => undefined);
   return (
@@ -416,7 +422,7 @@ function UserBubble({ m }: { m: ChatMsg }) {
           {pics.map((src, i) => (
             <ChatAttachment
               key={i}
-              name={`圖片 ${i + 1}`}
+              name={t("sheet.imageName", { n: i + 1 })}
               // eslint-disable-next-line @next/next/no-img-element
               preview={src ? <img src={src} alt="" className="size-full object-cover" /> : undefined}
               icon={<ImageIcon className="size-4" aria-hidden />}
@@ -461,15 +467,18 @@ const tile = (icon: React.ReactNode) => <IconTile size={20}>{icon}</IconTile>;
 
 const SHARE_ICON = { tasks: <ListTodo />, exams: <CalendarClock />, sessions: <Timer />, room: <Armchair /> } as const;
 
+/** the slash commands: ids and the text inserted stay as they are; the words come from the `companion` catalogue (sheet.commands.<id>) */
 const COMMANDS = [
-  { id: "plan", label: "/計畫", description: "排今天或考前的讀書計畫", insertText: "/nook:plan ", icon: tile(<Route />) },
-  { id: "split", label: "/拆任務", description: "把一件事拆成小任務加進清單", insertText: "/nook:split ", icon: tile(<ListChecks />) },
-  { id: "quiz", label: "/考我", description: "家教出題、批改", insertText: "/nook:quiz ", icon: tile(<ClipboardCheck />) },
-  { id: "explain", label: "/解釋", description: "家教用簡單的話講懂", insertText: "/nook:explain ", icon: tile(<GraduationCap />) },
-  { id: "review", label: "/回顧", description: "今天或這週讀了什麼", insertText: "/nook:review ", icon: tile(<History />) },
+  { id: "plan", insertText: "/nook:plan ", icon: tile(<Route />) },
+  { id: "split", insertText: "/nook:split ", icon: tile(<ListChecks />) },
+  { id: "quiz", insertText: "/nook:quiz ", icon: tile(<ClipboardCheck />) },
+  { id: "explain", insertText: "/nook:explain ", icon: tile(<GraduationCap />) },
+  { id: "review", insertText: "/nook:review ", icon: tile(<History />) },
 ];
 
 function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) {
+  const t = useTranslations("companion");
+  const ts = t as unknown as StepT;
   const { model: chosen, deep, share, set } = useChat();
   const [draft, setDraft] = useState("");
   const [pics, setPics] = useState<Pic[]>([]);
@@ -486,7 +495,7 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
   const left = status.limit != null && status.used != null ? Math.max(0, status.limit - status.used) : null;
 
   const send = () => {
-    if (left === 0) return toast.info("今天的次數用完了", "明天再聊。");
+    if (left === 0) return toast.info(t("sheet.noMoreToday"), t("sheet.comeBackTomorrow"));
     if (busy || (!draft.trim() && !pics.length)) return;
     const text = draft;
     const p = pics;
@@ -503,7 +512,7 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
         const read = await Promise.all(list.map(readPicture));
         setPics((p) => [...p, ...read].slice(0, 3));
       } catch {
-        toast.error("讀不了這張圖");
+        toast.error(t("sheet.imageUnreadable"));
       }
     };
     el.click();
@@ -519,14 +528,10 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
           role="status"
           tone="warning"
           className="mb-2 rounded-xl"
-          title={
-            <span className="text-xs">
-              你選的 <span className="font-semibold">{chosen}</span> 現在沒有提供，送出會改用 {fallback?.label ?? "預設模型"}。
-            </span>
-          }
+          title={<span className="text-xs">{t("sheet.goneModel", { name: chosen ?? "", fallback: fallback?.label ?? t("sheet.defaultModel") })}</span>}
           actions={
             <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-xs" onClick={() => set({ model: "" })}>
-              改用預設
+              {t("sheet.useDefault")}
             </Button>
           }
         />
@@ -545,7 +550,7 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
         // sharing everything is the usual case and not worth a row of chips; narrow it and the chips say what is left
         sourceChips={share.length < SHARES.length}
         maxRows={8}
-        placeholder="跟夥伴說…（/ 看指令）"
+        placeholder={t("composer.placeholder")}
         attachments={
           pics.length > 0 ? (
             <div className="flex flex-wrap gap-2">
@@ -553,11 +558,11 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
                 <ChatAttachment
                   key={i}
                   name={p.name}
-                  meta={canSee ? "圖片" : "這個模型看不到圖"}
+                  meta={canSee ? t("composer.image") : t("composer.cantSeeImage")}
                   status={canSee ? undefined : "error"}
                   // eslint-disable-next-line @next/next/no-img-element
                   preview={<img src={p.preview} alt="" className="size-full object-cover" />}
-                  actions={<IconButton label={`拿掉 ${p.name}`} icon={<X />} onClick={() => setPics((x) => x.filter((_, j) => j !== i))} />}
+                  actions={<IconButton label={t("composer.remove", { name: p.name })} icon={<X />} onClick={() => setPics((x) => x.filter((_, j) => j !== i))} />}
                 />
               ))}
             </div>
@@ -566,45 +571,45 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
         toolbar={
           <>
             <IconButton
-              label={canSee ? "附上圖片（筆記、題目、課表）" : "這個模型看不到圖片"}
+              label={canSee ? t("composer.attach") : t("composer.attachOff")}
               icon={<ImagePlus className="size-4" />}
               className="p-1.5"
               onClick={pickImages}
               disabled={pics.length >= 3 || busy || !canSee}
             />
             {current?.thinking !== false && (
-              <IconButton label={deep ? "深入想：開（想久一點再回答）" : "深入想：關"} icon={<Brain className="size-4" />} className="p-1.5" pressed={deep} onClick={() => set({ deep: !deep })} />
+              <IconButton label={deep ? t("composer.deepOn") : t("composer.deepOff")} icon={<Brain className="size-4" />} className="p-1.5" pressed={deep} onClick={() => set({ deep: !deep })} />
             )}
           </>
         }
-        sourceItems={SHARES.map((s) => ({ id: s.id, label: s.label, description: s.description, icon: tile(SHARE_ICON[s.id]) }))}
+        sourceItems={SHARES.map((s) => ({ id: s.id, label: ts(`share.${s.id}.label`), description: ts(`share.${s.id}.description`), icon: tile(SHARE_ICON[s.id]) }))}
         selectedSourceIds={share}
         onSourceToggle={(id, on) => set({ share: on ? [...new Set([...share, id as never])] : share.filter((x) => x !== id) })}
-        commandItems={COMMANDS}
+        commandItems={COMMANDS.map((c) => ({ ...c, label: ts(`sheet.commands.${c.id}.label`), description: ts(`sheet.commands.${c.id}.description`) }))}
         modelItems={
           models.length > 1
             ? toComposerModelItems(models, {
                 defaultId: models[0].id,
-                labels: { default: "預設", other: "其他" },
-                note: (x) => [!x.thinking && "不顯示思考", !x.images && "看不到圖"].filter(Boolean).join(" · ") || undefined,
+                labels: { default: t("composer.modelDefault"), other: t("composer.modelOther") },
+                note: (x) => [!x.thinking && t("composer.noThinking"), !x.images && t("composer.noImages")].filter(Boolean).join(" · ") || undefined,
               })
             : undefined
         }
         selectedModelId={gone ? undefined : current?.id}
         onModelChange={(id) => set({ model: id })}
         labels={{
-          send: "送出",
-          stop: "停止",
-          prompt: "跟夥伴說",
-          sources: "讓它看",
-          commands: "指令",
-          model: "選模型",
-          noSources: "沒有可分享的",
-          noCommands: "沒有指令",
-          noModels: "沒有可用的模型",
-          noMatchingSources: "找不到",
-          noMatchingCommands: "找不到這個指令",
-          removeSource: (label) => `不讓它看${label}`,
+          send: t("composer.send"),
+          stop: t("composer.stop"),
+          prompt: t("composer.prompt"),
+          sources: t("composer.sources"),
+          commands: t("composer.commands"),
+          model: t("composer.model"),
+          noSources: t("composer.noSources"),
+          noCommands: t("composer.noCommands"),
+          noModels: t("composer.noModels"),
+          noMatchingSources: t("composer.noMatchingSources"),
+          noMatchingCommands: t("composer.noMatchingCommands"),
+          removeSource: (label) => t("composer.removeSource", { label }),
         }}
         className={cn("rounded-[18px]")}
       />

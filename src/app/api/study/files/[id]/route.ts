@@ -1,5 +1,8 @@
 import { studyUser } from "../../_auth";
 import { deleteFile, getFile, LibraryError, moveFile, readPages } from "@/lib/study/library";
+import { requestLang } from "@/i18n/server";
+import { apiMessage } from "@/i18n/errors";
+import { libraryText } from "../../_errors";
 
 /** One file; with ?from=&to= also its text for those pages. */
 export async function GET(req: Request, { params }: RouteContext<"/api/study/files/[id]">) {
@@ -8,13 +11,14 @@ export async function GET(req: Request, { params }: RouteContext<"/api/study/fil
   const { id } = await params;
   const s = new URL(req.url).searchParams;
   const file = await getFile(user.id, id);
-  if (!file) return Response.json({ error: "找不到這個檔案" }, { status: 404 });
+  const lang = await requestLang(req);
+  if (!file) return Response.json({ error: apiMessage(lang, "study.fileNotFound") }, { status: 404 });
   if (!s.has("from")) return Response.json({ file });
   try {
     const from = Math.max(1, Number(s.get("from")) || 1);
     return Response.json({ ...(await readPages(user.id, id, from, Math.max(from, Number(s.get("to")) || from + 4), 60_000)), file });
   } catch (e) {
-    if (e instanceof LibraryError) return Response.json({ error: e.message }, { status: 404 });
+    if (e instanceof LibraryError) return Response.json({ error: libraryText(lang, e) }, { status: 404 });
     throw e;
   }
 }
