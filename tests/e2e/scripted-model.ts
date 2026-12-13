@@ -63,6 +63,8 @@ export interface GatewayOpts {
   key?: string;
   /** every request seen (method, path, the key it carried) */
   seen?: { method: string; path: string; key: string }[];
+  /** wait before answering a /v1/messages request (ms), to watch work in progress */
+  delayMs?: (req: { messages: { role: string; content: unknown }[]; system?: unknown }) => number;
 }
 
 export function startScriptedModel(port: number, script: Script, opts: GatewayOpts = {}): Promise<Server> {
@@ -92,6 +94,17 @@ export function startScriptedModel(port: number, script: Script, opts: GatewayOp
       }
       if (req.method === "POST" && req.url?.startsWith("/v1/messages")) {
         const j = JSON.parse(body || "{}");
+        const wait = opts.delayMs?.({ messages: j.messages ?? [], system: j.system }) ?? 0;
+        if (wait > 0) {
+          setTimeout(() => answer(j), wait);
+          return;
+        }
+        answer(j);
+        return;
+      }
+      res.writeHead(404).end();
+
+      function answer(j: { messages?: { role: string; content: unknown }[]; system?: unknown; tools?: { name: string }[]; stream?: boolean; model?: string }) {
         const blocks = script({ messages: j.messages ?? [], system: j.system, tools: j.tools });
         if (j.stream) {
           res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
@@ -102,9 +115,7 @@ export function startScriptedModel(port: number, script: Script, opts: GatewayOp
             .writeHead(200, { "content-type": "application/json" })
             .end(JSON.stringify({ id: `msg_${++seq}`, type: "message", role: "assistant", model: j.model, content, stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10 } }));
         }
-        return;
       }
-      res.writeHead(404).end();
     });
   });
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));

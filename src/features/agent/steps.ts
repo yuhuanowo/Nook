@@ -98,6 +98,7 @@ const TOOLS: Record<string, { verb: string; icon: Glyph; kind: Kind }> = {
   read_study_item: { verb: "讀筆記", icon: BookOpen, kind: "read" },
   get_mistakes: { verb: "看錯題本", icon: CircleX, kind: "read" },
   add_flashcards: { verb: "加單字卡", icon: Layers, kind: "write" },
+  start_study_job: { verb: "背景整理", icon: Hourglass, kind: "run" },
   // the web
   search_web: { verb: "上網搜尋", icon: Search, kind: "search" },
   WebSearch: { verb: "上網搜尋", icon: Search, kind: "search" },

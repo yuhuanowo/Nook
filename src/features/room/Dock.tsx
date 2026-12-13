@@ -47,7 +47,12 @@ const CompanionSheet = lazy(() => loadCompanion().then((m) => ({ default: m.Comp
 const TasksPanel = lazy(() => loadTasks().then((m) => ({ default: m.TasksPanel })));
 const TogetherPanel = lazy(() => loadTogether().then((m) => ({ default: m.TogetherPanel })));
 const LibraryPanel = lazy(() => loadLibrary().then((m) => ({ default: m.LibraryPanel })));
+const JobWatcher = lazy(() => import("@/features/library/Jobs").then((m) => ({ default: m.JobWatcher })));
 const StudyDocViewer = lazy(() => import("@/features/library/StudyDoc").then((m) => ({ default: m.StudyDocViewer })));
+
+function SignedInOnly({ children }: { children: React.ReactNode }) {
+  return useSessionUser((s) => !!s.user) ? children : null;
+}
 
 /** The note / pack / quiz viewer, loaded the first time something is opened. */
 function StudyDocMount() {
@@ -149,6 +154,11 @@ function ToolBar() {
       </Toolbar>
       <PanelCard barRef={barRef} />
       <StudyDocMount />
+      <SignedInOnly>
+        <Suspense fallback={null}>
+          <JobWatcher />
+        </Suspense>
+      </SignedInOnly>
       {panel === "companion" && (
         <Suspense fallback={null}>
           <CompanionSheet />

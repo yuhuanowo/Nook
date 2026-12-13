@@ -84,12 +84,11 @@ async function say(page: Page, text: string) {
   if (!(await sheet.isVisible())) await page.getByRole("button", { name: "讀書夥伴（A）" }).click();
   const box = sheet.getByRole("textbox", { name: "跟夥伴說" });
   await expect(box).toBeEnabled({ timeout: 30_000 });
-  // the last turn is really over (its follow-up suggestion can take a few seconds), and still on the scripted model
+  // the last turn is really over (its follow-up suggestion can take a few seconds)
   await expect(sheet.getByRole("button", { name: "停止" })).toHaveCount(0, { timeout: 30_000 });
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __nook: { companion: { chat: { getState: () => { busy: boolean } } } } }).__nook.companion.chat.getState().busy), { timeout: 30_000 })
     .toBe(false);
-  await page.evaluate(() => (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({ model: "nook-scripted" }));
   await box.fill(text);
   await box.press("Enter");
   return sheet;
@@ -161,8 +160,17 @@ for (const tag of ["", " @phone"])
       .or(panel.getByRole("button", { name: "錯題" }))
       .first()
       .click();
-    await expect(panel.getByText("你答：x", { exact: false })).toBeVisible({ timeout: 20_000 });
-    await expect(panel.getByText("答案：B. 2x", { exact: false })).toBeVisible();
+    const mistake = panel.locator("li").filter({ hasText: "的導數是" }).first();
+    await expect(mistake).toContainText("你答", { timeout: 20_000 });
+    await expect(mistake).toContainText("答案：B.");
+    // formulas typeset inline, not raw "x^2"
+    await expect(mistake.locator(".katex").first()).toBeVisible();
+    const raw = await mistake.evaluate((el) => {
+      const c = el.cloneNode(true) as HTMLElement;
+      c.querySelectorAll(".katex").forEach((k) => k.remove());
+      return c.textContent ?? "";
+    });
+    expect(raw).not.toContain("x^2");
     if (SHOT) await panel.screenshot({ path: `${SHOT}/${p}mistakes.png` });
     await panel
       .getByRole("radio", { name: "筆記" })

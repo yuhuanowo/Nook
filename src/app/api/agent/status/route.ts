@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { fastModel } from "@/lib/agent/fast";
-import { defaultModel, listModels } from "@/lib/agent/models";
+import { TEST_MODEL, defaultModel, listModels, testModelOn } from "@/lib/agent/models";
 import { searchBackend } from "@/lib/agent/search";
 import { REQUIRE_LOGIN, agentEnabled, limitsFor, usage } from "@/lib/agent/usage";
 import { credsFor, withCreds } from "@/lib/agent/creds";
@@ -26,7 +26,11 @@ export async function GET() {
       keySource: c.source,
       limit: user && !own ? (l?.turns ?? null) : null,
       used: u?.turns ?? null,
-      models: enabled || own ? await listModels().catch(() => []) : [], // also warms the cache the fast model is picked from
+      // also warms the cache the fast model is picked from; in development with the scripted test model, that model is offered too
+      models: [
+        ...(enabled || own ? await listModels().catch(() => []) : []),
+        ...(testModelOn() && !own ? [{ id: TEST_MODEL, label: "Scripted（測試）", thinking: false, images: false, structured: false, provider: "other" }] : []),
+      ],
       model: defaultModel(),
       fastModel: fastModel(),
       search: searchBackend(),

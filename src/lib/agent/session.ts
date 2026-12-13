@@ -21,18 +21,17 @@ import { addFollowup, dueFollowups, forget, openFollowups, readMemory, recall, r
 import { TEST_MODEL, allowedModels, discover, listModels, pickModel, testModelOn } from "./models";
 import { PlanInput, getPlan, markProgress, planStatus, savePlan } from "./plans";
 import { MEMORY_RULES, PERSONA, SIGNED_OUT, buildContext, nowNote } from "./prompt";
-import type { AgentErrorCode, AgentEvent, Artifact, AgentRequest, Approval, AskQuestion, Source, Step, StoredMessage, Todo, TurnStats } from "./protocol";
+import type { AgentErrorCode, AgentEvent, Artifact, JobRef, AgentRequest, Approval, AskQuestion, Source, Step, StoredMessage, Todo, TurnStats } from "./protocol";
 import { providerWebSearch, searchBackend, searchWeb } from "./search";
 import { postgresSessionStore } from "./session-store";
 import { addCost, recordUsage, usageDelta } from "./usage";
 import { saveThreadTotals, threadTotals, type UsageTotals } from "./threads";
 import { creds } from "./creds";
 import { PAGE_TOOLS, PAGE_TOOL_NAMES, type PageToolName, type ShareId } from "./tool-specs";
-import { listFiles, readPages, searchLibrary, subjectNames } from "@/lib/study/library";
-import { getItem, lastAttempt, listItems, listMistakes, saveDoc, saveQuiz } from "@/lib/study/items";
-import type { QuizQuestion } from "@/lib/db/schema";
-
-const SourceRef = z.object({ fileId: z.string().max(80).optional(), name: z.string().max(200).optional(), page: z.number().int().min(1).optional() });
+import { listFiles, subjectNames } from "@/lib/study/library";
+import { startStudyJob } from "@/lib/study/agent-job";
+import { listJobs } from "@/lib/study/jobs";
+import { studyTools } from "./study-tools";
 
 /*
  * The companion as a real Claude Agent SDK agent.
@@ -82,6 +81,7 @@ interface Turn {
   todos: Todo[];
   sources: Source[];
   artifacts: Artifact[];
+  jobs: JobRef[];
   suggestions: string[];
   stats?: TurnStats;
   totals?: UsageTotals;
@@ -320,182 +320,48 @@ export class LiveSession {
             },
             { annotations: { readOnlyHint: true } },
           ),
+          ...studyTools(ownerId, { threadId: this.owner.threadId, callId, step, say, artifact: (a) => this.addArtifact(a), subjectIdOf }),
           tool(
-            "list_materials",
-            "看學生科目資料夾裡的檔案（講義、投影片、筆記照片、錄音逐字稿）：每個檔案的 id、名稱、科目、頁數、狀態。subject 給科目名稱只看那一科。",
-            { subject: z.string().max(40).optional() },
-            async (a) => {
-              const subs = await subjectNames(ownerId);
-              const sid = a.subject ? [...subs].find(([, n]) => n === a.subject)?.[0] : undefined;
-              const files = (await listFiles(ownerId, a.subject ? (sid ?? "__none__") : undefined)).map((f) => ({
-                id: f.id,
-                name: f.name,
-                subject: f.subjectId ? (subs.get(f.subjectId) ?? "未分類") : "未分類",
-                kind: f.kind,
-                pages: f.pages,
-                status: f.status === "processing" ? "讀取中" : f.status === "failed" ? `讀不出來：${f.error ?? ""}` : "可以讀",
-                ocrPages: f.pageInfo.filter((x) => x.method === "ocr").length,
-              }));
-              step({ id: callId("list_materials"), name: "list_materials", status: "done", input: a, summary: `${a.subject ?? "全部"} · ${files.length} 個檔案` });
-              return say(files.length ? files : "資料夾是空的。請學生在「資料」面板上傳講義、投影片或筆記照片。");
-            },
-            { annotations: { readOnlyHint: true } },
-          ),
-          tool(
-            "read_material",
-            "讀一個檔案的內容（Markdown，按頁）。from/to 是頁碼（含），一次最多約 12000 字；more=true 表示後面還有。引用時寫出檔名和頁碼。",
-            { id: z.string().min(1), from: z.number().int().min(1).optional(), to: z.number().int().min(1).optional() },
-            async (a) => {
-              try {
-                const from = a.from ?? 1;
-                const r = await readPages(ownerId, a.id, from, Math.max(from, a.to ?? from + 4));
-                step({ id: callId("read_material"), name: "read_material", status: "done", input: a, summary: `${r.file.name} · 第 ${r.from}–${r.to} 頁` });
-                return say(r);
-              } catch (e) {
-                step({ id: callId("read_material"), name: "read_material", status: "error", input: a, summary: "找不到檔案" });
-                return say({ error: e instanceof Error ? e.message : "讀不到" }, true);
-              }
-            },
-            { annotations: { readOnlyHint: true } },
-          ),
-          tool(
-            "search_materials",
-            "在學生的資料夾裡找相關段落（有 embedding 模型時按意思找，否則按關鍵字）。回傳檔名、頁碼和段落。subject 給科目名稱只找那一科。引用時寫出檔名和頁碼。",
-            { query: z.string().min(1).max(200), subject: z.string().max(40).optional() },
-            async (a) => {
-              const subs = await subjectNames(ownerId);
-              const sid = a.subject ? [...subs].find(([, n]) => n === a.subject)?.[0] : undefined;
-              const r = await searchLibrary(ownerId, a.query, { subjectId: a.subject ? (sid ?? "__none__") : undefined, limit: 6 });
-              step({ id: callId("search_materials"), name: "search_materials", status: "done", input: a, summary: `${a.query} · ${r.hits.length} 段` });
-              return say(r.hits.length ? r : "資料夾裡沒有找到相關的內容。");
-            },
-            { annotations: { readOnlyHint: true } },
-          ),
-          tool(
-            "save_note",
-            "把一份筆記或摘要存進學生的科目資料夾（Markdown：標題、條列、LaTeX 公式、表格都可以）。sources 寫用到的資料（檔名、頁碼）。存好後學生在對話和「資料夾 → 筆記」都看得到、能匯出。",
-            { title: z.string().min(1).max(120), markdown: z.string().min(1).max(100_000), subject: z.string().max(40).optional(), sources: z.array(SourceRef).max(40).optional() },
-            async (a) => {
-              const sid = await subjectIdOf(a.subject);
-              const it = await saveDoc(ownerId, { kind: "note", title: a.title, body: a.markdown, subjectId: sid, sources: a.sources, threadId: this.owner.threadId });
-              this.addArtifact({ kind: "note", id: it.id, title: it.title, subject: a.subject ?? null });
-              step({ id: callId("save_note"), name: "save_note", status: "done", input: { title: a.title, subject: a.subject }, summary: `存了筆記「${it.title}」` });
-              return say({ saved: true, id: it.id, note: "學生在對話裡看得到這份筆記，不用把全文再貼一次。" });
-            },
-          ),
-          tool(
-            "save_pack",
-            "存一份讀書指南／考前複習包（例如把幾份講義整理成期中複習包）：Markdown，分節寫重點、公式（LaTeX）、比較表、常見錯誤、自我檢查題。sources 寫用到的資料。",
-            { title: z.string().min(1).max(120), markdown: z.string().min(1).max(200_000), subject: z.string().max(40).optional(), sources: z.array(SourceRef).max(40).optional() },
-            async (a) => {
-              const sid = await subjectIdOf(a.subject);
-              const it = await saveDoc(ownerId, { kind: "pack", title: a.title, body: a.markdown, subjectId: sid, sources: a.sources, threadId: this.owner.threadId });
-              this.addArtifact({ kind: "pack", id: it.id, title: it.title, subject: a.subject ?? null });
-              step({ id: callId("save_pack"), name: "save_pack", status: "done", input: { title: a.title, subject: a.subject }, summary: `存了複習包「${it.title}」` });
-              return say({ saved: true, id: it.id, note: "學生在對話裡看得到、能匯出成 Markdown 或 PDF，不用把全文再貼一次。" });
-            },
-          ),
-          tool(
-            "make_quiz",
-            "出一份可以互動作答的測驗（會直接出現在對話裡，學生作答後自動改分、附解析，答錯的進錯題本）。題型：single（單選，answer 是選項索引，從 0 開始）、multi（複選，answer 是索引陣列）、truefalse（answer 是 true/false）、short（簡答，answer 是標準答案）。每題都要有 explanation。不要在回覆裡寫出答案。",
+            "start_study_job",
+            "把需要讀很多資料、花幾分鐘的整理工作放到背景做（例如「把這三份講義整理成期中複習包」「把整本講義做成筆記」「從這些資料出 20 題」）。學生可以繼續用 Nook，做好會出現在對話裡並提醒他。files 是 list_materials 給的檔案 id（不給就是 subject 這一科全部已讀好的檔案）。brief 寫清楚要做成什麼樣子。少量資料、馬上能回答的不要用這個。",
             {
+              kind: z.enum(["pack", "note", "quiz"]),
               title: z.string().min(1).max(120),
+              brief: z.string().min(1).max(4000),
+              files: z.array(z.string()).max(12).optional(),
               subject: z.string().max(40).optional(),
-              intro: z.string().max(2000).optional(),
-              questions: z
-                .array(
-                  z.object({
-                    type: z.enum(["single", "multi", "truefalse", "short"]),
-                    prompt: z.string().min(1).max(2000),
-                    choices: z.array(z.string().max(500)).max(8).optional(),
-                    answer: z.union([z.number(), z.array(z.number()), z.boolean(), z.string()]),
-                    explanation: z.string().max(2000),
-                    source: SourceRef.optional(),
-                  }),
-                )
-                .min(1)
-                .max(30),
             },
             async (a) => {
+              const id = callId("start_study_job");
               try {
-                const sid = await subjectIdOf(a.subject);
-                const it = await saveQuiz(ownerId, {
-                  title: a.title,
-                  intro: a.intro,
-                  subjectId: sid,
+                const running = (await listJobs(ownerId, 20)).filter((j) => j.status === "running" && j.kind.startsWith("study-")).length;
+                if (running >= 2) throw new Error("已經有兩件背景工作在做了，等它們做完再開新的");
+                let fileIds = a.files ?? [];
+                if (!fileIds.length) {
+                  const sid = a.subject ? await subjectIdOf(a.subject) : undefined;
+                  fileIds = (await listFiles(ownerId, a.subject ? (sid ?? "__none__") : undefined)).filter((f) => f.status !== "failed").map((f) => f.id);
+                }
+                const jobId = await startStudyJob(ownerId, {
                   threadId: this.owner.threadId,
-                  questions: a.questions.map((q, i) => ({ id: `q${i + 1}`, ...q })) as QuizQuestion[],
+                  kind: a.kind,
+                  title: a.title,
+                  brief: a.brief,
+                  fileIds,
+                  subject: a.subject ?? null,
+                  model: this.turn?.model,
                 });
-                const n = it.questions?.length ?? 0;
-                this.addArtifact({ kind: "quiz", id: it.id, title: it.title, count: n, subject: a.subject ?? null });
-                step({ id: callId("make_quiz"), name: "make_quiz", status: "done", input: { title: a.title, subject: a.subject, questions: n }, summary: `出了 ${n} 題「${it.title}」` });
-                return say({ saved: true, id: it.id, questions: n, note: "測驗已經顯示給學生作答。只要簡短介紹，不要寫出題目或答案。" });
+                const ref: JobRef = { id: jobId, title: a.title, kind: a.kind };
+                if (this.turn) {
+                  this.turn.jobs.push(ref);
+                  this.turn.emit({ type: "job", job: ref });
+                }
+                step({ id, name: "start_study_job", status: "done", input: { title: a.title, files: fileIds.length }, summary: `在背景整理「${a.title}」· ${fileIds.length} 份資料` });
+                return say({ started: true, jobId, files: fileIds.length, note: "已經在背景開始了。跟學生說一聲（他可以繼續做別的，好了會提醒他），不要自己再寫一份。" });
               } catch (e) {
-                step({ id: callId("make_quiz"), name: "make_quiz", status: "error", input: { title: a.title }, summary: "題目格式不對" });
-                return say({ error: e instanceof Error ? e.message : "題目格式不對" }, true);
+                step({ id, name: "start_study_job", status: "error", input: { title: a.title }, summary: e instanceof Error ? e.message : "開始不了" });
+                return say({ error: e instanceof Error ? e.message : "開始不了" }, true);
               }
             },
-          ),
-          tool(
-            "list_study_items",
-            "看學生存下的筆記、複習包和測驗（含測驗最高分）。kind：note、pack、quiz；subject 給科目名稱。",
-            { kind: z.enum(["note", "pack", "quiz"]).optional(), subject: z.string().max(40).optional() },
-            async (a) => {
-              const sid = a.subject ? await subjectIdOf(a.subject) : undefined;
-              const items = await listItems(ownerId, { kind: a.kind, subjectId: a.subject ? sid : undefined });
-              step({ id: callId("list_study_items"), name: "list_study_items", status: "done", input: a, summary: `${items.length} 份` });
-              return say(
-                items.map((i) => ({
-                  id: i.id,
-                  kind: i.kind,
-                  title: i.title,
-                  updatedAt: new Date(i.updatedAt).toISOString().slice(0, 10),
-                  ...(i.kind === "quiz" ? { best: i.best, tries: i.tries } : {}),
-                })),
-              );
-            },
-            { annotations: { readOnlyHint: true } },
-          ),
-          tool(
-            "read_study_item",
-            "讀一份存下的筆記、複習包或測驗（測驗含答案和學生最近一次的作答）。",
-            { id: z.string().min(1) },
-            async (a) => {
-              const it = await getItem(ownerId, a.id);
-              if (!it) return say({ error: "找不到" }, true);
-              const last = it.kind === "quiz" ? await lastAttempt(ownerId, it.id) : null;
-              step({ id: callId("read_study_item"), name: "read_study_item", status: "done", input: a, summary: it.title });
-              return say({
-                kind: it.kind,
-                title: it.title,
-                markdown: it.body.slice(0, 30_000),
-                ...(it.questions ? { questions: it.questions } : {}),
-                ...(last ? { lastAttempt: { score: last.score, results: last.results } } : {}),
-              });
-            },
-            { annotations: { readOnlyHint: true } },
-          ),
-          tool(
-            "get_mistakes",
-            "看學生的錯題本（還沒連續答對兩次的題目，答錯越多次越前面）。用來出複習題、解釋他常錯的觀念。",
-            { subject: z.string().max(40).optional() },
-            async (a) => {
-              const sid = a.subject ? await subjectIdOf(a.subject) : undefined;
-              const ms = await listMistakes(ownerId, { subjectId: a.subject ? sid : undefined, limit: 30 });
-              step({ id: callId("get_mistakes"), name: "get_mistakes", status: "done", input: a, summary: `${ms.length} 題` });
-              return say(
-                ms.map((m) => ({
-                  prompt: m.question.prompt,
-                  type: m.question.type,
-                  choices: m.question.choices,
-                  answer: m.question.answer,
-                  explanation: m.question.explanation,
-                  given: m.given,
-                  times: m.times,
-                })),
-              );
-            },
-            { annotations: { readOnlyHint: true } },
           ),
           tool(
             "get_plan",
@@ -934,6 +800,7 @@ export class LiveSession {
       todos: [],
       sources: [],
       artifacts: [],
+      jobs: [],
       suggestions: [],
       failed: null,
       startedAt: Date.now(),
@@ -1021,6 +888,7 @@ export class LiveSession {
         ...(turn.todos.length ? { todos: turn.todos } : {}),
         ...(turn.sources.length ? { sources: turn.sources } : {}),
         ...(turn.artifacts.length ? { artifacts: turn.artifacts } : {}),
+        ...(turn.jobs.length ? { jobs: turn.jobs } : {}),
         ...(turn.suggestions.length ? { suggestions: turn.suggestions } : {}),
         ...(turn.stats ? { stats: turn.stats } : {}),
         ...(turn.costUsd != null ? { costUsd: turn.costUsd } : {}),

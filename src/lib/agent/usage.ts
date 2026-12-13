@@ -72,7 +72,7 @@ export async function addCost(userId: string, usd: number, nudge = false) {
     });
 }
 
-export type UsageKind = "chat" | "fast" | "nudge" | "ocr" | "embed" | "check";
+export type UsageKind = "chat" | "job" | "fast" | "nudge" | "ocr" | "embed" | "check";
 
 /** Write one model call to the ledger, for whoever the current work is for. Never throws. */
 export async function recordUsage(e: { kind: UsageKind; model: string; inputTokens?: number; outputTokens?: number; costUsd?: number | null }) {

@@ -83,6 +83,9 @@ async function handlePOST(req: Request) {
         } catch {}
       };
       try {
+        // the model they picked isn't offered any more (an admin closed it, their key changed): say so, don't switch quietly
+        const used = pickModel(r.model);
+        if (r.model && used !== r.model) emit({ type: "notice", text: `你選的 ${r.model} 現在沒有提供，這次改用 ${used} 回答。` });
         const reply = await session.send(r, emit, req.signal);
         if (user) {
           if (thread && thread.sessionId !== session.sessionId) await setSessionId(user.id, r.threadId, session.sessionId);

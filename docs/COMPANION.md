@@ -151,6 +151,13 @@ On the current gateway: vision = qwen4-35b-a3b (the chat model reads the probe),
 - **Flashcards**: the page tool `add_flashcards` fills the 單字卡 widget (skipping fronts it already has; a widget is put on 主畫面 when there is none), with 復原. The card reads aloud (speech model, else the browser's voice).
 - 資料夾 has tabs 資料 / 筆記 / 測驗 / 錯題; `list_study_items` / `read_study_item` let the companion find and build on what was saved.
 
+### 5e. Background work (B3)
+
+- **When:** work that reads several files and takes minutes ("把這三份講義整理成期中複習包", a whole handout into notes, 20 questions from a chapter). The companion calls `start_study_job {kind: pack | note | quiz, title, brief, files?, subject?}` and answers in a sentence; the student keeps using Nook. At most two at a time per person.
+- **How** (`src/lib/study/agent-job.ts`): a job row (`study_jobs`, steps 讀「file」… → 寫… → 存好) and its own Agent SDK `query()` with the shared study tools (`src/lib/agent/study-tools.ts`, the same ones the conversation uses): it reads every file with `read_material`, writes, and saves with `save_pack` / `save_note` / `make_quiz`. Tool calls move the steps. It runs on the key and the model of the turn that started it; files still being read are waited for. Usage goes to the ledger (kind `job`) and Nook's quota on Nook's key.
+- **In the thread:** a job card (YunUI `AgentTimeline` task rows, progress, 停止) follows it; when it's done the card shows the result, a message 「背景工作完成：…」 with the note / pack / quiz lands in the thread, and the live session is told, so "改一下剛才那份" works.
+- **Elsewhere in Nook:** a watcher notices the job finishing and says so in the companion's bubble by its dock icon (or a toast while the panel is open); jobs that finished while the page was closed are announced on the next visit (`seen`). A job cut off by a restart is marked failed after 10 minutes.
+
 ### 5c. Keys, admin and usage
 
 - **Two modes side by side.** By default the companion runs on Nook's key (`ANTHROPIC_BASE_URL` + key) within the free quota. A student can instead bring their own key: 設定 → 帳號 → 用自己的金鑰 (an Anthropic-compatible key + gateway URL, 測試連線 calls its `/v1/models`).

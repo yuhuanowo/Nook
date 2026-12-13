@@ -23,7 +23,7 @@ interface MyUsage {
   quota: { turns: number; usd: number; usedTurns: number; usedUsd: number; blocked: boolean };
 }
 
-export const KIND_LABEL: Record<string, string> = { chat: "對話", fast: "快速工作", nudge: "主動提醒", ocr: "辨識講義", embed: "搜尋索引", check: "能力檢查" };
+export const KIND_LABEL: Record<string, string> = { chat: "對話", job: "背景工作", fast: "快速工作", nudge: "主動提醒", ocr: "辨識講義", embed: "搜尋索引", check: "能力檢查" };
 export const fmtTokens = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n));
 export const fmtUsd = (n: number | null) => (n == null ? "—" : n < 0.01 && n > 0 ? "< $0.01" : `$${n.toFixed(2)}`);
 

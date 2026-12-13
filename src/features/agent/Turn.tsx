@@ -11,6 +11,7 @@ import type { AgentModel, Approval, Step } from "@/lib/agent/protocol";
 import { AGENT_LABEL_UI, describeStep, stepGlyph, stepIcon, stepVerb } from "./steps";
 import { switchToNookKey } from "./byok";
 import { Quiz } from "@/features/library/Quiz";
+import { JobCard } from "@/features/library/Jobs";
 import { useStudyDoc } from "@/features/library/doc-store";
 import { exportUrl } from "@/features/library/items";
 import { answerAsk, askCompanion, branchFrom, decideApproval, regenerate, setFeedback, undo, useChat, type ChatMsg } from "./chat";
@@ -155,6 +156,9 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
           )}
         </div>
       )}
+      {(m.data.jobs ?? []).map((j) => (
+        <JobCard key={j.id} id={j.id} title={j.title} kind={j.kind} />
+      ))}
       {(m.data.artifacts ?? []).map((a) =>
         a.kind === "quiz" ? (
           <Quiz key={a.id} id={a.id} className="mt-3" />

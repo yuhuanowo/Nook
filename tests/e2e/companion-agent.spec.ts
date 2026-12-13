@@ -172,3 +172,15 @@ test("the panel keeps the height you drag it to", async ({ page }) => {
   await page.waitForTimeout(400);
   expect(Math.abs((await page.locator("#nook-companion").boundingBox())!.height - h1)).toBeLessThan(4);
 });
+
+test("a model that isn't offered any more is said, not quietly swapped", async ({ page }) => {
+  test.setTimeout(90_000);
+  await ready(page);
+  await page.evaluate(() => (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({ model: "retired-model-1" }));
+  const sheet = await openSheet(page);
+  const note = sheet.getByRole("status").filter({ hasText: "retired-model-1" });
+  await expect(note).toContainText("現在沒有提供");
+  await note.getByRole("button", { name: "改用預設" }).click();
+  await expect(note).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __nook: { companion: { chat: { getState: () => { model: string } } } } }).__nook.companion.chat.getState().model)).toBe("");
+});

@@ -3,7 +3,7 @@
 import "@yuhuanowo/yunui/content.css";
 import "katex/dist/katex.min.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Brain, CalendarClock, Check, ChevronDown, Eye, ImagePlus, LogIn, MessageCircleHeart, MessageSquarePlus, MoreHorizontal, Sparkles, Trash2, X } from "lucide-react";
+import { Brain, CalendarClock, Check, ChevronDown, Eye, ImagePlus, LogIn, MessageCircleHeart, MessageSquarePlus, MoreHorizontal, Sparkles, Trash2, TriangleAlert, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -482,9 +482,23 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
     el.click();
   };
   const sees = SHARES.filter((s) => share.includes(s.id));
+  // the model they picked isn't offered any more (an admin closed it, they switched keys): say so instead of quietly showing another
+  const gone = !!chosen && models.length > 0 && !models.some((x) => x.id === chosen);
+  const fallback = models.find((x) => x.id === status.model) ?? models[0];
 
   return (
     <div className="shrink-0 pt-3">
+      {gone && (
+        <div role="status" className="mb-2 flex items-center gap-2.5 rounded-xl border border-border bg-tile px-3 py-2 text-xs">
+          <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden />
+          <span className="min-w-0 flex-1">
+            你選的 <span className="font-medium">{chosen}</span> 現在沒有提供，送出會改用 {fallback?.label ?? "預設模型"}。
+          </span>
+          <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-xs" onClick={() => set({ model: "" })}>
+            改用預設
+          </Button>
+        </div>
+      )}
       <ChatComposer
         value={draft}
         onChange={(v) => {
@@ -575,7 +589,7 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
                 }))
             : undefined
         }
-        selectedModelId={current?.id}
+        selectedModelId={gone ? undefined : current?.id}
         onModelChange={(id) => set({ model: id })}
         labels={{
           send: "送出",

@@ -7,7 +7,7 @@ import { IconTile } from "@yuhuanowo/yunui/patterns";
 import { useRoomUi } from "@/features/room/store";
 import { askCompanion } from "@/features/agent/chat";
 import { useSubjects } from "@/features/tasks/subjects";
-import { plain } from "./plain";
+import { InlineMath } from "./InlineMath";
 import { useStudyDoc } from "./doc-store";
 import { clearMistake, exportUrl, listItems, listMistakes, printUrl, quizFromMistakes, showAnswer, type ItemSummary, type Mistake } from "./items";
 
@@ -88,9 +88,14 @@ export function Kept({ tab, subject }: { tab: Tab; subject?: string | null }) {
                   <ClipboardCheck />
                 </IconTile>
                 <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-sm">{plain(m.question.prompt)}</p>
-                  <p className="mt-1 text-xs text-error">你答：{plain(m.given) || "（沒作答）"}</p>
-                  <p className="text-xs text-success">答案：{plain(showAnswer(m.question))}</p>
+                  <p className="line-clamp-2 text-sm">
+                    <InlineMath text={m.question.prompt} />
+                  </p>
+                  <p className="mt-1 text-xs text-error">你答：{m.given ? <InlineMath text={m.given} /> : "（沒作答）"}</p>
+                  <p className="text-xs text-success">
+                    答案：
+                    <InlineMath text={showAnswer(m.question)} />
+                  </p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
                     錯了 {m.times} 次{m.rightStreak ? ` · 已連續答對 ${m.rightStreak} 次` : ""}
                     {subjectName(m.subjectId) ? ` · ${subjectName(m.subjectId)}` : ""}

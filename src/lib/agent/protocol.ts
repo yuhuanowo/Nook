@@ -111,6 +111,13 @@ export interface Artifact {
   subject?: string | null;
 }
 
+/** A background job started from a turn. */
+export interface JobRef {
+  id: string;
+  title: string;
+  kind: "pack" | "note" | "quiz";
+}
+
 /** One thing the companion did (or looked at) in a turn. */
 export interface Step {
   id: string;
@@ -165,6 +172,7 @@ export interface StoredMessage {
     todos?: Todo[];
     sources?: Source[];
     artifacts?: Artifact[];
+    jobs?: JobRef[];
     suggestions?: string[];
     stats?: TurnStats;
     model?: string;
@@ -206,6 +214,8 @@ export type AgentEvent =
   | { type: "sources"; sources: Source[] }
   /** something the student keeps, made this turn (a note, a study pack, a quiz) */
   | { type: "artifact"; artifact: Artifact }
+  /** a background job this turn started (its progress is polled; it lands in the thread when done) */
+  | { type: "job"; job: JobRef }
   /** the gateway failed and is being retried */
   | { type: "retry"; attempt: number; max: number }
   | { type: "notice"; text: string }

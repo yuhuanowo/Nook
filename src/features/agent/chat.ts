@@ -304,6 +304,9 @@ async function handle(id: string, e: AgentEvent) {
       return patch(id, (m) => ({ ...m, data: { ...m.data, todos: e.todos } }));
     case "sources":
       return patch(id, (m) => ({ ...m, data: { ...m.data, sources: e.sources } }));
+    case "job":
+      window.dispatchEvent(new CustomEvent("nook:job-started", { detail: e.job }));
+      return patch(id, (m) => ({ ...m, data: { ...m.data, jobs: [...(m.data.jobs ?? []).filter((j) => j.id !== e.job.id), e.job] } }));
     case "artifact":
       return patch(id, (m) => ({ ...m, data: { ...m.data, artifacts: [...(m.data.artifacts ?? []).filter((a) => a.id !== e.artifact.id), e.artifact] } }));
     case "retry":
