@@ -31,6 +31,7 @@ export function placeName(body: unknown): string | null {
   if (!big && !small) return a.country ?? null;
   const parts = [big, small].filter((x, i, l): x is string => !!x && l.indexOf(x) === i);
   // CJK names join without a space ("桃園市中壢區"); others with one
+  // i18n: keep (a Unicode range for CJK text, not UI text)
   return /[぀-鿿]/.test(parts.join("")) ? parts.join("") : parts.join(" ");
 }
 

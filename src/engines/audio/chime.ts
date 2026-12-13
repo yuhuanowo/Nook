@@ -3,12 +3,8 @@ import type { AudioGraph } from "./graph";
 
 /** How the end of a session sounds (設定 → 計時器 → 提示音). "none" is silent; alarms always ring. */
 export type ChimeVoice = "bell" | "marimba" | "glass" | "none";
-export const CHIME_VOICES: { id: ChimeVoice; name: string; note: string }[] = [
-  { id: "bell", name: "鈴", note: "亮亮的小鐘" },
-  { id: "marimba", name: "木琴", note: "圓圓的木頭聲" },
-  { id: "glass", name: "玻璃", note: "很輕、拖得長" },
-  { id: "none", name: "不響", note: "只有畫面提示" },
-];
+// the names and notes are in the settings catalogue (timer.chimes.<id>), looked up where they are shown
+export const CHIME_VOICES: { id: ChimeVoice }[] = [{ id: "bell" }, { id: "marimba" }, { id: "glass" }, { id: "none" }];
 
 /** Soft synthesised chime. focus-end: gentle falling fourth; break-end: bright rising triad. */
 export function playChime(g: AudioGraph, kind: "focus-end" | "break-end" | "alarm", voice: ChimeVoice = "bell") {
@@ -49,7 +45,7 @@ export function playChime(g: AudioGraph, kind: "focus-end" | "break-end" | "alar
       // a struck wooden bar: low and round, the 4th partial gone almost at once
       ping(ctx, t, f / 2, 0.9, 0.34, out, 0.003);
       ping(ctx, t, f * 2, 0.18, 0.08, out, 0.002);
-      ping(ctx, t, f / 2 * 3.93, 0.06, 0.04, out, 0.001);
+      ping(ctx, t, (f / 2) * 3.93, 0.06, 0.04, out, 0.001);
     } else if (voice === "glass") {
       // a rubbed glass: nearly pure, slow to fade
       ping(ctx, t, f * 2, 3.2, 0.16, out, 0.02);

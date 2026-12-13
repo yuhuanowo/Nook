@@ -53,6 +53,7 @@ export interface RemoteItem {
 
 const EXAM_LENGTH = 2 * 3_600_000;
 const DONE = "✓ ";
+// i18n: keep (written into the event on the person's calendar: stored data)
 export const DESCRIPTION = "來自 窩 Nook";
 
 export function examEvent(e: ExamRow, durationMs = EXAM_LENGTH): CalEvent {
@@ -82,11 +83,13 @@ function dayOf(ms: number, tz: string) {
 export function examPatch(ev: CalEvent, tz: string): Pick<ExamRow, "name" | "at"> {
   // an exam moved to an all-day slot keeps 09:00 that day in the user's zone
   const at = ev.allDay ? Date.parse(`${ev.start}T09:00:00Z`) - tzOffsetAt(tz, Date.parse(`${ev.start}T09:00:00Z`)) : Number(ev.start);
+  // i18n: keep (a fallback title, saved as the exam's name)
   return { name: ev.summary.trim() || "考試", at };
 }
 export function taskPatch(ev: CalEvent, tz: string, prev?: TaskRow): Pick<TaskRow, "title" | "day" | "completedAt"> {
   const done = ev.summary.startsWith(DONE) || ev.summary.startsWith("✓");
   return {
+    // i18n: keep (a fallback title, saved as the task's name)
     title: ev.summary.replace(/^✓\s*/, "").trim() || "任務",
     day: ev.allDay ? String(ev.start) : dayOf(Number(ev.start), tz),
     completedAt: done ? (prev?.completedAt ?? Date.now()) : null,

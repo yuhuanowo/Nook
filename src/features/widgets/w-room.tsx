@@ -46,7 +46,7 @@ import { requestBrowserLocation, useGeoPermission } from "@/lib/weather/useWeath
 import { useRoomLive } from "@/features/rooms/store";
 import { useNow } from "@/lib/useNow";
 import type { Forecast } from "@/lib/weather/forecast";
-import { Caption, WEEK_KEYS, placeText, type BodyProps, type WT } from "./parts";
+import { Caption, WEEK_KEYS, type BodyProps, type WT } from "./parts";
 import { CardCover } from "@/features/music/CoverBackdrop";
 import { useCached } from "@/lib/cache";
 import type { SizeKey } from "./store";
@@ -84,7 +84,7 @@ export function WeatherBody({ size, opts }: BodyProps) {
   const where = useWeatherPlaceInfo();
   const geo = useGeoPermission();
   const openWeather = () => useRoomUi.getState().setSettings(true, "scene");
-  const place = placeText(tt, where.name, where.how === "guess");
+  const place = where.name;
   const hour12 = useRoomPrefs((s) => s.hour12);
   const now = useNow(60_000);
   const loc = location ?? defaultLocation();

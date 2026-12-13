@@ -29,14 +29,14 @@ describe("default location from the time zone", () => {
   it("uses a city for a known zone and the zone's meridian otherwise", async () => {
     const { defaultLocation } = await import("./derive");
     const real = Intl.DateTimeFormat;
-    const fake = (tz: string) =>
-      ((() => ({ resolvedOptions: () => ({ timeZone: tz }) })) as unknown as typeof Intl.DateTimeFormat);
+    const fake = (tz: string) => (() => ({ resolvedOptions: () => ({ timeZone: tz }) })) as unknown as typeof Intl.DateTimeFormat;
     try {
       Intl.DateTimeFormat = fake("Asia/Tokyo");
-      expect(defaultLocation().name).toBe("東京");
+      expect(defaultLocation().city).toBe("tokyo");
       Intl.DateTimeFormat = fake("Europe/Madrid");
       const m = defaultLocation();
-      expect(m.name).toBe("Madrid");
+      expect(m.city).toBeNull();
+      expect(m.zone).toBe("Madrid");
       expect(Number.isFinite(m.lon)).toBe(true);
     } finally {
       Intl.DateTimeFormat = real;

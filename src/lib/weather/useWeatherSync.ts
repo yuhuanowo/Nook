@@ -13,6 +13,7 @@ const REFRESH_MS = 10 * 60_000;
  */
 function usePlaceName() {
   const location = useBridge((s) => s.location);
+  // i18n: keep (the name older saves gave an unnamed position; it is stored data)
   const needs = !!location && location.source !== "search" && (!location.name || location.name === "你的位置");
   const lat = location?.lat;
   const lon = location?.lon;

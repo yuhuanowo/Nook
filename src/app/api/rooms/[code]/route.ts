@@ -1,5 +1,7 @@
 import { apply, getRoom, subscribe } from "@/lib/rooms/hub";
 import { RoomAction, RoomCode, type RoomEvent } from "@/lib/rooms/protocol";
+import { requestLang } from "@/i18n/server";
+import { apiMessage } from "@/i18n/errors";
 
 /** GET → Server-Sent Events: a snapshot on connect, then every change. */
 export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) {
@@ -10,7 +12,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) 
     try {
       subscribe(code, () => {})();
     } catch {
-      return Response.json({ error: "rooms-full", message: "現在開著的讀書房太多了，請稍後再試。" }, { status: 503 });
+      return Response.json({ error: "rooms-full", message: apiMessage(await requestLang(), "roomsFull") }, { status: 503 });
     }
   }
 
@@ -57,7 +59,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">)
   try {
     r = apply(code, body.data);
   } catch {
-    return Response.json({ error: "rooms-full", message: "現在開著的讀書房太多了，請稍後再試。" }, { status: 503 });
+    return Response.json({ error: "rooms-full", message: apiMessage(await requestLang(), "roomsFull") }, { status: 503 });
   }
   return Response.json(r, { status: r.ok ? 200 : 409 });
 }

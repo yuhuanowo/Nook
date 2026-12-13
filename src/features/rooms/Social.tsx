@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { tr } from "@/i18n/translator";
 import { Check, Copy, LogOut, RefreshCw, Trophy, UserMinus, UserPlus, Users, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage, Badge, Button, EmptyState, IconButton, Input, Label, NumberInput, Progress, toast } from "@yuhuanowo/yunui";
+import { IconTile } from "@yuhuanowo/yunui/patterns";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { useRoomUi } from "@/features/room/store";
 import type { PublicUser } from "@/lib/social/types";
@@ -47,7 +48,11 @@ function SignInFirst({ what }: { what: string }) {
   const tt = useTranslations("social");
   return (
     <EmptyState
-      icon={<Users className="size-5" />}
+      icon={
+        <IconTile size={36}>
+          <Users />
+        </IconTile>
+      }
       title={tt("signInFirst", { what })}
       description={tt("signInDetail")}
       action={

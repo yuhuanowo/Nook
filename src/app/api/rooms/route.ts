@@ -1,5 +1,7 @@
 import { ensureRoom, getRoom } from "@/lib/rooms/hub";
 import { newRoomCode } from "@/lib/rooms/protocol";
+import { requestLang } from "@/i18n/server";
+import { apiMessage } from "@/i18n/errors";
 
 /** POST /api/rooms → { code } for a brand-new room. */
 export async function POST() {
@@ -10,10 +12,10 @@ export async function POST() {
         ensureRoom(code);
       } catch {
         // the server holds at most MAX_ROOMS rooms at once (they live in memory)
-        return Response.json({ error: "rooms-full", message: "現在開著的讀書房太多了，請稍後再試。" }, { status: 503 });
+        return Response.json({ error: "rooms-full", message: apiMessage(await requestLang(), "roomsFull") }, { status: 503 });
       }
       return Response.json({ code });
     }
   }
-  return Response.json({ error: "try-again", message: "沒能開出新房間，請再試一次。" }, { status: 503 });
+  return Response.json({ error: "try-again", message: apiMessage(await requestLang(), "roomTryAgain") }, { status: 503 });
 }

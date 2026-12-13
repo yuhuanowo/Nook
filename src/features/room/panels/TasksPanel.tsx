@@ -19,6 +19,7 @@ import { PanelHeader } from "./PanelHeader";
 import { useNow } from "@/lib/useNow";
 import { ExamCountdown } from "@/features/exams";
 import { useTranslations } from "next-intl";
+import { IconTile } from "@yuhuanowo/yunui/patterns";
 
 type View = "today" | "later" | "backlog";
 
@@ -152,7 +153,15 @@ export function TasksPanel() {
       )}
 
       {all !== undefined && list.length === 0 && !(view === "today" && overdue.length) ? (
-        <EmptyState icon={<ListChecks className="size-5" />} title={empty.title} description={empty.description} />
+        <EmptyState
+          icon={
+            <IconTile size={36}>
+              <ListChecks />
+            </IconTile>
+          }
+          title={empty.title}
+          description={empty.description}
+        />
       ) : view === "later" ? (
         // grouped by day
         <ul className="-mx-1 flex max-h-[min(46vh,380px)] flex-col overflow-y-auto">

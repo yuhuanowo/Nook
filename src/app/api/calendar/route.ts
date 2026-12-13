@@ -11,16 +11,18 @@ import { deleteGoogleCalendar, listGoogleCalendars } from "@/lib/calendar/google
 import { adapterFor, googleToken } from "@/lib/calendar/run";
 import { seal } from "@/lib/calendar/secret";
 import { checkCalDavUrl } from "@/lib/calendar/safe-url";
-import { CalendarAuthError } from "@/lib/calendar/adapter";
+import { CalendarAuthError, CalendarError } from "@/lib/calendar/adapter";
+import { requestLang } from "@/i18n/server";
+import { apiMessage, errorText } from "@/i18n/errors";
 
-const unauthorized = () => Response.json({ error: "請先登入" }, { status: 401 });
-const fail = (e: unknown, status = 400) => Response.json({ error: (e as Error)?.message ?? String(e), reauth: e instanceof CalendarAuthError }, { status });
+const unauthorized = async () => Response.json({ error: apiMessage(await requestLang(), "unauthorized") }, { status: 401 });
+const fail = async (e: unknown, status = 400) => Response.json({ error: errorText(await requestLang(), e), reauth: e instanceof CalendarAuthError }, { status });
 
 /** The connected calendars, and whether Google is possible on this deployment. */
 export async function GET() {
   await connection(); // per request, never the build-time answer
   const user = await getUser();
-  if (!user) return unauthorized();
+  if (!user) return await unauthorized();
   const db = getServerDb();
   const links = await db.select().from(s.calendarLinks).where(eq(s.calendarLinks.userId, user.id));
   const [g] = await db
@@ -58,9 +60,9 @@ const Body = z.discriminatedUnion("action", [
 
 export async function POST(req: Request) {
   const user = await getUser();
-  if (!user) return unauthorized();
+  if (!user) return await unauthorized();
   const parsed = Body.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail(new Error("資料格式不對"));
+  if (!parsed.success) return fail(new CalendarError("invalidBody"));
   const b = parsed.data;
   const db = getServerDb();
   try {
@@ -73,16 +75,18 @@ export async function POST(req: Request) {
         const serverUrl = await checkCalDavUrl(b.serverUrl);
         const cfg = { serverUrl, username: b.username, password: b.password };
         let calendarUrl = b.calendarUrl;
+        // i18n: keep (a saved label or calendar name, stored data)
         let name = b.calendarName ?? "行事曆";
         if (calendarUrl === "new") {
           const made = await makeNookCalendar(cfg);
-          if (!made) throw new Error("這個伺服器不讓我們新增行事曆，請選一個現有的。");
+          if (!made) throw new CalendarError("calendar.serverNoCreate");
           calendarUrl = made;
+          // i18n: keep (a saved label or calendar name, stored data)
           name = "窩 Nook";
         } else {
           // only a calendar this account actually has
           const cals = await listCalDavCalendars(cfg);
-          if (!cals.some((c) => c.url === calendarUrl)) throw new Error("找不到這個行事曆");
+          if (!cals.some((c) => c.url === calendarUrl)) throw new CalendarError("calendar.calendarNotFound");
         }
         const host = new URL(serverUrl).hostname.replace(/^caldav\./, "");
         const id = uuid();
@@ -105,30 +109,29 @@ export async function POST(req: Request) {
         const token = await googleToken(user.id);
         const cals = await listGoogleCalendars(token);
         const target = cals.find((c) => c.id === b.calendarId && c.writable) ?? cals.find((c) => c.primary) ?? cals.find((c) => c.writable);
-        if (!target) throw new Error("這個 Google 帳號沒有可以寫入的行事曆。");
+        if (!target) throw new CalendarError("calendar.googleNoWritable");
         const read = (b.read ?? [target.id]).filter((id) => cals.some((c) => c.id === id));
         const existing = (await db.select().from(s.calendarLinks).where(eq(s.calendarLinks.userId, user.id))).find((l) => l.provider === "google");
         if (existing) return Response.json({ id: existing.id });
         const id = uuid();
-        await db
-          .insert(s.calendarLinks)
-          .values({
-            id,
-            userId: user.id,
-            provider: "google",
-            label: `Google · ${target.primary ? "主要行事曆" : target.name}`,
-            config: { calendarId: target.id, owned: "0", read: read.join("\n") },
-            createdAt: Date.now(),
-          });
+        await db.insert(s.calendarLinks).values({
+          id,
+          userId: user.id,
+          provider: "google",
+          // i18n: keep (a saved label or calendar name, stored data)
+          label: `Google · ${target.primary ? "主要行事曆" : target.name}`,
+          config: { calendarId: target.id, owned: "0", read: read.join("\n") },
+          createdAt: Date.now(),
+        });
         return Response.json({ id });
       }
       case "google-set": {
         const [link] = (await db.select().from(s.calendarLinks).where(eq(s.calendarLinks.userId, user.id))).filter((l) => l.provider === "google");
-        if (!link) throw new Error("還沒連結 Google 行事曆");
+        if (!link) throw new CalendarError("calendar.googleNotConnected");
         const token = await googleToken(user.id);
         const cals = await listGoogleCalendars(token);
         const target = cals.find((c) => c.id === b.calendarId && c.writable);
-        if (!target) throw new Error("不能寫入這個行事曆");
+        if (!target) throw new CalendarError("calendar.notWritable");
         const read = b.read.filter((id) => cals.some((c) => c.id === id));
         if (target.id !== link.config.calendarId) {
           // moving: take Nook's entries out of the old calendar first (nothing of the person's), then
@@ -140,6 +143,7 @@ export async function POST(req: Request) {
         }
         await db
           .update(s.calendarLinks)
+          // i18n: keep (a saved label or calendar name, stored data)
           .set({ label: `Google · ${target.primary ? "主要行事曆" : target.name}`, config: { calendarId: target.id, owned: "0", read: read.join("\n") } })
           .where(eq(s.calendarLinks.id, link.id));
         return Response.json({ ok: true });
@@ -148,9 +152,10 @@ export async function POST(req: Request) {
         // only the calendar Nook itself made ("窩 Nook"), never one of the person's
         const token = await googleToken(user.id);
         const cal = (await listGoogleCalendars(token)).find((c) => c.id === b.calendarId);
-        if (!cal || cal.name !== "窩 Nook" || cal.primary) throw new Error("只能刪除 Nook 自己建立的「窩 Nook」行事曆");
+        // i18n: keep (the calendar name Nook made and looks up by)
+        if (!cal || cal.name !== "窩 Nook" || cal.primary) throw new CalendarError("calendar.deleteNotOwn");
         const links = (await db.select().from(s.calendarLinks).where(eq(s.calendarLinks.userId, user.id))).filter((l) => l.provider === "google" && l.config.calendarId === cal.id);
-        if (links.length) throw new Error("Nook 還在寫入這個行事曆，先換一個寫入的行事曆");
+        if (links.length) throw new CalendarError("calendar.deleteInUse");
         await deleteGoogleCalendar(token, cal.id);
         return Response.json({ ok: true });
       }
@@ -171,6 +176,6 @@ export async function POST(req: Request) {
       }
     }
   } catch (e) {
-    return fail(e);
+    return await fail(e);
   }
 }

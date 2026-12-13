@@ -5,10 +5,12 @@ import * as s from "@/lib/db/schema";
 import { getAuth } from "@/lib/auth/server";
 import { uuid } from "@/lib/uuid";
 import { examPatch, plan, taskPatch, type ExamRow, type Mapping, type TaskRow } from "./engine";
-import { CalendarAuthError, type Adapter } from "./adapter";
+import { CalendarAuthError, CalendarError, type Adapter } from "./adapter";
 import { calDavAdapter } from "./caldav";
 import { googleAdapter } from "./google";
 import { open } from "./secret";
+import { userLang } from "@/i18n/server";
+import { errorText } from "@/i18n/errors";
 
 type Link = typeof s.calendarLinks.$inferSelect;
 
@@ -29,11 +31,11 @@ export async function googleToken(userId: string): Promise<string> {
     .select()
     .from(s.account)
     .where(and(eq(s.account.userId, userId), eq(s.account.providerId, "google")));
-  if (!acc) throw new CalendarAuthError("還沒連結 Google 帳號。");
-  if (!acc.scope?.includes("calendar")) throw new CalendarAuthError("Google 帳號還沒給行事曆權限。");
+  if (!acc) throw new CalendarAuthError("calendar.googleNotLinked");
+  if (!acc.scope?.includes("calendar")) throw new CalendarAuthError("calendar.googleNoCalendarScope");
   // Better Auth wants its own row id here (account.id), not Google's user id (account.accountId)
   const r = await getAuth().api.getAccessToken({ body: { accountId: acc.id, userId } });
-  if (!r?.accessToken) throw new CalendarAuthError("拿不到 Google 的存取權，請重新連結。");
+  if (!r?.accessToken) throw new CalendarAuthError("calendar.googleNoToken");
   return r.accessToken;
 }
 
@@ -57,7 +59,7 @@ export async function syncLink(userId: string, linkId: string, tz: string): Prom
     .select()
     .from(s.calendarLinks)
     .where(and(eq(s.calendarLinks.id, linkId), eq(s.calendarLinks.userId, userId)));
-  if (!link) return { ok: false, pushed: 0, pulled: 0, error: "找不到這個行事曆連結" };
+  if (!link) return { ok: false, pushed: 0, pulled: 0, error: errorText(await userLang(userId), new CalendarError("calendar.linkNotFound")) };
 
   let pushed = 0;
   let pulled = 0;
@@ -173,7 +175,8 @@ export async function syncLink(userId: string, linkId: string, tz: string): Prom
     return { ok: true, pushed, pulled };
   } catch (e) {
     const reauth = e instanceof CalendarAuthError;
-    const error = (e as Error)?.message || "同步失敗";
+    // the sync runs without a request: the error text is in the account's saved language
+    const error = errorText(await userLang(userId), e);
     await db.update(s.calendarLinks).set({ lastError: error }).where(eq(s.calendarLinks.id, link.id));
     return { ok: false, pushed, pulled, error, reauth };
   }

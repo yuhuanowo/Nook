@@ -78,6 +78,7 @@ Nook speaks Traditional Chinese (zh-TW, the source language) and English (en). T
 | 小工具 | Widgets |
 | 測驗 | Quiz |
 | 筆記 | Notes |
+| 放不下 | Won't fit here |
 
 Add new terms here when you settle one, so the next person uses the same word.
 

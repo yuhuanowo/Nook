@@ -1,6 +1,6 @@
 "use client";
 
-import { useMountedTranslations } from "@/engines/scene/text";
+import { useMountedTranslations } from "@/engines/scene/text-hooks";
 import { IconButton, Popover, PopoverContent, PopoverTrigger, Slider, Switch } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import type { SoundId } from "@/engines/bridge/types";

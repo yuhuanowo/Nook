@@ -1087,7 +1087,7 @@
       "search": "Search widgets",
       "hint": "Drag to arrange, drag the corner to resize. Esc to finish",
       "add": "Add “{name}” ({size})",
-      "noRoom": "{size} · No room here"
+      "noRoom": "{size} · Won't fit here"
     },
     "layer": {
       "widget": "Widget",
@@ -1802,7 +1802,8 @@
       "searchCity": "Search for a city",
       "search": "Search",
       "notFound": "Nothing found. Try another spelling.",
-      "joiner": ", "
+      "joiner": ", ",
+      "attribution": "Source: Central Weather Administration (CWA), Taiwan, open data"
     }
   },
   "mixer": {
@@ -2324,6 +2325,102 @@
       "hour": "{h} h",
       "hourMin": "{h} h {m} min",
       "min": "{n} min"
+    }
+  },
+  "join": {
+    "title": "Study together · Nook",
+    "description": "A friend invited you to study together on Nook: one Pomodoro timer, one window, no camera needed."
+  },
+  "spotify": {
+    "connecting": "Connecting to Spotify…",
+    "cancelled": "You cancelled signing in to Spotify.",
+    "interrupted": "Sign-in was interrupted. Go back to Nook and try again.",
+    "failed": "Couldn't sign in to Spotify ({error}).",
+    "back": "Back to Nook"
+  },
+  "print": {
+    "preparing": "Getting ready to print…",
+    "notFound": "Couldn't find this item. You may need to sign in first.",
+    "meta": "Nook · {date}",
+    "metaSources": "Nook · {date} · Sources: {list}",
+    "sourcePage": "{name} p.{page}",
+    "joiner": ", ",
+    "trueFalse": "(true / false)",
+    "answers": "Answers and explanations"
+  },
+  "app": {
+    "name": "Nook",
+    "description": "An immersive online study room: rain, candlelight and a Pomodoro timer."
+  },
+  "date": {
+    "weekday": {
+      "sun": "Su",
+      "mon": "Mo",
+      "tue": "Tu",
+      "wed": "We",
+      "thu": "Th",
+      "fri": "Fr",
+      "sat": "Sa"
+    },
+    "prev": "Previous month",
+    "next": "Next month",
+    "today": "Today",
+    "grid": "Choose a date",
+    "clear": "Clear",
+    "month": "{month}",
+    "yearMonth": "{month} {y}"
+  },
+  "api": {
+    "unauthorized": "Sign in first.",
+    "invalidBody": "The data isn't in the right format.",
+    "server": "Something went wrong on the server. Try again later.",
+    "roomsFull": "Too many study rooms are open right now. Try again later.",
+    "roomTryAgain": "Couldn't open a new room. Try again.",
+    "social": {
+      "code": "Couldn't make a friend code. Try again.",
+      "friendCodeNotFound": "Couldn't find this friend code.",
+      "self": "That's your own friend code.",
+      "friendLimit": "You can have up to {max} friends.",
+      "inviteGone": "This invite is no longer open.",
+      "groupCodeNotFound": "Couldn't find this group invite code.",
+      "groupLimit": "You can join up to {max} groups.",
+      "groupFull": "This group is full ({max} people).",
+      "groupNotFound": "That group doesn't exist.",
+      "ownerOnly": "Only the group's creator can change it.",
+      "invalid": "That isn't in the right format."
+    },
+    "calendar": {
+      "googleNotLinked": "Connect a Google account first.",
+      "googleNoCalendarScope": "This Google account hasn't given calendar access yet.",
+      "googleNoToken": "Couldn't get access to Google. Connect it again.",
+      "googleRevoked": "Google refused access. The permission may have been revoked. Connect it again.",
+      "googleStatus": "Google Calendar answered with {status}.",
+      "googleNoWritable": "This Google account has no calendar Nook can write to.",
+      "googleNotConnected": "Google Calendar isn't connected yet.",
+      "linkNotFound": "Couldn't find this calendar link.",
+      "syncFailed": "Sync failed.",
+      "caldavAuth": "The username or password is wrong. iCloud needs an app-specific password.",
+      "caldavUnreachable": "Couldn't reach this calendar server: {msg}",
+      "caldavRevoked": "The calendar refused access. The password may have been revoked.",
+      "noCalendarChosen": "Choose a calendar to sync first.",
+      "eventCreateFailed": "Couldn't add the event ({status}).",
+      "eventUpdateFailed": "Couldn't update the event ({status}).",
+      "eventDeleteFailed": "Couldn't delete the event ({status}).",
+      "serverNoCreate": "This server won't let us add a calendar. Pick one that already exists.",
+      "calendarNotFound": "Couldn't find this calendar.",
+      "notWritable": "Nook can't write to this calendar.",
+      "deleteNotOwn": "Only the calendar Nook made itself (窩 Nook) can be deleted.",
+      "deleteInUse": "Nook is still writing to this calendar. Switch to another one first.",
+      "primary": "Main calendar"
+    },
+    "weekCard": {
+      "title": "This week in Nook",
+      "studied": "Studied on {studied} of 7 days",
+      "streak": ", {streak}-day streak",
+      "hours": "{h} h",
+      "hoursMinutes": "{h} h {m} min",
+      "minutes": "{m} min",
+      "brand": "Nook"
     }
   }
 }

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { getUser } from "@/lib/auth/session";
+import { requestLang } from "@/i18n/server";
+import { apiMessage, errorText } from "@/i18n/errors";
 import { SocialError, acceptFriend, addFriend, createGroup, joinGroup, leaveGroup, removeFriend, socialState, updateGroup } from "@/lib/social/server";
 
 /*
@@ -9,7 +11,11 @@ import { SocialError, acceptFriend, addFriend, createGroup, joinGroup, leaveGrou
  */
 
 const Name = z.string().trim().min(1).max(40);
-const Goal = z.number().int().min(0).max(100 * 60);
+const Goal = z
+  .number()
+  .int()
+  .min(0)
+  .max(100 * 60);
 const Id = z.string().min(1).max(64);
 const Code = z.string().trim().min(4).max(20);
 
@@ -28,10 +34,11 @@ const tz = (req: Request) => {
   return Number.isFinite(n) && Math.abs(n) <= 14 * 60 ? Math.round(n) : 480;
 };
 
-const fail = (e: unknown) => {
-  if (e instanceof SocialError) return Response.json({ error: e.code, message: e.message }, { status: e.status });
+const fail = async (e: unknown) => {
+  const lang = await requestLang();
+  if (e instanceof SocialError) return Response.json({ error: e.code, message: errorText(lang, e) }, { status: e.status });
   console.error("[nook] social", e);
-  return Response.json({ error: "server", message: "伺服器出錯了，請稍後再試。" }, { status: 500 });
+  return Response.json({ error: "server", message: apiMessage(lang, "server") }, { status: 500 });
 };
 
 export async function GET(req: Request) {
@@ -41,7 +48,7 @@ export async function GET(req: Request) {
   try {
     return Response.json(await socialState(user.id, tz(req)));
   } catch (e) {
-    return fail(e);
+    return await fail(e);
   }
 }
 
@@ -50,7 +57,7 @@ export async function POST(req: Request) {
   const user = await getUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
   const parsed = Action.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "invalid", message: "格式不對。" }, { status: 400 });
+  if (!parsed.success) return Response.json({ error: "invalid", message: apiMessage(await requestLang(), "social.invalid") }, { status: 400 });
   const a = parsed.data;
   try {
     if (a.action === "add-friend") await addFriend(user.id, a.code);

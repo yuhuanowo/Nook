@@ -1,6 +1,6 @@
 import { DAVClient, type DAVCalendar } from "tsdav";
 import { parseICS, toICS } from "./ical";
-import { CalendarAuthError, type Adapter } from "./adapter";
+import { CalendarAuthError, CalendarError, type Adapter } from "./adapter";
 import type { RemoteItem } from "./engine";
 
 export interface CalDavConfig {
@@ -29,8 +29,8 @@ async function client(cfg: CalDavConfig) {
     return c;
   } catch (e) {
     const msg = String((e as Error)?.message ?? e);
-    if (/401|403|unauthori[sz]ed|forbidden|invalid credentials/i.test(msg)) throw new CalendarAuthError("帳號或密碼不對（iCloud 要用 App 專用密碼）。");
-    throw new Error(`連不上這個行事曆伺服器：${msg}`);
+    if (/401|403|unauthori[sz]ed|forbidden|invalid credentials/i.test(msg)) throw new CalendarAuthError("calendar.caldavAuth");
+    throw new CalendarError("calendar.caldavUnreachable", { msg });
   }
 }
 
@@ -38,9 +38,12 @@ async function client(cfg: CalDavConfig) {
 export async function listCalDavCalendars(cfg: CalDavConfig) {
   const c = await client(cfg);
   const cals = await c.fetchCalendars();
-  return cals
-    .filter((x) => !x.components || x.components.includes("VEVENT"))
-    .map((x) => ({ url: x.url, name: typeof x.displayName === "string" && x.displayName ? x.displayName : (x.url.split("/").filter(Boolean).pop() ?? "行事曆"), color: x.calendarColor }));
+  return (
+    cals
+      .filter((x) => !x.components || x.components.includes("VEVENT"))
+      // i18n: keep (a fallback calendar name; it is saved as the link's label)
+      .map((x) => ({ url: x.url, name: typeof x.displayName === "string" && x.displayName ? x.displayName : (x.url.split("/").filter(Boolean).pop() ?? "行事曆"), color: x.calendarColor }))
+  );
 }
 
 /** Make a "窩 Nook" calendar if the server allows it (iCloud, Radicale, Nextcloud do). */
@@ -51,6 +54,7 @@ export async function makeNookCalendar(cfg: CalDavConfig): Promise<string | null
   const url = `${home.endsWith("/") ? home : home + "/"}nook-${Math.random().toString(36).slice(2, 8)}/`;
   try {
     // tsdav reports a refused MKCALENDAR in the response, it doesn't throw
+    // i18n: keep (the name of the calendar Nook makes, which is stored data)
     const r = await c.makeCalendar({ url, props: { displayname: "窩 Nook" } as never });
     return r.every((x) => x.ok) ? url : null;
   } catch {
@@ -59,12 +63,12 @@ export async function makeNookCalendar(cfg: CalDavConfig): Promise<string | null
 }
 
 export async function calDavAdapter(cfg: CalDavConfig): Promise<Adapter> {
-  if (!cfg.calendarUrl) throw new Error("還沒選要同步的行事曆");
+  if (!cfg.calendarUrl) throw new CalendarError("calendar.noCalendarChosen");
   const c = await client(cfg);
   const calendar = { url: cfg.calendarUrl } as DAVCalendar;
-  const ok = (r: Response, what: string) => {
-    if (r.status === 401 || r.status === 403) throw new CalendarAuthError("行事曆拒絕了（密碼可能被撤銷）。");
-    if (!r.ok && r.status !== 404) throw new Error(`${what}失敗（${r.status}）`);
+  const ok = (r: Response, what: "Create" | "Update" | "Delete") => {
+    if (r.status === 401 || r.status === 403) throw new CalendarAuthError("calendar.caldavRevoked");
+    if (!r.ok && r.status !== 404) throw new CalendarError(`calendar.event${what}Failed`, { status: r.status });
   };
   return {
     async list(range) {
@@ -81,17 +85,17 @@ export async function calDavAdapter(cfg: CalDavConfig): Promise<Adapter> {
     async create(ev) {
       const filename = `${ev.uid}.ics`;
       const r = await c.createCalendarObject({ calendar, filename, iCalString: toICS(ev) });
-      ok(r, "新增事件");
+      ok(r, "Create");
       return { remoteId: new URL(filename, cfg.calendarUrl!.endsWith("/") ? cfg.calendarUrl : cfg.calendarUrl + "/").href, etag: r.headers.get("etag") ?? "" };
     },
     async update(remoteId, etag, ev) {
       const r = await c.updateCalendarObject({ calendarObject: { url: remoteId, data: toICS(ev), etag: etag || undefined } });
-      ok(r, "更新事件");
+      ok(r, "Update");
       return { etag: r.headers.get("etag") ?? "" };
     },
     async remove(remoteId, etag) {
       const r = await c.deleteCalendarObject({ calendarObject: { url: remoteId, etag: etag || undefined } });
-      ok(r, "刪除事件");
+      ok(r, "Delete");
     },
   };
 }

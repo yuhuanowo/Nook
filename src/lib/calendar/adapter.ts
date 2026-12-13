@@ -13,5 +13,18 @@ export interface Adapter {
   remove(remoteId: string, etag: string): Promise<void>;
 }
 
+/**
+ * A calendar failure as a catalogue key (`api.<key>`, values filled in): the lib has no language, the route
+ * or the background sync turns it into text (src/i18n/errors.ts).
+ */
+export class CalendarError extends Error {
+  constructor(
+    public key: string,
+    public values?: Record<string, string | number>,
+  ) {
+    super(key);
+  }
+}
+
 /** The service said no in a way the person can fix (wrong password, revoked access…). */
-export class CalendarAuthError extends Error {}
+export class CalendarAuthError extends CalendarError {}

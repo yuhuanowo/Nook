@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useMountedTranslations, useSceneText } from "@/engines/scene/text";
+import { useMountedTranslations, useSceneText } from "@/engines/scene/text-hooks";
 import { effectiveTime, effectiveWeather, skyAt, defaultLocation } from "@/engines/bridge/derive";
 import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { SpritePlayer, type Placement } from "@/engines/scene/sprite/player";

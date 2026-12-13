@@ -1,6 +1,6 @@
 "use client";
 
-import { useMountedTranslations, useSceneText } from "@/engines/scene/text";
+import { useMountedTranslations, useSceneText } from "@/engines/scene/text-hooks";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { MeshGradient } from "@paper-design/shaders-react";
 import type { PaperShaderElement } from "@paper-design/shaders";

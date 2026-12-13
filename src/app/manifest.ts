@@ -1,15 +1,18 @@
 import type { MetadataRoute } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const t = await getTranslations("app");
+  const locale = await getLocale();
   return {
-    name: "窩 Nook",
+    name: t("name"),
     short_name: "Nook",
-    description: "沉浸式線上自習室：雨聲、燭光、番茄鐘。",
+    description: t("description"),
     start_url: "/",
     display: "standalone",
     background_color: "#000000",
     theme_color: "#000000",
-    lang: "zh-Hant",
+    lang: locale === "en" ? "en" : "zh-Hant",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

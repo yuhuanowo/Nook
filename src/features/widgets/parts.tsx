@@ -4,7 +4,7 @@ import type { useTranslations } from "next-intl";
 import { cn } from "@yuhuanowo/yunui";
 import type { SizeKey, WidgetId, WidgetKey, WidgetOpts } from "./store";
 import type { Size } from "./grid";
-import type { CityId } from "./w-time";
+import type { DefaultPlace } from "@/engines/bridge/derive";
 
 /** the widgets catalogue as a translator: inside a component, `useTranslations("widgets")`; a label function takes it */
 export type WT = ReturnType<typeof useTranslations<"widgets">>;
@@ -18,39 +18,10 @@ export const SIZES: Record<SizeKey, Size> = {
 /** catalogue keys for the weekdays, by JS day number (0 = Sunday) */
 export const WEEK_KEYS = ["d0", "d1", "d2", "d3", "d4", "d5", "d6"] as const;
 
-// the guessed place (the bridge's time-zone table names it in Chinese) as a catalogue city, so English reads Taipei
-// i18n: keep-block
-const GUESSED_CITY: Record<string, CityId> = {
-  台北: "taipei",
-  東京: "tokyo",
-  首爾: "seoul",
-  上海: "shanghai",
-  香港: "hongkong",
-  澳門: "macau",
-  新加坡: "singapore",
-  吉隆坡: "kualalumpur",
-  曼谷: "bangkok",
-  馬尼拉: "manila",
-  新德里: "delhi",
-  倫敦: "london",
-  巴黎: "paris",
-  柏林: "berlin",
-  紐約: "newyork",
-  芝加哥: "chicago",
-  丹佛: "denver",
-  洛杉磯: "losangeles",
-  溫哥華: "vancouver",
-  多倫多: "toronto",
-  雪梨: "sydney",
-  墨爾本: "melbourne",
-  奧克蘭: "auckland",
-  中壢: "zhongli",
-};
-
-/** a place name for display: a guessed city is translated, anything else (a searched or located name) is shown as it is */
-export function placeText(t: WT, name: string, guessed: boolean): string {
-  const id = guessed ? GUESSED_CITY[name] : undefined;
-  return id ? t(`cities.${id}`) : name;
+/** a default place's name: its catalogue city, translated, or the time zone's own name (a proper name, shown as it is) */
+export function defaultPlaceName(t: WT, p: DefaultPlace): string {
+  // the city ids are the catalogue keys (see DefaultPlace); the template is typed as a plain string here
+  return p.city ? t(`cities.${p.city}` as Parameters<WT>[0]) : p.zone;
 }
 
 /** a duration in words: "45 分" · "2 小時" · "5 小時 20 分" (rounded to the minute) */

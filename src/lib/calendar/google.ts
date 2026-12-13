@@ -1,4 +1,4 @@
-import { CalendarAuthError, type Adapter } from "./adapter";
+import { CalendarAuthError, CalendarError, type Adapter } from "./adapter";
 import type { CalEvent } from "./ical";
 import type { RemoteItem } from "./engine";
 
@@ -19,9 +19,9 @@ type GEvent = {
 
 async function call<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
   const r = await fetch(API + path, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json", ...(init.headers ?? {}) } });
-  if (r.status === 401 || r.status === 403) throw new CalendarAuthError("Google 拒絕了（權限可能被撤銷），請重新連結。");
+  if (r.status === 401 || r.status === 403) throw new CalendarAuthError("calendar.googleRevoked");
   if (r.status === 404 || r.status === 410) return null as T;
-  if (!r.ok) throw new Error(`Google 行事曆回應 ${r.status}`);
+  if (!r.ok) throw new CalendarError("calendar.googleStatus", { status: r.status });
   return r.status === 204 ? (null as T) : ((await r.json()) as T);
 }
 
@@ -59,6 +59,7 @@ export async function listGoogleEvents(token: string, calendarId: string, from: 
     for (const g of l?.items ?? []) {
       if (g.status === "cancelled" || g.extendedProperties?.private?.nookId) continue;
       const ev = fromGoogle(g);
+      // i18n: keep (a fallback title, saved with the event as data)
       if (ev) out.push({ id: g.id, title: ev.summary || "（沒有標題）", allDay: ev.allDay, start: ev.start, end: ev.end });
     }
     page = l?.nextPageToken;
@@ -71,16 +72,18 @@ export async function deleteGoogleCalendar(token: string, calendarId: string) {
   await call(token, `/calendars/${encodeURIComponent(calendarId)}`, { method: "DELETE" });
 }
 
-/** Find the "窩 Nook" calendar, or make it. */
+/** Find the "窩 Nook" calendar, or make it. (The name is an identity Google matches on, not UI text.) */
 export async function ensureNookCalendar(token: string): Promise<string> {
   type List = { items: { id: string; summary: string }[]; nextPageToken?: string };
   let page: string | undefined;
   do {
     const l = await call<List>(token, `/users/me/calendarList?maxResults=250${page ? `&pageToken=${page}` : ""}`);
+    // i18n: keep (the calendar's name, which Nook looks up by)
     const hit = l?.items.find((c) => c.summary === "窩 Nook");
     if (hit) return hit.id;
     page = l?.nextPageToken;
   } while (page);
+  // i18n: keep (the name and description Nook writes into the calendar it makes; stored data)
   const made = await call<{ id: string }>(token, "/calendars", { method: "POST", body: JSON.stringify({ summary: "窩 Nook", description: "窩 Nook 的考試與任務" }) });
   return made.id;
 }

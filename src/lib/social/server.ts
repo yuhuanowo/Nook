@@ -9,13 +9,15 @@ const MAX_FRIENDS = 200;
 const MAX_GROUPS = 20;
 const MAX_GROUP_SIZE = 50;
 
+/** A social failure: `key` is a path in the `api` catalogue (social.<name>), `values` fill it in. */
 export class SocialError extends Error {
   constructor(
     public code: string,
-    message: string,
+    public key: string,
     public status = 400,
+    public values?: Record<string, number>,
   ) {
-    super(message);
+    super(key);
   }
 }
 
@@ -24,16 +26,12 @@ export async function ensureProfile(db: Db, userId: string) {
   const [row] = await db.select().from(s.profiles).where(eq(s.profiles.userId, userId));
   if (row) return row;
   for (let i = 0; i < 5; i++) {
-    const [made] = await db
-      .insert(s.profiles)
-      .values({ userId, friendCode: makeCode(), createdAt: Date.now() })
-      .onConflictDoNothing()
-      .returning();
+    const [made] = await db.insert(s.profiles).values({ userId, friendCode: makeCode(), createdAt: Date.now() }).onConflictDoNothing().returning();
     if (made) return made;
     const [again] = await db.select().from(s.profiles).where(eq(s.profiles.userId, userId));
     if (again) return again;
   }
-  throw new SocialError("code", "無法建立好友碼，請再試一次。", 500);
+  throw new SocialError("code", "social.code", 500);
 }
 
 /** Focus minutes per user since `from` (and since `today`), from synced sessions. */
@@ -47,14 +45,7 @@ async function minutes(db: Db, ids: string[], from: number, today: number) {
       today: sql<number>`coalesce(sum(case when ${s.focusSessions.startedAt} >= ${today} then ${s.focusSessions.durationMs} else 0 end), 0)`,
     })
     .from(s.focusSessions)
-    .where(
-      and(
-        inArray(s.focusSessions.userId, ids),
-        eq(s.focusSessions.phase, "focus"),
-        gte(s.focusSessions.startedAt, from),
-        isNull(s.focusSessions.deletedAt),
-      ),
-    )
+    .where(and(inArray(s.focusSessions.userId, ids), eq(s.focusSessions.phase, "focus"), gte(s.focusSessions.startedAt, from), isNull(s.focusSessions.deletedAt)))
     .groupBy(s.focusSessions.userId);
   for (const r of rows) out.set(r.userId!, { week: Math.round(Number(r.week) / 60_000), today: Math.round(Number(r.today) / 60_000) });
   return out;
@@ -122,10 +113,13 @@ export async function addFriend(userId: string, rawCode: string) {
   const db = getServerDb();
   const code = normaliseCode(rawCode);
   const [target] = await db.select().from(s.profiles).where(eq(s.profiles.friendCode, code));
-  if (!target) throw new SocialError("not-found", "找不到這個好友碼。", 404);
-  if (target.userId === userId) throw new SocialError("self", "這是你自己的好友碼。");
-  const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(s.friendships).where(eq(s.friendships.userId, userId));
-  if (Number(n) >= MAX_FRIENDS) throw new SocialError("limit", `好友上限是 ${MAX_FRIENDS} 位。`);
+  if (!target) throw new SocialError("not-found", "social.friendCodeNotFound", 404);
+  if (target.userId === userId) throw new SocialError("self", "social.self");
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(s.friendships)
+    .where(eq(s.friendships.userId, userId));
+  if (Number(n) >= MAX_FRIENDS) throw new SocialError("limit", "social.friendLimit", 400, { max: MAX_FRIENDS });
   const now = Date.now();
   return db.transaction(async (tx) => {
     const [theirs] = await tx
@@ -134,7 +128,10 @@ export async function addFriend(userId: string, rawCode: string) {
       .where(and(eq(s.friendships.userId, target.userId), eq(s.friendships.friendId, userId)));
     if (theirs) {
       // they already asked: adding them back is accepting
-      await tx.update(s.friendships).set({ status: "accepted" }).where(and(eq(s.friendships.userId, target.userId), eq(s.friendships.friendId, userId)));
+      await tx
+        .update(s.friendships)
+        .set({ status: "accepted" })
+        .where(and(eq(s.friendships.userId, target.userId), eq(s.friendships.friendId, userId)));
       await tx
         .insert(s.friendships)
         .values({ userId, friendId: target.userId, status: "accepted", createdAt: now })
@@ -154,7 +151,7 @@ export async function acceptFriend(userId: string, otherId: string) {
       .set({ status: "accepted" })
       .where(and(eq(s.friendships.userId, otherId), eq(s.friendships.friendId, userId)))
       .returning();
-    if (!req) throw new SocialError("not-found", "這個邀請已經不在了。", 404);
+    if (!req) throw new SocialError("not-found", "social.inviteGone", 404);
     await tx
       .insert(s.friendships)
       .values({ userId, friendId: otherId, status: "accepted", createdAt: Date.now() })
@@ -165,24 +162,20 @@ export async function acceptFriend(userId: string, otherId: string) {
 /** Unfriend, decline or cancel: removes the link both ways. */
 export async function removeFriend(userId: string, otherId: string) {
   const db = getServerDb();
-  await db
-    .delete(s.friendships)
-    .where(
-      or(
-        and(eq(s.friendships.userId, userId), eq(s.friendships.friendId, otherId)),
-        and(eq(s.friendships.userId, otherId), eq(s.friendships.friendId, userId)),
-      ),
-    );
+  await db.delete(s.friendships).where(or(and(eq(s.friendships.userId, userId), eq(s.friendships.friendId, otherId)), and(eq(s.friendships.userId, otherId), eq(s.friendships.friendId, userId))));
 }
 
 async function groupCount(db: Db, userId: string) {
-  const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(s.groupMembers).where(eq(s.groupMembers.userId, userId));
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(s.groupMembers)
+    .where(eq(s.groupMembers.userId, userId));
   return Number(n);
 }
 
 export async function createGroup(userId: string, name: string, weeklyGoalMinutes: number) {
   const db = getServerDb();
-  if ((await groupCount(db, userId)) >= MAX_GROUPS) throw new SocialError("limit", `最多加入 ${MAX_GROUPS} 個群組。`);
+  if ((await groupCount(db, userId)) >= MAX_GROUPS) throw new SocialError("limit", "social.groupLimit", 400, { max: MAX_GROUPS });
   const id = crypto.randomUUID();
   const now = Date.now();
   await db.transaction(async (tx) => {
@@ -194,11 +187,17 @@ export async function createGroup(userId: string, name: string, weeklyGoalMinute
 
 export async function joinGroup(userId: string, rawCode: string) {
   const db = getServerDb();
-  const [g] = await db.select().from(s.groups).where(eq(s.groups.inviteCode, normaliseCode(rawCode)));
-  if (!g) throw new SocialError("not-found", "找不到這個群組邀請碼。", 404);
-  if ((await groupCount(db, userId)) >= MAX_GROUPS) throw new SocialError("limit", `最多加入 ${MAX_GROUPS} 個群組。`);
-  const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(s.groupMembers).where(eq(s.groupMembers.groupId, g.id));
-  if (Number(n) >= MAX_GROUP_SIZE) throw new SocialError("full", `這個群組已滿（${MAX_GROUP_SIZE} 人）。`);
+  const [g] = await db
+    .select()
+    .from(s.groups)
+    .where(eq(s.groups.inviteCode, normaliseCode(rawCode)));
+  if (!g) throw new SocialError("not-found", "social.groupCodeNotFound", 404);
+  if ((await groupCount(db, userId)) >= MAX_GROUPS) throw new SocialError("limit", "social.groupLimit", 400, { max: MAX_GROUPS });
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(s.groupMembers)
+    .where(eq(s.groupMembers.groupId, g.id));
+  if (Number(n) >= MAX_GROUP_SIZE) throw new SocialError("full", "social.groupFull", 400, { max: MAX_GROUP_SIZE });
   await db.insert(s.groupMembers).values({ groupId: g.id, userId, role: "member", joinedAt: Date.now() }).onConflictDoNothing();
   return g.id;
 }
@@ -215,7 +214,10 @@ export async function leaveGroup(userId: string, groupId: string) {
     if (!next) await tx.delete(s.groups).where(eq(s.groups.id, groupId));
     else {
       await tx.update(s.groups).set({ ownerId: next.userId }).where(eq(s.groups.id, groupId));
-      await tx.update(s.groupMembers).set({ role: "owner" }).where(and(eq(s.groupMembers.groupId, groupId), eq(s.groupMembers.userId, next.userId)));
+      await tx
+        .update(s.groupMembers)
+        .set({ role: "owner" })
+        .where(and(eq(s.groupMembers.groupId, groupId), eq(s.groupMembers.userId, next.userId)));
     }
   });
 }
@@ -223,8 +225,8 @@ export async function leaveGroup(userId: string, groupId: string) {
 export async function updateGroup(userId: string, groupId: string, patch: { name?: string; weeklyGoalMinutes?: number; newInvite?: boolean }) {
   const db = getServerDb();
   const [g] = await db.select().from(s.groups).where(eq(s.groups.id, groupId));
-  if (!g) throw new SocialError("not-found", "群組不存在。", 404);
-  if (g.ownerId !== userId) throw new SocialError("owner-only", "只有群組建立者可以修改。", 403);
+  if (!g) throw new SocialError("not-found", "social.groupNotFound", 404);
+  if (g.ownerId !== userId) throw new SocialError("owner-only", "social.ownerOnly", 403);
   await db
     .update(s.groups)
     .set({

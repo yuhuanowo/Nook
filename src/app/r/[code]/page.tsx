@@ -4,11 +4,12 @@ import { notFound } from "next/navigation";
 import { Room } from "@/features/room/Room";
 import { SceneStage } from "@/features/scene/SceneStage";
 import { RoomCode } from "@/lib/rooms/protocol";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = {
-  title: "一起讀・Nook 窩",
-  description: "朋友邀你來 Nook 一起讀書：同一個番茄鐘、同一扇窗，不用開鏡頭。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("join");
+  return { title: t("title"), description: t("description") };
+}
 
 async function JoinRoom({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;

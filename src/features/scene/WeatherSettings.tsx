@@ -8,7 +8,7 @@ import { useBridge } from "@/engines/bridge/store";
 import { defaultLocation } from "@/engines/bridge/derive";
 import { useTranslations } from "next-intl";
 import { tr } from "@/i18n/translator";
-import { placeText } from "@/features/widgets/parts";
+import { defaultPlaceName } from "@/features/widgets/parts";
 
 const WEATHER = [
   { value: "clear", icon: Sun },
@@ -34,7 +34,7 @@ export function useWeatherPlaceInfo(): { name: string; how: PlaceHow } {
   const tt = useTranslations("scene");
   const wt = useTranslations("widgets");
   const location = useBridge((s) => s.location);
-  if (!location) return { name: placeText(wt, defaultLocation().name, true), how: "guess" };
+  if (!location) return { name: defaultPlaceName(wt, defaultLocation()), how: "guess" };
   const how: PlaceHow = location.source === "search" ? "search" : "gps";
   const named = location.name && location.name !== "你的位置" /* i18n: keep (the saved name of an unnamed position) */ ? location.name : null;
   return { name: named ?? tt("weather.located"), how };
@@ -102,6 +102,8 @@ export function WeatherSettings() {
           <Place />
         </SettingsGroup>
       )}
+      {/* CWA open data asks for its credit to be shown where the weather is */}
+      <p className="px-1 text-xs text-muted-foreground">{tt("weather.attribution")}</p>
       <SettingsGroup title={tt("weather.sound")}>
         <SettingRow
           title={tt("weather.rainSound")}

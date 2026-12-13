@@ -56,7 +56,18 @@ export function AccountPane() {
     await useSessionUser.getState().refresh();
   };
 
-  if (status && !status.enabled && !user) return <EmptyState icon={<UserRound className="size-5" />} title={t("pane.closedTitle")} description={t("pane.closedDesc")} />;
+  if (status && !status.enabled && !user)
+    return (
+      <EmptyState
+        icon={
+          <IconTile size={36}>
+            <UserRound />
+          </IconTile>
+        }
+        title={t("pane.closedTitle")}
+        description={t("pane.closedDesc")}
+      />
+    );
 
   // one page, one order: who you are → this account across devices → what's linked → what's kept → leaving
   return (

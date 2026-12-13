@@ -16,7 +16,6 @@ import { clamp01, wmoToInfo } from "./wmo";
  *     RainfallElement.{Now,Past10Min,Past1hr,...}.Precipitation
  *   Missing values are "-99" (or "-98" no rain for 6h, "T" trace, "X" broken).
  */
-export const CWA_ATTRIBUTION = "資料來源：交通部中央氣象署 (CWA) 開放資料平臺";
 
 const CWA_URL = "https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0003-001";
 /** Taiwan + Penghu/Kinmen/Matsu. */
@@ -111,6 +110,7 @@ interface TextWeather {
   intensity: number;
 }
 
+// i18n: keep-block (matches CWA's own Chinese weather words, which is data, not UI text)
 /** CWA "Weather" text = cloud (晴/多雲/陰) + phenomenon (有雨, 有雷雨, 有霧…). */
 export function parseCwaWeatherText(text: string | undefined | null): TextWeather | null {
   const t = (text ?? "").trim();

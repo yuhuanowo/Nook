@@ -1802,7 +1802,8 @@
       "searchCity": "搜尋城市",
       "search": "搜尋",
       "notFound": "找不到，換個寫法試試。",
-      "joiner": "，"
+      "joiner": "，",
+      "attribution": "資料來源：交通部中央氣象署 (CWA) 開放資料平臺"
     }
   },
   "mixer": {
@@ -2324,6 +2325,102 @@
       "hour": "{h} 小時",
       "hourMin": "{h} 小時 {m} 分",
       "min": "{n} 分"
+    }
+  },
+  "join": {
+    "title": "一起讀・Nook 窩",
+    "description": "朋友邀你來 Nook 一起讀書：同一個番茄鐘、同一扇窗，不用開鏡頭。"
+  },
+  "spotify": {
+    "connecting": "正在連上 Spotify…",
+    "cancelled": "你取消了 Spotify 登入。",
+    "interrupted": "登入流程中斷了，請回到 Nook 再試一次。",
+    "failed": "Spotify 登入失敗（{error}）。",
+    "back": "回到 Nook"
+  },
+  "print": {
+    "preparing": "準備列印…",
+    "notFound": "找不到這份資料（可能要先登入）。",
+    "meta": "窩 Nook · {date}",
+    "metaSources": "窩 Nook · {date} · 出處：{list}",
+    "sourcePage": "{name} p.{page}",
+    "joiner": "、",
+    "trueFalse": "（對／錯）",
+    "answers": "答案與解析"
+  },
+  "app": {
+    "name": "窩 Nook",
+    "description": "沉浸式線上自習室：雨聲、燭光、番茄鐘。"
+  },
+  "date": {
+    "weekday": {
+      "sun": "日",
+      "mon": "一",
+      "tue": "二",
+      "wed": "三",
+      "thu": "四",
+      "fri": "五",
+      "sat": "六"
+    },
+    "prev": "上個月",
+    "next": "下個月",
+    "today": "今天",
+    "grid": "選日期",
+    "clear": "清除",
+    "month": "{month} 月",
+    "yearMonth": "{y} 年 {month} 月"
+  },
+  "api": {
+    "unauthorized": "請先登入",
+    "invalidBody": "資料格式不對",
+    "server": "伺服器出錯了，請稍後再試。",
+    "roomsFull": "現在開著的讀書房太多了，請稍後再試。",
+    "roomTryAgain": "沒能開出新房間，請再試一次。",
+    "social": {
+      "code": "無法建立好友碼，請再試一次。",
+      "friendCodeNotFound": "找不到這個好友碼。",
+      "self": "這是你自己的好友碼。",
+      "friendLimit": "好友上限是 {max} 位。",
+      "inviteGone": "這個邀請已經不在了。",
+      "groupCodeNotFound": "找不到這個群組邀請碼。",
+      "groupLimit": "最多加入 {max} 個群組。",
+      "groupFull": "這個群組已滿（{max} 人）。",
+      "groupNotFound": "群組不存在。",
+      "ownerOnly": "只有群組建立者可以修改。",
+      "invalid": "格式不對。"
+    },
+    "calendar": {
+      "googleNotLinked": "還沒連結 Google 帳號。",
+      "googleNoCalendarScope": "Google 帳號還沒給行事曆權限。",
+      "googleNoToken": "拿不到 Google 的存取權，請重新連結。",
+      "googleRevoked": "Google 拒絕了（權限可能被撤銷），請重新連結。",
+      "googleStatus": "Google 行事曆回應 {status}",
+      "googleNoWritable": "這個 Google 帳號沒有可以寫入的行事曆。",
+      "googleNotConnected": "還沒連結 Google 行事曆",
+      "linkNotFound": "找不到這個行事曆連結",
+      "syncFailed": "同步失敗",
+      "caldavAuth": "帳號或密碼不對（iCloud 要用 App 專用密碼）。",
+      "caldavUnreachable": "連不上這個行事曆伺服器：{msg}",
+      "caldavRevoked": "行事曆拒絕了（密碼可能被撤銷）。",
+      "noCalendarChosen": "還沒選要同步的行事曆",
+      "eventCreateFailed": "新增事件失敗（{status}）",
+      "eventUpdateFailed": "更新事件失敗（{status}）",
+      "eventDeleteFailed": "刪除事件失敗（{status}）",
+      "serverNoCreate": "這個伺服器不讓我們新增行事曆，請選一個現有的。",
+      "calendarNotFound": "找不到這個行事曆",
+      "notWritable": "不能寫入這個行事曆",
+      "deleteNotOwn": "只能刪除 Nook 自己建立的「窩 Nook」行事曆",
+      "deleteInUse": "Nook 還在寫入這個行事曆，先換一個寫入的行事曆",
+      "primary": "主要行事曆"
+    },
+    "weekCard": {
+      "title": "這週在窩讀了",
+      "studied": "7 天裡有 {studied} 天有讀",
+      "streak": "，連續 {streak} 天",
+      "hours": "{h} 小時",
+      "hoursMinutes": "{h} 小時 {m} 分",
+      "minutes": "{m} 分鐘",
+      "brand": "窩 Nook"
     }
   }
 }
