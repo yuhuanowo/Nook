@@ -12,6 +12,8 @@ export const NowBlock = z.object({
   page: z.string().max(20),
   scene: z.string().max(40),
   timer: z.object({ phase: z.string().max(10), status: z.string().max(10), remainingMin: z.number() }),
+  /** the room's language: the companion answers in it unless the student writes in another */
+  lang: z.enum(["zh-TW", "en"]).optional(),
 });
 export type NowBlock = z.infer<typeof NowBlock>;
 

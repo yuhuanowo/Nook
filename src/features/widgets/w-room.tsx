@@ -39,7 +39,7 @@ import { playback, playbackProgress, useNowPlayingInfo } from "@/features/music/
 import { useSpotifyAuth } from "@/features/music/spotify-auth";
 import { SOUND_META } from "@/features/mixer/sounds";
 import { setSound } from "@/features/mixer/actions";
-import { QUOTES, hhmm } from "@/features/room/copy";
+import { QUOTES, hhmm, quote } from "@/features/room/copy";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
 import { useWeatherPlaceInfo } from "@/features/scene/WeatherSettings";
 import { requestBrowserLocation, useGeoPermission } from "@/lib/weather/useWeatherSync";
@@ -53,6 +53,7 @@ import type { SizeKey } from "./store";
 import { Empty, Hero, Meta, TINT, wmo } from "./kit";
 import { BrandTile } from "@yuhuanowo/yunui/patterns";
 import { LINK_BRAND } from "@/features/music/brand";
+import { useLocale } from "next-intl";
 
 /* ================= weather ================= */
 
@@ -707,11 +708,12 @@ export function TogetherBody({ size }: BodyProps) {
 /* ================= quote ================= */
 
 export function QuoteBody({ size }: BodyProps) {
+  useLocale(); // the line is read in the room's language
   const now = useNow(3_600_000);
   const d = new Date(now);
   const base = (d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % QUOTES.length;
   const [shift, setShift] = useState(0);
-  const text = QUOTES[(base + shift) % QUOTES.length];
+  const text = quote(base + shift);
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between">

@@ -18,6 +18,8 @@ import { CompanionBehaviour, CompanionMemory, CompanionModels } from "@/features
 import { CompanionKey } from "@/features/agent/CompanionKey";
 import { CompanionReminders } from "@/features/agent/CompanionReminders";
 import { CompanionUsage } from "@/features/agent/CompanionUsage";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
 
 /** Brand marks (single colour, follow the button's text colour). */
 /** A sign-in method's mark in YunUI's rounded-square tile (a generic key for OpenID Connect). */
@@ -33,6 +35,7 @@ function ProviderIcon({ kind }: { kind: ProviderInfo["kind"] }) {
 
 /** Sign in / out. Lives in its own chunk so the Better Auth client never loads for people who don't open it. */
 export function AccountPane() {
+  const t = useTranslations("account");
   const { data, refetch, isPending } = useSession();
   const known = useSessionUser((s) => s.user);
   const knownLoaded = useSessionUser((s) => s.loaded);
@@ -43,7 +46,7 @@ export function AccountPane() {
   // only a first visit ever (nothing remembered yet) shows the shape of the page
   if (!status || (isPending && !knownLoaded))
     return (
-      <div className="flex flex-col gap-3" aria-busy aria-label="載入帳號">
+      <div className="flex flex-col gap-3" aria-busy aria-label={t("pane.loading")}>
         <Skeleton className="h-20 rounded-2xl" />
         <Skeleton className="h-14 rounded-2xl" />
       </div>
@@ -53,8 +56,7 @@ export function AccountPane() {
     await useSessionUser.getState().refresh();
   };
 
-  if (status && !status.enabled && !user)
-    return <EmptyState icon={<UserRound className="size-5" />} title="帳號功能還沒開放" description="現在不用登入：任務、紀錄和設定都存在這台裝置，換瀏覽器或清除資料前都會留著。" />;
+  if (status && !status.enabled && !user) return <EmptyState icon={<UserRound className="size-5" />} title={t("pane.closedTitle")} description={t("pane.closedDesc")} />;
 
   // one page, one order: who you are → this account across devices → what's linked → what's kept → leaving
   return (
@@ -71,7 +73,7 @@ export function AccountPane() {
             }}
           />
           {/* this account across devices: one card, a row each */}
-          <SettingsGroup title="這個帳號">
+          <SettingsGroup title={t("pane.thisAccount")}>
             <SyncState userId={user.id} />
             {status && <LinkedAccounts providers={status.providers} />}
             <Devices />
@@ -83,10 +85,10 @@ export function AccountPane() {
           {status?.enabled && (
             <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted/30 p-4 max-sm:flex-col max-sm:items-stretch">
               <UserRound className="size-5 shrink-0 text-muted-foreground max-sm:hidden" aria-hidden />
-              <p className="flex-1 text-sm text-muted-foreground">登入後任務和紀錄會跨裝置同步，也能加好友、加入讀書群組。</p>
+              <p className="flex-1 text-sm text-muted-foreground">{t("pane.pitch")}</p>
               <Button variant="primary" onClick={openLogin}>
                 <LogIn className="size-4" />
-                登入或註冊
+                {t("pane.signIn")}
               </Button>
             </div>
           )}
@@ -108,11 +110,12 @@ export function AccountPane() {
 
 /** Signed out, you still have a name: the one people in a study room see. Signing in makes it the account's. */
 function LocalName() {
+  const t = useTranslations("account");
   const name = useRoomPrefs((s) => s.name);
   return (
-    <SettingsGroup title="你的名字" footer="一起讀的人會看到這個名字。">
+    <SettingsGroup title={t("pane.yourName")} footer={t("pane.yourNameFooter")}>
       <div className="py-4">
-        <Input value={name} onChange={(e) => useRoomPrefs.getState().set({ name: e.target.value.slice(0, 24) })} aria-label="你的名字" maxLength={24} className="max-w-xs" />
+        <Input value={name} onChange={(e) => useRoomPrefs.getState().set({ name: e.target.value.slice(0, 24) })} aria-label={t("pane.yourName")} maxLength={24} className="max-w-xs" />
       </div>
     </SettingsGroup>
   );
@@ -120,8 +123,9 @@ function LocalName() {
 
 /** Everything that can't be undone, in one box at the bottom. */
 function DangerZone({ signedIn, onDone }: { signedIn: boolean; onDone: () => Promise<void> }) {
+  const t = useTranslations("account");
   return (
-    <SettingsGroup title="無法復原">
+    <SettingsGroup title={t("pane.danger")}>
       <ClearData />
       {signedIn && <DeleteAccount onDone={onDone} />}
     </SettingsGroup>
@@ -130,14 +134,15 @@ function DangerZone({ signedIn, onDone }: { signedIn: boolean; onDone: () => Pro
 
 /** Wipe everything this browser keeps (tasks, records, settings, alarms, music links, Spotify link). */
 function ClearData() {
+  const t = useTranslations("account");
   const [sure, setSure] = useState(false);
   return (
     <SettingRow
-      title="清除這台裝置的資料"
-      description="任務、紀錄、設定、鬧鐘、音樂和 Spotify 連結都會刪掉。登入過的話雲端那份還在。"
+      title={t("pane.wipe")}
+      description={t("pane.wipeDesc")}
       control={
         <Button
-          aria-label={sure ? "確定清除這台裝置的資料" : "清除這台裝置的資料"}
+          aria-label={sure ? t("pane.wipeSure") : t("pane.wipe")}
           variant={sure ? "destructive" : "secondary"}
           size="sm"
           onClick={async () => {
@@ -151,7 +156,7 @@ function ClearData() {
             location.reload();
           }}
         >
-          {sure ? "確定全部刪掉" : "清除"}
+          {sure ? t("pane.wipeConfirm") : t("pane.wipeButton")}
         </Button>
       }
     />
@@ -160,6 +165,7 @@ function ClearData() {
 
 /** Which sign-in methods are attached to this account; attach more so any of them gets you in. */
 function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
+  const t = useTranslations("account");
   type Acc = { providerId: string; accountId: string };
   const { value: accounts } = useCached<Acc[]>("account.linked", () => listAccounts().then((r) => (r.error ? undefined : ((r.data ?? []) as Acc[]))));
   const setAccounts = (l: Acc[]) => writeCache("account.linked", l);
@@ -174,10 +180,11 @@ function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
             key={p.id}
             title={
               <span className="flex items-center gap-2">
-                <ProviderIcon kind={p.kind} />用 {p.name} 登入
+                <ProviderIcon kind={p.kind} />
+                {t("pane.signInWith", { name: p.name })}
               </span>
             }
-            description={on ? "已連結" : "連結後也能用它登入這個帳號"}
+            description={on ? t("pane.linked") : t("pane.linkHint")}
             control={
               on ? (
                 linked.length > 1 ? (
@@ -189,11 +196,11 @@ function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
                       const r = await unlinkAccount({
                         accountId: acc.accountId,
                       });
-                      if (r.error) return toast.error("解除失敗", r.error.message ?? "");
+                      if (r.error) return toast.error(t("pane.unlinkFailed"), r.error.message ?? "");
                       setAccounts(accounts!.filter((a) => a.providerId !== p.id));
                     }}
                   >
-                    解除
+                    {t("pane.unlink")}
                   </Button>
                 ) : null
               ) : (
@@ -206,10 +213,10 @@ function LinkedAccounts({ providers }: { providers: ProviderInfo[] }) {
                       callbackURL: location.pathname,
                       errorCallbackURL: location.pathname,
                     }).catch((e: Error) => ({ error: e }));
-                    if (r && "error" in r && r.error) toast.error("連結失敗", r.error.message ?? "請稍後再試。");
+                    if (r && "error" in r && r.error) toast.error(t("pane.linkFailed"), r.error.message ?? t("pane.tryLater"));
                   }}
                 >
-                  連結
+                  {t("pane.link")}
                 </Button>
               )
             }
@@ -230,6 +237,7 @@ interface SignedIn {
 
 /** Who you are here: picture from the provider, the name others see in rooms (edit it in place), sign out. */
 function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => Promise<void>; onSignOut: () => Promise<void> }) {
+  const t = useTranslations("account");
   const [name, setName] = useState(user.name ?? "");
   const [busy, setBusy] = useState(false);
   const dirty = name.trim() !== (user.name ?? "") && name.trim().length > 0;
@@ -238,10 +246,10 @@ function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => 
     setBusy(true);
     const r = await updateUser({ name: name.trim() });
     setBusy(false);
-    if (r.error) return toast.error("改名失敗", r.error.message ?? "");
+    if (r.error) return toast.error(t("pane.renameFailed"), r.error.message ?? "");
     // the same name in study rooms
     useRoomPrefs.getState().set({ name: name.trim().slice(0, 24) });
-    toast.success("已更新名字");
+    toast.success(t("pane.renamed"));
     await onSaved();
   };
   return (
@@ -262,8 +270,8 @@ function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => 
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={() => void save()}
-          aria-label="名字（朋友和一起讀的人會看到）"
-          title="點一下改名字"
+          aria-label={t("pane.nameLabel")}
+          title={t("pane.nameHint")}
           maxLength={40}
           disabled={busy}
           className="-mx-1.5 h-8 w-full max-w-xs rounded-md border-transparent bg-transparent px-1.5 text-base font-semibold shadow-none hover:bg-muted focus:bg-muted"
@@ -273,7 +281,7 @@ function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => 
       <AdminLink />
       <Button size="sm" variant="secondary" onClick={() => void onSignOut()}>
         <LogOut className="size-4" />
-        登出
+        {t("pane.signOut")}
       </Button>
     </div>
   );
@@ -281,26 +289,29 @@ function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => 
 
 /** The way into /admin, only for admins (the server decides). */
 function AdminLink() {
+  const t = useTranslations("account");
   const { value } = useCached<{ admin: boolean }>("account.admin", () => fetch("/api/admin/whoami").then((r) => (r.ok ? (r.json() as Promise<{ admin: boolean }>) : undefined)));
   if (!value?.admin) return null;
   return (
     <Button size="sm" variant="ghost" onClick={() => window.open("/admin", "_self")}>
       <ShieldCheck className="size-4" />
-      管理後台
+      {t("pane.admin")}
     </Button>
   );
 }
 
-function ago(t: number) {
-  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
-  if (s < 10) return "剛剛";
-  if (s < 60) return `${s} 秒前`;
-  if (s < 3600) return `${Math.round(s / 60)} 分鐘前`;
-  return `${Math.round(s / 3600)} 小時前`;
+function ago(at: number) {
+  const t = tr("account");
+  const s = Math.max(0, Math.round((Date.now() - at) / 1000));
+  if (s < 10) return t("pane.justNow");
+  if (s < 60) return t("pane.secondsAgo", { n: s });
+  if (s < 3600) return t("pane.minutesAgo", { n: Math.round(s / 60) });
+  return t("pane.hoursAgo", { n: Math.round(s / 3600) });
 }
 
 /** Sync is automatic; this says when it last happened and lets you push now. */
 function SyncState({ userId }: { userId: string }) {
+  const t = useTranslations("account");
   const { at, error, busy } = useSyncStatus();
   const [, tick] = useState(0);
   useEffect(() => {
@@ -309,14 +320,14 @@ function SyncState({ userId }: { userId: string }) {
   }, []);
   return (
     <SettingRow
-      title="同步"
+      title={t("pane.sync")}
       description={
-        <span className={error ? "text-danger" : undefined}>{busy ? "同步中…" : error ? `沒同步成功（${error}），等一下會再試` : at ? `已同步，${ago(at)}` : "改了東西兩秒內自動同步"}</span>
+        <span className={error ? "text-danger" : undefined}>{busy ? t("pane.syncing") : error ? t("pane.syncFailed", { error }) : at ? t("pane.synced", { ago: ago(at) }) : t("pane.syncAuto")}</span>
       }
       control={
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => void syncNow(userId).catch(() => {})}>
           <RefreshCw className={busy ? "size-3.5 animate-spin" : "size-3.5"} />
-          立即同步
+          {t("pane.syncNow")}
         </Button>
       }
     />
@@ -332,7 +343,8 @@ interface DeviceSession {
 }
 
 function describeAgent(ua: string | null | undefined) {
-  if (!ua) return { name: "不明的裝置", phone: false };
+  const t = tr("account");
+  if (!ua) return { name: t("pane.unknownDevice"), phone: false };
   const os = /iPhone/.test(ua)
     ? "iPhone"
     : /iPad/.test(ua)
@@ -345,13 +357,14 @@ function describeAgent(ua: string | null | undefined) {
             ? "Windows"
             : /Linux/.test(ua)
               ? "Linux"
-              : "裝置";
-  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "瀏覽器";
-  return { name: `${os} 上的 ${browser}`, phone: /iPhone|Android/.test(ua) };
+              : t("pane.device");
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : t("pane.browser");
+  return { name: t("pane.deviceName", { os, browser }), phone: /iPhone|Android/.test(ua) };
 }
 
 /** Where you're signed in; sign the others out if a device is lost or shared. */
 function Devices() {
+  const t = useTranslations("account");
   const { data } = useSession();
   const current = data?.session?.token;
   const { value: list, refresh: load } = useCached<DeviceSession[]>("account.devices", () =>
@@ -360,7 +373,7 @@ function Devices() {
   if (!list || list.length === 0) return null;
   return (
     <SettingRow
-      title="登入中的裝置"
+      title={t("pane.devices")}
       description={
         <span className="flex flex-col gap-0.5">
           {list.map((d) => {
@@ -369,7 +382,7 @@ function Devices() {
               <span key={d.id} className="flex items-center gap-1.5">
                 {a.phone ? <Smartphone className="size-3.5" aria-hidden /> : <Monitor className="size-3.5" aria-hidden />}
                 {a.name}
-                <span className="text-(--text-tertiary)">· {d.token === current ? "這台" : ago(+new Date(d.updatedAt))}</span>
+                <span className="text-(--text-tertiary)">· {d.token === current ? t("pane.thisDevice") : ago(+new Date(d.updatedAt))}</span>
               </span>
             );
           })}
@@ -382,12 +395,12 @@ function Devices() {
             variant="ghost"
             onClick={async () => {
               const r = await revokeOtherSessions();
-              if (r.error) return toast.error("沒登出成功", r.error.message ?? "");
-              toast.success("其他裝置都登出了");
+              if (r.error) return toast.error(t("pane.signOutOthersFailed"), r.error.message ?? "");
+              toast.success(t("pane.signedOutOthers"));
               void load();
             }}
           >
-            登出其他裝置
+            {t("pane.signOutOthers")}
           </Button>
         ) : undefined
       }
@@ -397,15 +410,16 @@ function Devices() {
 
 /** Leaving: the account and everything synced under it are deleted; this device keeps its own copy. */
 function DeleteAccount({ onDone }: { onDone: () => Promise<void> }) {
+  const t = useTranslations("account");
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
     <SettingRow
-      title="刪除帳號"
-      description="雲端的任務、紀錄、好友、群組和讀書夥伴的記憶都會刪除。這台裝置上的資料會留著。"
+      title={t("pane.delete")}
+      description={t("pane.deleteDesc")}
       control={
         <Button
-          aria-label={sure ? "確定刪除帳號" : "刪除帳號"}
+          aria-label={sure ? t("pane.deleteSure") : t("pane.delete")}
           size="sm"
           variant={sure ? "destructive" : "secondary"}
           loading={busy}
@@ -414,13 +428,13 @@ function DeleteAccount({ onDone }: { onDone: () => Promise<void> }) {
             setBusy(true);
             const r = await deleteUser({});
             setBusy(false);
-            if (r.error) return toast.error("沒刪成功", r.error.message ?? "可能要重新登入後再試。");
+            if (r.error) return toast.error(t("pane.deleteFailed"), r.error.message ?? t("pane.deleteRelogin"));
             forgetSyncState();
-            toast.success("帳號已刪除");
+            toast.success(t("pane.deleted"));
             await onDone();
           }}
         >
-          {sure ? "確定刪除" : "刪除"}
+          {sure ? t("pane.deleteConfirm") : t("pane.deleteButton")}
         </Button>
       }
     />
@@ -445,7 +459,7 @@ const SETUP: Record<string, { where: string; url: string; env: string }> = {
   },
 };
 
-/** Development only: exactly what to create for each missing provider, and where to put it. */
+/** Development only: exactly what to create for each missing provider, and where to put it. i18n: keep-block (only on localhost) */
 function OAuthSetup({ missing, base }: { missing: ProviderInfo[]; base: string }) {
   return (
     <div className="space-y-3 rounded-xl border border-dashed border-border p-4 text-xs leading-relaxed text-muted-foreground">

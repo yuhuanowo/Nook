@@ -1,7 +1,30 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlarmClock, LayoutDashboard, LayoutGrid, CircleUserRound, Clock3, Keyboard, Image as ImageIcon, Sparkles, Users, AudioLines, Cloud, House, ListChecks, Maximize, Music2, Pause, Play, Shuffle, SkipForward, SlidersHorizontal, Timer, Volume2 } from "lucide-react";
+import {
+  AlarmClock,
+  LayoutDashboard,
+  LayoutGrid,
+  CircleUserRound,
+  Clock3,
+  Keyboard,
+  Image as ImageIcon,
+  Sparkles,
+  Users,
+  AudioLines,
+  Cloud,
+  House,
+  ListChecks,
+  Maximize,
+  Music2,
+  Pause,
+  Play,
+  Shuffle,
+  SkipForward,
+  SlidersHorizontal,
+  Timer,
+  Volume2,
+} from "lucide-react";
 import { CommandPalette, Kbd, type CommandPaletteItem } from "@yuhuanowo/yunui";
 import { applyPreset, toggleSound } from "@/features/mixer/actions";
 import { BUILTIN_PRESETS } from "@/features/mixer/sounds";
@@ -20,67 +43,82 @@ import { openLogin } from "@/features/account/LoginDialog";
 import { useAlarms } from "@/features/alarms/store";
 import { CLOCK_STYLES } from "./clock/BigClock";
 import type { SettingsTab } from "./store";
+import { useTranslations } from "next-intl";
 
-const SETTINGS: { tab: SettingsTab; label: string; desc: string }[] = [
-  { tab: "scene", label: "場景與天氣", desc: "天氣、地點、雨聲" },
-  { tab: "clock", label: "時鐘", desc: "樣式、字體、顯示" },
-  { tab: "look", label: "外觀", desc: "主色、配色組合、介面底色" },
-  { tab: "alarms", label: "鬧鐘與倒數", desc: "鬧鐘、提醒、釘選的話" },
-  { tab: "timer", label: "計時器", desc: "番茄鐘長度、通知" },
-  { tab: "stats", label: "統計", desc: "專注紀錄" },
-  { tab: "account", label: "帳號", desc: "名字、同步、Spotify" },
-  { tab: "about", label: "關於", desc: "授權與快捷鍵" },
-];
+const SETTINGS: SettingsTab[] = ["scene", "clock", "look", "alarms", "timer", "stats", "account", "about"];
 
 /** ⌘K: every action in the room, searchable. */
 export function Palette() {
   const open = useRoomUi((s) => s.palette);
   const [query, setQuery] = useState("");
   const running = useTimer((s) => s.status === "running");
+  const t = useTranslations("palette");
+  const ts = useTranslations("settings");
+  const tm = useTranslations("room");
 
   const all = useMemo<CommandPaletteItem[]>(() => {
     const ui = useRoomUi.getState();
     const mode = (m: "home" | "focus" | "ambient" | "desk") => () => useRoomPrefs.getState().set({ mode: m });
     const items: CommandPaletteItem[] = [
-      { id: "timer", group: "計時", title: running ? "暫停計時" : "開始專注", icon: running ? <Pause /> : <Play />, onSelect: timer.toggle },
-      { id: "skip", group: "計時", title: "跳過這段", icon: <SkipForward />, onSelect: timer.skip },
-      { id: "m-home", group: "模式", title: "時鐘模式", description: "大時鐘", icon: <House />, onSelect: mode("home") },
-      { id: "m-focus", group: "模式", title: "專注模式", description: "番茄鐘", icon: <Timer />, onSelect: mode("focus") },
-      { id: "m-amb", group: "模式", title: "氛圍模式", description: "只留場景", icon: <Cloud />, onSelect: mode("ambient") },
-      { id: "m-desk", group: "模式", title: "主畫面", description: "放滿小工具的桌面", icon: <LayoutGrid />, onSelect: mode("desk") },
-      { id: "p-scenes", group: "面板", title: "場景", icon: <ImageIcon />, onSelect: () => ui.openPanel("scenes") },
-      { id: "p-together", group: "面板", title: "一起讀", description: "開房間、邀朋友", icon: <Users />, onSelect: () => ui.openPanel("together") },
-      { id: "p-companion", group: "面板", title: "讀書夥伴", description: "排計畫、打氣、幫你操作", icon: <Sparkles />, onSelect: () => ui.openPanel("companion") },
-      { id: "p-tasks", group: "面板", title: "任務", icon: <ListChecks />, onSelect: () => ui.openPanel("tasks") },
-      { id: "p-sounds", group: "面板", title: "音景", icon: <AudioLines />, onSelect: () => ui.openPanel("sounds") },
-      { id: "p-music", group: "面板", title: "音樂", icon: <Music2 />, onSelect: () => ui.openPanel("music") },
-      { id: "settings", group: "面板", title: "設定", icon: <SlidersHorizontal />, onSelect: () => ui.setSettings(true) },
-      { id: "sound", group: "聲音", title: "開關所有聲音", icon: <Volume2 />, onSelect: toggleSound },
-      { id: "music", group: "聲音", title: "播放或暫停音樂", icon: <Music2 />, onSelect: () => void useMusic.getState().toggle() },
-      { id: "music-next", group: "聲音", title: "下一首／下一台", icon: <SkipForward />, onSelect: () => useMusic.getState().next() },
-      ...BUILTIN_PRESETS.map((p) => ({ id: `preset-${p.id}`, group: "音景組合", title: p.name, icon: <AudioLines />, onSelect: () => applyPreset(p) })),
-      { id: "scene-minimal", group: "場景", title: "極簡", description: "只有時鐘", icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene("minimal") },
-      ...SPRITE_SCENES.map((sc) => ({ id: `scene-${sc.id}`, group: "場景", title: sc.name, icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene(sc.id) })),
-      ...GRADIENTS.map((g) => ({ id: `scene-gradient-${g.id}`, group: "場景", title: g.name, description: `生成的背景 · ${g.note}`, icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene(GRADIENT_PREFIX + g.id) })),
-      { id: "scene-shuffle", group: "場景", title: "隨機場景", description: "換一個不一樣的", icon: <Shuffle />, onSelect: shuffleScene },
+      { id: "timer", group: t("groups.timer"), title: running ? t("pauseTimer") : t("startFocus"), icon: running ? <Pause /> : <Play />, onSelect: timer.toggle },
+      { id: "skip", group: t("groups.timer"), title: t("skip"), icon: <SkipForward />, onSelect: timer.skip },
+      { id: "m-home", group: t("groups.modes"), title: t("modes.home.title"), description: t("modes.home.desc"), icon: <House />, onSelect: mode("home") },
+      { id: "m-focus", group: t("groups.modes"), title: t("modes.focus.title"), description: t("modes.focus.desc"), icon: <Timer />, onSelect: mode("focus") },
+      { id: "m-amb", group: t("groups.modes"), title: t("modes.ambient.title"), description: t("modes.ambient.desc"), icon: <Cloud />, onSelect: mode("ambient") },
+      { id: "m-desk", group: t("groups.modes"), title: t("modes.desk.title"), description: t("modes.desk.desc"), icon: <LayoutGrid />, onSelect: mode("desk") },
+      { id: "p-scenes", group: t("groups.panels"), title: tm("tools.scenes"), icon: <ImageIcon />, onSelect: () => ui.openPanel("scenes") },
+      { id: "p-together", group: t("groups.panels"), title: tm("tools.together"), description: t("togetherDesc"), icon: <Users />, onSelect: () => ui.openPanel("together") },
+      { id: "p-companion", group: t("groups.panels"), title: tm("tools.companion"), description: t("companionDesc"), icon: <Sparkles />, onSelect: () => ui.openPanel("companion") },
+      { id: "p-tasks", group: t("groups.panels"), title: tm("tools.tasks"), icon: <ListChecks />, onSelect: () => ui.openPanel("tasks") },
+      { id: "p-sounds", group: t("groups.panels"), title: tm("tools.sounds"), icon: <AudioLines />, onSelect: () => ui.openPanel("sounds") },
+      { id: "p-music", group: t("groups.panels"), title: tm("tools.music"), icon: <Music2 />, onSelect: () => ui.openPanel("music") },
+      { id: "settings", group: t("groups.panels"), title: t("settings"), icon: <SlidersHorizontal />, onSelect: () => ui.setSettings(true) },
+      { id: "sound", group: t("groups.sound"), title: t("soundAll"), icon: <Volume2 />, onSelect: toggleSound },
+      { id: "music", group: t("groups.sound"), title: t("musicToggle"), icon: <Music2 />, onSelect: () => void useMusic.getState().toggle() },
+      { id: "music-next", group: t("groups.sound"), title: t("musicNext"), icon: <SkipForward />, onSelect: () => useMusic.getState().next() },
+      ...BUILTIN_PRESETS.map((p) => ({ id: `preset-${p.id}`, group: t("groups.presets"), title: p.name, icon: <AudioLines />, onSelect: () => applyPreset(p) })),
+      { id: "scene-minimal", group: t("groups.scenes"), title: t("minimal"), description: t("minimalDesc"), icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene("minimal") },
+      ...SPRITE_SCENES.map((sc) => ({ id: `scene-${sc.id}`, group: t("groups.scenes"), title: sc.name, icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene(sc.id) })),
+      ...GRADIENTS.map((g) => ({
+        id: `scene-gradient-${g.id}`,
+        group: t("groups.scenes"),
+        title: g.name,
+        description: t("generated", { note: g.note }),
+        icon: <ImageIcon />,
+        onSelect: () => useBridge.getState().setScene(GRADIENT_PREFIX + g.id),
+      })),
+      { id: "scene-shuffle", group: t("groups.scenes"), title: t("shuffle"), description: t("shuffleDesc"), icon: <Shuffle />, onSelect: shuffleScene },
       ...[5, 10, 15, 25, 45, 60].map((m) => ({
         id: `cd-${m}`,
-        group: "倒數",
-        title: `倒數 ${m} 分鐘`,
-        description: "跟番茄鐘分開，時間到會響",
+        group: t("groups.countdown"),
+        title: t("countdown", { n: m }),
+        description: t("countdownDesc"),
         icon: <AlarmClock />,
         onSelect: () => useAlarms.getState().startCountdown(m),
       })),
-      { id: "cd-stop", group: "倒數", title: "取消倒數", icon: <AlarmClock />, onSelect: () => useAlarms.getState().clearCountdown() },
-      ...CLOCK_STYLES.map((c) => ({ id: `style-${c.id}`, group: "時鐘樣式", title: `時鐘：${c.label}`, icon: <Clock3 />, onSelect: () => useRoomPrefs.getState().set({ clockStyle: c.id, mode: "home" }) })),
-      ...SETTINGS.map((x) => ({ id: `set-${x.tab}`, group: "設定", title: `設定：${x.label}`, description: x.desc, icon: <SlidersHorizontal />, onSelect: () => ui.setSettings(true, x.tab) })),
-      { id: "widgets-edit", group: "小工具", title: "編輯小工具", description: "排列、換大小、加入或移除", icon: <LayoutDashboard />, onSelect: () => useWidgets.getState().setEditing(true) },
-      { id: "login", group: "帳號", title: "登入或註冊", description: "跨裝置同步、好友、群組", icon: <CircleUserRound />, onSelect: openLogin },
-      { id: "shortcuts", group: "說明", title: "所有快捷鍵", icon: <Keyboard />, onSelect: () => useRoomUi.setState({ shortcuts: true }) },
-      { id: "fs", group: "視窗", title: "全螢幕", icon: <Maximize />, onSelect: toggleFullscreen },
+      { id: "cd-stop", group: t("groups.countdown"), title: t("countdownStop"), icon: <AlarmClock />, onSelect: () => useAlarms.getState().clearCountdown() },
+      ...CLOCK_STYLES.map((c) => ({
+        id: `style-${c.id}`,
+        group: t("groups.clockStyles"),
+        title: t("clockStyle", { style: ts(`clock.styles.${c.id}`) }),
+        icon: <Clock3 />,
+        onSelect: () => useRoomPrefs.getState().set({ clockStyle: c.id, mode: "home" }),
+      })),
+      ...SETTINGS.map((x) => ({
+        id: `set-${x}`,
+        group: t("groups.settings"),
+        title: t("settingsTab", { tab: ts(`sections.${x}.label`) }),
+        description: t(`tabs.${x}`),
+        icon: <SlidersHorizontal />,
+        onSelect: () => ui.setSettings(true, x),
+      })),
+      { id: "widgets-edit", group: t("groups.widgets"), title: t("editWidgets"), description: t("editWidgetsDesc"), icon: <LayoutDashboard />, onSelect: () => useWidgets.getState().setEditing(true) },
+      { id: "login", group: t("groups.account"), title: t("login"), description: t("loginDesc"), icon: <CircleUserRound />, onSelect: openLogin },
+      { id: "shortcuts", group: t("groups.help"), title: t("shortcuts"), icon: <Keyboard />, onSelect: () => useRoomUi.setState({ shortcuts: true }) },
+      { id: "fs", group: t("groups.window"), title: t("fullscreen"), icon: <Maximize />, onSelect: toggleFullscreen },
     ];
     return items;
-  }, [running]);
+  }, [running, t, ts, tm]);
 
   const q = query.trim().toLowerCase();
   const hits = q ? all.filter((i) => `${i.title} ${i.description ?? ""} ${i.group}`.toLowerCase().includes(q)) : all;
@@ -90,8 +128,8 @@ export function Palette() {
         ...hits,
         {
           id: "ask",
-          group: "讀書夥伴",
-          title: `問夥伴：「${query.trim()}」`,
+          group: t("groups.companion"),
+          title: t("ask", { q: query.trim() }),
           icon: <Sparkles />,
           onSelect: () => {
             useRoomUi.getState().openPanel("companion");
@@ -112,17 +150,35 @@ export function Palette() {
       query={query}
       onQueryChange={setQuery}
       items={items.map((i) => ({ ...i, onSelect: () => (close(), i.onSelect?.()) }))}
-      empty={<p className="py-6 text-center text-sm text-muted-foreground">找不到「{query}」</p>}
+      empty={<p className="py-6 text-center text-sm text-muted-foreground">{t("empty", { q: query })}</p>}
       footer={
         <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span><Kbd>空白鍵</Kbd> 開始/暫停</span>
-          <span><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd><Kbd>4</Kbd> 換頁</span>
-          <span><Kbd>G</Kbd><Kbd>R</Kbd><Kbd>A</Kbd><Kbd>T</Kbd><Kbd>S</Kbd><Kbd>M</Kbd> 面板</span>
-          <span><Kbd>F</Kbd> 全螢幕</span>
-          <span><Kbd>?</Kbd> 全部快捷鍵</span>
+          <span>
+            <Kbd>{t("keys.space")}</Kbd> {t("keys.startPause")}
+          </span>
+          <span>
+            <Kbd>1</Kbd>
+            <Kbd>2</Kbd>
+            <Kbd>3</Kbd>
+            <Kbd>4</Kbd> {t("keys.pages")}
+          </span>
+          <span>
+            <Kbd>G</Kbd>
+            <Kbd>R</Kbd>
+            <Kbd>A</Kbd>
+            <Kbd>T</Kbd>
+            <Kbd>S</Kbd>
+            <Kbd>M</Kbd> {t("keys.panels")}
+          </span>
+          <span>
+            <Kbd>F</Kbd> {t("keys.fullscreen")}
+          </span>
+          <span>
+            <Kbd>?</Kbd> {t("keys.all")}
+          </span>
         </span>
       }
-      labels={{ placeholder: "想做什麼？", title: "指令", close: "關閉" }}
+      labels={{ placeholder: t("placeholder"), title: t("title"), close: t("close") }}
     />
   );
 }

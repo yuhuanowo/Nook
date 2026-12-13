@@ -94,7 +94,7 @@ async function handlePOST(req: Request) {
             const t = await structured<{ title: string }>(
               `學生：${r.message.text}\n夥伴：${reply.text.slice(0, 600)}`,
               { type: "object", properties: { title: { type: "string", maxLength: 24 } }, required: ["title"] },
-              { system: "給這段對話一個 12 字以內的繁體中文標題。", timeoutMs: 15_000 },
+              { system: "給這段對話一個 12 字以內的標題，語言跟學生說的話一樣；中文用繁體。", timeoutMs: 15_000 },
             ).catch(() => ({ value: null }));
             const title = t.value?.title?.replace(/["「」『』\n]/g, "").trim();
             if (title) {

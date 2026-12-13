@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 import { execSync } from "node:child_process";
+import createNextIntlPlugin from "next-intl/plugin";
+
+// next-intl without i18n routing: server code gets the language from src/i18n/request.ts
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 // which build this is, for /admin → 系統: CI passes the commit (NOOK_GIT_SHA); locally git knows it
 const gitSha = (() => {
@@ -48,4 +52,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

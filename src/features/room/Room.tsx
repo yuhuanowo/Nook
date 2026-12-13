@@ -1,6 +1,5 @@
 "use client";
 
-
 import { useSocialRefresh } from "@/features/rooms/socialStore";
 import { LocalFloat } from "@/features/music/LocalFloat";
 import { LoginDialog, openLogin } from "@/features/account/LoginDialog";
@@ -30,7 +29,7 @@ import { SpotifyFloat } from "@/features/music/SpotifyFloat";
 import { MediaFloat } from "@/features/music/MediaFloat";
 import { useSleepTimerRunner } from "@/features/mixer/sleep";
 import { useWakeLock } from "./useWakeLock";
-import { PHASE_LABEL, quoteOfDay } from "./copy";
+import { quoteOfDay } from "./copy";
 import { Dock } from "./Dock";
 import { WidgetLayer } from "@/features/widgets/WidgetLayer";
 import { useScenePrefs } from "@/features/scene/scenePrefs";
@@ -44,13 +43,33 @@ import { useCompanionObserver } from "@/features/agent/observer";
 import { useRoomPrefs, useRoomUi } from "./store";
 import { useRoomHotkeys } from "./useRoomHotkeys";
 import { SiteNotice } from "./SiteNotice";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
 
 const subscribe = () => () => {};
 
 // dev-only handles for automated visual checks (ring an alarm, fire the celebration…)
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
-  void Promise.all([import("@/features/alarms/store"), import("./store"), import("@/features/widgets/store"), import("@/lib/db/local"), import("@/engines/bridge/store"), import("@/features/agent/observer"), import("@/features/agent/chat"), import("@/features/timer/store")]).then(([a, r, w, d, b, o, c, t]) => {
-    (window as unknown as { __nook: unknown }).__nook = { alarms: a.useAlarms, ui: r.useRoomUi, prefs: r.useRoomPrefs, widgets: w.useWidgets, db: d, bridge: b.useBridge, companion: { raise: o.raise, chat: c.useChat }, timer: t.useTimer };
+  void Promise.all([
+    import("@/features/alarms/store"),
+    import("./store"),
+    import("@/features/widgets/store"),
+    import("@/lib/db/local"),
+    import("@/engines/bridge/store"),
+    import("@/features/agent/observer"),
+    import("@/features/agent/chat"),
+    import("@/features/timer/store"),
+  ]).then(([a, r, w, d, b, o, c, t]) => {
+    (window as unknown as { __nook: unknown }).__nook = {
+      alarms: a.useAlarms,
+      ui: r.useRoomUi,
+      prefs: r.useRoomPrefs,
+      widgets: w.useWidgets,
+      db: d,
+      bridge: b.useBridge,
+      companion: { raise: o.raise, chat: c.useChat },
+      timer: t.useTimer,
+    };
   });
 }
 
@@ -123,21 +142,21 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
 
   const mode = useRoomPrefs((s) => s.mode);
   const showQuote = useRoomPrefs((s) => s.showQuote);
+  const t = useTranslations("room");
 
   return (
     <div className="nook-room pointer-events-none fixed inset-0 z-10 text-white">
       {/* z-30: above the widget layer (a scrolling 主畫面 passes under the top bar and the dock) */}
       <div className="nook-ui nook-enter pointer-events-auto absolute z-30 top-[calc(var(--edge)-8px+env(safe-area-inset-top,0px))] left-[var(--edge)] flex items-center gap-2 max-sm:top-[calc(12px+env(safe-area-inset-top,0px))] max-sm:h-11">
         <p className="on-scene mr-1 flex items-baseline gap-1.5 text-lg font-semibold">
-          窩<span className="font-clock-pixel text-xl font-medium">Nook</span>
+          {t("brand")}
+          <span className="font-clock-pixel text-xl font-medium">Nook</span>
         </p>
         {(live || mode !== "ambient") && (
-          <Toolbar label="房間資訊" className="max-sm:hidden">
+          <Toolbar label={t("bar.info")} className="max-sm:hidden">
             {live && (
-              <ToolbarItem label="一起讀的房間" icon={<StatusIndicator status="online" pulse />} onClick={() => useRoomUi.getState().openPanel("together")}>
-                <span className="tabular-nums">
-                  {live.members.length} 人在房間 {live.code}
-                </span>
+              <ToolbarItem label={t("together.label")} icon={<StatusIndicator status="online" pulse />} onClick={() => useRoomUi.getState().openPanel("together")}>
+                <span className="tabular-nums">{t("together.members", { n: live.members.length, code: live.code })}</span>
               </ToolbarItem>
             )}
             {mode !== "ambient" && <ExamCountdown />}
@@ -211,16 +230,18 @@ function useTitle() {
   const status = useTimer((s) => s.status);
   const phase = useTimer((s) => s.phase);
   const remaining = useRemainingMs();
+  const t = useTranslations("room");
   useEffect(() => {
-    document.title = status === "running" ? `${formatMs(remaining)} ${PHASE_LABEL[phase]}中 — Nook 窩` : "Nook 窩";
-  }, [status, phase, remaining]);
+    document.title = status === "running" ? t("titleRunning", { time: formatMs(remaining), phase: t(`phase.${phase}`) }) : t("title");
+  }, [status, phase, remaining, t]);
 }
 
 /** Someone in the room cheered. */
 function useCheers() {
   const c = useRoomLive((s) => s.cheers);
   useEffect(() => {
-    if (c) toast.success(`${c.name} 幫大家打氣`, "一起撐下去");
+    const t = tr("room");
+    if (c) toast.success(t("cheer.title", { name: c.name }), t("cheer.body"));
   }, [c]);
 }
 
@@ -286,14 +307,7 @@ function useNetworkTime() {
   }, [on]);
 }
 
-const AUTH_ERRORS: Record<string, string> = {
-  access_denied: "你在登入頁按了取消。",
-  account_not_linked: "這個信箱已經用別的方式註冊過，先用原本的方式登入，再到帳號頁連結。",
-  email_not_found: "這個登入方式沒有提供信箱，換一個方式試試。",
-  state_mismatch: "登入逾時或在別的分頁開始的，再按一次登入。",
-  invalid_code: "登入逾時了，再按一次登入。",
-  unable_to_link_account: "這個帳號已經連結到別人了。",
-};
+const AUTH_ERRORS = ["access_denied", "account_not_linked", "email_not_found", "state_mismatch", "invalid_code", "unable_to_link_account"] as const;
 
 /** OAuth comes back with ?error=… when something went wrong; say what, then tidy the URL. */
 function useAuthErrorNotice() {
@@ -302,7 +316,9 @@ function useAuthErrorNotice() {
     const err = q.get("error");
     // a calendar link that failed is explained by 設定 → 帳號 (CalendarServices), not as a sign-in
     if (!err || q.has("calendar")) return;
-    toast.error("登入沒有完成", AUTH_ERRORS[err] ?? `${err.replaceAll("_", " ")}，再試一次。`);
+    const t = tr("room");
+    const known = AUTH_ERRORS.find((k) => k === err);
+    toast.error(t("auth.failed"), known ? t(`auth.${known}`) : t("auth.retry", { err: err.replaceAll("_", " ") }));
     q.delete("error");
     q.delete("error_description");
     history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "") + location.hash);

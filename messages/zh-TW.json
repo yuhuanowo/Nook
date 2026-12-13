@@ -1,0 +1,792 @@
+{
+  "account": {
+    "login": {
+      "title": "登入或註冊",
+      "close": "關閉",
+      "brand": "窩",
+      "guest": "不登入也能用：任務和紀錄會存在這台裝置。",
+      "signInTitle": "登入窩 Nook",
+      "signUpTitle": "建立帳號",
+      "name": "名字",
+      "namePlaceholder": "朋友會看到的名字",
+      "email": "信箱",
+      "password": "密碼",
+      "passwordNew": "至少 8 個字",
+      "passwordMine": "你的密碼",
+      "signIn": "登入",
+      "signUp": "建立帳號",
+      "or": "或使用",
+      "withProvider": "用 {name} 登入",
+      "withProviderUp": "用 {name} 註冊",
+      "notSetUp": "{name}（還沒設定）",
+      "failed": "沒有成功，再試一次。",
+      "unreachable": "連不上登入服務，再試一次。",
+      "closed": "這個網站還沒開放登入。",
+      "noAccount": "還沒有帳號？",
+      "haveAccount": "已經有帳號了？",
+      "toSignUp": "註冊",
+      "toSignIn": "登入",
+      "errors": {
+        "INVALID_EMAIL_OR_PASSWORD": "信箱或密碼不對。",
+        "USER_ALREADY_EXISTS": "這個信箱已經註冊過了，直接登入就好。",
+        "PASSWORD_TOO_SHORT": "密碼至少要 8 個字。",
+        "INVALID_EMAIL": "信箱格式不對。"
+      }
+    },
+    "pane": {
+      "loading": "載入帳號",
+      "closedTitle": "帳號功能還沒開放",
+      "closedDesc": "現在不用登入：任務、紀錄和設定都存在這台裝置，換瀏覽器或清除資料前都會留著。",
+      "thisAccount": "這個帳號",
+      "pitch": "登入後任務和紀錄會跨裝置同步，也能加好友、加入讀書群組。",
+      "signIn": "登入或註冊",
+      "yourName": "你的名字",
+      "yourNameFooter": "一起讀的人會看到這個名字。",
+      "danger": "無法復原",
+      "wipe": "清除這台裝置的資料",
+      "wipeDesc": "任務、紀錄、設定、鬧鐘、音樂和 Spotify 連結都會刪掉。登入過的話雲端那份還在。",
+      "wipeSure": "確定清除這台裝置的資料",
+      "wipeConfirm": "確定全部刪掉",
+      "wipeButton": "清除",
+      "signInWith": "用 {name} 登入",
+      "linked": "已連結",
+      "linkHint": "連結後也能用它登入這個帳號",
+      "unlinkFailed": "解除失敗",
+      "unlink": "解除",
+      "linkFailed": "連結失敗",
+      "tryLater": "請稍後再試。",
+      "link": "連結",
+      "renameFailed": "改名失敗",
+      "renamed": "已更新名字",
+      "nameLabel": "名字（朋友和一起讀的人會看到）",
+      "nameHint": "點一下改名字",
+      "signOut": "登出",
+      "admin": "管理後台",
+      "justNow": "剛剛",
+      "secondsAgo": "{n} 秒前",
+      "minutesAgo": "{n} 分鐘前",
+      "hoursAgo": "{n} 小時前",
+      "sync": "同步",
+      "syncing": "同步中…",
+      "syncFailed": "沒同步成功（{error}），等一下會再試",
+      "synced": "已同步，{ago}",
+      "syncAuto": "改了東西兩秒內自動同步",
+      "syncNow": "立即同步",
+      "unknownDevice": "不明的裝置",
+      "device": "裝置",
+      "browser": "瀏覽器",
+      "deviceName": "{os} 上的 {browser}",
+      "devices": "登入中的裝置",
+      "thisDevice": "這台",
+      "signOutOthersFailed": "沒登出成功",
+      "signedOutOthers": "其他裝置都登出了",
+      "signOutOthers": "登出其他裝置",
+      "delete": "刪除帳號",
+      "deleteDesc": "雲端的任務、紀錄、好友、群組和讀書夥伴的記憶都會刪除。這台裝置上的資料會留著。",
+      "deleteSure": "確定刪除帳號",
+      "deleteFailed": "沒刪成功",
+      "deleteRelogin": "可能要重新登入後再試。",
+      "deleted": "帳號已刪除",
+      "deleteConfirm": "確定刪除",
+      "deleteButton": "刪除"
+    }
+  },
+  "palette": {
+    "title": "指令",
+    "placeholder": "想做什麼？",
+    "close": "關閉",
+    "empty": "找不到「{q}」",
+    "ask": "問夥伴：「{q}」",
+    "groups": {
+      "timer": "計時",
+      "modes": "模式",
+      "panels": "面板",
+      "sound": "聲音",
+      "presets": "音景組合",
+      "scenes": "場景",
+      "countdown": "倒數",
+      "clockStyles": "時鐘樣式",
+      "settings": "設定",
+      "widgets": "小工具",
+      "account": "帳號",
+      "help": "說明",
+      "window": "視窗",
+      "companion": "讀書夥伴"
+    },
+    "pauseTimer": "暫停計時",
+    "startFocus": "開始專注",
+    "skip": "跳過這段",
+    "modes": {
+      "home": {
+        "title": "時鐘模式",
+        "desc": "大時鐘"
+      },
+      "focus": {
+        "title": "專注模式",
+        "desc": "番茄鐘"
+      },
+      "ambient": {
+        "title": "氛圍模式",
+        "desc": "只留場景"
+      },
+      "desk": {
+        "title": "主畫面",
+        "desc": "放滿小工具的桌面"
+      }
+    },
+    "togetherDesc": "開房間、邀朋友",
+    "companionDesc": "排計畫、打氣、幫你操作",
+    "settings": "設定",
+    "soundAll": "開關所有聲音",
+    "musicToggle": "播放或暫停音樂",
+    "musicNext": "下一首／下一台",
+    "minimal": "極簡",
+    "minimalDesc": "只有時鐘",
+    "generated": "生成的背景 · {note}",
+    "shuffle": "隨機場景",
+    "shuffleDesc": "換一個不一樣的",
+    "countdown": "倒數 {n} 分鐘",
+    "countdownDesc": "跟番茄鐘分開，時間到會響",
+    "countdownStop": "取消倒數",
+    "clockStyle": "時鐘：{style}",
+    "settingsTab": "設定：{tab}",
+    "tabs": {
+      "scene": "天氣、地點、雨聲",
+      "clock": "樣式、字體、顯示",
+      "look": "語言、主色、配色組合",
+      "alarms": "鬧鐘、提醒、釘選的話",
+      "timer": "番茄鐘長度、通知",
+      "stats": "專注紀錄",
+      "account": "名字、同步、Spotify",
+      "about": "授權與快捷鍵"
+    },
+    "editWidgets": "編輯小工具",
+    "editWidgetsDesc": "排列、換大小、加入或移除",
+    "login": "登入或註冊",
+    "loginDesc": "跨裝置同步、好友、群組",
+    "shortcuts": "所有快捷鍵",
+    "fullscreen": "全螢幕",
+    "keys": {
+      "space": "空白鍵",
+      "startPause": "開始/暫停",
+      "pages": "換頁",
+      "panels": "面板",
+      "fullscreen": "全螢幕",
+      "all": "全部快捷鍵"
+    }
+  },
+  "room": {
+    "brand": "窩",
+    "title": "Nook 窩",
+    "titleRunning": "{time} {phase}中 — Nook 窩",
+    "phase": {
+      "focus": "專注",
+      "short": "短休息",
+      "long": "長休息"
+    },
+    "modes": {
+      "home": "時鐘",
+      "focus": "專注",
+      "ambient": "氛圍",
+      "desk": "主畫面"
+    },
+    "tools": {
+      "tasks": "任務",
+      "library": "資料夾",
+      "sounds": "音景",
+      "music": "音樂",
+      "scenes": "場景",
+      "together": "一起讀",
+      "companion": "讀書夥伴"
+    },
+    "withKey": "{label}（{key}）",
+    "bar": {
+      "modes": "模式與設定",
+      "tools": "工具",
+      "info": "房間資訊"
+    },
+    "signIn": "登入，跨裝置同步",
+    "account": "帳號：{name}",
+    "widgets": "小工具（W）",
+    "settings": "設定（,）",
+    "streak": "已連續 {n} 天專注",
+    "fullscreen": "全螢幕（F）",
+    "exitFullscreen": "離開全螢幕（F）",
+    "together": {
+      "label": "一起讀的房間",
+      "members": "{n} 人在房間 {code}"
+    },
+    "cheer": {
+      "title": "{name} 幫大家打氣",
+      "body": "一起撐下去"
+    },
+    "greet": {
+      "focus0": "還在專注中，加油",
+      "focus1": "專心中，別理手機",
+      "focus2": "這段讀完再說",
+      "break0": "休息一下，喝口水",
+      "break1": "起來伸個懶腰吧",
+      "break2": "讓眼睛看看遠方",
+      "night": "夜深了，讀完這段就去睡吧",
+      "morning": "早安，準備好就開始",
+      "noon": "午安，吃飽了嗎？",
+      "afternoon": "下午好，還撐得住嗎？",
+      "evening": "晚上好，今晚讀什麼？",
+      "late": "這麼晚還在讀，辛苦了"
+    },
+    "quotes": {
+      "q0": "慢慢來，比較快。",
+      "q1": "今天只要比昨天多讀一頁。",
+      "q2": "先開始，專心會自己跟上。",
+      "q3": "累了就休息，不是放棄。",
+      "q4": "把手機放遠一點。",
+      "q5": "一次只做一件事。",
+      "q6": "讀不完沒關係，讀進去比較重要。"
+    },
+    "hero": {
+      "left": "{phase}還有 ",
+      "leftFull": "{phase}還有 {time}",
+      "phases": "階段",
+      "thenRound": "然後回來讀第 {n} 輪",
+      "thenBreak": "然後{phase} {min} 分鐘",
+      "allRounds": "{n} 輪都完成了",
+      "roundOf": "長休息前的第 {n} 輪，共 {total} 輪",
+      "roundPrefix": "第 {n} 輪，",
+      "startNow": "現在開始，",
+      "ends": " 結束",
+      "backToDesk": " 回到書桌",
+      "then": "，{text}",
+      "controls": "計時",
+      "reset": "重設",
+      "pause": "暫停",
+      "resume": "繼續",
+      "start": "開始",
+      "space": "空白鍵",
+      "skip": "跳過這段",
+      "pip": "子母畫面",
+      "closePip": "關閉子母畫面",
+      "paused": "（已暫停）"
+    },
+    "clock": {
+      "styles": "時鐘樣式",
+      "prevStyle": "上一個樣式（←）",
+      "nextStyle": "下一個樣式（→）",
+      "font": "時鐘字體",
+      "date": "{m} 月 {d} 日 星期{w}",
+      "week": {
+        "d0": "日",
+        "d1": "一",
+        "d2": "二",
+        "d3": "三",
+        "d4": "四",
+        "d5": "五",
+        "d6": "六"
+      }
+    },
+    "menu": {
+      "player": "播放器樣式",
+      "pauseTimer": "暫停計時",
+      "startFocus": "開始專注",
+      "pages": "頁面",
+      "editWidgets": "編輯小工具…",
+      "fullscreen": "全螢幕",
+      "exitFullscreen": "結束全螢幕",
+      "settings": "設定…",
+      "commands": "所有指令…"
+    },
+    "celebrate": {
+      "focusDone": "專注結束，休息一下吧",
+      "breakDone": "休息結束，回來專注吧",
+      "next": "接下來：{phase}",
+      "noted": "記下了",
+      "notedUnder": "在「{task}」底下看得到",
+      "notedStats": "在統計 → 最近寫下的",
+      "focus": "專注 ",
+      "minutes": "+{n} 分鐘",
+      "whereUpTo": "這段讀到哪？",
+      "whatDone": "完成了什麼？",
+      "whatDoneLabel": "這段完成了什麼",
+      "checked": "勾掉了",
+      "taskDone": "這項做完了",
+      "close": "關閉"
+    },
+    "keys": {
+      "title": "快捷鍵",
+      "desc": "在輸入框以外的地方都能用。",
+      "close": "關閉",
+      "space": "空白鍵",
+      "groups": {
+        "timer": "計時",
+        "panels": "面板",
+        "other": "其他"
+      },
+      "what": {
+        "startPause": "開始或暫停",
+        "home": "時鐘",
+        "focus": "專注",
+        "ambient": "氛圍",
+        "desk": "主畫面",
+        "styles": "換時鐘樣式",
+        "tasks": "任務",
+        "library": "資料夾",
+        "sounds": "音景",
+        "music": "音樂",
+        "scenes": "場景",
+        "together": "一起讀",
+        "companion": "讀書夥伴",
+        "widgets": "編輯小工具",
+        "sound": "開關聲音",
+        "fullscreen": "全螢幕",
+        "palette": "搜尋所有功能，或直接問夥伴",
+        "settings": "設定",
+        "help": "這個視窗"
+      }
+    },
+    "task": {
+      "bar": "這段的任務",
+      "label": "這段要讀什麼",
+      "pick": "這段要讀什麼？",
+      "today": "今天的任務",
+      "none": "不指定",
+      "empty": "今天還沒有任務",
+      "manage": "新增或管理任務"
+    },
+    "notice": {
+      "maintenance": "維護中",
+      "announcement": "公告",
+      "dismiss": "關閉公告"
+    },
+    "notify": {
+      "title": "通知",
+      "granted": "已允許：分頁在背景時，計時結束、鬧鐘和提醒會跳通知。",
+      "default": "分頁在背景時，計時結束、鬧鐘和提醒要靠通知才看得到。",
+      "denied": "被擋了：點網址列左邊的圖示 → 通知 → 允許，再重新整理。",
+      "unsupported": "這個瀏覽器不支援通知（iPhone 要先加到主畫面）。",
+      "allow": "允許通知",
+      "on": "開著",
+      "blocked": "被擋",
+      "none": "不支援"
+    },
+    "auth": {
+      "failed": "登入沒有完成",
+      "retry": "{err}，再試一次。",
+      "access_denied": "你在登入頁按了取消。",
+      "account_not_linked": "這個信箱已經用別的方式註冊過，先用原本的方式登入，再到帳號頁連結。",
+      "email_not_found": "這個登入方式沒有提供信箱，換一個方式試試。",
+      "state_mismatch": "登入逾時或在別的分頁開始的，再按一次登入。",
+      "invalid_code": "登入逾時了，再按一次登入。",
+      "unable_to_link_account": "這個帳號已經連結到別人了。"
+    }
+  },
+  "services": {
+    "connected": "連結的服務",
+    "connectedFooter": "只存在這台裝置，不會上傳到 Nook。",
+    "appleMusic": "貼連結用官方播放器播；在 Nook 裡直接控制要 Apple 開發者帳號",
+    "spotifyFailed": "沒辦法連結 Spotify",
+    "premium": "Premium：在 Nook 裡完整播放",
+    "free": "免費版：Spotify 只允許 Premium 完整播放，這裡會是 30 秒試聽",
+    "linkedSpotify": "已連結：Premium 可以在 Nook 裡完整播放、調音量、按讚",
+    "spotifyUnlinked": "已中斷 Spotify 連結",
+    "unlink": "中斷連結",
+    "reauth": "Nook 多了新功能（你的歌單、最近播放、♥），需要重新授權一次。",
+    "reauthButton": "重新授權",
+    "notLinked": "沒連結：只有 30 秒試聽。連結後（Premium）在 Nook 裡完整播放、調音量、按讚。",
+    "link": "連結",
+    "yourApp": "你的 Spotify App（跟著帳號同步）：",
+    "change": "更換",
+    "remove": "移除",
+    "badClientId": "Client ID 是 32 個英數字",
+    "savedClientId": "已儲存 Client ID",
+    "ownAppBefore": "這個網站還沒有自己的 Spotify App，先用你的：到 developer.spotify.com/dashboard 建一個（勾 Web API、Web Playback SDK），Redirect URI 填",
+    "ownAppAfter": "，再把 Client ID 貼在這裡。",
+    "save": "儲存",
+    "cal": {
+      "title": "行事曆",
+      "justNow": "剛剛",
+      "minutesAgo": "{n} 分鐘前",
+      "hoursAgo": "{n} 小時前",
+      "daysAgo": "{n} 天前",
+      "failed": "失敗（{status}）",
+      "googleFailed": "沒有連上 Google 行事曆",
+      "expired": "授權過期或重複了，請再按一次「連結」。",
+      "cancelled": "你在 Google 那邊取消了授權。",
+      "tryAgain": "請再試一次。",
+      "googleLinked": "已連結 Google 行事曆",
+      "googleLinkedBody": "考試和排了日期的任務會出現在「窩 Nook」行事曆。",
+      "syncFailed": "同步沒有完成",
+      "synced": "行事曆已同步",
+      "sync": "同步行事曆",
+      "footer": "考試和排了日期的任務會出現在你的行事曆；在行事曆裡改時間、打勾（標題前加 ✓）、刪除，也會改回窩 Nook。",
+      "footerNoGoogle": " Google 行事曆要等網站管理者設定 Google 登入（GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET）才能用。",
+      "lastSync": "上次同步 {ago}",
+      "neverSynced": "還沒同步",
+      "unlinked": "已中斷連結",
+      "unlinkedBody": "行事曆裡已經有的事件會留著。",
+      "exams": "考試",
+      "tasks": "排了日期的任務",
+      "syncWhat": "同步{what}",
+      "noGoogle": "這個網站還沒設定 Google 登入",
+      "linkGoogle": "連結 Google 行事曆",
+      "linkIcloud": "連結 iCloud 行事曆",
+      "otherCaldav": "其他 CalDAV",
+      "firstSyncFailed": "連上了，但第一次同步沒完成",
+      "linked": "已連結行事曆",
+      "linkedBody": "考試和任務已經放上去了。",
+      "close": "關閉",
+      "icloudTitle": "連結 iCloud 行事曆",
+      "caldavTitle": "連結 CalDAV 行事曆",
+      "icloudHow1": "用 Apple ID 和一組「App 專用密碼」（不是你的 Apple ID 密碼）。到",
+      "icloudHow2": "→ 登入與安全性 → App 專用密碼 產生一組。",
+      "caldavHow": "Fastmail、Nextcloud、Radicale 等支援 CalDAV 的行事曆都可以。",
+      "server": "伺服器網址",
+      "username": "帳號",
+      "password": "密碼",
+      "appPassword": "App 專用密碼",
+      "passwordNote": "密碼加密後存在伺服器，只用來同步這個行事曆；中斷連結就會刪掉。",
+      "connecting": "連線中…",
+      "next": "下一步",
+      "which": "同步到哪個行事曆",
+      "newNook": "新增一個「窩 Nook」行事曆（建議）",
+      "back": "上一步",
+      "linking": "連結中…",
+      "link": "連結",
+      "loading": "讀取你的行事曆…",
+      "moved": "已換行事曆",
+      "movedBody": "Nook 的考試和任務搬過去了，原本那邊的已經清掉。",
+      "saveFailed": "沒有存好",
+      "primary": "{name}（主要）",
+      "oldNookNote": "現在寫在 Nook 之前幫你建的「窩 Nook」行事曆。選一個你自己的行事曆，Nook 會把它的項目搬過去。",
+      "writeTo": "寫入到",
+      "writeToLabel": "Nook 寫入的行事曆",
+      "writeNote": "只會新增、修改、刪除 Nook 自己的考試和任務，你原本的活動不會動。",
+      "show": "在 Nook 顯示",
+      "showOne": "在 Nook 顯示「{name}」",
+      "oldNook": "Nook 之前建的「窩 Nook」行事曆已經用不到了。",
+      "oldNookDeleted": "已刪除「窩 Nook」行事曆",
+      "deleteFailed": "沒有刪掉",
+      "deleteIt": "刪除它"
+    }
+  },
+  "settings": {
+    "title": "設定",
+    "close": "關閉設定",
+    "nav": "設定分類",
+    "loading": "載入中",
+    "groups": {
+      "room": "房間",
+      "me": "我",
+      "more": "其他"
+    },
+    "sections": {
+      "scene": {
+        "label": "場景與天氣",
+        "desc": "窗外的天氣、時間和地點。"
+      },
+      "clock": {
+        "label": "時鐘",
+        "desc": "選項就是預覽，點了立刻套用。"
+      },
+      "look": {
+        "label": "外觀",
+        "desc": "語言、主色、配色組合、介面底色。"
+      },
+      "timer": {
+        "label": "計時器",
+        "desc": "完成後自動接下一段，不會跳視窗打斷你。"
+      },
+      "alarms": {
+        "label": "鬧鐘與倒數",
+        "desc": "倒數、鬧鐘、提醒，還有釘在畫面上的話。"
+      },
+      "stats": {
+        "label": "統計",
+        "desc": "專注紀錄存在這台裝置，登入後會同步。"
+      },
+      "account": {
+        "label": "帳號",
+        "desc": "不登入也能用；登入後任務和紀錄會在你的裝置間同步。"
+      },
+      "about": {
+        "label": "關於",
+        "desc": "免費、沒有廣告。"
+      }
+    },
+    "scene": {
+      "group": "場景",
+      "change": "換場景",
+      "changeHint": "在工具列的「場景」面板挑；窗外的時間跟著你的地點。",
+      "shuffle": "隨機",
+      "open": "打開場景",
+      "perPage": "每頁各自的場景",
+      "perPageHint": "時鐘、專注、氛圍、主畫面各記得自己的場景；在哪一頁挑，就只換那一頁。",
+      "shuffleOnOpen": "每次打開換一個",
+      "shuffleOnOpenHint": "打開 Nook 時隨機挑一個場景。",
+      "shuffleOnOpenLabel": "每次打開換一個場景",
+      "motion": "生成的背景會動",
+      "motionHint": "漸層、熔岩燈、極光慢慢流動；關掉只留一張靜止的。系統開啟「減少動態效果」時一律靜止。"
+    },
+    "clock": {
+      "style": "樣式",
+      "styleFooter": "在時鐘畫面按 ← → 也能切換。",
+      "styles": {
+        "classic": "經典",
+        "focused": "簡潔",
+        "stacked": "直排",
+        "analog": "指針",
+        "orbit": "軌道",
+        "dial": "轉盤"
+      },
+      "font": "字體",
+      "fonts": {
+        "geist": "清楚俐落",
+        "sono": "圓潤等寬",
+        "courier": "打字機",
+        "wenkai": "手寫感",
+        "pixel": "像素"
+      },
+      "wenkaiName": "霞鶩文楷",
+      "display": "顯示",
+      "format": "時間格式",
+      "h24": "24 小時",
+      "h12": "12 小時",
+      "blink": "冒號閃爍",
+      "blinkHint": "跟著秒數一明一暗",
+      "greeting": "問候語",
+      "greetingHint": "時鐘上方那一句",
+      "ownGreeting": "自己寫一句",
+      "ownGreetingHint": "留空就依時段自動問候",
+      "ownGreetingPlaceholder": "例如：今天也一起加油",
+      "ownGreetingLabel": "自己的問候語",
+      "quote": "每日一句",
+      "quoteHint": "右上角",
+      "contrast": "高對比",
+      "contrastHint": "閒置時時鐘不變暗，遠遠也看得清楚",
+      "time": "時間",
+      "netTime": "網路校時",
+      "netTimeHint": "電腦時間不準時，改用伺服器的時間"
+    },
+    "look": {
+      "language": "語言 Language",
+      "languageHint": "介面和夥伴主動說的話用這個語言；登入後跟著帳號。",
+      "presets": "配色組合",
+      "presetsFooter": "一次換好主色和底色；之後還能各自微調。",
+      "presetNames": {
+        "aurora": "極光",
+        "sunset": "夕陽",
+        "forest": "森林",
+        "ocean": "海洋",
+        "grape": "葡萄",
+        "ember": "餘燼",
+        "lagoon": "潟湖",
+        "blossom": "花季",
+        "royal": "皇家",
+        "citrus": "柑橘",
+        "orchid": "蘭花",
+        "mono": "單色"
+      },
+      "accent": "主色",
+      "accentFooter": "時鐘的小時、小工具和按鈕的重點顏色。選一個顏色就會用它。",
+      "sceneLight": "跟著場景的光",
+      "sceneLightHint": "在場景上，時鐘改用場景自己的光色（蠟燭的橘、櫻花的粉…）。",
+      "player": "音樂播放器",
+      "playerFooter": "左下角正在播放的樣子。YouTube 和貼上的連結要讓官方播放器留在畫面上，會照樣式重排，但不會換掉播放器。",
+      "players": {
+        "pill": {
+          "name": "膠囊",
+          "note": "最小一顆"
+        },
+        "card": {
+          "name": "卡片",
+          "note": "封面和進度"
+        },
+        "bar": {
+          "name": "長條",
+          "note": "一行加進度線"
+        },
+        "disc": {
+          "name": "唱片",
+          "note": "只留封面"
+        }
+      },
+      "neutral": "介面底色",
+      "neutralFooter": "面板和卡片帶一點點的色調。",
+      "reset": "回到預設",
+      "colors": {
+        "gray": "灰",
+        "sand": "沙",
+        "slate": "石板",
+        "mint": "薄荷",
+        "rose": "玫瑰",
+        "dusk": "暮色",
+        "red": "紅",
+        "orange": "橘",
+        "amber": "琥珀",
+        "yellow": "黃",
+        "lime": "萊姆",
+        "moss": "苔",
+        "green": "綠",
+        "emerald": "翡翠",
+        "teal": "青綠",
+        "aqua": "水藍",
+        "cyan": "青",
+        "blue": "藍",
+        "indigo": "靛",
+        "violet": "紫",
+        "plum": "梅",
+        "magenta": "洋紅",
+        "fuchsia": "紫紅",
+        "pink": "粉紅"
+      }
+    },
+    "timer": {
+      "presets": "時間組合",
+      "presetsFooter": "選一個就會填好下面的時間；之後還能自己改。",
+      "presetNames": {
+        "5217": "52 / 17",
+        "pomodoro": "番茄鐘",
+        "long": "長專注",
+        "anime": "一集動畫"
+      },
+      "presetNotes": {
+        "5217": "52 · 17",
+        "pomodoro": "25 · 5 · 長 15",
+        "long": "50 · 10 · 長 30",
+        "anime": "40 · 20 看一集"
+      },
+      "lengths": "時間長度（分鐘）",
+      "focus": "專注",
+      "focusLabel": "專注分鐘",
+      "short": "短休息",
+      "shortLabel": "短休息分鐘",
+      "long": "長休息",
+      "longLabel": "長休息分鐘",
+      "rounds": "幾輪後長休息",
+      "auto": "自動",
+      "autoBreak": "專注完自動開始休息",
+      "autoBreakLabel": "自動開始休息",
+      "autoFocus": "休息完自動開始專注",
+      "autoFocusLabel": "自動開始專注",
+      "confetti": "完成時放彩帶",
+      "confettiHint": "系統開啟「減少動態效果」時不會放",
+      "chime": "提示音",
+      "chimeFooter": "一段結束時響的聲音（選了會先試聽）。鬧鐘一律會響。",
+      "chimes": {
+        "bell": {
+          "name": "鈴",
+          "note": "亮亮的小鐘"
+        },
+        "marimba": {
+          "name": "木琴",
+          "note": "圓圓的木頭聲"
+        },
+        "glass": {
+          "name": "玻璃",
+          "note": "很輕、拖得長"
+        },
+        "none": {
+          "name": "不響",
+          "note": "只有畫面提示"
+        }
+      },
+      "tally": "每一輪的記號",
+      "tallyFooter": "專注頁上，長休息前每一輪一個。",
+      "tallies": {
+        "dot": "圓點",
+        "flame": "火",
+        "leaf": "葉子",
+        "star": "星星",
+        "heart": "愛心"
+      },
+      "reminders": "提醒"
+    },
+    "about": {
+      "what": "免費的線上自習空間",
+      "whatHint": "沒有廣告、不賣資料。不登入也能用，資料存在這台裝置。",
+      "shortcuts": "快捷鍵",
+      "shortcutsHint": "按 ? 也能打開",
+      "allShortcuts": "看所有快捷鍵",
+      "credits": "素材來源",
+      "creditsFooter": "1041uuu 的作品經作者同意使用（非商業、需標示作者）。",
+      "brand": "窩 Nook",
+      "by": "，{author}",
+      "radio": "電台",
+      "radioDesc": "Lofi Girl（YouTube 嵌入）",
+      "shaders": "生成的背景"
+    }
+  },
+  "common": {
+    "thinking": {
+      "label": "思考",
+      "active": "正在想",
+      "inProgress": "進行中",
+      "completed": "完成",
+      "failed": "失敗",
+      "cancelled": "已取消",
+      "pending": "等待中"
+    },
+    "select": {
+      "placeholder": "請選擇",
+      "search": "搜尋",
+      "clearSearch": "清除搜尋",
+      "noOptions": "沒有選項"
+    },
+    "combobox": {
+      "placeholder": "請選擇",
+      "noResults": "找不到",
+      "creatableText": "新增"
+    },
+    "copy": "複製",
+    "copied": "已複製"
+  },
+  "components": {
+    "modal": {
+      "close": "關閉",
+      "unsaved": "有還沒儲存的變更"
+    },
+    "confirmCloseDialog": {
+      "title": "放棄變更？",
+      "message": "還沒儲存的內容會不見。",
+      "discardChanges": "放棄變更",
+      "keepEditing": "繼續編輯"
+    },
+    "confirmModal": {
+      "confirm": "確定",
+      "cancel": "取消",
+      "processing": "處理中…",
+      "delete": "刪除",
+      "deleteQuestion": "要刪除嗎？",
+      "deleteMessage": "「{item}」會被刪除。",
+      "regenerate": "重新產生",
+      "regenerateQuestion": "要重新產生嗎？",
+      "regenerateMessage": "「{item}」會被換掉。",
+      "actionCannotBeUndone": "這個動作沒辦法復原。"
+    }
+  },
+  "content": {
+    "linkToHeading": "複製這個標題的連結",
+    "formulaRenderFailed": "公式無法顯示",
+    "imagePreview": "圖片預覽",
+    "zoomOut": "縮小",
+    "zoomIn": "放大",
+    "rotate": "旋轉",
+    "download": "下載",
+    "close": "關閉",
+    "diagramRenderFailed": "圖表無法顯示",
+    "mermaidError": "圖表有誤",
+    "viewSource": "看原始碼",
+    "renderingDiagram": "正在畫圖表…",
+    "zoomDiagram": "放大圖表",
+    "zoomImage": "放大圖片",
+    "imageLoadingFailed": "圖片載入失敗",
+    "edit": "編輯",
+    "copy": "複製",
+    "copied": "已複製",
+    "codeBlock": {
+      "copyFull": "複製全部程式碼",
+      "copied": "已複製",
+      "scrollHorizontally": "左右捲動",
+      "showLess": "收合",
+      "lineCount": "{count} 行"
+    }
+  }
+}

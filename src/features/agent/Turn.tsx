@@ -7,14 +7,15 @@ import { ChatMessage, StreamingText, type StreamingAction } from "@yuhuanowo/yun
 import { AgentLoading, AgentTimeline, ApprovalQuestion, ArtifactCard, ModelAvatar, getModelDeveloperId, type AgentTimelineEntry, type ApprovalQuestionAnswers } from "@yuhuanowo/yunui/ai";
 import { MarkdownRenderer } from "@yuhuanowo/yunui/content";
 import { IconTile } from "@yuhuanowo/yunui/patterns";
-import type { AgentModel, Approval, Step } from "@/lib/agent/protocol";
+import type { AgentModel, Step } from "@/lib/agent/protocol";
 import { AGENT_LABEL_UI, describeStep, stepGlyph, stepIcon, stepVerb } from "./steps";
 import { switchToNookKey } from "./byok";
 import { Quiz } from "@/features/library/Quiz";
 import { JobCard } from "@/features/library/Jobs";
 import { useStudyDoc } from "@/features/library/doc-store";
 import { exportUrl } from "@/features/library/items";
-import { answerAsk, askCompanion, branchFrom, decideApproval, regenerate, setFeedback, undo, useChat, type ChatMsg } from "./chat";
+import { groupApprovals } from "./approvals";
+import { answerAsk, askCompanion, branchFrom, decideApprovals, regenerate, setFeedback, undo, useChat, type ChatMsg } from "./chat";
 
 /** One of the companion's turns: a single process row (thinking + what it did), the answer, its questions and approvals. */
 
@@ -46,6 +47,9 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
   const model = models.find((x) => x.id === m.data.model);
   // 記憶整理 runs on the fast model; the others on the conversation's model
   const subagentModel = (s: Step) => ((s.input as { subagent_type?: string })?.subagent_type === "curator" ? (fastLabel ?? "快速模型") : (model?.label ?? m.data.model ?? ""));
+  const [openTl, setOpenTl] = useState(false);
+  const approvalGroups = groupApprovals(m.data.approvals ?? []);
+  const pendingOk = live && approvalGroups.some((g) => g.kind === "pending");
   const thinkingLive = live && !!m.data.thinking && !m.text && !acts.some((s) => s.status !== "running");
   const runningStep = acts.findLast((s) => s.status === "running");
 
@@ -58,8 +62,39 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
       out.push(stepBlock(m.id, s, s.kind === "subagent" ? subagentModel(s) : undefined));
       for (const c of steps.filter((x) => x.parent === s.id)) out.push({ ...(stepBlock(m.id, c) as Extract<AgentTimelineEntry, { kind: "tool" }>), indent: true });
     }
+    // a student's OK sits in the same timeline, after the steps; parallel requests of one tool are one block
+    for (const g of approvalGroups) {
+      if (g.kind === "done")
+        out.push({
+          kind: "approval",
+          id: g.a.id,
+          title: g.a.title,
+          verb: g.a.tool,
+          message: g.a.detail,
+          allowLabel: "這次可以",
+          denyLabel: "不要",
+          decision: g.a.decision === "deny" ? "rejected" : "approved",
+          decidedLabel: g.a.decision === "deny" ? "你沒有同意" : g.a.decision === "always" ? "這個對話都可以" : "你同意了",
+        });
+      else
+        out.push({
+          kind: "approval",
+          id: g.list[0].id,
+          title: `可以${g.title}嗎？`,
+          verb: g.tool,
+          ...(g.list.length > 1 ? { message: `共 ${g.list.length} 次，一次回答全部`, argsText: g.list.map((x) => x.detail ?? x.title).join("\n") } : { message: g.list[0].detail }),
+          allowLabel: "這次可以",
+          denyLabel: "不要",
+          ...(g.canAlways ? { alwaysLabel: "這個對話都可以" } : {}),
+          ...(live ? {} : { disabled: true, message: "沒有回答" }),
+        });
+    }
     return out;
   })();
+  const decide = (id: string, d: "once" | "always" | "deny") => {
+    const g = approvalGroups.find((x) => x.kind === "pending" && x.list[0].id === id);
+    if (g?.kind === "pending") void decideApprovals(m.id, g.list, d);
+  };
 
   // the gateway gone quiet (slow, or timing out and being retried): say that, not "thinking"
   const stalled = useStalled(live ? (m.lastEventAt ?? m.startedAt) : undefined, !!runningStep);
@@ -111,7 +146,18 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
     >
       {waiting && <AgentLoading label={slow ?? m.notice ?? "正在想"} startedAt={m.startedAt} formatElapsed={(s) => `${s.toFixed(1)} 秒`} />}
       {blocks.length > 0 && (
-        <AgentTimeline blocks={blocks} active={live && !m.text} defaultOpen={false} labels={{ ...TIMELINE_LABELS, summary: () => summary }} renderContent={md} className="-ml-1.5 mb-1" />
+        <AgentTimeline
+          blocks={blocks}
+          active={live && !m.text}
+          open={openTl || pendingOk}
+          onOpenChange={setOpenTl}
+          onApprove={(id) => decide(id, "once")}
+          onApproveAlways={(id) => decide(id, "always")}
+          onReject={(id) => decide(id, "deny")}
+          labels={{ ...TIMELINE_LABELS, summary: () => summary }}
+          renderContent={md}
+          className="-ml-1.5 mb-1"
+        />
       )}
       {m.data.todos && m.data.todos.length > 0 && <Checklist todos={m.data.todos} />}
       {showAnswer && (
@@ -181,9 +227,6 @@ export function AssistantTurn({ m, last, models, signedIn, fastLabel }: { m: Cha
           />
         ),
       )}
-      {(m.data.approvals ?? []).map((a) => (
-        <ApprovalCard key={a.id} msgId={m.id} a={a} live={live} />
-      ))}
       {m.data.ask && <AskCard m={m} live={live} />}
     </ChatMessage>
   );
@@ -233,44 +276,6 @@ function Checklist({ todos }: { todos: NonNullable<ChatMsg["data"]["todos"]> }) 
         status: t.status === "completed" ? ("done" as const) : t.status === "in_progress" ? ("running" as const) : ("pending" as const),
         step: i + 1,
       }))}
-    />
-  );
-}
-
-const APPROVE = [
-  { id: "once", label: "這次可以" },
-  { id: "always", label: "這個對話都可以" },
-  { id: "deny", label: "不要" },
-];
-
-function ApprovalCard({ msgId, a, live }: { msgId: string; a: Approval & { decision?: "once" | "always" | "deny" }; live: boolean }) {
-  const [answers, setAnswers] = useState<ApprovalQuestionAnswers>({});
-  if (a.decision)
-    return (
-      <p className="mt-2 text-xs text-muted-foreground">
-        {a.title}：{a.decision === "deny" ? "你沒有同意" : a.decision === "always" ? "這個對話都可以" : "你同意了"}
-      </p>
-    );
-  if (!live) return <p className="mt-2 text-xs text-muted-foreground">{a.title}：沒有回答</p>;
-  return (
-    <ApprovalQuestion
-      className="mt-2"
-      questions={[
-        {
-          id: "ok",
-          title: `可以${a.title}嗎？`,
-          message: a.detail ? <span className="break-all">{a.detail}</span> : undefined,
-          type: "single",
-          options: APPROVE.filter((o) => o.id !== "always" || a.canAlways),
-          required: true,
-        },
-      ]}
-      activeQuestionId="ok"
-      answers={answers}
-      onAnswersChange={setAnswers}
-      onSubmit={(v) => void decideApproval(msgId, a, (v.ok?.optionIds[0] as "once" | "always" | "deny") ?? "deny")}
-      onDismiss={() => void decideApproval(msgId, a, "deny")}
-      labels={{ dismiss: "不要", back: "上一題", next: "下一題", skip: "跳過", submit: "確定", submitting: "送出中", otherPlaceholder: "", progress: () => "" }}
     />
   );
 }

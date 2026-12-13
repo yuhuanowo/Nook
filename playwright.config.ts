@@ -15,7 +15,9 @@ function chrome(): string | undefined {
   if (process.env.PW_CHROMIUM) return process.env.PW_CHROMIUM;
   const cache = join(homedir(), "Library/Caches/ms-playwright");
   if (!existsSync(cache)) return undefined;
-  const dirs = readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]));
+  const dirs = readdirSync(cache)
+    .filter((d) => /^chromium-\d+$/.test(d))
+    .sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]));
   for (const d of dirs) {
     const p = join(cache, d, "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing");
     if (existsSync(p)) return p;
@@ -35,10 +37,11 @@ export default defineConfig({
   fullyParallel: false,
   workers: 2,
   reporter: [["list"]],
-  use: { baseURL: BASE, trace: "retain-on-failure", screenshot: "only-on-failure" },
+  // the room guesses its language from the browser: the suites speak Chinese unless a test switches (i18n-en.spec.ts)
+  use: { baseURL: BASE, locale: "zh-TW", trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 }, launchOptions }, grepInvert: /@phone/ },
-    { name: "phone", use: { ...devices["iPhone 13"], browserName: "chromium", launchOptions }, grep: /@phone/ },
+    { name: "phone", use: { ...devices["iPhone 13"], locale: "zh-TW", browserName: "chromium", launchOptions }, grep: /@phone/ },
   ],
   webServer: { command: "pnpm dev", url: BASE, reuseExistingServer: true, timeout: 120_000 },
 });

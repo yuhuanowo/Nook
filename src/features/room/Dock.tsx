@@ -36,6 +36,7 @@ import { useSessionUser } from "@/lib/auth/session-client";
 import { openLogin } from "@/features/account/LoginDialog";
 import { NudgeBubble } from "@/features/agent/NudgeBubble";
 import { useStudyDoc } from "@/features/library/doc-store";
+import { useTranslations } from "next-intl";
 
 // rarely opened panels (chat UI, rooms) load on first open, not with the room
 const loadCompanion = () => import("@/features/agent/CompanionSheet");
@@ -86,29 +87,30 @@ function usePreloadPanels() {
  * modes + settings move to the top. One shape, one height, one set of states.
  */
 
-const TOOLS: { id: Panel; label: string; icon: typeof ListChecks; key: string }[] = [
-  { id: "tasks", label: "任務", icon: ListChecks, key: "T" },
-  { id: "library", label: "資料夾", icon: FolderOpen, key: "L" },
-  { id: "sounds", label: "音景", icon: AudioLines, key: "S" },
-  { id: "music", label: "音樂", icon: Music2, key: "M" },
-  { id: "scenes", label: "場景", icon: ImageIcon, key: "G" },
-  { id: "together", label: "一起讀", icon: Users, key: "R" },
-  { id: "companion", label: "讀書夥伴", icon: Sparkles, key: "A" },
+const TOOLS: { id: Panel; icon: typeof ListChecks; key: string }[] = [
+  { id: "tasks", icon: ListChecks, key: "T" },
+  { id: "library", icon: FolderOpen, key: "L" },
+  { id: "sounds", icon: AudioLines, key: "S" },
+  { id: "music", icon: Music2, key: "M" },
+  { id: "scenes", icon: ImageIcon, key: "G" },
+  { id: "together", icon: Users, key: "R" },
+  { id: "companion", icon: Sparkles, key: "A" },
 ];
 
-const MODES: { value: Mode; label: string; icon: typeof House; key: string }[] = [
-  { value: "home", label: "時鐘", icon: House, key: "1" },
-  { value: "focus", label: "專注", icon: Timer, key: "2" },
-  { value: "ambient", label: "氛圍", icon: Cloud, key: "3" },
-  { value: "desk", label: "主畫面", icon: LayoutGrid, key: "4" },
+const MODES: { value: Mode; icon: typeof House; key: string }[] = [
+  { value: "home", icon: House, key: "1" },
+  { value: "focus", icon: Timer, key: "2" },
+  { value: "ambient", icon: Cloud, key: "3" },
+  { value: "desk", icon: LayoutGrid, key: "4" },
 ];
 
 export function Dock() {
   usePreloadPanels();
+  const t = useTranslations("room");
   return (
     <>
       <ToolBar />
-      <Toolbar label="模式與設定" className="nook-ui nook-bar right-[var(--edge)] max-sm:hidden">
+      <Toolbar label={t("bar.modes")} className="nook-ui nook-bar right-[var(--edge)] max-sm:hidden">
         <Modes labelled />
         <Separator orientation="vertical" className="mx-1 h-5" />
         <Streak />
@@ -117,7 +119,7 @@ export function Dock() {
         <SettingsItem />
         <FullscreenItem />
       </Toolbar>
-      <Toolbar label="模式與設定" className="nook-ui absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-4 sm:hidden">
+      <Toolbar label={t("bar.modes")} className="nook-ui absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-4 sm:hidden">
         <Modes />
         <Separator orientation="vertical" className="mx-0.5 h-5" />
         <AccountItem />
@@ -131,13 +133,14 @@ function ToolBar() {
   const panel = useRoomUi((s) => s.panel);
   const together = useRoomLive((s) => s.room?.members.length ?? 0);
   const barRef = useRef<HTMLDivElement>(null);
+  const tr = useTranslations("room");
   return (
     <>
-      <Toolbar ref={barRef} label="工具" className="nook-ui nook-bar left-[var(--edge)] max-sm:left-1/2 max-sm:-translate-x-1/2">
+      <Toolbar ref={barRef} label={tr("bar.tools")} className="nook-ui nook-bar left-[var(--edge)] max-sm:left-1/2 max-sm:-translate-x-1/2">
         {TOOLS.map((t) => (
           <span key={t.id} className="relative">
             <ToolbarItem
-              label={`${t.label}（${t.key}）`}
+              label={tr("withKey", { label: tr(`tools.${t.id}`), key: t.key })}
               icon={<t.icon />}
               aria-expanded={panel === t.id}
               aria-controls={t.id === "companion" ? "nook-companion" : "nook-panel"}
@@ -199,6 +202,7 @@ function PanelBody({ id }: { id: Panel }) {
 function PanelCard({ barRef }: { barRef: React.RefObject<HTMLDivElement | null> }) {
   // the companion has its own full-height sheet on the right
   const panel = useRoomUi((s) => (s.panel === "companion" ? null : s.panel));
+  const tr = useTranslations("room");
   // the last panel stays while the card plays its closing animation
   const [last, setLast] = useState<Panel | null>(panel);
   const [gone, setGone] = useState(panel === null);
@@ -246,7 +250,7 @@ function PanelCard({ barRef }: { barRef: React.RefObject<HTMLDivElement | null> 
   }, [panel, barRef]);
 
   if (!shown || !phase) return null;
-  const label = TOOLS.find((t) => t.id === shown)?.label;
+  const label = tr(`tools.${shown}`);
   return (
     <div
       ref={setCard}
@@ -306,12 +310,13 @@ function AutoHeight({ children }: { children: React.ReactNode }) {
 
 function Modes({ labelled = false }: { labelled?: boolean }) {
   const mode = useRoomPrefs((s) => s.mode);
+  const t = useTranslations("room");
   return (
     <>
       {MODES.map((m) => (
         <ToolbarItem
           key={m.value}
-          label={labelled ? m.label : `${m.label}（${m.key}）`}
+          label={labelled ? t(`modes.${m.value}`) : t("withKey", { label: t(`modes.${m.value}`), key: m.key })}
           icon={<m.icon />}
           showLabel={labelled}
           pressed={mode === m.value}
@@ -327,13 +332,14 @@ function Modes({ labelled = false }: { labelled?: boolean }) {
 function AccountItem() {
   const user = useSessionUser((s) => s.user);
   const loaded = useSessionUser((s) => s.loaded);
+  const t = useTranslations("room");
   if (!loaded) return null;
   const open = () => useRoomUi.getState().setSettings(true, "account");
-  if (!user) return <ToolbarItem label="登入，跨裝置同步" icon={<CircleUserRound />} onClick={openLogin} />;
+  if (!user) return <ToolbarItem label={t("signIn")} icon={<CircleUserRound />} onClick={openLogin} />;
   const initial = (user.name || user.email || "?").slice(0, 1).toUpperCase();
   return (
     <ToolbarItem
-      label={`帳號：${user.name || user.email}`}
+      label={t("account", { name: user.name || user.email || "" })}
       icon={
         user.image ? (
           // your picture from Google etc.; the initial if there's none
@@ -350,12 +356,14 @@ function AccountItem() {
 /** Where people find widgets: edit mode (add, arrange, resize) is one click away. */
 function WidgetsItem() {
   const editing = useWidgets((s) => s.editing);
-  return <ToolbarItem label="小工具（W）" icon={<LayoutDashboard />} pressed={editing} onClick={() => useWidgets.getState().setEditing(!editing)} />;
+  const t = useTranslations("room");
+  return <ToolbarItem label={t("widgets")} icon={<LayoutDashboard />} pressed={editing} onClick={() => useWidgets.getState().setEditing(!editing)} />;
 }
 
 function SettingsItem() {
   const open = useRoomUi((s) => s.settings);
-  return <ToolbarItem label="設定（,）" icon={<Settings2 />} pressed={open} onClick={() => useRoomUi.getState().setSettings(true)} />;
+  const t = useTranslations("room");
+  return <ToolbarItem label={t("settings")} icon={<Settings2 />} pressed={open} onClick={() => useRoomUi.getState().setSettings(true)} />;
 }
 
 function Streak() {
@@ -369,9 +377,10 @@ function Streak() {
     [],
   );
   const n = useMemo(() => streak(minutesByDay((sessions ?? []).filter((s) => !s.deletedAt)), today), [sessions, today]);
+  const t = useTranslations("room");
   if (n === 0) return null;
   return (
-    <ToolbarItem label={`已連續 ${n} 天專注`} icon={<Flame className="text-warning" />} onClick={() => useRoomUi.getState().setSettings(true, "stats")}>
+    <ToolbarItem label={t("streak", { n })} icon={<Flame className="text-warning" />} onClick={() => useRoomUi.getState().setSettings(true, "stats")}>
       <span className="tabular-nums">{n}</span>
     </ToolbarItem>
   );
@@ -379,6 +388,7 @@ function Streak() {
 
 function FullscreenItem() {
   const { supported, active, toggle } = useFullscreen();
+  const t = useTranslations("room");
   if (!supported) return null;
-  return <ToolbarItem label={active ? "離開全螢幕（F）" : "全螢幕（F）"} icon={active ? <Minimize /> : <Maximize />} onClick={toggle} />;
+  return <ToolbarItem label={active ? t("exitFullscreen") : t("fullscreen")} icon={active ? <Minimize /> : <Maximize />} onClick={toggle} />;
 }

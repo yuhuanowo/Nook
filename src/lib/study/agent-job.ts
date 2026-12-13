@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { userLang } from "@/i18n/server";
+import { langLine } from "@/lib/agent/prompt";
 import type { Artifact, Step } from "@/lib/agent/protocol";
 import { studyTools } from "@/lib/agent/study-tools";
 import { getFile, subjectNames } from "./library";
@@ -32,7 +34,7 @@ const SAVE: Record<JobKind, string> = { pack: "save_pack", note: "save_note", qu
 const WORKER = `你是「窩 Nook」讀書夥伴的背景助手，替學生把他上傳的資料整理成一份成品。你在背景工作，學生不會即時看到你的文字，只會看到你存下的成品。
 做法：
 1. 用 read_material 逐一把指定的檔案讀完（每個檔案都要讀；長的分段讀，一次 5 頁）。
-2. 照要求寫：繁體中文、分節、重點條列、公式用 LaTeX（行內 $...$，獨立 $$...$$）、適合時加比較表、常見錯誤、自我檢查題。內容只根據資料，資料沒有的不要編。
+2. 照要求寫：用語言規則指定的語言、分節、重點條列、公式用 LaTeX（行內 $...$，獨立 $$...$$）、適合時加比較表、常見錯誤、自我檢查題。內容只根據資料，資料沒有的不要編。
 3. 用指定的工具存起來（只存一次），sources 列出用到的檔名和頁碼。
 存好之後回一句話說明做了什麼就結束。`;
 
@@ -97,6 +99,8 @@ async function run(userId: string, spec: StudyJobSpec, files: { id: string; name
   ctx.signal.addEventListener("abort", () => abort.abort());
   const timer = setTimeout(() => abort.abort(), 15 * 60_000);
   const prompt = `${spec.brief}
+
+${langLine(await userLang(userId))}
 
 要整理的檔案（用 read_material 讀，id 如下）：
 ${files.map((f) => `- ${f.name}（id: ${f.id}，${f.pages} 頁）`).join("\n")}

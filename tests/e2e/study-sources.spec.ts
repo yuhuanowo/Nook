@@ -62,12 +62,7 @@ for (const tag of ["", " @phone"])
 
     // it asks first (the server fetches the page)
     await expect(sheet.getByText("可以把網頁存成資料來源嗎？").first()).toBeVisible({ timeout: 60_000 });
-    await sheet
-      .getByRole("radio", { name: "這次可以" })
-      .or(sheet.getByRole("button", { name: "這次可以" }))
-      .first()
-      .click();
-    await sheet.getByRole("button", { name: "確定" }).click();
+    await sheet.getByRole("button", { name: "這次可以" }).first().click();
     await expect(sheet.getByText("存好了：連鎖律就是外層的導數乘內層的導數", { exact: false })).toBeVisible({ timeout: 60_000 });
     // cited under the answer
     await expect(sheet.getByText("連鎖律的直觀解釋").first()).toBeVisible();

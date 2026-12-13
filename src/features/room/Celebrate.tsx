@@ -7,8 +7,9 @@ import { Button, IconButton, Input, toast } from "@yuhuanowo/yunui";
 import { getDb, setTaskCompleted, updateSession } from "@/lib/db/local";
 import { bridgeEvents } from "@/engines/bridge/store";
 import { timerEvents } from "@/features/timer/store";
-import { PHASE_LABEL } from "./copy";
 import { useRoomPrefs, useRoomUi } from "./store";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
 
 const COLORS = ["#e9a35c", "#ffd29a", "#ffffff", "#8fb3e8"];
 
@@ -26,12 +27,14 @@ export function Celebrate() {
       timerEvents.onComplete((s, next) => {
         bridgeEvents.emit({ type: "chime", kind: s.phase === "focus" ? "focus-end" : "break-end" });
         if (s.phase === "focus") useRoomUi.getState().fireCelebrate(Math.max(1, Math.round(s.durationMs / 60_000)), next === "long", s.taskId);
-        notify(s.phase === "focus" ? "專注結束，休息一下吧" : "休息結束，回來專注吧", `接下來：${PHASE_LABEL[next]}`);
+        const t = tr("room");
+        notify(s.phase === "focus" ? t("celebrate.focusDone") : t("celebrate.breakDone"), t("celebrate.next", { phase: t(`phase.${next}`) }));
       }),
     [],
   );
 
   const [note, setNote] = useState("");
+  const t = useTranslations("room");
   const [holding, setHolding] = useState(false);
   const sessionId = useRoomUi((s) => s.lastFocusSessionId);
 
@@ -70,7 +73,7 @@ export function Celebrate() {
     const v = note.trim();
     if (v && sessionId) {
       await updateSession(sessionId, { note: v.slice(0, 200) });
-      toast.success("記下了", task ? `在「${task.title}」底下看得到` : "在統計 → 最近寫下的");
+      toast.success(t("celebrate.noted"), task ? t("celebrate.notedUnder", { task: task.title }) : t("celebrate.notedStats"));
       setNote("");
     }
     setHolding(false);
@@ -91,7 +94,8 @@ export function Celebrate() {
       </span>
       <span className="min-w-0 shrink">
         <span className="whitespace-nowrap">
-          專注 <span className="font-semibold tabular-nums">+{c.minutes} 分鐘</span>
+          {t("celebrate.focus")}
+          <span className="font-semibold tabular-nums">{t("celebrate.minutes", { n: c.minutes })}</span>
         </span>
         {task && (
           <span className="block max-w-56 truncate text-xs text-muted-foreground">
@@ -112,8 +116,8 @@ export function Celebrate() {
             onFocus={() => setHolding(true)}
             // what you typed is kept even if you click away
             onBlur={() => (note.trim() ? void save(false) : setHolding(false))}
-            placeholder={task ? "這段讀到哪？" : "完成了什麼？"}
-            aria-label="這段完成了什麼"
+            placeholder={task ? t("celebrate.whereUpTo") : t("celebrate.whatDone")}
+            aria-label={t("celebrate.whatDoneLabel")}
             className="h-8 w-44 rounded-full text-sm max-sm:w-28"
             maxLength={200}
           />
@@ -126,13 +130,13 @@ export function Celebrate() {
           className="h-8 shrink-0 rounded-full"
           onClick={async () => {
             await setTaskCompleted(task.id, true);
-            toast.success("勾掉了", task.title);
+            toast.success(t("celebrate.checked"), task.title);
           }}
         >
-          這項做完了
+          {t("celebrate.taskDone")}
         </Button>
       )}
-      <IconButton label="關閉" icon={<X />} className="size-8 shrink-0" onClick={() => void save()} />
+      <IconButton label={t("celebrate.close")} icon={<X />} className="size-8 shrink-0" onClick={() => void save()} />
     </div>
   );
 }
@@ -146,7 +150,15 @@ async function burst(long: boolean) {
   window.setTimeout(() => {
     const pill = document.querySelector(".nook-pill")?.getBoundingClientRect();
     if (pill)
-      confetti({ particleCount: 40, spread: 60, startVelocity: 25, origin: { x: (pill.left + pill.width / 2) / innerWidth, y: pill.top / innerHeight }, colors: COLORS, zIndex: 60, disableForReducedMotion: true });
+      confetti({
+        particleCount: 40,
+        spread: 60,
+        startVelocity: 25,
+        origin: { x: (pill.left + pill.width / 2) / innerWidth, y: pill.top / innerHeight },
+        colors: COLORS,
+        zIndex: 60,
+        disableForReducedMotion: true,
+      });
   }, 300);
   if (long)
     window.setTimeout(

@@ -2,6 +2,9 @@ import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getServerDb } from "@/lib/db/server";
 import { companionThreads } from "@/lib/db/schema";
+import type { Lang } from "@/i18n/lang";
+import { userLang } from "@/i18n/server";
+import { langLine } from "./prompt";
 import { parseJsonLoose, structured } from "./fast";
 import { addEpisode, addFollowup, forget, readMemory, remember } from "./memory";
 import type { StoredMessage } from "./protocol";
@@ -85,8 +88,8 @@ function transcript(msgs: StoredMessage[]) {
     .slice(-12_000);
 }
 
-const SYSTEM = `你整理「讀書夥伴」和一位學生的對話，給夥伴以後記得用。照指定的格式回答：
-{"summary": "這段對話在談什麼、決定了什麼、夥伴答應了什麼（繁體中文，最多 4 句）",
+const SYSTEM = (lang: Lang) => `你整理「讀書夥伴」和一位學生的對話，給夥伴以後記得用。照指定的格式回答：
+{"summary": "這段對話在談什麼、決定了什麼、夥伴答應了什麼（${langLine(lang)}最多 4 句）",
  "mood": "學生的狀態，一兩個詞（例如 疲倦、有幹勁、焦慮）",
  "title": "對話標題，12 字內",
  "facts": [{"key": "短名稱", "value": "內容", "kind": "fact|preference|goal"}],
@@ -111,7 +114,7 @@ export async function distillThread(userId: string, threadId: string, tz = 480):
   }
   const known = await readMemory(userId);
   const user = `已經記得的事：\n${known.map((k) => `- ${k.key}（${k.kind}）：${k.value}`).join("\n") || "（沒有）"}\n\n對話：\n${transcript(msgs)}`;
-  const { value } = await structured<unknown>(user, DISTILL_SCHEMA, { system: SYSTEM, timeoutMs: 60_000 });
+  const { value } = await structured<unknown>(user, DISTILL_SCHEMA, { system: SYSTEM(await userLang(userId)), timeoutMs: 60_000 });
   const parsed = DistillOut.safeParse(value);
   const out = parsed.success ? parsed.data : null;
   if (!out) return false;

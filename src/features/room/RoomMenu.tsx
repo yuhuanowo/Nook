@@ -17,20 +17,19 @@ import { timer } from "@/features/rooms/timer";
 import { useWidgets } from "@/features/widgets/store";
 import { useRoomPrefs, useRoomUi, type Mode, type PlayerStyle } from "./store";
 import { toggleFullscreen } from "./useFullscreen";
+import { useTranslations } from "next-intl";
 
 /** the floating music player's shapes, switched right on the player (right-click) */
-export const PLAYER_SHAPES: { value: PlayerStyle; label: string }[] = [
-  { value: "pill", label: "膠囊" },
-  { value: "card", label: "卡片" },
-  { value: "bar", label: "長條" },
-  { value: "disc", label: "唱片" },
-];
+export function usePlayerShapes(): { value: PlayerStyle; label: string }[] {
+  const t = useTranslations("settings");
+  return (["pill", "card", "bar", "disc"] as const).map((value) => ({ value, label: t(`look.players.${value}.name`) }));
+}
 
-const MODES: { value: Mode; label: string; key: string }[] = [
-  { value: "home", label: "時鐘", key: "1" },
-  { value: "focus", label: "專注", key: "2" },
-  { value: "ambient", label: "氛圍", key: "3" },
-  { value: "desk", label: "主畫面", key: "4" },
+const MODES: { value: Mode; key: string }[] = [
+  { value: "home", key: "1" },
+  { value: "focus", key: "2" },
+  { value: "ambient", key: "3" },
+  { value: "desk", key: "4" },
 ];
 
 /* like a macOS context menu: words and shortcuts, no icons; every row starts where the radio rows do */
@@ -55,6 +54,8 @@ export function RoomMenu() {
   const [open, setOpen] = useState(false);
   // right-clicked on the music player: its shape comes first
   const [onPlayer, setOnPlayer] = useState(false);
+  const t = useTranslations("room");
+  const shapes = usePlayerShapes();
   const mode = useRoomPrefs((s) => s.mode);
   const playerStyle = useRoomPrefs((s) => s.playerStyle);
   const running = useTimer((s) => s.status === "running");
@@ -86,9 +87,9 @@ export function RoomMenu() {
       <DropdownMenuContent align="start" className="nook-roommenu w-56">
         {onPlayer && (
           <>
-            <DropdownMenuLabel className={ROW}>播放器樣式</DropdownMenuLabel>
+            <DropdownMenuLabel className={ROW}>{t("menu.player")}</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={playerStyle} onValueChange={(v) => useRoomPrefs.getState().set({ playerStyle: v as PlayerStyle })}>
-              {PLAYER_SHAPES.map((x) => (
+              {shapes.map((x) => (
                 <DropdownMenuRadioItem key={x.value} value={x.value}>
                   {x.label}
                 </DropdownMenuRadioItem>
@@ -98,33 +99,33 @@ export function RoomMenu() {
           </>
         )}
         <DropdownMenuItem className={ROW} onSelect={() => timer.toggle()}>
-          {running ? "暫停計時" : "開始專注"}
+          {running ? t("menu.pauseTimer") : t("menu.startFocus")}
           <DropdownMenuShortcut>Space</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className={ROW}>頁面</DropdownMenuLabel>
+        <DropdownMenuLabel className={ROW}>{t("menu.pages")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={mode} onValueChange={(v) => useRoomPrefs.getState().set({ mode: v as Mode })}>
           {MODES.map((m) => (
             <DropdownMenuRadioItem key={m.value} value={m.value}>
-              {m.label}
+              {t(`modes.${m.value}`)}
               <DropdownMenuShortcut>{m.key}</DropdownMenuShortcut>
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem className={ROW} onSelect={() => useWidgets.getState().setEditing(true)}>
-          編輯小工具…
+          {t("menu.editWidgets")}
           <DropdownMenuShortcut>W</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem className={ROW} onSelect={toggleFullscreen}>
-          {fullscreen ? "結束全螢幕" : "全螢幕"}
+          {fullscreen ? t("menu.exitFullscreen") : t("menu.fullscreen")}
           <DropdownMenuShortcut>F</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem className={ROW} onSelect={() => ui().setSettings(true)}>
-          設定…
+          {t("menu.settings")}
         </DropdownMenuItem>
         <DropdownMenuItem className={ROW} onSelect={() => ui().setPalette(true)}>
-          所有指令…
+          {t("menu.commands")}
           <DropdownMenuShortcut>⌘K</DropdownMenuShortcut>
         </DropdownMenuItem>
       </DropdownMenuContent>

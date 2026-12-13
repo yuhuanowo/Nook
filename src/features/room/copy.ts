@@ -1,34 +1,41 @@
 import type { Phase } from "@/features/timer/store";
+import { currentLocale, tr } from "@/i18n/translator";
 
-export const PHASE_LABEL: Record<Phase, string> = { focus: "專注", short: "短休息", long: "長休息" };
+/** a phase's name in the room's language ("專注", "Short break"…) */
+export const phaseLabel = (p: Phase) => tr("room")(`phase.${p}`);
+/** Read-only view kept for old callers: PHASE_LABEL.focus is the name in the current language. */
+export const PHASE_LABEL: Record<Phase, string> = {
+  get focus() {
+    return phaseLabel("focus");
+  },
+  get short() {
+    return phaseLabel("short");
+  },
+  get long() {
+    return phaseLabel("long");
+  },
+};
 
 /** Greeting above the clock — by hour, and by what the timer is doing. */
 export function greeting(hour: number, state: "idle" | "focus" | "break") {
-  if (state === "focus") return pick(hour, ["還在專注中，加油", "專心中，別理手機", "這段讀完再說"]);
-  if (state === "break") return pick(hour, ["休息一下，喝口水", "起來伸個懶腰吧", "讓眼睛看看遠方"]);
-  if (hour < 5) return "夜深了，讀完這段就去睡吧";
-  if (hour < 11) return "早安，準備好就開始";
-  if (hour < 14) return "午安，吃飽了嗎？";
-  if (hour < 18) return "下午好，還撐得住嗎？";
-  if (hour < 22) return "晚上好，今晚讀什麼？";
-  return "這麼晚還在讀，辛苦了";
+  const t = tr("room");
+  if (state === "focus") return t(`greet.focus${(hour % 3) as 0 | 1 | 2}`);
+  if (state === "break") return t(`greet.break${(hour % 3) as 0 | 1 | 2}`);
+  if (hour < 5) return t("greet.night");
+  if (hour < 11) return t("greet.morning");
+  if (hour < 14) return t("greet.noon");
+  if (hour < 18) return t("greet.afternoon");
+  if (hour < 22) return t("greet.evening");
+  return t("greet.late");
 }
 
-export const QUOTES = [
-  "慢慢來，比較快。",
-  "今天只要比昨天多讀一頁。",
-  "先開始，專心會自己跟上。",
-  "累了就休息，不是放棄。",
-  "把手機放遠一點。",
-  "一次只做一件事。",
-  "讀不完沒關係，讀進去比較重要。",
-];
+const QUOTE_COUNT = 7;
+/** the n-th short line of encouragement (wraps around) */
+export const quote = (n: number) => tr("room")(`quotes.q${(((n % QUOTE_COUNT) + QUOTE_COUNT) % QUOTE_COUNT) as 0 | 1 | 2 | 3 | 4 | 5 | 6}`);
+/** kept for callers that count them */
+export const QUOTES = { length: QUOTE_COUNT };
 
-export const quoteOfDay = (d = new Date()) => QUOTES[(d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % QUOTES.length];
-
-function pick(seed: number, list: string[]) {
-  return list[seed % list.length];
-}
+export const quoteOfDay = (d = new Date()) => quote(d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate());
 
 export function formatClock(d: Date, hour12: boolean) {
   const m = String(d.getMinutes()).padStart(2, "0");
@@ -37,5 +44,4 @@ export function formatClock(d: Date, hour12: boolean) {
   return { time: `${h}:${m}`, ampm: d.getHours() < 12 ? "AM" : "PM" };
 }
 
-export const hhmm = (t: number, hour12: boolean) =>
-  new Date(t).toLocaleTimeString("zh-TW", { hour: "numeric", minute: "2-digit", hour12 });
+export const hhmm = (t: number, hour12: boolean) => new Date(t).toLocaleTimeString(currentLocale(), { hour: "numeric", minute: "2-digit", hour12 });

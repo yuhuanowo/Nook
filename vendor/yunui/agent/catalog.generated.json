@@ -10075,7 +10075,7 @@
           "route": "/docs"
         }
       },
-      "signature": "({ blocks, renderContent, onApprove, onReject, labels, open, defaultOpen, onOpenChange, onToggleRow, onToggleDiff, active, className, }: AgentTimelineProps): JSX.Element | null",
+      "signature": "({ blocks, renderContent, onApprove, onApproveAlways, onReject, labels, open, defaultOpen, onOpenChange, onToggleRow, onToggleDiff, active, className, }: AgentTimelineProps): JSX.Element | null",
       "props": "AgentTimelineProps",
       "propsFields": [
         {
@@ -10118,6 +10118,13 @@
           "required": false,
           "type": "((id: string) => void) | undefined",
           "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "onApproveAlways",
+          "required": false,
+          "type": "((id: string) => void) | undefined",
+          "description": "Called by an approval block's optional third choice (`alwaysLabel`).",
           "source": "src/ai/agent-timeline.tsx"
         },
         {
@@ -10659,6 +10666,13 @@
           "required": false,
           "type": "((id: string) => void) | undefined",
           "description": "",
+          "source": "src/ai/agent-timeline.tsx"
+        },
+        {
+          "name": "onApproveAlways",
+          "required": false,
+          "type": "((id: string) => void) | undefined",
+          "description": "Called by an approval block's optional third choice (`alwaysLabel`).",
           "source": "src/ai/agent-timeline.tsx"
         },
         {

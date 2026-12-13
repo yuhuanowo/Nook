@@ -341,3 +341,16 @@ describe("D3 agent process integrations", () => {
     expect(screen.getByRole("button", { name: "Dismiss questions" })).toBeDisabled();
   });
 });
+
+describe("AgentTimeline approval third choice", () => {
+    it("offers an optional always choice and reports it by block id", () => {
+        const onApproveAlways = vi.fn();
+        render(<AgentTimeline blocks={[{ kind: "approval", id: "a1", title: "Search", verb: "web", allowLabel: "Once", denyLabel: "No", alwaysLabel: "This conversation" }]} onApprove={() => {}} onReject={() => {}} onApproveAlways={onApproveAlways} />);
+        fireEvent.click(screen.getByRole("button", { name: "This conversation" }));
+        expect(onApproveAlways).toHaveBeenCalledWith("a1");
+    });
+    it("shows no third button without alwaysLabel", () => {
+        render(<AgentTimeline blocks={[{ kind: "approval", id: "a1", title: "Search", verb: "web", allowLabel: "Once", denyLabel: "No" }]} onApprove={() => {}} onReject={() => {}} onApproveAlways={() => {}} />);
+        expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["1 step", "Once", "No"]);
+    });
+});

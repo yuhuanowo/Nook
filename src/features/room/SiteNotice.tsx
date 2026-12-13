@@ -5,6 +5,7 @@ import { Banner } from "@yuhuanowo/yunui/patterns";
 import { useCached } from "@/lib/cache";
 import { useBridge } from "@/engines/bridge/store";
 import { useWidgets, type WidgetId } from "@/features/widgets/store";
+import { useTranslations } from "next-intl";
 
 interface SiteConfig {
   announcement: { text: string; tone: "info" | "warning" | "success" } | null;
@@ -21,6 +22,7 @@ const FIRST_VISIT = typeof localStorage !== "undefined" && !localStorage.getItem
  * per text), and, once, the scene and 主畫面 widgets a new visitor starts with.
  */
 export function SiteNotice() {
+  const t = useTranslations("room");
   const { value } = useCached<SiteConfig>("site.config", () => fetch("/api/site-config").then((r) => (r.ok ? (r.json() as Promise<SiteConfig>) : undefined)), { every: 5 * 60_000 });
   const [dismissed, setDismissed] = useState<string | null>(() => (typeof localStorage === "undefined" ? null : localStorage.getItem("nook.site.dismissed")));
 
@@ -36,9 +38,9 @@ export function SiteNotice() {
   }, [value]);
 
   const notice = value?.maintenance
-    ? { key: `m:${value.maintenance}`, tone: "warning" as const, text: value.maintenance, title: "維護中" }
+    ? { key: `m:${value.maintenance}`, tone: "warning" as const, text: value.maintenance, title: t("notice.maintenance") }
     : value?.announcement
-      ? { key: `a:${value.announcement.text}`, tone: value.announcement.tone, text: value.announcement.text, title: "公告" }
+      ? { key: `a:${value.announcement.text}`, tone: value.announcement.tone, text: value.announcement.text, title: t("notice.announcement") }
       : null;
   if (!notice || dismissed === notice.key) return null;
   return (
@@ -51,7 +53,7 @@ export function SiteNotice() {
         title={notice.title}
         description={notice.text}
         dismissible
-        dismissLabel="關閉公告"
+        dismissLabel={t("notice.dismiss")}
         onDismiss={() => {
           localStorage.setItem("nook.site.dismissed", notice.key);
           setDismissed(notice.key);

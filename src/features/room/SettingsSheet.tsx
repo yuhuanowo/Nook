@@ -16,108 +16,40 @@ import { ACCENTS, useRoomPrefs, useRoomUi, type Accent, type PlayerStyle, type T
 import { TALLY_ICONS } from "./tally";
 import { CHIME_VOICES, playChime } from "@/engines/audio/chime";
 import { unlockAudio } from "@/engines/audio/graph";
-import { CLOCK_STYLES, CLOCK_FONTS as FONTS, loadWenkai } from "./clock/BigClock";
+import { CLOCK_STYLES, CLOCK_FONTS as FONTS, fontName, fontNote, loadWenkai } from "./clock/BigClock";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
+import { LanguageRow } from "./LanguageRow";
 
-const ACCENT_NAMES: Record<Accent, string> = {
-  gray: "灰",
-  sand: "沙",
-  slate: "石板",
-  mint: "薄荷",
-  rose: "玫瑰",
-  dusk: "暮色",
-  red: "紅",
-  orange: "橘",
-  amber: "琥珀",
-  yellow: "黃",
-  lime: "萊姆",
-  moss: "苔",
-  green: "綠",
-  emerald: "翡翠",
-  teal: "青綠",
-  aqua: "水藍",
-  cyan: "青",
-  blue: "藍",
-  indigo: "靛",
-  violet: "紫",
-  plum: "梅",
-  magenta: "洋紅",
-  fuchsia: "紫紅",
-  pink: "粉紅",
-};
 /** the low-saturation palettes make good surfaces */
 const NEUTRALS: Accent[] = ["gray", "sand", "slate", "mint", "rose", "dusk"];
-const PRESET_NAMES: Record<string, string> = {
-  aurora: "極光",
-  sunset: "夕陽",
-  forest: "森林",
-  ocean: "海洋",
-  grape: "葡萄",
-  ember: "餘燼",
-  lagoon: "潟湖",
-  blossom: "花季",
-  royal: "皇家",
-  citrus: "柑橘",
-  orchid: "蘭花",
-  mono: "單色",
-};
 
 const SECTIONS = [
-  {
-    id: "scene",
-    label: "場景與天氣",
-    icon: Image,
-    desc: "窗外的天氣、時間和地點。",
-  },
-  {
-    id: "clock",
-    label: "時鐘",
-    icon: Clock3,
-    desc: "選項就是預覽，點了立刻套用。",
-  },
-  {
-    id: "look",
-    label: "外觀",
-    icon: Palette,
-    desc: "主色、配色組合、介面底色。",
-  },
-  {
-    id: "timer",
-    label: "計時器",
-    icon: Timer,
-    desc: "完成後自動接下一段，不會跳視窗打斷你。",
-  },
-  {
-    id: "alarms",
-    label: "鬧鐘與倒數",
-    icon: AlarmClock,
-    desc: "倒數、鬧鐘、提醒，還有釘在畫面上的話。",
-  },
-  {
-    id: "stats",
-    label: "統計",
-    icon: ChartNoAxesColumn,
-    desc: "專注紀錄存在這台裝置，登入後會同步。",
-  },
-  {
-    id: "account",
-    label: "帳號",
-    icon: UserRound,
-    desc: "不登入也能用；登入後任務和紀錄會在你的裝置間同步。",
-  },
-  { id: "about", label: "關於", icon: Info, desc: "免費、沒有廣告。" },
+  { id: "scene", icon: Image },
+  { id: "clock", icon: Clock3 },
+  { id: "look", icon: Palette },
+  { id: "timer", icon: Timer },
+  { id: "alarms", icon: AlarmClock },
+  { id: "stats", icon: ChartNoAxesColumn },
+  { id: "account", icon: UserRound },
+  { id: "about", icon: Info },
 ] as const;
 type Section = (typeof SECTIONS)[number]["id"];
 
-const item = (x: (typeof SECTIONS)[number]) => ({
-  key: x.id,
-  label: x.label,
-  icon: x.icon,
-});
-const GROUPS = [
-  { key: "room", label: "房間", items: SECTIONS.slice(0, 5).map(item) },
-  { key: "me", label: "我", items: SECTIONS.slice(5, 7).map(item) },
-  { key: "more", label: "其他", items: SECTIONS.slice(7).map(item) },
-];
+function useGroups() {
+  const t = useTranslations("settings");
+  const item = (x: (typeof SECTIONS)[number]) => ({ key: x.id, label: t(`sections.${x.id}.label`), icon: x.icon });
+  return [
+    { key: "room", label: t("groups.room"), items: SECTIONS.slice(0, 5).map(item) },
+    { key: "me", label: t("groups.me"), items: SECTIONS.slice(5, 7).map(item) },
+    { key: "more", label: t("groups.more"), items: SECTIONS.slice(7).map(item) },
+  ];
+}
+/** palette names in the room's language, for the swatches */
+function useColorNames() {
+  const t = useTranslations("settings");
+  return Object.fromEntries(ACCENTS.map((a) => [a, t(`look.colors.${a}`)])) as Record<Accent, string>;
+}
 
 /** Settings: a centred floating dialog with YunUI's SettingsShell (nav + one content lane). */
 // the charts only load when someone opens 統計
@@ -126,7 +58,7 @@ const loadStats = () => import("@/features/stats/StatsPanel");
 const loadAccount = () => import("./AccountPane");
 /** while a pane's code arrives (first open only): its outline, not an empty page */
 const PaneLoading = () => (
-  <div className="flex flex-col gap-3" aria-busy aria-label="載入中">
+  <div className="flex flex-col gap-3" aria-busy aria-label={tr("settings")("loading")}>
     <Skeleton className="h-20 rounded-2xl" />
     <Skeleton className="h-32 rounded-2xl" />
   </div>
@@ -138,7 +70,8 @@ export function SettingsSheet() {
   const open = useRoomUi((s) => s.settings);
   const tab = useRoomUi((s) => s.settingsTab);
   const setTab = (t: Section) => useRoomUi.setState({ settingsTab: t });
-  const cur = SECTIONS.find((x) => x.id === tab)!;
+  const t = useTranslations("settings");
+  const groups = useGroups();
   // settings opened: fetch every pane's code now, so switching tabs never shows a blank pane
   useEffect(() => {
     if (open) void Promise.all([loadAlarms(), loadStats(), loadAccount()]).catch(() => {});
@@ -146,7 +79,7 @@ export function SettingsSheet() {
   return (
     <Dialog open={open} onOpenChange={(o) => useRoomUi.getState().setSettings(o)}>
       <DialogContent
-        closeLabel="關閉設定"
+        closeLabel={t("close")}
         aria-describedby={undefined}
         // focus the dialog, not the first nav item: its focus ring made 場景與天氣 look selected on every page
         onOpenAutoFocus={(e) => {
@@ -155,10 +88,16 @@ export function SettingsSheet() {
         }}
         className="h-[min(640px,88dvh)] w-[calc(100%-2rem)] max-w-[880px] overflow-hidden p-0 outline-none focus-visible:outline-none focus-visible:ring-0"
       >
-        <SettingsShell header={<DialogTitle className="text-sm font-semibold">設定</DialogTitle>} groups={GROUPS} value={tab} onValueChange={(k) => setTab(k as Section)} navigationLabel="設定分類">
+        <SettingsShell
+          header={<DialogTitle className="text-sm font-semibold">{t("title")}</DialogTitle>}
+          groups={groups}
+          value={tab}
+          onValueChange={(k) => setTab(k as Section)}
+          navigationLabel={t("nav")}
+        >
           <div className="h-full overflow-y-auto px-8 pt-7 pb-10 max-sm:px-5 max-sm:pt-4">
-            <h3 className="text-xl font-semibold tracking-tight">{cur.label}</h3>
-            <p className="mt-1 mb-6 text-sm text-muted-foreground">{cur.desc}</p>
+            <h3 className="text-xl font-semibold tracking-tight">{t(`sections.${tab}.label`)}</h3>
+            <p className="mt-1 mb-6 text-sm text-muted-foreground">{t(`sections.${tab}.desc`)}</p>
             {/* every page is a stack of grouped cards (SettingsGroup), like system settings */}
             <div className="flex flex-col gap-7">
               {tab === "scene" && <ScenePane />}
@@ -186,28 +125,33 @@ const Choices = ({ children, className }: { children: React.ReactNode; className
 
 function ScenePane() {
   const b = useBridge();
+  const t = useTranslations("settings");
   return (
     <>
-      <SettingsGroup title="場景">
-        <Row title="換場景" hint="在工具列的「場景」面板挑；窗外的時間跟著你的地點。">
+      <SettingsGroup title={t("scene.group")}>
+        <Row title={t("scene.change")} hint={t("scene.changeHint")}>
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={shuffleScene}>
               <Shuffle className="size-3.5" />
-              隨機
+              {t("scene.shuffle")}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => useRoomUi.getState().openPanel("scenes")}>
-              打開場景
+              {t("scene.open")}
             </Button>
           </div>
         </Row>
-        <Row title="每頁各自的場景" hint="時鐘、專注、氛圍、主畫面各記得自己的場景；在哪一頁挑，就只換那一頁。">
-          <Switch label="每頁各自的場景" checked={b.scenePerPage} onCheckedChange={(v) => b.setScenePrefs({ scenePerPage: v, pageScenes: v ? { ...b.pageScenes, [useRoomPrefs.getState().mode]: b.sceneId } : b.pageScenes })} />
+        <Row title={t("scene.perPage")} hint={t("scene.perPageHint")}>
+          <Switch
+            label={t("scene.perPage")}
+            checked={b.scenePerPage}
+            onCheckedChange={(v) => b.setScenePrefs({ scenePerPage: v, pageScenes: v ? { ...b.pageScenes, [useRoomPrefs.getState().mode]: b.sceneId } : b.pageScenes })}
+          />
         </Row>
-        <Row title="每次打開換一個" hint="打開 Nook 時隨機挑一個場景。">
-          <Switch label="每次打開換一個場景" checked={b.sceneShuffle} onCheckedChange={(v) => b.setScenePrefs({ sceneShuffle: v })} />
+        <Row title={t("scene.shuffleOnOpen")} hint={t("scene.shuffleOnOpenHint")}>
+          <Switch label={t("scene.shuffleOnOpenLabel")} checked={b.sceneShuffle} onCheckedChange={(v) => b.setScenePrefs({ sceneShuffle: v })} />
         </Row>
-        <Row title="生成的背景會動" hint="漸層、熔岩燈、極光慢慢流動；關掉只留一張靜止的。系統開啟「減少動態效果」時一律靜止。">
-          <Switch label="生成的背景會動" checked={b.sceneMotion} onCheckedChange={(v) => b.setScenePrefs({ sceneMotion: v })} />
+        <Row title={t("scene.motion")} hint={t("scene.motionHint")}>
+          <Switch label={t("scene.motion")} checked={b.sceneMotion} onCheckedChange={(v) => b.setScenePrefs({ sceneMotion: v })} />
         </Row>
       </SettingsGroup>
       <WeatherSettings />
@@ -217,17 +161,18 @@ function ScenePane() {
 
 function ClockPane() {
   const p = useRoomPrefs();
+  const t = useTranslations("settings");
   useEffect(loadWenkai, []);
   return (
     <>
-      <SettingsGroup title="樣式" footer="在時鐘畫面按 ← → 也能切換。">
+      <SettingsGroup title={t("clock.style")} footer={t("clock.styleFooter")}>
         <Choices className="grid-cols-3 sm:grid-cols-6">
           {CLOCK_STYLES.map((c) => (
-            <ChoiceCard key={c.id} selected={p.clockStyle === c.id} onClick={() => p.set({ clockStyle: c.id })} title={c.label} />
+            <ChoiceCard key={c.id} selected={p.clockStyle === c.id} onClick={() => p.set({ clockStyle: c.id })} title={t(`clock.styles.${c.id}`)} />
           ))}
         </Choices>
       </SettingsGroup>
-      <SettingsGroup title="字體">
+      <SettingsGroup title={t("clock.font")}>
         <Choices className="grid-cols-2 sm:grid-cols-5">
           {FONTS.map((f) => (
             <ChoiceCard
@@ -241,56 +186,59 @@ function ClockPane() {
                   </span>
                 </span>
               }
-              title={f.name}
-              description={f.note}
+              title={fontName(f)}
+              description={fontNote(f)}
             />
           ))}
         </Choices>
       </SettingsGroup>
-      <SettingsGroup title="顯示">
-        <Row title="時間格式">
+      <SettingsGroup title={t("clock.display")}>
+        <Row title={t("clock.format")}>
           <SegmentedSelect
             options={[
-              { value: "24", label: "24 小時" },
-              { value: "12", label: "12 小時" },
+              { value: "24", label: t("clock.h24") },
+              { value: "12", label: t("clock.h12") },
             ]}
             value={p.hour12 ? "12" : "24"}
             onChange={(v) => p.set({ hour12: v === "12" })}
           />
         </Row>
-        <Row title="冒號閃爍" hint="跟著秒數一明一暗">
-          <Switch label="冒號閃爍" checked={p.blink} onCheckedChange={(v) => p.set({ blink: v })} />
+        <Row title={t("clock.blink")} hint={t("clock.blinkHint")}>
+          <Switch label={t("clock.blink")} checked={p.blink} onCheckedChange={(v) => p.set({ blink: v })} />
         </Row>
-        <Row title="問候語" hint="時鐘上方那一句">
-          <Switch label="問候語" checked={p.showGreeting} onCheckedChange={(v) => p.set({ showGreeting: v })} />
+        <Row title={t("clock.greeting")} hint={t("clock.greetingHint")}>
+          <Switch label={t("clock.greeting")} checked={p.showGreeting} onCheckedChange={(v) => p.set({ showGreeting: v })} />
         </Row>
         {p.showGreeting && (
-          <Row title="自己寫一句" hint="留空就依時段自動問候">
-            <Input value={p.greetingText} onChange={(e) => p.set({ greetingText: e.target.value.slice(0, 40) })} placeholder="例如：今天也一起加油" aria-label="自己的問候語" maxLength={40} className="w-56 max-sm:w-full" />
+          <Row title={t("clock.ownGreeting")} hint={t("clock.ownGreetingHint")}>
+            <Input
+              value={p.greetingText}
+              onChange={(e) => p.set({ greetingText: e.target.value.slice(0, 40) })}
+              placeholder={t("clock.ownGreetingPlaceholder")}
+              aria-label={t("clock.ownGreetingLabel")}
+              maxLength={40}
+              className="w-56 max-sm:w-full"
+            />
           </Row>
         )}
-        <Row title="每日一句" hint="右上角">
-          <Switch label="每日一句" checked={p.showQuote} onCheckedChange={(v) => p.set({ showQuote: v })} />
+        <Row title={t("clock.quote")} hint={t("clock.quoteHint")}>
+          <Switch label={t("clock.quote")} checked={p.showQuote} onCheckedChange={(v) => p.set({ showQuote: v })} />
         </Row>
-        <Row title="高對比" hint="閒置時時鐘不變暗，遠遠也看得清楚">
-          <Switch label="高對比" checked={p.highContrast} onCheckedChange={(v) => p.set({ highContrast: v })} />
+        <Row title={t("clock.contrast")} hint={t("clock.contrastHint")}>
+          <Switch label={t("clock.contrast")} checked={p.highContrast} onCheckedChange={(v) => p.set({ highContrast: v })} />
         </Row>
       </SettingsGroup>
-      <SettingsGroup title="時間">
-        <Row title="網路校時" hint="電腦時間不準時，改用伺服器的時間">
-          <Switch label="網路校時" checked={p.netTime} onCheckedChange={(v) => p.set({ netTime: v })} />
+      <SettingsGroup title={t("clock.time")}>
+        <Row title={t("clock.netTime")} hint={t("clock.netTimeHint")}>
+          <Switch label={t("clock.netTime")} checked={p.netTime} onCheckedChange={(v) => p.set({ netTime: v })} />
         </Row>
       </SettingsGroup>
     </>
   );
 }
 
-const PLAYER_STYLES: { id: PlayerStyle; name: string; note: string }[] = [
-  { id: "pill", name: "膠囊", note: "最小一顆" },
-  { id: "card", name: "卡片", note: "封面和進度" },
-  { id: "bar", name: "長條", note: "一行加進度線" },
-  { id: "disc", name: "唱片", note: "只留封面" },
-];
+const PRESET_KEYS = { aurora: 1, sunset: 1, forest: 1, ocean: 1, grape: 1, ember: 1, lagoon: 1, blossom: 1, royal: 1, citrus: 1, orchid: 1, mono: 1 } as const;
+const PLAYER_STYLES: PlayerStyle[] = ["pill", "card", "bar", "disc"];
 
 /** a tiny drawing of each player shape */
 function PlayerPreview({ style }: { style: PlayerStyle }) {
@@ -339,57 +287,69 @@ function PlayerPreview({ style }: { style: PlayerStyle }) {
 
 function LookPane() {
   const p = useRoomPrefs();
+  const t = useTranslations("settings");
+  const names = useColorNames();
   return (
     <>
-      <SettingsGroup title="配色組合" footer="一次換好主色和底色；之後還能各自微調。">
+      <SettingsGroup footer={t("look.languageHint")}>
+        <LanguageRow />
+      </SettingsGroup>
+      <SettingsGroup title={t("look.presets")} footer={t("look.presetsFooter")}>
         <Choices className="grid-cols-3 sm:grid-cols-6">
-          {Object.entries(YUNUI_THEME_PRESETS).map(([key, t]) => (
+          {Object.entries(YUNUI_THEME_PRESETS).map(([key, th]) => (
             <ChoiceCard
               key={key}
-              selected={!p.sceneAccent && p.accent === t.brand && p.neutral === t.neutral}
-              onClick={() => p.set({ accent: t.brand, neutral: t.neutral, sceneAccent: false })}
+              selected={!p.sceneAccent && p.accent === th.brand && p.neutral === th.neutral}
+              onClick={() => p.set({ accent: th.brand, neutral: th.neutral, sceneAccent: false })}
               media={
                 <span className="flex aspect-[2/1] items-center justify-center gap-1" aria-hidden>
-                  {[t.brand, t.accent, t.neutral].map((c, i) => (
+                  {[th.brand, th.accent, th.neutral].map((c, i) => (
                     <span key={i} className="size-4 rounded-full" style={{ background: `var(--scheme-${c}-600)` }} />
                   ))}
                 </span>
               }
-              title={PRESET_NAMES[key] ?? t.label}
+              title={key in PRESET_KEYS ? t(`look.presetNames.${key as keyof typeof PRESET_KEYS}`) : th.label}
             />
           ))}
         </Choices>
       </SettingsGroup>
-      <SettingsGroup title="主色" footer="時鐘的小時、小工具和按鈕的重點顏色。選一個顏色就會用它。">
+      <SettingsGroup title={t("look.accent")} footer={t("look.accentFooter")}>
         <div className="py-4">
-          <PaletteSwatches label="主色" palettes={ACCENTS} names={ACCENT_NAMES} value={p.sceneAccent ? null : p.accent} onChange={(a) => p.set({ accent: a as Accent, sceneAccent: false })} />
+          <PaletteSwatches label={t("look.accent")} palettes={ACCENTS} names={names} value={p.sceneAccent ? null : p.accent} onChange={(a) => p.set({ accent: a as Accent, sceneAccent: false })} />
         </div>
         <SettingRow
-          title="跟著場景的光"
-          description="在場景上，時鐘改用場景自己的光色（蠟燭的橘、櫻花的粉…）。"
-          control={<Switch checked={p.sceneAccent} onCheckedChange={(v) => p.set({ sceneAccent: v })} aria-label="跟著場景的光" />}
+          title={t("look.sceneLight")}
+          description={t("look.sceneLightHint")}
+          control={<Switch checked={p.sceneAccent} onCheckedChange={(v) => p.set({ sceneAccent: v })} aria-label={t("look.sceneLight")} />}
         />
       </SettingsGroup>
-      <SettingsGroup title="音樂播放器" footer="左下角正在播放的樣子。YouTube 和貼上的連結要讓官方播放器留在畫面上，會照樣式重排，但不會換掉播放器。">
+      <SettingsGroup title={t("look.player")} footer={t("look.playerFooter")}>
         <Choices className="grid-cols-2 sm:grid-cols-4">
           {PLAYER_STYLES.map((x) => (
-            <ChoiceCard key={x.id} selected={p.playerStyle === x.id} onClick={() => p.set({ playerStyle: x.id })} media={<PlayerPreview style={x.id} />} title={x.name} description={x.note} />
+            <ChoiceCard
+              key={x}
+              selected={p.playerStyle === x}
+              onClick={() => p.set({ playerStyle: x })}
+              media={<PlayerPreview style={x} />}
+              title={t(`look.players.${x}.name`)}
+              description={t(`look.players.${x}.note`)}
+            />
           ))}
         </Choices>
       </SettingsGroup>
       <SettingsGroup
-        title="介面底色"
-        footer="面板和卡片帶一點點的色調。"
+        title={t("look.neutral")}
+        footer={t("look.neutralFooter")}
         action={
           p.neutral ? (
             <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => p.set({ neutral: null })}>
-              回到預設
+              {t("look.reset")}
             </Button>
           ) : undefined
         }
       >
         <div className="py-4">
-          <PaletteSwatches label="介面底色" palettes={NEUTRALS} names={ACCENT_NAMES} value={p.neutral} onChange={(a) => p.set({ neutral: a as Accent })} />
+          <PaletteSwatches label={t("look.neutral")} palettes={NEUTRALS} names={names} value={p.neutral} onChange={(a) => p.set({ neutral: a as Accent })} />
         </div>
       </SettingsGroup>
     </>
@@ -397,15 +357,16 @@ function LookPane() {
 }
 
 /** Common ways to split study and rest; picking one sets all four numbers below. */
-const TIMER_PRESETS: { id: string; name: string; note: string; focus: number; short: number; long: number; rounds: number }[] = [
-  { id: "pomodoro", name: "番茄鐘", note: "25 · 5 · 長 15", focus: 25, short: 5, long: 15, rounds: 4 },
-  { id: "long", name: "長專注", note: "50 · 10 · 長 30", focus: 50, short: 10, long: 30, rounds: 3 },
-  { id: "5217", name: "52 / 17", note: "52 · 17", focus: 52, short: 17, long: 17, rounds: 4 },
-  { id: "anime", name: "一集動畫", note: "40 · 20 看一集", focus: 40, short: 20, long: 20, rounds: 4 },
-];
+const TIMER_PRESETS = [
+  { id: "pomodoro", focus: 25, short: 5, long: 15, rounds: 4 },
+  { id: "long", focus: 50, short: 10, long: 30, rounds: 3 },
+  { id: "5217", focus: 52, short: 17, long: 17, rounds: 4 },
+  { id: "anime", focus: 40, short: 20, long: 20, rounds: 4 },
+] as const;
 
 function TimerPane() {
   const t = useTimer();
+  const tt = useTranslations("settings");
   const confetti = useRoomPrefs((s) => s.confetti);
   const tally = useRoomPrefs((s) => s.tally);
   const voice = useBridge((s) => s.chimeVoice);
@@ -413,7 +374,7 @@ function TimerPane() {
   const on = (p: (typeof TIMER_PRESETS)[number]) => t.minutes.focus === p.focus && t.minutes.short === p.short && t.minutes.long === p.long && t.roundsBeforeLong === p.rounds;
   return (
     <>
-      <SettingsGroup title="時間組合" footer="選一個就會填好下面的時間；之後還能自己改。">
+      <SettingsGroup title={tt("timer.presets")} footer={tt("timer.presetsFooter")}>
         <Choices className="grid-cols-2 sm:grid-cols-4">
           {TIMER_PRESETS.map((p) => (
             <ChoiceCard
@@ -421,38 +382,38 @@ function TimerPane() {
               selected={on(p)}
               onClick={() => t.configure({ minutes: { focus: p.focus, short: p.short, long: p.long }, roundsBeforeLong: p.rounds })}
               media={<span className="grid aspect-[2/1] place-items-center font-mono text-xl font-semibold tabular-nums">{p.focus}′</span>}
-              title={p.name}
-              description={p.note}
+              title={tt(`timer.presetNames.${p.id}`)}
+              description={tt(`timer.presetNotes.${p.id}`)}
             />
           ))}
         </Choices>
       </SettingsGroup>
-      <SettingsGroup title="時間長度（分鐘）">
-        <Row title="專注">
-          <NumberInput value={t.minutes.focus} min={1} max={180} onChange={(v) => setMin("focus", v)} aria-label="專注分鐘" className="w-28" />
+      <SettingsGroup title={tt("timer.lengths")}>
+        <Row title={tt("timer.focus")}>
+          <NumberInput value={t.minutes.focus} min={1} max={180} onChange={(v) => setMin("focus", v)} aria-label={tt("timer.focusLabel")} className="w-28" />
         </Row>
-        <Row title="短休息">
-          <NumberInput value={t.minutes.short} min={1} max={60} onChange={(v) => setMin("short", v)} aria-label="短休息分鐘" className="w-28" />
+        <Row title={tt("timer.short")}>
+          <NumberInput value={t.minutes.short} min={1} max={60} onChange={(v) => setMin("short", v)} aria-label={tt("timer.shortLabel")} className="w-28" />
         </Row>
-        <Row title="長休息">
-          <NumberInput value={t.minutes.long} min={1} max={90} onChange={(v) => setMin("long", v)} aria-label="長休息分鐘" className="w-28" />
+        <Row title={tt("timer.long")}>
+          <NumberInput value={t.minutes.long} min={1} max={90} onChange={(v) => setMin("long", v)} aria-label={tt("timer.longLabel")} className="w-28" />
         </Row>
-        <Row title="幾輪後長休息">
-          <NumberInput value={t.roundsBeforeLong} min={2} max={8} onChange={(v) => t.configure({ roundsBeforeLong: v })} aria-label="幾輪後長休息" className="w-28" />
-        </Row>
-      </SettingsGroup>
-      <SettingsGroup title="自動">
-        <Row title="專注完自動開始休息">
-          <Switch label="自動開始休息" checked={t.autoStartBreaks} onCheckedChange={(v) => t.configure({ autoStartBreaks: v })} />
-        </Row>
-        <Row title="休息完自動開始專注">
-          <Switch label="自動開始專注" checked={t.autoStartFocus} onCheckedChange={(v) => t.configure({ autoStartFocus: v })} />
-        </Row>
-        <Row title="完成時放彩帶" hint="系統開啟「減少動態效果」時不會放">
-          <Switch label="完成時放彩帶" checked={confetti} onCheckedChange={(v) => useRoomPrefs.getState().set({ confetti: v })} />
+        <Row title={tt("timer.rounds")}>
+          <NumberInput value={t.roundsBeforeLong} min={2} max={8} onChange={(v) => t.configure({ roundsBeforeLong: v })} aria-label={tt("timer.rounds")} className="w-28" />
         </Row>
       </SettingsGroup>
-      <SettingsGroup title="提示音" footer="一段結束時響的聲音（選了會先試聽）。鬧鐘一律會響。">
+      <SettingsGroup title={tt("timer.auto")}>
+        <Row title={tt("timer.autoBreak")}>
+          <Switch label={tt("timer.autoBreakLabel")} checked={t.autoStartBreaks} onCheckedChange={(v) => t.configure({ autoStartBreaks: v })} />
+        </Row>
+        <Row title={tt("timer.autoFocus")}>
+          <Switch label={tt("timer.autoFocusLabel")} checked={t.autoStartFocus} onCheckedChange={(v) => t.configure({ autoStartFocus: v })} />
+        </Row>
+        <Row title={tt("timer.confetti")} hint={tt("timer.confettiHint")}>
+          <Switch label={tt("timer.confetti")} checked={confetti} onCheckedChange={(v) => useRoomPrefs.getState().set({ confetti: v })} />
+        </Row>
+      </SettingsGroup>
+      <SettingsGroup title={tt("timer.chime")} footer={tt("timer.chimeFooter")}>
         <Choices className="grid-cols-2 sm:grid-cols-4">
           {CHIME_VOICES.map((v) => (
             <ChoiceCard
@@ -463,33 +424,27 @@ function TimerPane() {
                 const g = unlockAudio();
                 if (g) playChime(g, "focus-end", v.id);
               }}
-              title={v.name}
-              description={v.note}
+              title={tt(`timer.chimes.${v.id}.name`)}
+              description={tt(`timer.chimes.${v.id}.note`)}
             />
           ))}
         </Choices>
       </SettingsGroup>
-      <SettingsGroup title="每一輪的記號" footer="專注頁上，長休息前每一輪一個。">
+      <SettingsGroup title={tt("timer.tally")} footer={tt("timer.tallyFooter")}>
         <Choices className="grid-cols-5">
           {TALLIES.map((x) => (
-            <ChoiceCard key={x.id} selected={tally === x.id} onClick={() => useRoomPrefs.getState().set({ tally: x.id })} media={<TallyPreview tally={x.id} />} title={x.name} />
+            <ChoiceCard key={x} selected={tally === x} onClick={() => useRoomPrefs.getState().set({ tally: x })} media={<TallyPreview tally={x} />} title={tt(`timer.tallies.${x}`)} />
           ))}
         </Choices>
       </SettingsGroup>
-      <SettingsGroup title="提醒">
+      <SettingsGroup title={tt("timer.reminders")}>
         <NotifyRow />
       </SettingsGroup>
     </>
   );
 }
 
-const TALLIES: { id: Tally; name: string }[] = [
-  { id: "dot", name: "圓點" },
-  { id: "flame", name: "火" },
-  { id: "leaf", name: "葉子" },
-  { id: "star", name: "星星" },
-  { id: "heart", name: "愛心" },
-];
+const TALLIES: Tally[] = ["dot", "flame", "leaf", "star", "heart"];
 
 /** three markers: two done, one now */
 function TallyPreview({ tally }: { tally: Tally }) {
@@ -509,19 +464,20 @@ function TallyPreview({ tally }: { tally: Tally }) {
 const AccountPane = dynamic(() => loadAccount().then((m) => m.AccountPane), { ssr: false, loading: PaneLoading });
 
 function AboutPane() {
+  const t = useTranslations("settings");
   return (
     <>
-      <SettingsGroup title="窩 Nook">
-        <Row title="免費的線上自習空間" hint="沒有廣告、不賣資料。不登入也能用，資料存在這台裝置。">
+      <SettingsGroup title={t("about.brand")}>
+        <Row title={t("about.what")} hint={t("about.whatHint")}>
           <span className="text-xs text-muted-foreground">v{process.env.NEXT_PUBLIC_APP_VERSION ?? "0.1"}</span>
         </Row>
-        <Row title="快捷鍵" hint="按 ? 也能打開">
+        <Row title={t("about.shortcuts")} hint={t("about.shortcutsHint")}>
           <Button variant="secondary" size="sm" onClick={() => useRoomUi.setState({ settings: false, shortcuts: true })}>
-            看所有快捷鍵
+            {t("about.allShortcuts")}
           </Button>
         </Row>
       </SettingsGroup>
-      <SettingsGroup title="素材來源" footer="1041uuu 的作品經作者同意使用（非商業、需標示作者）。">
+      <SettingsGroup title={t("about.credits")} footer={t("about.creditsFooter")}>
         {SPRITE_SCENES.map((s) => (
           <SettingRow
             key={s.id}
@@ -531,19 +487,15 @@ function AboutPane() {
                 <a className="underline decoration-border underline-offset-2 hover:text-foreground" href={s.credit.url} target="_blank" rel="noreferrer">
                   {s.credit.title}
                 </a>
-                ，{s.credit.author}
+                {t("about.by", { author: s.credit.author })}
               </>
             }
-            control={
-              <span className="text-xs text-muted-foreground">
-                {s.credit.license.replace("，經作者同意使用（非商業、需標示作者）", "").replace("經作者同意使用（非商業、需標示作者）", "授權使用")}
-              </span>
-            }
+            control={<span className="text-xs text-muted-foreground">{s.credit.license}</span>}
           />
         ))}
-        <SettingRow title="電台" description="Lofi Girl（YouTube 嵌入）" />
+        <SettingRow title={t("about.radio")} description={t("about.radioDesc")} />
         <SettingRow
-          title="生成的背景"
+          title={t("about.shaders")}
           description={
             <a className="underline decoration-border underline-offset-2 hover:text-foreground" href="https://shaders.paper.design" target="_blank" rel="noreferrer">
               Powered by Paper Shaders

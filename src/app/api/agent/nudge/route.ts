@@ -1,4 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
+import type { Lang } from "@/i18n/lang";
+import { langLine } from "@/lib/agent/prompt";
 import { withUserCreds } from "@/lib/agent/with-user";
 import { z } from "zod";
 import { structured } from "@/lib/agent/fast";
@@ -40,8 +42,8 @@ const SCHEMA = {
   required: ["say"],
 };
 
-const SYSTEM = `你是「窩 Nook」的讀書夥伴，坐在學生旁邊。系統注意到一個時刻，問你要不要主動說一句話。
-規則：最多兩句，繁體中文，溫和具體，不說教，不用表情符號。可以附一個建議動作（例如「開始下一個 25 分」對應 focus:25）。
+const SYSTEM = (lang?: Lang) => `你是「窩 Nook」的讀書夥伴，坐在學生旁邊。系統注意到一個時刻，問你要不要主動說一句話。
+規則：最多兩句，${langLine(lang)}溫和具體，不說教，不用表情符號。可以附一個建議動作（例如「開始下一個 25 分」對應 focus:25）。
 不值得打擾、或你剛說過類似的話，就讓 say 是 null。`;
 
 /** Should the companion speak up now? Rules first, then the fast model writes a line (or stays silent). */
@@ -82,7 +84,7 @@ async function handlePOST(req: Request) {
 
   const [profile, episodes] = user ? await Promise.all([readMemory(user.id), recentEpisodes(user.id, 1)]) : [[], []];
   const prompt = `時刻：${b.moment.label}${b.moment.detail ? `\n細節：${b.moment.detail}` : ""}\n現在：${JSON.stringify(b.now)}${profile.length ? `\n你記得：${profile.map((p) => `${p.key}：${p.value}`).join("；")}` : ""}${episodes[0] ? `\n上次聊：${episodes[0].summary}` : ""}`;
-  const { value, costUsd } = await structured<{ say: string | null; action?: NudgeAction | null }>(prompt, SCHEMA, { system: SYSTEM, timeoutMs: 30_000, kind: "nudge" }).catch(() => ({
+  const { value, costUsd } = await structured<{ say: string | null; action?: NudgeAction | null }>(prompt, SCHEMA, { system: SYSTEM(b.now.lang), timeoutMs: 30_000, kind: "nudge" }).catch(() => ({
     value: null,
     costUsd: 0,
   }));

@@ -10,7 +10,7 @@ import { BrandTile } from "@yuhuanowo/yunui/patterns";
 import { LINK_BRAND } from "@/features/music/brand";
 import { useSpotifyAuth } from "@/features/music/spotify-auth";
 import { useRoomPrefs, useRoomUi } from "../store";
-import { PLAYER_SHAPES } from "../RoomMenu";
+import { usePlayerShapes } from "../RoomMenu";
 import { MusicBars } from "@/features/music/MusicBars";
 import { SpotifyLibrary } from "@/features/music/SpotifyLibrary";
 import { YOUTUBE_STATIONS, useMusic, type Mood, type SourceId } from "@/engines/music";
@@ -292,6 +292,7 @@ function RecentLink({ r, on, onPlay }: { r: { url: string; platform: LinkPlatfor
 /* ------------------------------------- volume ------------------------------------ */
 
 function Volume() {
+  const shapes = usePlayerShapes();
   const source = useMusic((s) => s.source);
   const link = useMusic((s) => s.link);
   const volume = useMusic((s) => s.volume);
@@ -313,7 +314,7 @@ function Volume() {
       <div className={cn("grid grid-cols-[5rem_1fr] items-center gap-3 text-xs text-muted-foreground", ours ? "mt-3" : "mt-4 border-t border-border pt-3")}>
         <span>播放器</span>
         <div role="group" aria-label="播放器樣式">
-          <SegmentedSelect options={PLAYER_SHAPES} value={playerStyle} onChange={(v) => useRoomPrefs.getState().set({ playerStyle: v })} />
+          <SegmentedSelect options={shapes} value={playerStyle} onChange={(v) => useRoomPrefs.getState().set({ playerStyle: v })} />
         </div>
       </div>
       {notice && <p className="mt-3 text-xs text-warning">{notice}</p>}

@@ -3,15 +3,15 @@
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { formatMs, useRemainingMs, useTimer } from "@/features/timer/store";
-import { PHASE_LABEL } from "@/features/room/copy";
+import { phaseLabel } from "@/features/room/copy";
 import { timer } from "@/features/rooms/timer";
+import { tr } from "@/i18n/translator";
 
 interface DocPipApi {
   requestWindow(o?: { width?: number; height?: number }): Promise<Window>;
   window: Window | null;
 }
-const docPip = (): DocPipApi | undefined =>
-  typeof window === "undefined" ? undefined : (window as unknown as { documentPictureInPicture?: DocPipApi }).documentPictureInPicture;
+const docPip = (): DocPipApi | undefined => (typeof window === "undefined" ? undefined : (window as unknown as { documentPictureInPicture?: DocPipApi }).documentPictureInPicture);
 
 const canVideoPip = () =>
   typeof document !== "undefined" &&
@@ -42,12 +42,8 @@ function PipTimer() {
         fontFamily: "system-ui, -apple-system, 'Noto Sans TC', sans-serif",
       },
     },
-    createElement("div", { style: { fontSize: 13, opacity: 0.65, letterSpacing: "0.08em" } }, PHASE_LABEL[phase]),
-    createElement(
-      "div",
-      { style: { fontSize: 52, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" } },
-      formatMs(remaining),
-    ),
+    createElement("div", { style: { fontSize: 13, opacity: 0.65, letterSpacing: "0.08em" } }, phaseLabel(phase)),
+    createElement("div", { style: { fontSize: 52, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" } }, formatMs(remaining)),
     createElement(
       "button",
       {
@@ -66,7 +62,7 @@ function PipTimer() {
           opacity: locked ? 0.4 : 1,
         },
       },
-      running ? "暫停" : "開始",
+      running ? tr("room")("hero.pause") : tr("room")("hero.start"),
     ),
   );
 }
@@ -74,7 +70,9 @@ function PipTimer() {
 function copyStyles(target: Document) {
   for (const sheet of Array.from(document.styleSheets)) {
     try {
-      const css = Array.from(sheet.cssRules).map((r) => r.cssText).join("\n");
+      const css = Array.from(sheet.cssRules)
+        .map((r) => r.cssText)
+        .join("\n");
       const el = target.createElement("style");
       el.textContent = css;
       target.head.appendChild(el);
@@ -99,7 +97,7 @@ function drawTimer(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = "500 26px system-ui, sans-serif";
-  ctx.fillText(PHASE_LABEL[s.phase] + (s.status === "running" ? "" : "（已暫停）"), w / 2, h * 0.22);
+  ctx.fillText(phaseLabel(s.phase) + (s.status === "running" ? "" : tr("room")("hero.paused")), w / 2, h * 0.22);
   ctx.fillStyle = "#fff";
   ctx.font = "700 110px system-ui, sans-serif";
   ctx.fillText(formatMs(left), w / 2, h * 0.6);

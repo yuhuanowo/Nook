@@ -26,6 +26,8 @@ import { BRAND_ICONS, ConnectedAccountRow, SettingsGroup } from "@yuhuanowo/yunu
 import { linkSocial } from "@/lib/auth/client";
 import { runCalendarSync } from "@/lib/calendar/client";
 import { refreshCache, useCacheValue } from "@/lib/cache";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
 
 export const GOOGLE_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
 
@@ -54,9 +56,10 @@ interface State {
   links: LinkInfo[];
 }
 
-const ago = (t: number) => {
-  const m = Math.round((Date.now() - t) / 60_000);
-  return m < 1 ? "剛剛" : m < 60 ? `${m} 分鐘前` : m < 1440 ? `${Math.round(m / 60)} 小時前` : `${Math.round(m / 1440)} 天前`;
+const ago = (at: number) => {
+  const t = tr("services");
+  const m = Math.round((Date.now() - at) / 60_000);
+  return m < 1 ? t("cal.justNow") : m < 60 ? t("cal.minutesAgo", { n: m }) : m < 1440 ? t("cal.hoursAgo", { n: Math.round(m / 60) }) : t("cal.daysAgo", { n: Math.round(m / 1440) });
 };
 
 async function api<T>(body: unknown): Promise<T> {
@@ -66,7 +69,7 @@ async function api<T>(body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `失敗（${r.status}）`);
+  if (!r.ok) throw new Error(j.error || tr("services")("cal.failed", { status: r.status }));
   return j as T;
 }
 
@@ -76,6 +79,7 @@ async function api<T>(body: unknown): Promise<T> {
  * made in the calendar come back.
  */
 export function CalendarServices({ userId }: { userId: string }) {
+  const t = useTranslations("services");
   // what's linked, remembered: the row is there at once, refreshed in the background
   const st = useCacheValue<State>("calendar.links") ?? null;
   const [busy, setBusy] = useState<string | null>(null);
@@ -99,22 +103,19 @@ export function CalendarServices({ userId }: { userId: string }) {
     if (back === "error") {
       // Google or the sign-in step said no: say so here, not on a bare error page
       toast.error(
-        "沒有連上 Google 行事曆",
-        err === "state_mismatch" || err === "please_restart_the_process"
-          ? "授權過期或重複了，請再按一次「連結」。"
-          : err === "access_denied"
-            ? "你在 Google 那邊取消了授權。"
-            : (err ?? "請再試一次。"),
+        t("cal.googleFailed"),
+        err === "state_mismatch" || err === "please_restart_the_process" ? t("cal.expired") : err === "access_denied" ? t("cal.cancelled") : (err ?? t("cal.tryAgain")),
       );
       return;
     }
     void api<{ id: string }>({ action: "google-connect" })
       .then(async () => {
-        toast.success("已連結 Google 行事曆", "考試和排了日期的任務會出現在「窩 Nook」行事曆。");
+        toast.success(t("cal.googleLinked"), t("cal.googleLinkedBody"));
         await runCalendarSync(userId);
       })
-      .catch((e) => toast.error("沒有連上 Google 行事曆", (e as Error).message))
+      .catch((e) => toast.error(t("cal.googleFailed"), (e as Error).message))
       .finally(load);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t reads the language when called
   }, [load, userId]);
 
   const syncAll = async () => {
@@ -122,8 +123,8 @@ export function CalendarServices({ userId }: { userId: string }) {
     const j = await runCalendarSync(userId);
     setBusy(null);
     const bad = j?.results?.find((x) => !x.ok);
-    if (bad) toast.error("同步沒有完成", bad.error);
-    else toast.success("行事曆已同步");
+    if (bad) toast.error(t("cal.syncFailed"), bad.error);
+    else toast.success(t("cal.synced"));
     void load();
   };
   const connectGoogle = async () => {
@@ -132,10 +133,10 @@ export function CalendarServices({ userId }: { userId: string }) {
     if (st?.google.calendarScope) {
       try {
         await api<{ id: string }>({ action: "google-connect" });
-        toast.success("已連結 Google 行事曆", "考試和排了日期的任務會出現在「窩 Nook」行事曆。");
+        toast.success(t("cal.googleLinked"), t("cal.googleLinkedBody"));
         await runCalendarSync(userId);
       } catch (e) {
-        toast.error("沒有連上 Google 行事曆", (e as Error).message);
+        toast.error(t("cal.googleFailed"), (e as Error).message);
       }
       setBusy(null);
       return load();
@@ -152,19 +153,19 @@ export function CalendarServices({ userId }: { userId: string }) {
   return (
     <>
       <SettingsGroup
-        title="行事曆"
+        title={t("cal.title")}
         action={
           st.links.length > 0 ? (
             <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={syncAll} disabled={busy === "sync"}>
               <RefreshCw className={busy === "sync" ? "size-3.5 animate-spin" : "size-3.5"} />
-              同步行事曆
+              {t("cal.sync")}
             </Button>
           ) : undefined
         }
         footer={
           <>
-            考試和排了日期的任務會出現在你的行事曆；在行事曆裡改時間、打勾（標題前加 ✓）、刪除，也會改回窩 Nook。
-            {!st.google.configured && " Google 行事曆要等網站管理者設定 Google 登入（GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET）才能用。"}
+            {t("cal.footer")}
+            {!st.google.configured && t("cal.footerNoGoogle")}
           </>
         }
       >
@@ -175,24 +176,24 @@ export function CalendarServices({ userId }: { userId: string }) {
                 className="rounded-none border-0 bg-transparent px-0"
                 icon={l.provider === "google" ? BRAND_ICONS.googleCalendar.mark : l.label.startsWith("iCloud") ? BRAND_ICONS.icloud.mark : <CalendarDays />}
                 name={l.label}
-                detail={l.lastError ? <span className="text-destructive">{l.lastError}</span> : l.lastSyncAt ? `上次同步 ${ago(l.lastSyncAt)}` : "還沒同步"}
+                detail={l.lastError ? <span className="text-destructive">{l.lastError}</span> : l.lastSyncAt ? t("cal.lastSync", { ago: ago(l.lastSyncAt) }) : t("cal.neverSynced")}
                 onUnlink={async () => {
                   await api({ action: "delete", id: l.id });
-                  toast.info("已中斷連結", "行事曆裡已經有的事件會留著。");
+                  toast.info(t("cal.unlinked"), t("cal.unlinkedBody"));
                   void load();
                 }}
-                unlinkLabel="中斷連結"
+                unlinkLabel={t("unlink")}
               />
               <div className="flex flex-wrap gap-5 pb-3 pl-12 text-sm">
                 {(
                   [
-                    ["syncExams", "考試"],
-                    ["syncTasks", "排了日期的任務"],
+                    ["syncExams", t("cal.exams")],
+                    ["syncTasks", t("cal.tasks")],
                   ] as const
                 ).map(([k, name]) => (
                   <label key={k} className="flex items-center gap-2">
                     <Switch
-                      label={`同步${name}`}
+                      label={t("cal.syncWhat", { what: name })}
                       checked={l[k]}
                       onCheckedChange={async (v) => {
                         await api({ action: "update", id: l.id, [k]: v });
@@ -210,17 +211,17 @@ export function CalendarServices({ userId }: { userId: string }) {
 
         <div className="flex flex-wrap gap-2 py-3">
           {!st.links.some((l) => l.provider === "google") && (
-            <Button variant="secondary" onClick={connectGoogle} disabled={!st.google.configured || busy === "google"} title={st.google.configured ? undefined : "這個網站還沒設定 Google 登入"}>
+            <Button variant="secondary" onClick={connectGoogle} disabled={!st.google.configured || busy === "google"} title={st.google.configured ? undefined : t("cal.noGoogle")}>
               {BRAND_ICONS.googleCalendar.mark}
-              連結 Google 行事曆
+              {t("cal.linkGoogle")}
             </Button>
           )}
           <Button variant="secondary" onClick={() => setCaldav("icloud")}>
             {BRAND_ICONS.icloud.mark}
-            連結 iCloud 行事曆
+            {t("cal.linkIcloud")}
           </Button>
           <Button variant="ghost" onClick={() => setCaldav("other")}>
-            其他 CalDAV
+            {t("cal.otherCaldav")}
           </Button>
         </div>
       </SettingsGroup>
@@ -233,8 +234,8 @@ export function CalendarServices({ userId }: { userId: string }) {
           await load();
           const j = await runCalendarSync(userId);
           const bad = j?.results?.find((x) => !x.ok);
-          if (bad) toast.error("連上了，但第一次同步沒完成", bad.error);
-          else toast.success("已連結行事曆", "考試和任務已經放上去了。");
+          if (bad) toast.error(t("cal.firstSyncFailed"), bad.error);
+          else toast.success(t("cal.linked"), t("cal.linkedBody"));
           void load();
         }}
       />
@@ -244,9 +245,10 @@ export function CalendarServices({ userId }: { userId: string }) {
 
 /** Account → calendars → pick one (or make "窩 Nook"). */
 function CalDavDialog({ kind, onClose, onDone }: { kind: null | "icloud" | "other"; onClose: () => void; onDone: () => void }) {
+  const t = useTranslations("services");
   return (
     <Dialog open={!!kind} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md" closeLabel="關閉">
+      <DialogContent className="max-w-md" closeLabel={t("cal.close")}>
         {kind && <CalDavForm key={kind} kind={kind} onDone={onDone} />}
       </DialogContent>
     </Dialog>
@@ -254,6 +256,7 @@ function CalDavDialog({ kind, onClose, onDone }: { kind: null | "icloud" | "othe
 }
 
 function CalDavForm({ kind, onDone }: { kind: "icloud" | "other"; onDone: () => void }) {
+  const t = useTranslations("services");
   const [serverUrl, setServerUrl] = useState(kind === "icloud" ? "https://caldav.icloud.com" : "");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -296,18 +299,18 @@ function CalDavForm({ kind, onDone }: { kind: "icloud" | "other"; onDone: () => 
 
   return (
     <>
-      <DialogTitle>{kind === "icloud" ? "連結 iCloud 行事曆" : "連結 CalDAV 行事曆"}</DialogTitle>
+      <DialogTitle>{kind === "icloud" ? t("cal.icloudTitle") : t("cal.caldavTitle")}</DialogTitle>
       <DialogDescription>
         {kind === "icloud" ? (
           <>
-            用 Apple ID 和一組「App 專用密碼」（不是你的 Apple ID 密碼）。到{" "}
+            {t("cal.icloudHow1")}{" "}
             <a className="underline" href="https://account.apple.com/account/manage" target="_blank" rel="noreferrer">
               account.apple.com
             </a>{" "}
-            → 登入與安全性 → App 專用密碼 產生一組。
+            {t("cal.icloudHow2")}
           </>
         ) : (
-          "Fastmail、Nextcloud、Radicale 等支援 CalDAV 的行事曆都可以。"
+          t("cal.caldavHow")
         )}
       </DialogDescription>
       {!cals ? (
@@ -320,31 +323,31 @@ function CalDavForm({ kind, onDone }: { kind: "icloud" | "other"; onDone: () => 
         >
           {kind === "other" && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cd-url">伺服器網址</Label>
+              <Label htmlFor="cd-url">{t("cal.server")}</Label>
               <Input id="cd-url" value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} placeholder="https://…" inputMode="url" autoComplete="url" required />
             </div>
           )}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cd-user">{kind === "icloud" ? "Apple ID" : "帳號"}</Label>
+            <Label htmlFor="cd-user">{kind === "icloud" ? "Apple ID" : t("cal.username")}</Label>
             <Input id="cd-user" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cd-pass">{kind === "icloud" ? "App 專用密碼" : "密碼"}</Label>
+            <Label htmlFor="cd-pass">{kind === "icloud" ? t("cal.appPassword") : t("cal.password")}</Label>
             <PasswordInput id="cd-pass" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
           </div>
           {err && <p className="text-sm text-destructive">{err}</p>}
-          <p className="text-xs text-muted-foreground">密碼加密後存在伺服器，只用來同步這個行事曆；中斷連結就會刪掉。</p>
+          <p className="text-xs text-muted-foreground">{t("cal.passwordNote")}</p>
           <Button type="submit" variant="primary" disabled={busy}>
-            {busy ? "連線中…" : "下一步"}
+            {busy ? t("cal.connecting") : t("cal.next")}
           </Button>
         </form>
       ) : (
         <div className="mt-2 flex flex-col gap-3">
-          <Label>同步到哪個行事曆</Label>
+          <Label>{t("cal.which")}</Label>
           <RadioGroup value={pick} onValueChange={setPick} className="flex max-h-60 flex-col gap-2 overflow-y-auto">
             <label className="flex items-center gap-2.5 text-sm">
               <RadioGroupItem value="new" id="cal-new" />
-              新增一個「窩 Nook」行事曆（建議）
+              {t("cal.newNook")}
             </label>
             {cals.map((c) => (
               <label key={c.url} className="flex items-center gap-2.5 text-sm">
@@ -356,10 +359,10 @@ function CalDavForm({ kind, onDone }: { kind: "icloud" | "other"; onDone: () => 
           {err && <p className="text-sm text-destructive">{err}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setCals(null)}>
-              上一步
+              {t("cal.back")}
             </Button>
             <Button variant="primary" onClick={connect} disabled={busy}>
-              {busy ? "連結中…" : "連結"}
+              {busy ? t("cal.linking") : t("cal.link")}
             </Button>
           </div>
         </div>
@@ -373,6 +376,7 @@ function CalDavForm({ kind, onDone }: { kind: "icloud" | "other"; onDone: () => 
  * it shows in the room (read only). No calendar is made for you; the old "窩 Nook" one can be deleted.
  */
 function GoogleCalendars({ link, onChanged, userId }: { link: LinkInfo; onChanged: () => void; userId: string }) {
+  const t = useTranslations("services");
   const [cals, setCals] = useState<GCal[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -386,7 +390,7 @@ function GoogleCalendars({ link, onChanged, userId }: { link: LinkInfo; onChange
     };
   }, [link.calendarId]);
   if (err) return <p className="pb-3 pl-12 text-xs text-destructive">{err}</p>;
-  if (!cals) return <p className="pb-3 pl-12 text-xs text-muted-foreground">讀取你的行事曆…</p>;
+  if (!cals) return <p className="pb-3 pl-12 text-xs text-muted-foreground">{t("cal.loading")}</p>;
 
   const read = new Set(link.read ?? []);
   const save = async (calendarId: string, next: string[]) => {
@@ -395,24 +399,24 @@ function GoogleCalendars({ link, onChanged, userId }: { link: LinkInfo; onChange
       await api({ action: "google-set", calendarId, read: next });
       if (calendarId !== link.calendarId) {
         await runCalendarSync(userId);
-        toast.success("已換行事曆", "Nook 的考試和任務搬過去了，原本那邊的已經清掉。");
+        toast.success(t("cal.moved"), t("cal.movedBody"));
       }
     } catch (e) {
-      toast.error("沒有存好", (e as Error).message);
+      toast.error(t("cal.saveFailed"), (e as Error).message);
     }
     setSaving(false);
     onChanged();
   };
-  const nameOf = (c: GCal) => (c.primary ? `${c.name}（主要）` : c.name);
-  const oldNook = cals.find((c) => c.name === "窩 Nook" && !c.primary && c.id !== link.calendarId);
+  const nameOf = (c: GCal) => (c.primary ? t("cal.primary", { name: c.name }) : c.name);
+  const oldNook = cals.find((c) => c.name === "窩 Nook" && !c.primary && c.id !== link.calendarId); // i18n: keep (the calendar's real name)
 
   return (
     <div className="space-y-3 pb-4 pl-12 text-sm">
-      {!link.own && <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">現在寫在 Nook 之前幫你建的「窩 Nook」行事曆。選一個你自己的行事曆，Nook 會把它的項目搬過去。</p>}
+      {!link.own && <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">{t("cal.oldNookNote")}</p>}
       <div className="flex items-center gap-3">
-        <span className="w-24 shrink-0 text-muted-foreground">寫入到</span>
+        <span className="w-24 shrink-0 text-muted-foreground">{t("cal.writeTo")}</span>
         <Select value={link.calendarId} onValueChange={(v) => void save(v, [...read])} disabled={saving}>
-          <SelectTrigger className="h-8 min-w-0 flex-1" aria-label="Nook 寫入的行事曆">
+          <SelectTrigger className="h-8 min-w-0 flex-1" aria-label={t("cal.writeToLabel")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -426,17 +430,17 @@ function GoogleCalendars({ link, onChanged, userId }: { link: LinkInfo; onChange
           </SelectContent>
         </Select>
       </div>
-      <p className="-mt-1 pl-[6.75rem] text-xs text-muted-foreground">只會新增、修改、刪除 Nook 自己的考試和任務，你原本的活動不會動。</p>
+      <p className="-mt-1 pl-[6.75rem] text-xs text-muted-foreground">{t("cal.writeNote")}</p>
       <div className="flex items-start gap-3">
-        <span className="w-24 shrink-0 pt-0.5 text-muted-foreground">在 Nook 顯示</span>
+        <span className="w-24 shrink-0 pt-0.5 text-muted-foreground">{t("cal.show")}</span>
         <ul className="min-w-0 flex-1 space-y-1.5">
           {/* the old Nook-made calendar only holds Nook's own entries: nothing to show from it */}
           {cals
-            .filter((c) => c.name !== "窩 Nook")
+            .filter((c) => c.name !== "窩 Nook") // i18n: keep (the calendar's real name)
             .map((c) => (
               <li key={c.id} className="flex items-center gap-2">
                 <Checkbox
-                  aria-label={`在 Nook 顯示「${c.name}」`}
+                  aria-label={t("cal.showOne", { name: c.name })}
                   checked={read.has(c.id)}
                   disabled={saving}
                   onCheckedChange={(v) => void save(link.calendarId!, v ? [...read, c.id] : [...read].filter((x) => x !== c.id))}
@@ -449,21 +453,21 @@ function GoogleCalendars({ link, onChanged, userId }: { link: LinkInfo; onChange
       </div>
       {oldNook && (
         <div className="flex items-center gap-3 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">
-          <span className="flex-1">Nook 之前建的「窩 Nook」行事曆已經用不到了。</span>
+          <span className="flex-1">{t("cal.oldNook")}</span>
           <Button
             size="sm"
             variant="secondary"
             onClick={async () => {
               try {
                 await api({ action: "google-delete-nook-calendar", calendarId: oldNook.id });
-                toast.success("已刪除「窩 Nook」行事曆");
+                toast.success(t("cal.oldNookDeleted"));
                 onChanged();
               } catch (e) {
-                toast.error("沒有刪掉", (e as Error).message);
+                toast.error(t("cal.deleteFailed"), (e as Error).message);
               }
             }}
           >
-            刪除它
+            {t("cal.deleteIt")}
           </Button>
         </div>
       )}

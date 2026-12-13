@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { YUNUI_PALETTES, type YunUIPalette } from "@yuhuanowo/yunui";
+import { guessLang, type Lang } from "@/i18n/lang";
 
 /** 時鐘 · 專注 · 氛圍 · 主畫面 (a desktop of widgets) */
 export type Mode = "home" | "focus" | "ambient" | "desk";
@@ -49,8 +50,12 @@ interface PrefsState {
   tally: Tally;
   /** your own line above the clock ("" = the automatic greeting for the time of day) */
   greetingText: string;
+  /** the language of the room (and of what the companion starts on its own); a fresh device guesses from the browser */
+  lang: Lang;
   set: (p: Partial<Omit<PrefsState, "set">>) => void;
 }
+
+const FIRST_LANG = guessLang();
 
 export const useRoomPrefs = create<PrefsState>()(
   persist(
@@ -67,17 +72,18 @@ export const useRoomPrefs = create<PrefsState>()(
       showQuote: false,
       confetti: true,
       sound: true,
-      name: `同學${Math.floor(100 + Math.random() * 900)}`,
+      name: `${FIRST_LANG === "en" ? "Student " : "同學"}${Math.floor(100 + Math.random() * 900)}`, // i18n: keep (a default name, picked once)
       netTime: false,
       highContrast: false,
       playerStyle: "pill",
       tally: "dot",
       greetingText: "",
+      lang: FIRST_LANG,
       set: (p) => set(p),
     }),
     {
       name: "nook-room",
-      version: 6,
+      version: 7,
       // v3: the clock became the main character (styles, accent, mono faces);
       // the old display faces are gone and the greeting/quote start off.
       migrate: (old, v) => {
@@ -93,6 +99,8 @@ export const useRoomPrefs = create<PrefsState>()(
         if (v < 5 && o.clockFont === "pixel") o.clockFont = "geist";
         // v6: the night red screen is gone
         if (v < 6) delete (o as { nightRed?: boolean }).nightRed;
+        // v7: the room speaks English too; a room from before stays in Chinese
+        if (v < 7) o.lang = "zh-TW";
         return o as PrefsState;
       },
     },

@@ -17,6 +17,8 @@ const sono = Sono({ variable: "--font-sono", subsets: ["latin"], axes: ["MONO"],
 const courier = Courier_Prime({ variable: "--font-courier", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
 
+// the page's name and description stay as they are in both languages (a static shell under cacheComponents;
+// reading the language cookie here would make every page dynamic). i18n: keep-block
 export const metadata: Metadata = {
   title: "Nook 窩",
   description: "沉浸式線上自習室：雨聲、燈光、番茄鐘，一個安靜的窩讓你專心。",

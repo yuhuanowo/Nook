@@ -66,15 +66,11 @@ test("live: research with a cited, kept source", async ({ page }) => {
   await box.press("Enter");
   // approvals (searching, reading, saving) — say yes to each as they come
   for (let i = 0; i < 6; i++) {
-    const ok = sheet
-      .getByRole("radio", { name: "這次可以" })
-      .or(sheet.getByRole("button", { name: "這次可以" }))
-      .first();
+    const ok = sheet.getByRole("button", { name: "這次可以" }).first();
     const done = sheet.getByRole("button", { name: "停止" });
     await Promise.race([ok.waitFor({ timeout: 240_000 }).catch(() => null), done.waitFor({ state: "detached", timeout: 240_000 }).catch(() => null)]);
     if (!(await ok.isVisible().catch(() => false))) break;
     await ok.click();
-    await sheet.getByRole("button", { name: "確定" }).click();
   }
   await expect(sheet.getByRole("button", { name: "停止" })).toHaveCount(0, { timeout: 300_000 });
   await page.waitForTimeout(1000);

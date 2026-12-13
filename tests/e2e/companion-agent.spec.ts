@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { Server } from "node:http";
+import { createServer, type Server } from "node:http";
 import { openRoom, signUp } from "./helpers";
 import { lastToolResult, lastUserText, startScriptedModel } from "./scripted-model";
 
@@ -11,11 +11,26 @@ import { lastToolResult, lastUserText, startScriptedModel } from "./scripted-mod
  */
 
 const PORT = 3199;
+const WEB = 3198;
 let model: Server;
+let web: Server;
 
 test.beforeAll(async () => {
+  web = createServer((_req, res) =>
+    res
+      .writeHead(200, { "content-type": "text/html; charset=utf-8" })
+      .end(`<!doctype html><html><head><title>並行頁面</title></head><body><article><p>${"連鎖律是外層導數乘內層導數。".repeat(12)}</p></article></body></html>`),
+  );
+  await new Promise<void>((r) => web.listen(WEB, "127.0.0.1", () => r()));
   model = await startScriptedModel(PORT, ({ messages }) => {
     const result = lastToolResult(messages);
+    if (lastUserText(messages).includes("並行讀兩頁"))
+      return result
+        ? [{ type: "text", text: "兩頁都讀完了。" }]
+        : [
+            { type: "tool_use", name: "WebFetch", input: { url: `http://127.0.0.1:${WEB}/a`, prompt: "摘要" } },
+            { type: "tool_use", name: "WebFetch", input: { url: `http://127.0.0.1:${WEB}/b`, prompt: "摘要" } },
+          ];
     if (result) return [{ type: "text", text: result.includes("added") ? "加好了兩項，都排在今天。" : "做好了。" }];
     const text = lastUserText(messages);
     if (text.includes("加兩個任務"))
@@ -37,6 +52,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => {
   await new Promise((r) => model?.close(r));
+  await new Promise((r) => web?.close(r));
 });
 
 async function ready(page: Page) {
@@ -184,3 +200,22 @@ test("a model that isn't offered any more is said, not quietly swapped", async (
   await expect(note).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { __nook: { companion: { chat: { getState: () => { model: string } } } } }).__nook.companion.chat.getState().model)).toBe("");
 });
+
+for (const tag of ["", " @phone"])
+  test(`parallel calls of one tool ask once: one block lists them, one answer covers both${tag}`, async ({ page }) => {
+    test.setTimeout(150_000);
+    await ready(page);
+    const sheet = await openSheet(page);
+    const box = sheet.getByRole("textbox", { name: "跟夥伴說" });
+    await box.fill("並行讀兩頁");
+    await box.press("Enter");
+    await expect(sheet.getByText("可以讀一個網頁嗎？")).toHaveCount(1, { timeout: 60_000 });
+    await expect(sheet.getByText(`http://127.0.0.1:${WEB}/a`)).toBeVisible();
+    await expect(sheet.getByText(`http://127.0.0.1:${WEB}/b`)).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "這次可以" })).toHaveCount(1);
+    if (process.env.NOOK_SHOTS) await sheet.screenshot({ path: `${process.env.NOOK_SHOTS}/merged-approval-${test.info().project.name}.png` });
+    await sheet.getByRole("button", { name: "這次可以" }).first().click();
+    // both calls ran (the one answer covered both): two steps in the row
+    await expect(sheet.getByText("兩頁都讀完了。")).toBeVisible({ timeout: 90_000 });
+    await expect(sheet.getByRole("button", { name: /做了 2 件事/ })).toBeVisible();
+  });

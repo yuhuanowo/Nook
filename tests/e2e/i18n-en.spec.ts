@@ -1,0 +1,124 @@
+import { expect, test, type Page } from "@playwright/test";
+import { openRoom, signUp } from "./helpers";
+
+/**
+ * The room in English: 設定 → 外觀 → 語言 switches it; the shell, settings and sign-in then show no
+ * Chinese (apart from the language switch itself, which names each language in its own words);
+ * the choice survives a reload and follows the account to a second device.
+ */
+const HAN = /[\p{Script=Han}]/u;
+/** the visible text of a region, minus the language row (which keeps 語言 and 繁體中文 on purpose) */
+const chrome = (page: Page, sel: string) =>
+  page.evaluate((sel) => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+      out.push(el.innerText);
+      for (const n of el.querySelectorAll<HTMLElement>("[aria-label],[title],[placeholder]"))
+        out.push(n.getAttribute("aria-label") ?? "", n.getAttribute("title") ?? "", n.getAttribute("placeholder") ?? "");
+    }
+    return out.filter(Boolean).join("\n");
+  }, sel);
+/** the shell: both toolbars and the greeting/clock block (widgets, scene names and the other features have their own passes) */
+const SHELL = '[role=toolbar][aria-label=Tools], [role=toolbar][aria-label="Pages and settings"], .nook-stage [role=timer]';
+
+/** the language row is YunUI's LanguageSwitcher: a pill that opens a short list */
+async function pickLanguage(page: Page, name: "English" | "繁體中文") {
+  const d = page.getByRole("dialog");
+  await d.getByRole("button", { name: /^(Language|語言)/ }).click();
+  await d.getByRole("button", { name, exact: true }).click();
+}
+
+async function toEnglish(page: Page) {
+  await page.getByRole("button", { name: /^設定/ }).click();
+  const d = page.getByRole("dialog");
+  await d.getByRole("button", { name: /^外觀/ }).click();
+  await pickLanguage(page, "English");
+  await expect(d.getByRole("heading", { name: "Appearance" })).toBeVisible();
+  return d;
+}
+
+test("switch to English: shell, settings and sign-in lose their Chinese; it survives a reload", async ({ page }) => {
+  await openRoom(page);
+  const d = await toEnglish(page);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  expect((await page.context().cookies()).find((c) => c.name === "nook-lang")?.value).toBe("en");
+
+  // settings: the dialog itself (the language row keeps 語言 / 繁體中文 on purpose)
+  await expect(d.getByRole("button", { name: /^Language.*: English$/ })).toBeVisible();
+  const text = (await d.innerText()).replace(/語言|繁體中文/g, "");
+  expect(text).not.toMatch(HAN);
+  for (const name of [/^Clock/, /^Timer/, /^Account/, /^About/]) await expect(d.getByRole("button", { name }).first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(d).toHaveCount(0);
+
+  // the room's chrome: the dock and the toolbar
+  await expect(page.getByRole("button", { name: /^Settings/ })).toBeVisible();
+  expect(await chrome(page, SHELL)).not.toMatch(HAN);
+
+  // sign-in panel
+  await page
+    .getByRole("button", { name: /Sign in/i })
+    .first()
+    .click();
+  const login = page.getByRole("dialog");
+  await expect(login.getByRole("heading", { name: "Sign in to Nook" })).toBeVisible();
+  expect(await login.innerText()).not.toMatch(HAN);
+  await page.keyboard.press("Escape");
+
+  // reload: still English, and no flash of Chinese in the first paint of the room
+  await page.reload();
+  await expect(page.locator(".nook-stage [role=timer], .nook-stage svg[role=img]").first()).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("button", { name: /^Settings/ })).toBeVisible();
+  expect(await chrome(page, SHELL)).not.toMatch(HAN);
+
+  // and back to Chinese
+  await page.getByRole("button", { name: /^Settings/ }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Appearance/ })
+    .click();
+  await pickLanguage(page, "繁體中文");
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "外觀" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant-TW");
+});
+
+test("a browser that asks for English starts in English; Chinese browsers and old rooms stay Chinese", async ({ browser }) => {
+  const en = await (await browser.newContext({ locale: "en-US" })).newPage();
+  await openRoom(en);
+  await expect(en.getByRole("button", { name: /^Settings/ })).toBeVisible();
+  await en.context().close();
+
+  const old = await (await browser.newContext({ locale: "en-US" })).newPage();
+  // a room saved before the language existed (store version 6) keeps speaking Chinese
+  await old.addInitScript(() => localStorage.setItem("nook-room", JSON.stringify({ state: { clockStyle: "classic" }, version: 6 })));
+  await openRoom(old);
+  await expect(old.getByRole("button", { name: /^設定/ })).toBeVisible();
+  await old.context().close();
+});
+
+test("the language follows the account to a second device", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const mk = async () => {
+    const p = await (await browser.newContext({ locale: "zh-TW" })).newPage();
+    await p.setViewportSize({ width: 1400, height: 900 });
+    await openRoom(p);
+    return p;
+  };
+  const a = await mk();
+  const email = await signUp(a, "Language tester");
+  test.skip(!email, "needs DATABASE_URL and email sign-in");
+  await openRoom(a);
+  await toEnglish(a);
+  await expect.poll(() => a.evaluate(async () => (await (await fetch("/api/state")).json()).state.room?.value?.lang), { timeout: 15_000 }).toBe("en");
+
+  const b = await mk();
+  const st = await b.evaluate(
+    async (email) => (await fetch("/api/auth/sign-in/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: "password123" }) })).status,
+    email,
+  );
+  expect(st).toBe(200);
+  await openRoom(b);
+  await expect(b.getByRole("button", { name: /^Settings/ })).toBeVisible({ timeout: 15_000 });
+  await expect(b.locator("html")).toHaveAttribute("lang", "en");
+});

@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, gte, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { userLang } from "@/i18n/server";
+import { langLine } from "@/lib/agent/prompt";
 import { getServerDb } from "@/lib/db/server";
 import { focusSessions, studyDeliveries, studyMistakes, studySchedules, subjects, tasks } from "@/lib/db/schema";
 
@@ -190,12 +192,15 @@ async function runOne(userId: string, s: Schedule, now: number) {
     const plain = `今天專注了 ${facts.minutes} 分鐘${facts.done.length ? `，完成「${facts.done.slice(0, 3).join("」「")}」` : ""}。${facts.open.length ? `還有 ${facts.open.length} 項沒做完，可以排到明天。` : ""}${facts.due ? `有 ${facts.due} 題錯題該複習了。` : ""}`;
     if (!budget.ok) return deliver(userId, s.kind, plain, facts.due ? { label: "做錯題複習", kind: "mistakes_quiz" } : { label: "跟夥伴聊聊", kind: "open_companion" }, "每日回顧");
     const { structured } = await import("@/lib/agent/fast");
+    const lang = await userLang(userId);
     const r = await structured<{ say: string }>(
       `今天（${facts.day}）：專注 ${facts.minutes} 分鐘；完成的任務：${facts.done.join("、") || "沒有"}；今天還沒做完的：${facts.open.join("、") || "沒有"}；到期的錯題：${facts.due} 題。`,
       { type: "object", properties: { say: { type: "string", maxLength: 160 } }, required: ["say"] },
       {
         system:
-          "你是溫暖、不囉嗦的讀書夥伴。用 2～3 句繁體中文幫學生回顧今天：先具體說做到的（用數字），再提一件明天可以接著做的事。規則：只寫資料裡真的有的事；數字是 0 的項目不要提，也不要把沒做的事包裝成優點（不要「沈澱」「休息也很好」之類的話）；不說教，不堆驚嘆號，不用表情符號。",
+          "你是溫暖、不囉嗦的讀書夥伴。用 2～3 句話幫學生回顧今天（" +
+          langLine(lang) +
+          "）：先具體說做到的（用數字），再提一件明天可以接著做的事。規則：只寫資料裡真的有的事；數字是 0 的項目不要提，也不要把沒做的事包裝成優點（不要「沈澱」「休息也很好」之類的話）；不說教，不堆驚嘆號，不用表情符號。",
         timeoutMs: 40_000,
         kind: "nudge",
       },
@@ -216,10 +221,11 @@ async function runOne(userId: string, s: Schedule, now: number) {
     : `這週專注了 ${week.reduce((n, x) => n + x.minutes, 0)} 分鐘。還沒有讀書計畫，要不要一起排下週？`;
   if (!budget.ok) return deliver(userId, s.kind, plain, { label: "一起排下週", kind: "open_companion" }, "每週計畫檢查");
   const { structured } = await import("@/lib/agent/fast");
+  const lang = await userLang(userId);
   const r = await structured<{ say: string }>(
     `${plan ? `計畫：${plan.goal}（到 ${plan.until}）；${JSON.stringify(planStatus(plan, facts.day))}` : "還沒有讀書計畫"}\n這 7 天每科專注分鐘：${week.map((w) => `${w.subject} ${w.minutes}`).join("、") || "沒有紀錄"}`,
     { type: "object", properties: { say: { type: "string", maxLength: 200 } }, required: ["say"] },
-    { system: "你是讀書夥伴，每週幫學生看一次計畫。用 2～3 句繁體中文：這週的進度（數字）、哪一科最需要補、問他要不要一起調整下週。語氣平實。", timeoutMs: 40_000, kind: "nudge" },
+    { system: "你是讀書夥伴，每週幫學生看一次計畫。用 2～3 句話（" + langLine(lang) + "）：這週的進度（數字）、哪一科最需要補、問他要不要一起調整下週。語氣平實。", timeoutMs: 40_000, kind: "nudge" },
   ).catch(() => ({ value: null, costUsd: 0 }));
   await takeTurn(userId);
   if (r.costUsd) await addCost(userId, r.costUsd, true);

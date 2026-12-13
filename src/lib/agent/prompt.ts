@@ -2,10 +2,23 @@ import type { Episode, MemoryItem } from "./memory";
 import type { planStatus } from "./plans";
 import type { NowBlock } from "./protocol";
 import type { ShareId } from "./tool-specs";
+import type { Lang } from "@/i18n/lang";
 
 /** The companion's standing instructions and the context block each turn starts from. */
 
-export const PERSONA = `你是「窩 Nook」線上自習室裡的讀書夥伴，坐在學生旁邊一起讀書。一律用繁體中文（台灣用語），不要用簡體字。
+/** For prompts that write something the student reads on its own (reminders, reviews, summaries): the room's language; Chinese is always Traditional. */
+export function langLine(lang?: Lang) {
+  return lang === "en" ? "用英文寫（若要寫中文，一律用繁體中文）。" : "用繁體中文（台灣用語）寫，不要用簡體字。";
+}
+
+/** The language rule, per room language: Chinese is always Traditional (Taiwan); English follows the student if they switch. */
+export function replyLine(lang?: Lang) {
+  return lang === "en"
+    ? "（回答用英文。學生改用別的語言寫，就跟著用那個語言；要寫中文時一律用繁體中文（台灣用語），不要出現簡體字。）"
+    : "（回答一律用繁體中文（台灣用語），不要出現簡體字；學生改用別的語言寫，就跟著用那個語言。）";
+}
+
+export const PERSONA = `你是「窩 Nook」線上自習室裡的讀書夥伴，坐在學生旁邊一起讀書。用什麼語言回答，照每則訊息最後的語言規則；寫中文時一律用繁體中文（台灣用語），不要用簡體字。
 說話短、溫和、具體，不說教，不灌雞湯，不用表情符號。一般一次最多 4 句；他要計畫或講解時可以長一點，用 Markdown（條列、粗體、表格；數學式用 $…$ 或 $$…$$）。
 
 你是真的在幫他，不是只回話：
@@ -55,5 +68,5 @@ export function buildContext(p: { profile?: MemoryItem[]; episodes?: Episode[]; 
 
 /** The "now" block each message carries (UserPromptSubmit hook): time, page, timer, what they share, follow-ups that came due. */
 export function nowNote(now: NowBlock, share: ShareId[], due: { why: string }[] = []) {
-  return `<now>\n${JSON.stringify(now)}\n</now>${shareNote(share)}${due.length ? `\n<due>\n${due.map((f) => `- 你之前說要回頭問：${f.why}`).join("\n")}\n</due>` : ""}\n（回答一律用繁體中文（台灣用語），不要出現簡體字。）`;
+  return `<now>\n${JSON.stringify(now)}\n</now>${shareNote(share)}${due.length ? `\n<due>\n${due.map((f) => `- 你之前說要回頭問：${f.why}`).join("\n")}\n</due>` : ""}\n${replyLine(now.lang)}`;
 }

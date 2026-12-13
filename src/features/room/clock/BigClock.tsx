@@ -5,23 +5,22 @@ import { ChevronLeft, ChevronRight, Type } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, Separator, Toolbar, ToolbarItem, cn } from "@yuhuanowo/yunui";
 import { clockNow } from "@/lib/clock";
 import { useRoomPrefs, type ClockFont, type ClockStyle } from "../store";
+import { useLocale, useTranslations } from "next-intl";
+import { currentLang, tr } from "@/i18n/translator";
 
-export const CLOCK_STYLES: { id: ClockStyle; label: string }[] = [
-  { id: "classic", label: "經典" },
-  { id: "focused", label: "簡潔" },
-  { id: "stacked", label: "直排" },
-  { id: "analog", label: "指針" },
-  { id: "orbit", label: "軌道" },
-  { id: "dial", label: "轉盤" },
-];
+/** the clock's styles, in the order ← → walks them (names: settings › clock.styles) */
+export const CLOCK_STYLES: { id: ClockStyle }[] = [{ id: "classic" }, { id: "focused" }, { id: "stacked" }, { id: "analog" }, { id: "orbit" }, { id: "dial" }];
 
-export const CLOCK_FONTS: { id: ClockFont; name: string; note: string; cls: string }[] = [
-  { id: "geist", name: "Geist", note: "清楚俐落", cls: "font-clock-geist" },
-  { id: "sono", name: "Sono", note: "圓潤等寬", cls: "font-clock-sono" },
-  { id: "courier", name: "Courier", note: "打字機", cls: "font-clock-courier" },
-  { id: "wenkai", name: "霞鶩文楷", note: "手寫感", cls: "font-clock-wenkai" },
-  { id: "pixel", name: "Pixelify", note: "像素", cls: "font-clock-pixel" },
+export const CLOCK_FONTS: { id: ClockFont; name: string; cls: string }[] = [
+  { id: "geist", name: "Geist", cls: "font-clock-geist" },
+  { id: "sono", name: "Sono", cls: "font-clock-sono" },
+  { id: "courier", name: "Courier", cls: "font-clock-courier" },
+  { id: "wenkai", name: "LXGW WenKai", cls: "font-clock-wenkai" },
+  { id: "pixel", name: "Pixelify", cls: "font-clock-pixel" },
 ];
+/** a face's name and a word about it, in the room's language (霞鶩文楷 keeps its Chinese name in Chinese) */
+export const fontName = (f: (typeof CLOCK_FONTS)[number]) => (f.id === "wenkai" ? tr("settings")("clock.wenkaiName") : f.name);
+export const fontNote = (f: (typeof CLOCK_FONTS)[number]) => tr("settings")(`clock.fonts.${f.id}`);
 
 /** 霞鶩文楷 is big; fetch its stylesheet only when someone looks at or picks it. */
 export function loadWenkai() {
@@ -64,7 +63,6 @@ function useSecond() {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 
 function parts(d: Date, hour12: boolean) {
   const h = hour12 ? d.getHours() % 12 || 12 : d.getHours();
@@ -79,7 +77,10 @@ function parts(d: Date, hour12: boolean) {
  */
 export function BigClock() {
   const style = useRoomPrefs((s) => s.clockStyle);
-  const index = Math.max(0, CLOCK_STYLES.findIndex((s) => s.id === style));
+  const index = Math.max(
+    0,
+    CLOCK_STYLES.findIndex((s) => s.id === style),
+  );
   const now = useSecond();
   return (
     <div className="nook-bigclock pointer-events-none absolute inset-0 overflow-clip" data-clock-style={style}>
@@ -240,7 +241,14 @@ function Orbit({ now, hour12 }: { now: Date; hour12: boolean }) {
           <g key={i} className={i === 2 ? "nook-secring" : undefined}>
             <circle r={g.r} fill="none" stroke="currentColor" strokeOpacity={0.14} strokeWidth={1} />
             {g.frac > 0.001 && (
-              <path d={`M 0 ${-g.r} A ${g.r} ${g.r} 0 ${large} 1 ${x} ${y}`} fill="none" stroke={g.accent ? "var(--nook-accent)" : "currentColor"} strokeOpacity={g.accent ? 1 : 0.7} strokeWidth={1.4} strokeLinecap="round" />
+              <path
+                d={`M 0 ${-g.r} A ${g.r} ${g.r} 0 ${large} 1 ${x} ${y}`}
+                fill="none"
+                stroke={g.accent ? "var(--nook-accent)" : "currentColor"}
+                strokeOpacity={g.accent ? 1 : 0.7}
+                strokeWidth={1.4}
+                strokeLinecap="round"
+              />
             )}
             <g style={{ transform: `translate(${x}px, ${y}px)` }} className="nook-bead">
               <circle r={g.bead} fill={g.accent ? "var(--nook-accent)" : "rgb(245 245 245)"} />
@@ -277,21 +285,21 @@ function Dial({ now, hour12, font }: { now: Date; hour12: boolean; font: string 
         return major ? (
           // labels stay upright while the ring turns: each one counter-rotates about itself
           <g key={i} transform={`translate(${x * r} ${y * r})`}>
-            <text
-              className="nook-dial"
-              style={{ transform: `rotate(${turn * 6}deg)` }}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={fs}
-              fontWeight={600}
-              fill="currentColor"
-              opacity={0.8}
-            >
+            <text className="nook-dial" style={{ transform: `rotate(${turn * 6}deg)` }} textAnchor="middle" dominantBaseline="central" fontSize={fs} fontWeight={600} fill="currentColor" opacity={0.8}>
               {i}
             </text>
           </g>
         ) : (
-          <line key={i} x1={x * (r - (step === "s" ? 2.5 : 2))} y1={y * (r - (step === "s" ? 2.5 : 2))} x2={x * (r + 2.5)} y2={y * (r + 2.5)} stroke="currentColor" strokeOpacity={0.35} strokeWidth={0.8} />
+          <line
+            key={i}
+            x1={x * (r - (step === "s" ? 2.5 : 2))}
+            y1={y * (r - (step === "s" ? 2.5 : 2))}
+            x2={x * (r + 2.5)}
+            y2={y * (r + 2.5)}
+            stroke="currentColor"
+            strokeOpacity={0.35}
+            strokeWidth={0.8}
+          />
         );
       })}
     </g>
@@ -320,22 +328,25 @@ function Dial({ now, hour12, font }: { now: Date; hour12: boolean; font: string 
 
 /** "12 月 6 日 星期日" — shown above the clock while the room is idle, like a screensaver caption. */
 export function dateText(now: Date) {
-  return `${now.getMonth() + 1} 月 ${now.getDate()} 日 星期${WEEK[now.getDay()]}`;
+  if (currentLang() === "en") return now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  return tr("room")("clock.date", { m: now.getMonth() + 1, d: now.getDate(), w: tr("room")(`clock.week.d${now.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6}`) });
 }
 
 function StylePicker() {
+  const t = useTranslations("room");
+  const ts = useTranslations("settings");
   const style = useRoomPrefs((s) => s.clockStyle);
   const hour12 = useRoomPrefs((s) => s.hour12);
-  const label = CLOCK_STYLES.find((s) => s.id === style)?.label ?? "";
+  const label = ts(`clock.styles.${style}`);
   const set12 = (v: boolean) => useRoomPrefs.getState().set({ hour12: v });
   return (
     <div className="nook-ui nook-stylepicker pointer-events-auto absolute inset-x-0 top-[calc(50%+var(--face-half)+1.5rem)] flex justify-center">
-      <Toolbar label="時鐘樣式">
-        <ToolbarItem label="上一個樣式（←）" icon={<ChevronLeft />} onClick={() => cycleClockStyle(-1)} />
+      <Toolbar label={t("clock.styles")}>
+        <ToolbarItem label={t("clock.prevStyle")} icon={<ChevronLeft />} onClick={() => cycleClockStyle(-1)} />
         <span className="min-w-14 px-1 text-center text-sm font-medium" aria-live="polite">
           {label}
         </span>
-        <ToolbarItem label="下一個樣式（→）" icon={<ChevronRight />} onClick={() => cycleClockStyle(1)} />
+        <ToolbarItem label={t("clock.nextStyle")} icon={<ChevronRight />} onClick={() => cycleClockStyle(1)} />
         <Separator orientation="vertical" className="mx-1 h-5" />
         <FontMenu />
         <Separator orientation="vertical" className="mx-1 h-5" />
@@ -348,13 +359,15 @@ function StylePicker() {
 
 /** Pick the clock's typeface right where you see it; each option is drawn in its own face. */
 function FontMenu() {
+  const t = useTranslations("room");
+  useLocale();
   const font = useRoomPrefs((s) => s.clockFont);
   const cur = CLOCK_FONTS.find((f) => f.id === font) ?? CLOCK_FONTS[0];
   return (
     <DropdownMenu onOpenChange={(o) => o && loadWenkai()}>
       <DropdownMenuTrigger asChild>
-        <ToolbarItem label="時鐘字體" icon={<Type />} className="px-3">
-          <span className={cn("text-sm", cur.cls)}>{cur.name}</span>
+        <ToolbarItem label={t("clock.font")} icon={<Type />} className="px-3">
+          <span className={cn("text-sm", cur.cls)}>{fontName(cur)}</span>
         </ToolbarItem>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" side="top" className="w-56">
@@ -362,8 +375,8 @@ function FontMenu() {
           {CLOCK_FONTS.map((f) => (
             <DropdownMenuRadioItem key={f.id} value={f.id}>
               <span className={cn("w-14 text-lg tabular-nums", f.cls)}>21:30</span>
-              <span className="ml-2">{f.name}</span>
-              <span className="ml-auto pl-2 text-xs text-muted-foreground">{f.note}</span>
+              <span className="ml-2">{fontName(f)}</span>
+              <span className="ml-auto pl-2 text-xs text-muted-foreground">{fontNote(f)}</span>
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Input, Label, toast } from "@yuhuanowo/yunui";
+import { Button, Input, toast } from "@yuhuanowo/yunui";
 import { BRAND_ICONS, BrandTile, ConnectedAccountRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import {
   clearOwnClientId,
@@ -19,6 +19,7 @@ import {
 } from "@/features/music/spotify-auth";
 import { disconnectSpotify, useSpotifySdk } from "@/features/music/spotify-sdk";
 import { clearCache, useCacheValue, useCached } from "@/lib/cache";
+import { useTranslations } from "next-intl";
 
 interface Profile {
   display_name?: string;
@@ -45,17 +46,19 @@ function useSpotifyPlan(): boolean | undefined {
 const ROW = "rounded-none border-0 bg-transparent px-0";
 
 export function ConnectedServices() {
+  const t = useTranslations("services");
   return (
-    <SettingsGroup title="連結的服務" footer="只存在這台裝置，不會上傳到 Nook。">
+    <SettingsGroup title={t("connected")} footer={t("connectedFooter")}>
       <div className="divide-y divide-border">
         <SpotifyService />
-        <ConnectedAccountRow className={ROW} icon={BRAND_ICONS.appleMusic.mark} name="Apple Music" detail="貼連結用官方播放器播；在 Nook 裡直接控制要 Apple 開發者帳號" />
+        <ConnectedAccountRow className={ROW} icon={BRAND_ICONS.appleMusic.mark} name="Apple Music" detail={t("appleMusic")} />
       </div>
     </SettingsGroup>
   );
 }
 
 function SpotifyService() {
+  const t = useTranslations("services");
   const signedIn = useSpotifyAuth((x) => x.signedIn);
   // the site's own Spotify app comes from the server at run time
   useSpotifyAuth((x) => x.site);
@@ -65,7 +68,7 @@ function SpotifyService() {
   const plan = useSpotifyPlan();
   const [, bump] = useState(0);
 
-  const login = () => void startSpotifyLogin(location.pathname).catch((e: Error) => toast.error("沒辦法連結 Spotify", e.message));
+  const login = () => void startSpotifyLogin(location.pathname).catch((e: Error) => toast.error(t("spotifyFailed"), e.message));
 
   if (signedIn) {
     const missing = spotifyMissingScopes();
@@ -82,26 +85,20 @@ function SpotifyService() {
           avatarUrl={profile?.images?.[0]?.url}
           name={profile?.display_name ?? "Spotify"}
           subname="Spotify"
-          detail={
-            premium === true
-              ? "Premium：在 Nook 裡完整播放"
-              : premium === false
-                ? "免費版：Spotify 只允許 Premium 完整播放，這裡會是 30 秒試聽"
-                : "已連結：Premium 可以在 Nook 裡完整播放、調音量、按讚"
-          }
+          detail={premium === true ? t("premium") : premium === false ? t("free") : t("linkedSpotify")}
           onUnlink={() => {
             disconnectSpotify();
             spotifySignOut();
             clearCache("spotify.");
-            toast.success("已中斷 Spotify 連結");
+            toast.success(t("spotifyUnlinked"));
           }}
-          unlinkLabel="中斷連結"
+          unlinkLabel={t("unlink")}
         />
         {missing.length > 0 && (
           <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 px-4 py-2.5 text-xs text-muted-foreground">
-            <span>Nook 多了新功能（你的歌單、最近播放、♥），需要重新授權一次。</span>
+            <span>{t("reauth")}</span>
             <Button size="sm" variant="secondary" onClick={login}>
-              重新授權
+              {t("reauthButton")}
             </Button>
           </div>
         )}
@@ -117,11 +114,11 @@ function SpotifyService() {
         <BrandTile brand="spotify" size={36} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Spotify</p>
-          <p className="text-xs text-muted-foreground">沒連結：只有 30 秒試聽。連結後（Premium）在 Nook 裡完整播放、調音量、按讚。</p>
+          <p className="text-xs text-muted-foreground">{t("notLinked")}</p>
         </div>
         {source && (
           <Button size="sm" variant="primary" onClick={login} disabled={!place.ok && !("hop" in place && place.hop)}>
-            連結
+            {t("link")}
           </Button>
         )}
       </div>
@@ -133,6 +130,7 @@ function SpotifyService() {
 
 /** Only when this site has no Spotify app of its own: the listener brings their own (free) one. */
 function ClientIdForm({ onChange }: { onChange: () => void }) {
+  const t = useTranslations("services");
   const current = typeof window !== "undefined" ? spotifyClientId() : null;
   const [open, setOpen] = useState(!current);
   const [id, setId] = useState("");
@@ -140,14 +138,14 @@ function ClientIdForm({ onChange }: { onChange: () => void }) {
     return (
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs text-muted-foreground">
         <span>
-          你的 Spotify App（跟著帳號同步）：
+          {t("yourApp")}
           <code className="text-foreground">
             {current.slice(0, 6)}…{current.slice(-4)}
           </code>
         </span>
         <span className="flex gap-1">
           <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
-            更換
+            {t("change")}
           </Button>
           <Button
             size="sm"
@@ -157,7 +155,7 @@ function ClientIdForm({ onChange }: { onChange: () => void }) {
               onChange();
             }}
           >
-            移除
+            {t("remove")}
           </Button>
         </span>
       </div>
@@ -167,23 +165,23 @@ function ClientIdForm({ onChange }: { onChange: () => void }) {
       className="mt-3 space-y-2 border-t border-border pt-3 text-xs text-muted-foreground"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!setOwnClientId(id)) return toast.error("Client ID 是 32 個英數字");
-        toast.success("已儲存 Client ID");
+        if (!setOwnClientId(id)) return toast.error(t("badClientId"));
+        toast.success(t("savedClientId"));
         setOpen(false);
         onChange();
       }}
     >
       <p className="leading-relaxed">
-        這個網站還沒有自己的 Spotify App，先用你的：到 developer.spotify.com/dashboard 建一個（勾 Web API、Web Playback SDK），Redirect URI 填
+        {t("ownAppBefore")}
         <code className="mx-1 rounded bg-foreground/10 px-1 text-foreground select-all">
           {typeof window !== "undefined" ? redirectUri().replace("//localhost", "//127.0.0.1") : "/spotify-callback"}
         </code>
-        ，再把 Client ID 貼在這裡。
+        {t("ownAppAfter")}
       </p>
       <div className="flex gap-2">
         <Input value={id} onChange={(e) => setId(e.target.value)} placeholder="Client ID" aria-label="Spotify Client ID" />
         <Button type="submit" variant="secondary" disabled={id.trim().length < 32}>
-          儲存
+          {t("save")}
         </Button>
       </div>
     </form>

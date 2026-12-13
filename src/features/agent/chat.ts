@@ -180,6 +180,7 @@ export function nowBlock(): NowBlock {
     page: useRoomPrefs.getState().mode,
     scene: sceneName(useBridge.getState().sceneId),
     timer: { phase: t.phase, status: t.status, remainingMin: Math.round(remaining / 60_000) },
+    lang: useRoomPrefs.getState().lang,
   };
 }
 
@@ -363,6 +364,15 @@ export async function decideApproval(msgId: string, approval: Approval, decision
   patch(msgId, (m) => ({ ...m, data: { ...m.data, approvals: (m.data.approvals ?? []).map((a) => (a.id === approval.id ? { ...a, decision } : a)) } }));
   if (!run) return;
   await post("/api/agent/decision", { ...run, id: approval.id, decision: decision === "deny" ? { kind: "deny" } : { kind: "approve", scope: decision } });
+}
+
+/** One answer for several pending requests (parallel calls of the same tool): each still gets its own decision on the server. */
+export async function decideApprovals(msgId: string, list: Approval[], decision: "once" | "always" | "deny") {
+  const run = st().run;
+  const ids = new Set(list.map((a) => a.id));
+  patch(msgId, (m) => ({ ...m, data: { ...m.data, approvals: (m.data.approvals ?? []).map((a) => (ids.has(a.id) ? { ...a, decision } : a)) } }));
+  if (!run) return;
+  await Promise.all(list.map((a) => post("/api/agent/decision", { ...run, id: a.id, decision: decision === "deny" ? { kind: "deny" } : { kind: "approve", scope: decision } })));
 }
 
 export async function undo(msgId: string, step: Step) {

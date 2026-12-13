@@ -1,0 +1,792 @@
+{
+  "account": {
+    "login": {
+      "title": "Sign in or sign up",
+      "close": "Close",
+      "brand": "",
+      "guest": "Nook works without an account. Tasks and history stay on this device.",
+      "signInTitle": "Sign in to Nook",
+      "signUpTitle": "Create an account",
+      "name": "Name",
+      "namePlaceholder": "The name your friends see",
+      "email": "Email",
+      "password": "Password",
+      "passwordNew": "At least 8 characters",
+      "passwordMine": "Your password",
+      "signIn": "Sign in",
+      "signUp": "Create account",
+      "or": "Or continue with",
+      "withProvider": "Sign in with {name}",
+      "withProviderUp": "Sign up with {name}",
+      "notSetUp": "{name} (not set up)",
+      "failed": "That didn't work. Try again.",
+      "unreachable": "Couldn't reach the sign-in service. Try again.",
+      "closed": "Sign-in isn't open on this site yet.",
+      "noAccount": "No account yet?",
+      "haveAccount": "Already have an account?",
+      "toSignUp": "Sign up",
+      "toSignIn": "Sign in",
+      "errors": {
+        "INVALID_EMAIL_OR_PASSWORD": "Wrong email or password.",
+        "USER_ALREADY_EXISTS": "This email is already registered. Just sign in.",
+        "PASSWORD_TOO_SHORT": "Your password needs at least 8 characters.",
+        "INVALID_EMAIL": "That doesn't look like an email address."
+      }
+    },
+    "pane": {
+      "loading": "Loading account",
+      "closedTitle": "Accounts aren't open yet",
+      "closedDesc": "You don't need to sign in. Tasks, history and settings stay on this device until you switch browsers or clear its data.",
+      "thisAccount": "This account",
+      "pitch": "Sign in to sync tasks and history across devices, add friends and join study groups.",
+      "signIn": "Sign in or sign up",
+      "yourName": "Your name",
+      "yourNameFooter": "People studying with you see this name.",
+      "danger": "Can't be undone",
+      "wipe": "Clear this device",
+      "wipeDesc": "Deletes tasks, history, settings, alarms, music and the Spotify link on this device. If you've signed in, your cloud copy stays.",
+      "wipeSure": "Confirm clearing this device",
+      "wipeConfirm": "Yes, delete everything",
+      "wipeButton": "Clear",
+      "signInWith": "Sign in with {name}",
+      "linked": "Linked",
+      "linkHint": "Link it to sign in to this account with it too",
+      "unlinkFailed": "Couldn't unlink",
+      "unlink": "Unlink",
+      "linkFailed": "Couldn't link",
+      "tryLater": "Try again later.",
+      "link": "Link",
+      "renameFailed": "Couldn't change your name",
+      "renamed": "Name updated",
+      "nameLabel": "Name (friends and people studying with you see it)",
+      "nameHint": "Click to change your name",
+      "signOut": "Sign out",
+      "admin": "Admin",
+      "justNow": "just now",
+      "secondsAgo": "{n}s ago",
+      "minutesAgo": "{n} min ago",
+      "hoursAgo": "{n, plural, one {# hour} other {# hours}} ago",
+      "sync": "Sync",
+      "syncing": "Syncing…",
+      "syncFailed": "Didn't sync ({error}). Trying again shortly",
+      "synced": "Synced {ago}",
+      "syncAuto": "Changes sync within two seconds",
+      "syncNow": "Sync now",
+      "unknownDevice": "Unknown device",
+      "device": "device",
+      "browser": "browser",
+      "deviceName": "{browser} on {os}",
+      "devices": "Signed-in devices",
+      "thisDevice": "this one",
+      "signOutOthersFailed": "Couldn't sign out",
+      "signedOutOthers": "Signed out of your other devices",
+      "signOutOthers": "Sign out other devices",
+      "delete": "Delete account",
+      "deleteDesc": "Deletes your tasks, history, friends, groups and your companion's memory from the cloud. Data on this device stays.",
+      "deleteSure": "Confirm deleting your account",
+      "deleteFailed": "Couldn't delete",
+      "deleteRelogin": "You may need to sign in again first.",
+      "deleted": "Account deleted",
+      "deleteConfirm": "Yes, delete",
+      "deleteButton": "Delete"
+    }
+  },
+  "palette": {
+    "title": "Commands",
+    "placeholder": "What would you like to do?",
+    "close": "Close",
+    "empty": "Nothing matches “{q}”",
+    "ask": "Ask your companion: “{q}”",
+    "groups": {
+      "timer": "Timer",
+      "modes": "Pages",
+      "panels": "Panels",
+      "sound": "Sound",
+      "presets": "Sound mixes",
+      "scenes": "Scenes",
+      "countdown": "Countdown",
+      "clockStyles": "Clock styles",
+      "settings": "Settings",
+      "widgets": "Widgets",
+      "account": "Account",
+      "help": "Help",
+      "window": "Window",
+      "companion": "Companion"
+    },
+    "pauseTimer": "Pause timer",
+    "startFocus": "Start focus",
+    "skip": "Skip this part",
+    "modes": {
+      "home": {
+        "title": "Clock",
+        "desc": "A big clock"
+      },
+      "focus": {
+        "title": "Focus",
+        "desc": "Pomodoro timer"
+      },
+      "ambient": {
+        "title": "Ambience",
+        "desc": "Just the scene"
+      },
+      "desk": {
+        "title": "Home",
+        "desc": "A desk full of widgets"
+      }
+    },
+    "togetherDesc": "Open a room, invite friends",
+    "companionDesc": "Plans, encouragement, and help around the room",
+    "settings": "Settings",
+    "soundAll": "Turn all sound on or off",
+    "musicToggle": "Play or pause music",
+    "musicNext": "Next track or station",
+    "minimal": "Minimal",
+    "minimalDesc": "Just the clock",
+    "generated": "Generated background · {note}",
+    "shuffle": "Random scene",
+    "shuffleDesc": "Switch to a different one",
+    "countdown": "{n}-minute countdown",
+    "countdownDesc": "Separate from the Pomodoro timer, rings when time's up",
+    "countdownStop": "Cancel countdown",
+    "clockStyle": "Clock: {style}",
+    "settingsTab": "Settings: {tab}",
+    "tabs": {
+      "scene": "Weather, location, rain",
+      "clock": "Style, font, display",
+      "look": "Language, accent, color schemes",
+      "alarms": "Alarms, reminders, pinned notes",
+      "timer": "Pomodoro lengths, notifications",
+      "stats": "Focus history",
+      "account": "Name, sync, Spotify",
+      "about": "Credits and shortcuts"
+    },
+    "editWidgets": "Edit widgets",
+    "editWidgetsDesc": "Arrange, resize, add or remove",
+    "login": "Sign in or sign up",
+    "loginDesc": "Sync across devices, friends, groups",
+    "shortcuts": "All keyboard shortcuts",
+    "fullscreen": "Full screen",
+    "keys": {
+      "space": "Space",
+      "startPause": "Start/pause",
+      "pages": "Pages",
+      "panels": "Panels",
+      "fullscreen": "Full screen",
+      "all": "All shortcuts"
+    }
+  },
+  "room": {
+    "brand": "",
+    "title": "Nook",
+    "titleRunning": "{time} {phase} — Nook",
+    "phase": {
+      "focus": "Focus",
+      "short": "Short break",
+      "long": "Long break"
+    },
+    "modes": {
+      "home": "Clock",
+      "focus": "Focus",
+      "ambient": "Ambience",
+      "desk": "Home"
+    },
+    "tools": {
+      "tasks": "Tasks",
+      "library": "Folder",
+      "sounds": "Sounds",
+      "music": "Music",
+      "scenes": "Scenes",
+      "together": "Study together",
+      "companion": "Companion"
+    },
+    "withKey": "{label} ({key})",
+    "bar": {
+      "modes": "Pages and settings",
+      "tools": "Tools",
+      "info": "Room info"
+    },
+    "signIn": "Sign in to sync across devices",
+    "account": "Account: {name}",
+    "widgets": "Widgets (W)",
+    "settings": "Settings (,)",
+    "streak": "{n, plural, one {# day} other {# days}} in a row",
+    "fullscreen": "Full screen (F)",
+    "exitFullscreen": "Exit full screen (F)",
+    "together": {
+      "label": "Study room",
+      "members": "{n, plural, one {# person} other {# people}} in room {code}"
+    },
+    "cheer": {
+      "title": "{name} is cheering everyone on",
+      "body": "Keep going together"
+    },
+    "greet": {
+      "focus0": "Still focused. Nice work",
+      "focus1": "Heads down, phone away",
+      "focus2": "Finish this part first",
+      "break0": "Take a break and drink some water",
+      "break1": "Get up and stretch",
+      "break2": "Let your eyes rest on something far away",
+      "night": "It's late. Finish this part, then sleep",
+      "morning": "Good morning. Start when you're ready",
+      "noon": "Good afternoon. Have you eaten?",
+      "afternoon": "Good afternoon. Still going?",
+      "evening": "Good evening. What are you reading tonight?",
+      "late": "Studying this late. Go easy on yourself"
+    },
+    "quotes": {
+      "q0": "Slow is smooth, and smooth is fast.",
+      "q1": "One page more than yesterday is enough.",
+      "q2": "Start first. Focus will catch up.",
+      "q3": "Resting when you're tired isn't giving up.",
+      "q4": "Put your phone a little further away.",
+      "q5": "One thing at a time.",
+      "q6": "Understanding beats finishing."
+    },
+    "hero": {
+      "left": "{phase}: ",
+      "leftFull": "{phase}: {time} left",
+      "phases": "Phase",
+      "thenRound": "then back for round {n}",
+      "thenBreak": "then a {min}-minute {phase}",
+      "allRounds": "All {n} rounds done",
+      "roundOf": "Round {n} of {total} before the long break",
+      "roundPrefix": "Round {n}, ",
+      "startNow": "start now, ",
+      "ends": " finish",
+      "backToDesk": " back to your desk",
+      "then": ", {text}",
+      "controls": "Timer",
+      "reset": "Reset",
+      "pause": "Pause",
+      "resume": "Resume",
+      "start": "Start",
+      "space": "Space",
+      "skip": "Skip this part",
+      "pip": "Picture in picture",
+      "closePip": "Close picture in picture",
+      "paused": " (paused)"
+    },
+    "clock": {
+      "styles": "Clock style",
+      "prevStyle": "Previous style (←)",
+      "nextStyle": "Next style (→)",
+      "font": "Clock font",
+      "date": "{w}, {m}/{d}",
+      "week": {
+        "d0": "Sunday",
+        "d1": "Monday",
+        "d2": "Tuesday",
+        "d3": "Wednesday",
+        "d4": "Thursday",
+        "d5": "Friday",
+        "d6": "Saturday"
+      }
+    },
+    "menu": {
+      "player": "Player style",
+      "pauseTimer": "Pause timer",
+      "startFocus": "Start focus",
+      "pages": "Page",
+      "editWidgets": "Edit widgets…",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen",
+      "settings": "Settings…",
+      "commands": "All commands…"
+    },
+    "celebrate": {
+      "focusDone": "Focus done. Take a break",
+      "breakDone": "Break's over. Back to focus",
+      "next": "Next: {phase}",
+      "noted": "Noted",
+      "notedUnder": "You'll find it under “{task}”",
+      "notedStats": "In Stats → Recent notes",
+      "focus": "Focus ",
+      "minutes": "+{n} min",
+      "whereUpTo": "How far did you get?",
+      "whatDone": "What did you get done?",
+      "whatDoneLabel": "What you got done this session",
+      "checked": "Checked off",
+      "taskDone": "Mark this task done",
+      "close": "Close"
+    },
+    "keys": {
+      "title": "Keyboard shortcuts",
+      "desc": "They work anywhere outside a text field.",
+      "close": "Close",
+      "space": "Space",
+      "groups": {
+        "timer": "Timer",
+        "panels": "Panels",
+        "other": "Other"
+      },
+      "what": {
+        "startPause": "Start or pause",
+        "home": "Clock",
+        "focus": "Focus",
+        "ambient": "Ambience",
+        "desk": "Home",
+        "styles": "Change clock style",
+        "tasks": "Tasks",
+        "library": "Folder",
+        "sounds": "Sounds",
+        "music": "Music",
+        "scenes": "Scenes",
+        "together": "Study together",
+        "companion": "Companion",
+        "widgets": "Edit widgets",
+        "sound": "Sound on or off",
+        "fullscreen": "Full screen",
+        "palette": "Search everything, or ask your companion",
+        "settings": "Settings",
+        "help": "This window"
+      }
+    },
+    "task": {
+      "bar": "Task for this session",
+      "label": "What you're working on",
+      "pick": "What are you working on?",
+      "today": "Today's tasks",
+      "none": "Nothing specific",
+      "empty": "No tasks for today yet",
+      "manage": "Add or manage tasks"
+    },
+    "notice": {
+      "maintenance": "Maintenance",
+      "announcement": "Announcement",
+      "dismiss": "Dismiss announcement"
+    },
+    "notify": {
+      "title": "Notifications",
+      "granted": "Allowed. When this tab is in the background, timers, alarms and reminders send a notification.",
+      "default": "When this tab is in the background, you'll only see timers, alarms and reminders through notifications.",
+      "denied": "Blocked. Click the icon left of the address bar → Notifications → Allow, then reload.",
+      "unsupported": "This browser doesn't support notifications (on iPhone, add Nook to your Home Screen first).",
+      "allow": "Allow notifications",
+      "on": "On",
+      "blocked": "Blocked",
+      "none": "Not supported"
+    },
+    "auth": {
+      "failed": "Sign-in didn't finish",
+      "retry": "{err}. Try again.",
+      "access_denied": "You cancelled on the sign-in page.",
+      "account_not_linked": "This email is already registered another way. Sign in that way first, then link this one under Account.",
+      "email_not_found": "This sign-in method didn't share an email. Try another one.",
+      "state_mismatch": "Sign-in timed out or started in another tab. Try signing in again.",
+      "invalid_code": "Sign-in timed out. Try again.",
+      "unable_to_link_account": "This account is already linked to someone else."
+    }
+  },
+  "services": {
+    "connected": "Connected services",
+    "connectedFooter": "Stored only on this device, never uploaded to Nook.",
+    "appleMusic": "Paste a link to play it in the official player. Controlling it from Nook needs an Apple developer account",
+    "spotifyFailed": "Couldn't connect Spotify",
+    "premium": "Premium: full playback in Nook",
+    "free": "Free plan: Spotify only allows full playback on Premium, so you'll hear 30-second previews",
+    "linkedSpotify": "Connected. With Premium you get full playback, volume and likes in Nook",
+    "spotifyUnlinked": "Disconnected from Spotify",
+    "unlink": "Disconnect",
+    "reauth": "Nook has new features (your playlists, recently played, ♥) and needs you to authorize it again.",
+    "reauthButton": "Authorize again",
+    "notLinked": "Not connected: 30-second previews only. Connect (Premium) for full playback, volume and likes in Nook.",
+    "link": "Connect",
+    "yourApp": "Your Spotify app (syncs with your account): ",
+    "change": "Change",
+    "remove": "Remove",
+    "badClientId": "A Client ID is 32 letters and numbers",
+    "savedClientId": "Client ID saved",
+    "ownAppBefore": "This site doesn't have its own Spotify app yet, so use yours: create one at developer.spotify.com/dashboard (with Web API and Web Playback SDK), set the Redirect URI to",
+    "ownAppAfter": ", then paste the Client ID here.",
+    "save": "Save",
+    "cal": {
+      "title": "Calendars",
+      "justNow": "just now",
+      "minutesAgo": "{n} min ago",
+      "hoursAgo": "{n, plural, one {# hour} other {# hours}} ago",
+      "daysAgo": "{n, plural, one {# day} other {# days}} ago",
+      "failed": "Failed ({status})",
+      "googleFailed": "Couldn't connect Google Calendar",
+      "expired": "The authorization expired or was used twice. Click Connect again.",
+      "cancelled": "You cancelled on Google's side.",
+      "tryAgain": "Try again.",
+      "googleLinked": "Google Calendar connected",
+      "googleLinkedBody": "Exams and scheduled tasks will appear in the “窩 Nook” calendar.",
+      "syncFailed": "Sync didn't finish",
+      "synced": "Calendars synced",
+      "sync": "Sync calendars",
+      "footer": "Exams and scheduled tasks appear in your calendar. Moving, checking off (✓ before the title) or deleting them there changes them in Nook too.",
+      "footerNoGoogle": " Google Calendar needs the site admin to set up Google sign-in (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) first.",
+      "lastSync": "Last synced {ago}",
+      "neverSynced": "Not synced yet",
+      "unlinked": "Disconnected",
+      "unlinkedBody": "Events already in your calendar stay there.",
+      "exams": "Exams",
+      "tasks": "Scheduled tasks",
+      "syncWhat": "Sync {what}",
+      "noGoogle": "Google sign-in isn't set up on this site",
+      "linkGoogle": "Connect Google Calendar",
+      "linkIcloud": "Connect iCloud Calendar",
+      "otherCaldav": "Other CalDAV",
+      "firstSyncFailed": "Connected, but the first sync didn't finish",
+      "linked": "Calendar connected",
+      "linkedBody": "Your exams and tasks are on it.",
+      "close": "Close",
+      "icloudTitle": "Connect iCloud Calendar",
+      "caldavTitle": "Connect a CalDAV calendar",
+      "icloudHow1": "Use your Apple ID and an app-specific password (not your Apple ID password). Create one at",
+      "icloudHow2": "→ Sign-In and Security → App-Specific Passwords.",
+      "caldavHow": "Any calendar that supports CalDAV works, like Fastmail, Nextcloud or Radicale.",
+      "server": "Server URL",
+      "username": "Username",
+      "password": "Password",
+      "appPassword": "App-specific password",
+      "passwordNote": "The password is stored encrypted on the server and used only to sync this calendar. Disconnecting deletes it.",
+      "connecting": "Connecting…",
+      "next": "Next",
+      "which": "Which calendar to sync to",
+      "newNook": "Create a “窩 Nook” calendar (recommended)",
+      "back": "Back",
+      "linking": "Connecting…",
+      "link": "Connect",
+      "loading": "Loading your calendars…",
+      "moved": "Calendar changed",
+      "movedBody": "Nook's exams and tasks moved over, and the old ones were cleared.",
+      "saveFailed": "Couldn't save",
+      "primary": "{name} (primary)",
+      "oldNookNote": "Nook is writing to the “窩 Nook” calendar it made for you earlier. Pick one of your own and Nook will move its entries there.",
+      "writeTo": "Write to",
+      "writeToLabel": "Calendar Nook writes to",
+      "writeNote": "Nook only adds, changes and deletes its own exams and tasks. Your other events stay as they are.",
+      "show": "Show in Nook",
+      "showOne": "Show “{name}” in Nook",
+      "oldNook": "The “窩 Nook” calendar Nook made earlier isn't needed anymore.",
+      "oldNookDeleted": "Deleted the “窩 Nook” calendar",
+      "deleteFailed": "Couldn't delete it",
+      "deleteIt": "Delete it"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close settings",
+    "nav": "Settings sections",
+    "loading": "Loading",
+    "groups": {
+      "room": "Room",
+      "me": "You",
+      "more": "More"
+    },
+    "sections": {
+      "scene": {
+        "label": "Scene and weather",
+        "desc": "The weather, time and place outside the window."
+      },
+      "clock": {
+        "label": "Clock",
+        "desc": "Each option is its own preview. Pick one to use it."
+      },
+      "look": {
+        "label": "Appearance",
+        "desc": "Language, accent color, color schemes and surface tint."
+      },
+      "timer": {
+        "label": "Timer",
+        "desc": "Runs into the next part on its own, without pop-ups."
+      },
+      "alarms": {
+        "label": "Alarms",
+        "desc": "Countdowns, alarms, reminders and notes pinned to the screen."
+      },
+      "stats": {
+        "label": "Stats",
+        "desc": "Your focus history stays on this device and syncs once you sign in."
+      },
+      "account": {
+        "label": "Account",
+        "desc": "Nook works without an account. Sign in to sync tasks and history across devices."
+      },
+      "about": {
+        "label": "About",
+        "desc": "Free, with no ads."
+      }
+    },
+    "scene": {
+      "group": "Scene",
+      "change": "Change scene",
+      "changeHint": "Pick one in the Scenes panel. The time outside follows your location.",
+      "shuffle": "Shuffle",
+      "open": "Open scenes",
+      "perPage": "A scene for each page",
+      "perPageHint": "Clock, Focus, Ambience and Home each keep their own scene. Picking one changes only the page you're on.",
+      "shuffleOnOpen": "New scene each visit",
+      "shuffleOnOpenHint": "Pick a random scene when Nook opens.",
+      "shuffleOnOpenLabel": "New scene each visit",
+      "motion": "Animated backgrounds",
+      "motionHint": "Gradients, lava lamps and auroras drift slowly. Turn this off for a still image. Always still when your system asks for reduced motion."
+    },
+    "clock": {
+      "style": "Style",
+      "styleFooter": "You can also switch with ← → on the clock page.",
+      "styles": {
+        "classic": "Classic",
+        "focused": "Minimal",
+        "stacked": "Stacked",
+        "analog": "Analog",
+        "orbit": "Orbit",
+        "dial": "Dial"
+      },
+      "font": "Font",
+      "fonts": {
+        "geist": "Clean and crisp",
+        "sono": "Soft monospace",
+        "courier": "Typewriter",
+        "wenkai": "Handwritten",
+        "pixel": "Pixel"
+      },
+      "wenkaiName": "LXGW WenKai",
+      "display": "Display",
+      "format": "Time format",
+      "h24": "24-hour",
+      "h12": "12-hour",
+      "blink": "Blinking colon",
+      "blinkHint": "Pulses with the seconds",
+      "greeting": "Greeting",
+      "greetingHint": "The line above the clock",
+      "ownGreeting": "Your own line",
+      "ownGreetingHint": "Leave empty for a greeting that follows the time of day",
+      "ownGreetingPlaceholder": "Like: one page at a time",
+      "ownGreetingLabel": "Your own greeting",
+      "quote": "Daily quote",
+      "quoteHint": "Top right",
+      "contrast": "High contrast",
+      "contrastHint": "The clock doesn't dim when idle, so you can read it from across the room",
+      "time": "Time",
+      "netTime": "Network time",
+      "netTimeHint": "Use the server's time when your computer's clock is off"
+    },
+    "look": {
+      "language": "Language 語言",
+      "languageHint": "Used for the interface and for what the companion says first. Follows your account once you sign in.",
+      "presets": "Color schemes",
+      "presetsFooter": "Sets the accent and the surface tint together. You can still adjust each one.",
+      "presetNames": {
+        "aurora": "Aurora",
+        "sunset": "Sunset",
+        "forest": "Forest",
+        "ocean": "Ocean",
+        "grape": "Grape",
+        "ember": "Ember",
+        "lagoon": "Lagoon",
+        "blossom": "Blossom",
+        "royal": "Royal",
+        "citrus": "Citrus",
+        "orchid": "Orchid",
+        "mono": "Mono"
+      },
+      "accent": "Accent color",
+      "accentFooter": "Used for the clock's hours, widgets and buttons. Pick a color to use it.",
+      "sceneLight": "Follow the scene's light",
+      "sceneLightHint": "On a scene, the clock takes the scene's own light (candle orange, blossom pink…).",
+      "player": "Music player",
+      "playerFooter": "How the player in the bottom-left corner looks. YouTube and pasted links keep their official player on screen; it's rearranged to match, not replaced.",
+      "players": {
+        "pill": {
+          "name": "Pill",
+          "note": "The smallest"
+        },
+        "card": {
+          "name": "Card",
+          "note": "Cover and progress"
+        },
+        "bar": {
+          "name": "Bar",
+          "note": "One line and a progress line"
+        },
+        "disc": {
+          "name": "Disc",
+          "note": "Just the cover"
+        }
+      },
+      "neutral": "Surface tint",
+      "neutralFooter": "A light tint for panels and cards.",
+      "reset": "Reset",
+      "colors": {
+        "gray": "Gray",
+        "sand": "Sand",
+        "slate": "Slate",
+        "mint": "Mint",
+        "rose": "Rose",
+        "dusk": "Dusk",
+        "red": "Red",
+        "orange": "Orange",
+        "amber": "Amber",
+        "yellow": "Yellow",
+        "lime": "Lime",
+        "moss": "Moss",
+        "green": "Green",
+        "emerald": "Emerald",
+        "teal": "Teal",
+        "aqua": "Aqua",
+        "cyan": "Cyan",
+        "blue": "Blue",
+        "indigo": "Indigo",
+        "violet": "Violet",
+        "plum": "Plum",
+        "magenta": "Magenta",
+        "fuchsia": "Fuchsia",
+        "pink": "Pink"
+      }
+    },
+    "timer": {
+      "presets": "Presets",
+      "presetsFooter": "Pick one to fill in the times below. You can still change them.",
+      "presetNames": {
+        "5217": "52 / 17",
+        "pomodoro": "Pomodoro",
+        "long": "Deep focus",
+        "anime": "One episode"
+      },
+      "presetNotes": {
+        "5217": "52 · 17",
+        "pomodoro": "25 · 5 · long 15",
+        "long": "50 · 10 · long 30",
+        "anime": "40 · 20 for an episode"
+      },
+      "lengths": "Lengths (minutes)",
+      "focus": "Focus",
+      "focusLabel": "Focus minutes",
+      "short": "Short break",
+      "shortLabel": "Short break minutes",
+      "long": "Long break",
+      "longLabel": "Long break minutes",
+      "rounds": "Rounds before a long break",
+      "auto": "Automatic",
+      "autoBreak": "Start the break when focus ends",
+      "autoBreakLabel": "Start breaks automatically",
+      "autoFocus": "Start focus when the break ends",
+      "autoFocusLabel": "Start focus automatically",
+      "confetti": "Confetti when you finish",
+      "confettiHint": "Off when your system asks for reduced motion",
+      "chime": "Chime",
+      "chimeFooter": "The sound at the end of each part (plays once when you pick it). Alarms always ring.",
+      "chimes": {
+        "bell": {
+          "name": "Bell",
+          "note": "A small, bright bell"
+        },
+        "marimba": {
+          "name": "Marimba",
+          "note": "A round, wooden sound"
+        },
+        "glass": {
+          "name": "Glass",
+          "note": "Soft, with a long tail"
+        },
+        "none": {
+          "name": "Silent",
+          "note": "Only on screen"
+        }
+      },
+      "tally": "Round markers",
+      "tallyFooter": "One for each round before a long break, on the Focus page.",
+      "tallies": {
+        "dot": "Dots",
+        "flame": "Flames",
+        "leaf": "Leaves",
+        "star": "Stars",
+        "heart": "Hearts"
+      },
+      "reminders": "Reminders"
+    },
+    "about": {
+      "what": "A free place to study online",
+      "whatHint": "No ads, and your data isn't sold. Works without an account; your data stays on this device.",
+      "shortcuts": "Keyboard shortcuts",
+      "shortcutsHint": "Or press ?",
+      "allShortcuts": "Show all shortcuts",
+      "credits": "Credits",
+      "creditsFooter": "Work by 1041uuu is used with the artist's permission (non-commercial, with credit).",
+      "brand": "Nook",
+      "by": ", {author}",
+      "radio": "Radio",
+      "radioDesc": "Lofi Girl (YouTube embed)",
+      "shaders": "Generated backgrounds"
+    }
+  },
+  "common": {
+    "thinking": {
+      "label": "Thinking",
+      "active": "Thinking",
+      "inProgress": "In progress",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "pending": "Pending"
+    },
+    "select": {
+      "placeholder": "Select",
+      "search": "Search",
+      "clearSearch": "Clear search",
+      "noOptions": "No options"
+    },
+    "combobox": {
+      "placeholder": "Select",
+      "noResults": "No results",
+      "creatableText": "Add"
+    },
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "components": {
+    "modal": {
+      "close": "Close",
+      "unsaved": "You have unsaved changes"
+    },
+    "confirmCloseDialog": {
+      "title": "Discard changes?",
+      "message": "Anything you haven't saved will be lost.",
+      "discardChanges": "Discard",
+      "keepEditing": "Keep editing"
+    },
+    "confirmModal": {
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "processing": "Working…",
+      "delete": "Delete",
+      "deleteQuestion": "Delete this?",
+      "deleteMessage": "“{item}” will be deleted.",
+      "regenerate": "Regenerate",
+      "regenerateQuestion": "Regenerate this?",
+      "regenerateMessage": "“{item}” will be replaced.",
+      "actionCannotBeUndone": "This can't be undone."
+    }
+  },
+  "content": {
+    "linkToHeading": "Copy link to this heading",
+    "formulaRenderFailed": "Formula can't be shown",
+    "imagePreview": "Image preview",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "rotate": "Rotate",
+    "download": "Download",
+    "close": "Close",
+    "diagramRenderFailed": "Diagram can't be shown",
+    "mermaidError": "Diagram error",
+    "viewSource": "View source",
+    "renderingDiagram": "Drawing the diagram…",
+    "zoomDiagram": "Zoom diagram",
+    "zoomImage": "Zoom image",
+    "imageLoadingFailed": "Image failed to load",
+    "edit": "Edit",
+    "copy": "Copy",
+    "copied": "Copied",
+    "codeBlock": {
+      "copyFull": "Copy all code",
+      "copied": "Copied",
+      "scrollHorizontally": "Scroll sideways",
+      "showLess": "Show less",
+      "lineCount": "{count} lines"
+    }
+  }
+}

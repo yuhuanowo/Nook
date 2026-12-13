@@ -41,7 +41,7 @@ const except =
 const as = <T>(p: Promise<T>) => p as unknown as Promise<UseBoundStore<StoreApi<Obj>>>;
 
 const SPECS: Spec[] = [
-  { key: "room", load: () => as(import("@/features/room/store").then((m) => m.useRoomPrefs)), pick: except("mode"), random: ["accent", "name"] },
+  { key: "room", load: () => as(import("@/features/room/store").then((m) => m.useRoomPrefs)), pick: except("mode"), random: ["accent", "name", "lang"] },
   { key: "widgets", load: () => as(import("@/features/widgets/store").then((m) => m.useWidgets)), pick: only("boards", "opts", "data") },
   { key: "alarms", load: () => as(import("@/features/alarms/store").then((m) => m.useAlarms)), pick: only("alarms", "pins") },
   {
@@ -58,7 +58,10 @@ const SPECS: Spec[] = [
     pick: (s) => {
       const loc = s.location as { source?: string } | null | undefined;
       // a city you picked follows you; a position GPS found belongs to that device
-      return { ...only("sceneId", "style", "syncMode", "locked", "followWeatherSound", "sceneMotion", "scenePerPage", "pageScenes", "sceneShuffle", "chimeVoice")(s), ...(loc?.source === "search" ? { location: loc } : {}) };
+      return {
+        ...only("sceneId", "style", "syncMode", "locked", "followWeatherSound", "sceneMotion", "scenePerPage", "pageScenes", "sceneShuffle", "chimeVoice")(s),
+        ...(loc?.source === "search" ? { location: loc } : {}),
+      };
     },
   },
 ];
