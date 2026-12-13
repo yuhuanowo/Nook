@@ -1,4 +1,9 @@
 {
+  "notFound": {
+    "title": "This page isn't here",
+    "description": "The link may be mistyped, or the room or document it pointed to is gone.",
+    "home": "Back to the room"
+  },
   "account": {
     "login": {
       "title": "Sign in or sign up",
@@ -31,7 +36,9 @@
         "USER_ALREADY_EXISTS": "This email is already registered. Just sign in.",
         "PASSWORD_TOO_SHORT": "Your password needs at least 8 characters.",
         "INVALID_EMAIL": "That doesn't look like an email address."
-      }
+      },
+      "emailRequired": "Enter your email address.",
+      "passwordRequired": "Enter your password."
     },
     "pane": {
       "loading": "Loading account",
@@ -88,7 +95,9 @@
       "deleteRelogin": "You may need to sign in again first.",
       "deleted": "Account deleted",
       "deleteConfirm": "Yes, delete",
-      "deleteButton": "Delete"
+      "deleteButton": "Delete",
+      "devicesAll": "Show all ({n})",
+      "devicesFewer": "Show fewer"
     }
   },
   "palette": {
@@ -614,8 +623,10 @@
       "oldNook": "The “窩 Nook” calendar Nook made earlier isn't needed anymore.",
       "oldNookDeleted": "Deleted the “窩 Nook” calendar",
       "deleteFailed": "Couldn't delete it",
-      "deleteIt": "Delete it"
-    }
+      "deleteIt": "Delete it",
+      "footerNoGoogleUser": " Google Calendar isn't set up on this site yet."
+    },
+    "notSetUp": "Not set up on this site yet"
   },
   "settings": {
     "title": "Settings",
@@ -861,7 +872,9 @@
       "by": ", {author}",
       "radio": "Radio",
       "radioDesc": "Lofi Girl (YouTube embed)",
-      "shaders": "Generated backgrounds"
+      "shaders": "Generated backgrounds",
+      "byPermission": "Used with the artist's permission (non-commercial, credited)",
+      "shadersBy": "Powered by Paper Shaders"
     }
   },
   "common": {
@@ -1301,6 +1314,7 @@
       "lofi": "Lofi radio",
       "yourSpotify": "Your Spotify",
       "connectSpotify": "Connect Spotify",
+      "spotifyShort": "Spotify",
       "title": "Now playing",
       "idle": "Nothing playing",
       "recent": "Recently played",
@@ -1904,7 +1918,8 @@
     "removePin": "Remove “{text}”",
     "pinPlaceholder": "Write a line",
     "pinLabel": "Pinned note",
-    "pin": "Pin"
+    "pin": "Pin",
+    "repeatOn": "Repeat on"
   },
   "tasks": {
     "subjects": {
@@ -2537,6 +2552,17 @@
       "fallback": {
         "vision": "Local reading (Tesseract)"
       }
+    },
+    "admin": {
+      "userNotFound": "Couldn't find this user",
+      "cantSuspendSelf": "You can't suspend your own account",
+      "cantChangeOwnRole": "You can't change your own role",
+      "cantDeleteSelf": "You can't delete your own account here",
+      "confirmMismatch": "The confirmation must match this account's email",
+      "roomGone": "That study room is already gone",
+      "groupNotFound": "Couldn't find this group",
+      "fileNotFound": "Couldn't find this file",
+      "fileContentGone": "This file's content is gone, so it can't be read again"
     }
   },
   "companion": {
@@ -2568,7 +2594,21 @@
       "pomodoros": "{count, plural, one {# pomodoro} other {# pomodoros}}",
       "listSep": ", ",
       "planDay": "{day}: {items}",
-      "planItem": "{subject} {minutes} min"
+      "planItem": "{subject} {minutes} min",
+      "c": {
+        "stepListMaterials": "{subject} · {count} files",
+        "stepListMaterialsAll": "All · {count} files",
+        "stepReadMaterial": "{name} · pages {from}–{to}",
+        "stepNoFile": "File not found",
+        "stepSearchMaterials": "{query} · {count} passages",
+        "stepSavedNote": "Saved note “{title}”",
+        "stepSavedPack": "Saved review pack “{title}”",
+        "stepMadeQuiz": "Made {count} questions “{title}”",
+        "stepBadQuiz": "The questions were in the wrong format",
+        "stepItems": "{count} items",
+        "stepMistakes": "{count} questions",
+        "stepSources": "{count} sources"
+      }
     },
     "timeline": {
       "stepCount": "{count, plural, one {# step} other {# steps}}",
@@ -2927,7 +2967,8 @@
       "comeBackTomorrow": "Come back tomorrow.",
       "imageUnreadable": "Couldn't read that image",
       "goneModel": "The model you picked, {name}, isn't available right now. Sending will use {fallback}.",
-      "useDefault": "Use the default"
+      "useDefault": "Use the default",
+      "leftShort": "{left} left"
     },
     "composer": {
       "placeholder": "Message the companion… (/ for commands)",
@@ -2953,7 +2994,8 @@
       "noModels": "No models available",
       "noMatchingSources": "No matches",
       "noMatchingCommands": "No matching command",
-      "removeSource": "Stop letting it see {label}"
+      "removeSource": "Stop letting it see {label}",
+      "placeholderShort": "Message the companion…"
     },
     "empty": {
       "hello": "{part}, {name}",
@@ -3430,6 +3472,681 @@
     },
     "answer": {
       "sep": ", "
+    }
+  },
+  "study": {
+    "ingestTitle": "Reading \"{name}\"",
+    "reingestTitle": "Reading \"{name}\" again",
+    "stepRead": "Read text",
+    "stepOcrImage": "Recognize image",
+    "stepOcrPage": "Recognize page {page}",
+    "stepIndex": "Build search index",
+    "stepReadFile": "Read \"{name}\"",
+    "stepSave": "Save",
+    "detailMixed": "{text, plural, one {# page has} other {# pages have}} text, {scans, plural, one {# needs} other {# need}} recognizing",
+    "detailPages": "{pages, plural, one {# page} other {# pages}}",
+    "ocrFailed": "Couldn't recognize this page",
+    "unread": "{count, plural, one {# page} other {# pages}} couldn't be recognized",
+    "noText": "No readable text was found in this file",
+    "cantRead": "Couldn't read this file ({reason})",
+    "cantReadFormat": "Couldn't read this file (unexpected format)",
+    "readFailed": "Reading failed ({reason})",
+    "readFailedPlain": "Reading failed",
+    "stopped": "Stopped",
+    "restarted": "The server restarted and this job was interrupted. Try again.",
+    "noFiles": "No readable files (the folder is empty, or the files couldn't be read)",
+    "quizNotFound": "Couldn't find this quiz.",
+    "gradeManual": "Couldn't check this automatically. Compare it with the model answer.",
+    "mistakeQuizTitle": "Mistake review · {count, plural, one {# question} other {# questions}}",
+    "mistakeQuizIntro": "These are questions you got wrong before. Answer one right twice in a row and it leaves the mistake log.",
+    "mdSubject": "Subject: {name}",
+    "mdGap": "  ",
+    "mdSources": "Sources: {list}",
+    "mdPage": " p. {page}",
+    "mdSep": ", ",
+    "mdTrueFalse": "(True / False)",
+    "mdTrue": "True",
+    "mdFalse": "False",
+    "mdAnswers": "Answers and explanations",
+    "pageUnreachable": "Couldn't reach this page",
+    "pageStatus": "The page returned {status}",
+    "pageTooBig": "This page is too big",
+    "pageEmpty": "No content could be read from this page (it may need a sign-in, or be built by scripts)",
+    "cantKeep": "Couldn't save this page",
+    "stepWritePack": "Write review pack",
+    "noOutputPack": "No review pack was written (the model finished without saving)",
+    "jobDonePack": "Background job done: turned {count, plural, one {# file} other {# files}} into the review pack \"{title}\".",
+    "stepWriteNote": "Write note",
+    "noOutputNote": "No note was written (the model finished without saving)",
+    "jobDoneNote": "Background job done: turned {count, plural, one {# file} other {# files}} into the note \"{title}\".",
+    "stepWriteQuiz": "Write quiz",
+    "noOutputQuiz": "No quiz was written (the model finished without saving)",
+    "jobDoneQuiz": "Background job done: turned {count, plural, one {# file} other {# files}} into the quiz \"{title}\".",
+    "ocrLocal": "Local OCR · {pct}% confident",
+    "ocrLocalRate": "Local OCR (model rate-limited) · {pct}% confident",
+    "ocrLocalSilent": "Local OCR (model didn't respond) · {pct}% confident",
+    "ocrHandwritten": "Handwriting · {pct}% confident",
+    "ocrMixed": "Printed and handwriting · {pct}% confident",
+    "ocrPrinted": "Printed · {pct}% confident",
+    "indexSemantic": "{count, plural, one {# chunk} other {# chunks}} · semantic search",
+    "indexKeyword": "{count, plural, one {# chunk} other {# chunks}} · keyword search",
+    "detailRead": "{name} · pages {from}–{to}",
+    "detailSavedPack": "Saved review pack \"{title}\"",
+    "detailSavedNote": "Saved note \"{title}\"",
+    "detailSavedQuiz": "Wrote {count, plural, one {# question} other {# questions}}: \"{title}\"",
+    "statusSemantic": "Meaning search",
+    "statusSemanticTitle": "Search finds passages by meaning, not only by the words you type",
+    "statusKeyword": "Keyword search",
+    "statusKeywordTitle": "Search matches the words you type. Meaning search isn't available on this site yet.",
+    "statusOcrModel": "Scans read by {model}",
+    "statusOcrLocal": "Scans read on the server",
+    "statusOcrModelTitle": "Scanned files and photos are read by {model}",
+    "statusOcrLocalTitle": "Scanned files and photos are read on the server, so handwriting may come out less accurate",
+    "noAudioNow": "Audio uploads aren't available yet."
+  },
+  "admin": {
+    "title": "Admin · Nook",
+    "docTitle": "{section} · Admin · Nook",
+    "appName": "Nook admin",
+    "shell": {
+      "close": "Close menu",
+      "open": "Open menu",
+      "back": "Back to the room"
+    },
+    "nav": {
+      "sites": "Site",
+      "records": "Settings & records",
+      "overview": "Overview",
+      "users": "Users",
+      "community": "Rooms & community",
+      "storage": "Content & storage",
+      "companion": "Companion",
+      "settings": "Site settings",
+      "system": "System",
+      "audit": "Audit log"
+    },
+    "common": {
+      "refresh": "Refresh",
+      "loadFailed": "Couldn't load data",
+      "forbidden": "No permission",
+      "httpError": "Couldn't load ({status})",
+      "didntWork": "Didn't work",
+      "noReason": "No reason given",
+      "failed": "Failed",
+      "loading": "Loading…",
+      "unknown": "Unknown",
+      "statusCode": "({status})",
+      "reload": "Reload",
+      "cancel": "Cancel",
+      "close": "Close",
+      "listSep": ", ",
+      "auto": "Auto",
+      "other": "Other",
+      "ago": {
+        "now": "Just now",
+        "minutes": "{count, plural, one {# minute} other {# minutes}} ago",
+        "hours": "{count, plural, one {# hour} other {# hours}} ago",
+        "days": "{count, plural, one {# day} other {# days}} ago"
+      },
+      "span": {
+        "minutes": "{n} min",
+        "hours": "{n} h",
+        "days": "{n} d",
+        "hm": "{h} h {m} min",
+        "m": "{m} min"
+      }
+    },
+    "overview": {
+      "description": "Today and this week across the whole site.",
+      "stats": {
+        "users": "Users",
+        "usersSub": "{n} online today",
+        "newWeek": "New this week",
+        "focusToday": "Focus today",
+        "focusWeek": "{time} this week",
+        "rooms": "Open study rooms",
+        "roomsPeople": "{n} people inside",
+        "files": "Folder files",
+        "ai": "Companion today",
+        "aiSub": "{people} people · {usd}"
+      },
+      "series": {
+        "title": "Last two weeks",
+        "desc": "Daily sign-ups and companion questions",
+        "newUsers": "Sign-ups",
+        "aiTurns": "Companion questions",
+        "aria": "Daily sign-ups and companion questions, last two weeks",
+        "empty": "Nothing recorded in the last two weeks",
+        "noData": "No data yet"
+      },
+      "focus": {
+        "title": "Focus minutes per day",
+        "desc": "All signed-in people combined",
+        "label": "Focus minutes",
+        "aria": "Focus minutes per day, last two weeks"
+      },
+      "errors": {
+        "title": "Recent errors",
+        "desc": "The latest entries the server kept (cleared on restart)",
+        "empty": "No errors"
+      },
+      "jobs": {
+        "title": "Failed background jobs",
+        "desc": "Reading and organizing jobs that didn't finish",
+        "empty": "All clear"
+      }
+    },
+    "users": {
+      "description": "Find people, see what they've used, and suspend or delete accounts.",
+      "search": {
+        "placeholder": "Search by name or email",
+        "label": "Search users"
+      },
+      "cols": {
+        "user": "User",
+        "created": "Signed up",
+        "active": "Last active",
+        "providers": "Sign-in",
+        "rows": "Synced items",
+        "storage": "Folder",
+        "ai": "Companion, 30 days"
+      },
+      "badge": {
+        "admin": "Admin",
+        "suspended": "Suspended"
+      },
+      "uses": "{count, plural, one {# use} other {# uses}}",
+      "empty": "No one matches",
+      "drawer": {
+        "title": "User",
+        "loading": "Loading…",
+        "device": "{browser} on {os}",
+        "deviceUnknown": "Unknown device",
+        "osFallback": "Device",
+        "browserFallback": "Browser",
+        "ipUnknown": "Unknown IP",
+        "ipLocal": "This machine",
+        "suspendedReasonDate": "Suspended: {reason} (until {date})",
+        "suspendedReasonForever": "Suspended: {reason} (no end date)",
+        "suspendedDate": "Suspended (until {date})",
+        "suspendedForever": "Suspended (no end date)",
+        "info": "Details",
+        "signedUp": "Signed up",
+        "signIn": "Sign-in",
+        "tasksExams": "Tasks / exams",
+        "focus": "Focus",
+        "focusValue": "{sessions} sessions · {min} min",
+        "friendsGroups": "Friends / groups",
+        "folder": "Folder",
+        "folderValue": "{count} files · {size}",
+        "companion14": "Companion (14 days)",
+        "companion14Value": "{turns, plural, one {# use} other {# uses}} · {usd} · {threads, plural, one {# thread} other {# threads}}",
+        "sessions": "Signed-in devices ({n})",
+        "sessionsEmpty": "No signed-in devices",
+        "sessionDesc": "{ip} · last active {ago}",
+        "sessionDescAdmin": "{ip} · last active {ago} · signed in by an admin",
+        "sessionSignedOut": "Signed out that device",
+        "signOut": "Sign out",
+        "manage": "Manage",
+        "role": {
+          "title": "Role",
+          "desc": "Admins can open this console. Anyone in NOOK_ADMIN_EMAILS is always an admin.",
+          "user": "User",
+          "admin": "Admin",
+          "saved": "Role updated"
+        },
+        "quota": {
+          "title": "Companion limit for today",
+          "desc": "Resets today's uses and spending to zero.",
+          "button": "Reset",
+          "saved": "Today's limit reset"
+        },
+        "signOutAll": {
+          "title": "Sign out everywhere",
+          "button": "Sign out all",
+          "saved": "Signed out everywhere"
+        },
+        "ban": {
+          "titleSuspend": "Suspend this account",
+          "titleRestore": "Restore this account",
+          "descSuspend": "Signs them out everywhere now and blocks sign-in.",
+          "descRestore": "They can sign in again after this.",
+          "suspend": "Suspend",
+          "restore": "Restore",
+          "suspended": "Suspended",
+          "restored": "Restored"
+        },
+        "delete": {
+          "title": "Delete account",
+          "desc": "The account, its synced data, folder and conversations are deleted. This can't be undone.",
+          "button": "Delete",
+          "saved": "Account deleted"
+        },
+        "dialogBan": {
+          "title": "Suspend this account",
+          "desc": "Signs them out everywhere now. They can't sign in until the suspension ends.",
+          "reason": "Reason (shown to them)",
+          "reasonPlaceholder": "For example: spam",
+          "length": "Length",
+          "days": "{count, plural, one {# day} other {# days}}",
+          "forever": "No end date",
+          "cancel": "Cancel",
+          "confirm": "Suspend"
+        },
+        "dialogDelete": {
+          "title": "Delete this account?",
+          "desc": "The account and all its data will be deleted. This can't be undone. Type the account's email to confirm.",
+          "confirmAria": "Type the email to confirm",
+          "cancel": "Cancel",
+          "confirm": "Delete"
+        }
+      }
+    },
+    "community": {
+      "description": "Study rooms open right now, groups and friendships.",
+      "rooms": {
+        "title": "Open study rooms ({n})",
+        "desc": "Live rooms in server memory. Closing one sends the people in it back to their own rooms.",
+        "code": "Room",
+        "members": "Members",
+        "timer": "Timer",
+        "nobody": "Nobody",
+        "close": "Close",
+        "closed": "Study room closed",
+        "empty": "No study rooms are open right now"
+      },
+      "state": {
+        "focus": "Focusing",
+        "break": "On a break",
+        "idle": "Idle"
+      },
+      "phase": {
+        "focus": "Focus",
+        "short": "Short break",
+        "long": "Long break"
+      },
+      "timerNotStarted": "{phase} · not started",
+      "timerLeft": "{phase} · {min} min left · round {round}",
+      "groups": {
+        "title": "Groups ({n})",
+        "name": "Name",
+        "owner": "Created by",
+        "members": "Members",
+        "goal": "Weekly goal",
+        "goalHours": "{h} h",
+        "empty": "No groups yet",
+        "confirmDelete": "Delete the group “{name}”?",
+        "deleted": "Group deleted",
+        "delete": "Delete"
+      },
+      "friends": {
+        "title": "Friendships ({n})",
+        "desc": "Friends, and invitations still waiting to be accepted.",
+        "one": "One side",
+        "other": "Other side",
+        "status": "Status",
+        "time": "Date",
+        "friends": "Friends",
+        "pending": "Pending",
+        "remove": "Remove",
+        "removed": "Removed",
+        "empty": "No friendships yet"
+      }
+    },
+    "storage": {
+      "description": "Files people uploaded to their folders, how they're read, and the space they use.",
+      "stats": {
+        "used": "Space used",
+        "limit": "Limit per person {size}",
+        "files": "Files",
+        "stuck": "Failed or stuck jobs"
+      },
+      "perUser": {
+        "title": "Who uses the most space",
+        "empty": "Nobody has uploaded yet",
+        "aria": "{email} space used",
+        "meta": "{size} · {n, plural, one {# file} other {# files}}"
+      },
+      "jobs": {
+        "title": "Failed or stuck jobs",
+        "desc": "Stuck = no progress for more than 10 minutes",
+        "failed": "Failed",
+        "stuck": "Stuck at {pct}%"
+      },
+      "status": {
+        "ready": "Ready",
+        "processing": "Reading",
+        "failed": "Failed"
+      },
+      "kind": {
+        "pdf": "PDF",
+        "slides": "Slides",
+        "doc": "Word",
+        "image": "Image",
+        "audio": "Audio",
+        "text": "Text"
+      },
+      "engine": {
+        "local": "On-device OCR",
+        "model": "Model OCR"
+      },
+      "meta": "{kind} · {pages, plural, one {# page} other {# pages}}",
+      "metaEngines": "{kind} · {pages, plural, one {# page} other {# pages}} · {engines}",
+      "files": {
+        "title": "Files",
+        "newest": "Newest",
+        "largest": "Largest",
+        "file": "File",
+        "owner": "Owner",
+        "status": "Status",
+        "size": "Size",
+        "uploaded": "Uploaded",
+        "empty": "No files yet",
+        "retry": "Retry",
+        "delete": "Delete",
+        "confirmDelete": "Delete “{name}”?",
+        "retried": "Retrying",
+        "deleted": "File deleted"
+      }
+    },
+    "companion": {
+      "description": "Which models are open, the default model, per-person limits, and how much everyone has used.",
+      "tabs": {
+        "settings": "Settings",
+        "usage": "Usage"
+      },
+      "defaults": {
+        "title": "Defaults",
+        "model": {
+          "title": "Default model",
+          "desc": "The model everyone starts with. Always open.",
+          "aria": "Default model"
+        },
+        "fast": {
+          "title": "Fast model",
+          "desc": "Titles, nudges, memory upkeep and short answers. Auto picks a cheap, fast one from the list.",
+          "aria": "Fast model"
+        },
+        "turns": {
+          "title": "Questions per person per day",
+          "desc": "When using Nook's key. People using their own key aren't limited.",
+          "aria": "Questions per person per day"
+        },
+        "usd": {
+          "title": "Daily spending limit per person (USD)",
+          "desc": "Estimated from the costs the model service reports. 0 means no limit.",
+          "aria": "Daily spending limit per person"
+        }
+      },
+      "models": {
+        "group": "Models open to everyone · {open}/{total}",
+        "allOpen": "All open",
+        "footer": "Listed from the gateway's /v1/models (embedding, image and speech models are skipped). New models open automatically while “All open” is on.",
+        "none": "The gateway returned no models.",
+        "providerAria": "{provider} models",
+        "openAria": "Open {label} ({id})",
+        "default": "Default"
+      },
+      "modelPick": {
+        "placeholder": "Pick a model",
+        "search": "Search models…",
+        "clearSearch": "Clear",
+        "clearFilters": "Clear filters",
+        "all": "All",
+        "noResults": "No matching models",
+        "auto": "Auto",
+        "default": "Default"
+      },
+      "people": {
+        "title": "Per-person settings",
+        "footer": "Blank means the defaults above. A paused person can still use their own key.",
+        "search": "Search by name or email",
+        "searchAria": "Find people",
+        "noName": "(no name)",
+        "ownKeyUsed": "Using own key",
+        "ownKey": "Has own key",
+        "subtitle": "{email} · {turns, plural, one {# use} other {# uses}} today · {usd}",
+        "turnsAria": "{name} questions per day",
+        "usdAria": "{name} daily spending limit",
+        "pause": "Pause {name}",
+        "pauseText": "Pause",
+        "empty": "No one matches."
+      },
+      "saveFailed": "Couldn't save",
+      "onlyAdmins": "Only admins can view this",
+      "loading": "Loading…"
+    },
+    "usage": {
+      "title": "Companion usage",
+      "ranges": {
+        "today": "Today",
+        "days7": "7 days",
+        "days30": "30 days"
+      },
+      "stats": {
+        "calls": "Calls",
+        "tokens": "Tokens",
+        "cost": "Cost (Nook's key)",
+        "ownCalls": "Calls on own keys",
+        "ownSub": "{usd} paid by them"
+      },
+      "daily": {
+        "title": "Per day",
+        "metric": {
+          "calls": "Calls",
+          "tokens": "Tokens",
+          "usd": "Cost"
+        },
+        "metricLong": {
+          "calls": "calls",
+          "tokens": "tokens",
+          "usd": "cost"
+        },
+        "chartAria": "{metric} per day, last {days} days",
+        "empty": "No usage in this period"
+      },
+      "byModel": {
+        "title": "By model",
+        "footer": "Costs are estimates the model service reports. Gateway jobs without a price (OCR, indexing, capability checks) show “—”.",
+        "empty": "No usage in this period.",
+        "nookKey": "Nook's key",
+        "ownKey": "People's own keys",
+        "nookAria": "Nook's key, by model",
+        "ownAria": "Own keys, by model"
+      },
+      "top": {
+        "title": "Top users",
+        "empty": "Nobody used it in this period.",
+        "noName": "(not signed in)",
+        "ownKeyCount": "Own key {n}",
+        "value": "{calls, plural, one {# call} other {# calls}} · {tokens} · {usd}"
+      }
+    },
+    "system": {
+      "description": "This deployment, the database, the model gateway, calendar sync and background jobs.",
+      "deploy": {
+        "title": "This deployment",
+        "version": "Version",
+        "built": "Built",
+        "uptime": "Running for",
+        "mode": "Mode"
+      },
+      "db": {
+        "title": "Database",
+        "ok": "OK",
+        "down": "Unreachable",
+        "response": "Response",
+        "applied": "Schema changes applied",
+        "latest": "Latest",
+        "pending": "{n, plural, one {# change is} other {# changes are}} not applied yet. They apply automatically when the server restarts."
+      },
+      "gateway": {
+        "title": "Model gateway",
+        "checking": "Checking",
+        "ok": "Working",
+        "none": "No chat model",
+        "checkingText": "Checking each model (this takes a moment after startup). Refresh in a bit.",
+        "noModel": "No model available",
+        "envModel": "{label} (set by environment variable)",
+        "roles": {
+          "chat": "Chat",
+          "fast": "Fast",
+          "vision": "Vision (OCR)",
+          "embedding": "Semantic search",
+          "image": "Image generation",
+          "transcription": "Speech-to-text",
+          "speech": "Read aloud"
+        }
+      },
+      "calendar": {
+        "title": "Calendar sync",
+        "none": "No one has connected a calendar yet",
+        "google": "Google Calendar",
+        "caldav": "CalDAV (iCloud and others)",
+        "summary": "{n, plural, one {# connection} other {# connections}} · {status} · last synced {ago}",
+        "failing": "{n} failing",
+        "ok": "All fine"
+      },
+      "jobs": {
+        "title": "Background jobs",
+        "desc": "Reading files, OCR and organizing (last 24 hours)",
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed",
+        "stopped": "Stopped",
+        "progress": "{pct}% · {ago}"
+      },
+      "logs": {
+        "title": "Server log",
+        "desc": "Recent warnings and errors, kept in memory (cleared on restart)",
+        "time": "Time",
+        "level": "Level",
+        "message": "Message",
+        "error": "Error",
+        "warn": "Warning",
+        "empty": "No warnings or errors"
+      }
+    },
+    "audit": {
+      "description": "Every admin action: who, when, what was done, and to whom.",
+      "cols": {
+        "time": "Time",
+        "actor": "Admin",
+        "action": "Action",
+        "target": "Target",
+        "details": "Details"
+      },
+      "empty": "No admin actions yet",
+      "actions": {
+        "sessionRevoke": "Signed out one device",
+        "sessionRevokeAll": "Signed out all devices",
+        "userBan": "Suspended account",
+        "userUnban": "Restored account",
+        "userSetRole": "Changed role",
+        "userDelete": "Deleted account",
+        "quotaReset": "Reset companion limit",
+        "roomClose": "Closed study room",
+        "groupDelete": "Deleted group",
+        "friendshipRemove": "Removed friendship",
+        "fileRetry": "Retried file",
+        "fileDelete": "Deleted file",
+        "settingsUpdate": "Changed site settings",
+        "companionSettings": "Changed companion settings",
+        "companionLimits": "Changed companion limits"
+      },
+      "settingNames": {
+        "registrationOpen": "Open sign-ups",
+        "emailLogin": "Email sign-in",
+        "announcement": "Announcement",
+        "maintenance": "Maintenance notice",
+        "defaultSceneId": "Default scene",
+        "defaultHomeWidgets": "Default widgets"
+      },
+      "detail": {
+        "reason": "Reason: {reason}",
+        "days": "{days, plural, one {# day} other {# days}}",
+        "noEnd": "No end date",
+        "makeAdmin": "Made admin",
+        "makeUser": "Made user",
+        "allModels": "Opened all models",
+        "models": "Opened {n, plural, one {# model} other {# models}}",
+        "defaultModel": "Default {model}",
+        "fastModel": "Fast {model}",
+        "dailyTurns": "{n, plural, one {# use} other {# uses}} a day",
+        "dailyUsd": "US${usd} a day",
+        "paused": "Paused",
+        "resumed": "Resumed",
+        "turnsDefault": "Uses at default",
+        "usdDefault": "Spending at default"
+      }
+    },
+    "settings": {
+      "description": "Saved in the database and live right away. Environment variables are only the defaults.",
+      "account": "Account",
+      "signUps": {
+        "title": "Open sign-ups",
+        "desc": "When off, new people can't create accounts, including first-time sign-in with Google and similar. Existing accounts still sign in.",
+        "label": "Open sign-ups"
+      },
+      "emailSignIn": {
+        "title": "Email sign-in",
+        "desc": "Sign up and sign in with email and password. When off, only providers such as Google and GitHub remain.",
+        "label": "Email sign-in"
+      },
+      "toasts": {
+        "signUpsOn": "Sign-ups are open",
+        "signUpsOff": "Sign-ups are closed",
+        "emailOn": "Email sign-in is on",
+        "emailOff": "Email sign-in is off"
+      },
+      "oauth": {
+        "group": "Third-party sign-in",
+        "footer": "Each provider's callback URL is {url}. Set it in the deployment's environment variables (see docs/DEPLOY).",
+        "callbackPattern": "{base}/‹provider›",
+        "configured": "Set up",
+        "missing": "Not set up",
+        "none": "No third-party sign-in"
+      },
+      "newcomers": {
+        "title": "New people",
+        "footer": "Only affects people who open Nook for the first time. People already using it aren't changed.",
+        "defaultScene": {
+          "title": "Default scene",
+          "aria": "Default scene",
+          "none": "None (rainy window)",
+          "saved": "Default scene updated"
+        },
+        "widgets": {
+          "title": "Home widgets",
+          "desc": "Leave all unchecked to use Nook's default.",
+          "saved": "Default widgets updated"
+        }
+      },
+      "announcement": {
+        "title": "Announcement",
+        "footer": "Shown at the top of everyone's room. People can dismiss it, and it shows again when the text changes.",
+        "placeholder": "For example: finals week, study room open until 2 a.m.",
+        "aria": "Announcement text",
+        "tone": {
+          "info": "Info",
+          "success": "Good news",
+          "warning": "Heads-up"
+        },
+        "remove": "Remove",
+        "publish": "Publish",
+        "removed": "Announcement removed",
+        "published": "Announcement published"
+      },
+      "maintenance": {
+        "title": "Maintenance notice",
+        "footer": "Shown ahead of the announcement, for example planned downtime.",
+        "placeholder": "For example: updating tonight 23:00–23:30, so you may not be able to connect.",
+        "aria": "Maintenance notice text",
+        "remove": "Remove",
+        "publish": "Publish",
+        "removed": "Maintenance notice removed",
+        "published": "Maintenance notice published"
+      }
     }
   }
 }

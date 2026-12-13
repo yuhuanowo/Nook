@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@yuhuanowo/yunui";
+import { useTranslations } from "next-intl";
 import { act, fmtDate, useAdmin } from "./api";
 import { Panel, Section } from "./parts";
 
@@ -10,30 +11,35 @@ interface Community {
   friendships: { userId: string; friendId: string; status: string; createdAt: number; a: { name: string; email: string }; b: { name: string; email: string } }[];
 }
 
-const PHASE: Record<string, string> = { focus: "專注", short: "短休息", long: "長休息" };
-const STATE: Record<string, string> = { focus: "專注中", break: "休息", idle: "閒著" };
-const timerText = (t: Community["rooms"][number]["timer"]) => {
-  if (t.status !== "running" || !t.endsAt) return `${PHASE[t.phase] ?? t.phase} · 還沒開始`;
-  const m = Math.max(0, Math.round((t.endsAt - Date.now()) / 60_000));
-  return `${PHASE[t.phase] ?? t.phase} · 剩 ${m} 分 · 第 ${t.round + 1} 輪`;
-};
+const STATE_KEYS = ["focus", "break", "idle"] as const;
+type StateKey = (typeof STATE_KEYS)[number];
+const PHASE_KEYS = ["focus", "short", "long"] as const;
+type PhaseKey = (typeof PHASE_KEYS)[number];
 
 export function CommunitySection() {
+  const t = useTranslations("admin");
   const { data: d, error, loading, reload } = useAdmin<Community>("/api/admin/community");
   const run = async (body: unknown, ok: string) => (await act("/api/admin/community", body, ok)) && reload();
+  const phase = (p: string) => ((PHASE_KEYS as readonly string[]).includes(p) ? t(`community.phase.${p as PhaseKey}`) : p);
+  const state = (s: string) => ((STATE_KEYS as readonly string[]).includes(s) ? t(`community.state.${s as StateKey}`) : s);
+  const timerText = (tm: Community["rooms"][number]["timer"]) => {
+    if (tm.status !== "running" || !tm.endsAt) return t("community.timerNotStarted", { phase: phase(tm.phase) });
+    const m = Math.max(0, Math.round((tm.endsAt - Date.now()) / 60_000));
+    return t("community.timerLeft", { phase: phase(tm.phase), min: m, round: tm.round + 1 });
+  };
   return (
-    <Section title="讀書房與社群" description="現在開著的讀書房、群組和好友關係。" onReload={reload} loading={loading} error={error} ready={!!d}>
+    <Section title={t("nav.community")} description={t("community.description")} onReload={reload} loading={loading} error={error} ready={!!d}>
       {d && (
         <>
-          <Panel title={`開著的讀書房（${d.rooms.length}）`} description="伺服器記憶體裡的即時房間；關閉後裡面的人會回到自己的房間。">
+          <Panel title={t("community.rooms.title", { n: d.rooms.length })} description={t("community.rooms.desc")}>
             {d.rooms.length ? (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>房號</TableHead>
-                      <TableHead>成員</TableHead>
-                      <TableHead>計時</TableHead>
+                      <TableHead>{t("community.rooms.code")}</TableHead>
+                      <TableHead>{t("community.rooms.members")}</TableHead>
+                      <TableHead>{t("community.rooms.timer")}</TableHead>
                       <TableHead align="right"> </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -41,11 +47,11 @@ export function CommunitySection() {
                     {d.rooms.map((r) => (
                       <TableRow key={r.code} data-room={r.code}>
                         <TableCell className="font-mono">{r.code}</TableCell>
-                        <TableCell>{r.members.map((m) => `${m.name}（${STATE[m.state] ?? m.state}）`).join("、") || "沒有人"}</TableCell>
+                        <TableCell>{r.members.map((m) => `${m.name}（${state(m.state)}）`).join(t("common.listSep")) || t("community.rooms.nobody")}</TableCell>
                         <TableCell className="whitespace-nowrap text-muted-foreground">{timerText(r.timer)}</TableCell>
                         <TableCell align="right">
-                          <Button size="sm" variant="secondary" onClick={() => void run({ action: "closeRoom", code: r.code }, "已關閉讀書房")}>
-                            關閉
+                          <Button size="sm" variant="secondary" onClick={() => void run({ action: "closeRoom", code: r.code }, t("community.rooms.closed"))}>
+                            {t("community.rooms.close")}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -54,19 +60,19 @@ export function CommunitySection() {
                 </Table>
               </div>
             ) : (
-              <p className="px-4 py-6 text-center text-sm text-muted-foreground">現在沒有開著的讀書房</p>
+              <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t("community.rooms.empty")}</p>
             )}
           </Panel>
-          <Panel title={`群組（${d.groups.length}）`}>
+          <Panel title={t("community.groups.title", { n: d.groups.length })}>
             {d.groups.length ? (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>名稱</TableHead>
-                      <TableHead>建立的人</TableHead>
-                      <TableHead align="right">人數</TableHead>
-                      <TableHead align="right">每週目標</TableHead>
+                      <TableHead>{t("community.groups.name")}</TableHead>
+                      <TableHead>{t("community.groups.owner")}</TableHead>
+                      <TableHead align="right">{t("community.groups.members")}</TableHead>
+                      <TableHead align="right">{t("community.groups.goal")}</TableHead>
                       <TableHead align="right"> </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -81,11 +87,15 @@ export function CommunitySection() {
                           {g.members}
                         </TableCell>
                         <TableCell align="right" className="tabular-nums">
-                          {g.goal ? `${Math.round(g.goal / 60)} 小時` : "—"}
+                          {g.goal ? t("community.groups.goalHours", { h: Math.round(g.goal / 60) }) : "—"}
                         </TableCell>
                         <TableCell align="right">
-                          <Button size="sm" variant="ghost" onClick={() => confirm(`刪除群組「${g.name}」？`) && void run({ action: "deleteGroup", id: g.id }, "已刪除群組")}>
-                            刪除
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => confirm(t("community.groups.confirmDelete", { name: g.name })) && void run({ action: "deleteGroup", id: g.id }, t("community.groups.deleted"))}
+                          >
+                            {t("community.groups.delete")}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -94,19 +104,19 @@ export function CommunitySection() {
                 </Table>
               </div>
             ) : (
-              <p className="px-4 py-6 text-center text-sm text-muted-foreground">還沒有群組</p>
+              <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t("community.groups.empty")}</p>
             )}
           </Panel>
-          <Panel title={`好友關係（${d.friendships.length}）`} description="已成為好友的，和還在等對方確認的邀請。">
+          <Panel title={t("community.friends.title", { n: d.friendships.length })} description={t("community.friends.desc")}>
             {d.friendships.length ? (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>一方</TableHead>
-                      <TableHead>另一方</TableHead>
-                      <TableHead>狀態</TableHead>
-                      <TableHead>時間</TableHead>
+                      <TableHead>{t("community.friends.one")}</TableHead>
+                      <TableHead>{t("community.friends.other")}</TableHead>
+                      <TableHead>{t("community.friends.status")}</TableHead>
+                      <TableHead>{t("community.friends.time")}</TableHead>
                       <TableHead align="right"> </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -119,11 +129,13 @@ export function CommunitySection() {
                         <TableCell>
                           {f.b.name} <span className="text-muted-foreground">· {f.b.email}</span>
                         </TableCell>
-                        <TableCell>{f.status === "accepted" ? <Badge variant="secondary">好友</Badge> : <Badge variant="outline">邀請中</Badge>}</TableCell>
+                        <TableCell>
+                          {f.status === "accepted" ? <Badge variant="secondary">{t("community.friends.friends")}</Badge> : <Badge variant="outline">{t("community.friends.pending")}</Badge>}
+                        </TableCell>
                         <TableCell className="whitespace-nowrap text-muted-foreground">{fmtDate(f.createdAt)}</TableCell>
                         <TableCell align="right">
-                          <Button size="sm" variant="ghost" onClick={() => void run({ action: "removeFriendship", userId: f.userId, friendId: f.friendId }, "已移除")}>
-                            移除
+                          <Button size="sm" variant="ghost" onClick={() => void run({ action: "removeFriendship", userId: f.userId, friendId: f.friendId }, t("community.friends.removed"))}>
+                            {t("community.friends.remove")}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -132,7 +144,7 @@ export function CommunitySection() {
                 </Table>
               </div>
             ) : (
-              <p className="px-4 py-6 text-center text-sm text-muted-foreground">還沒有好友關係</p>
+              <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t("community.friends.empty")}</p>
             )}
           </Panel>
         </>

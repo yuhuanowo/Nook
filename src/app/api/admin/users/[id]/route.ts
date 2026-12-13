@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { forbidden, requireAdmin } from "@/app/admin/_auth";
 import { userDetail } from "@/lib/admin/data";
 import { UserAction, userAction } from "@/lib/admin/actions";
+import { actionResponse } from "@/app/api/admin/_result";
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/admin/users/[id]">) {
   await connection();
@@ -16,5 +17,5 @@ export async function POST(req: Request, ctx: RouteContext<"/api/admin/users/[id
   const body = UserAction.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
   const r = await userAction(actor, (await ctx.params).id, body.data);
-  return Response.json(r, { status: r.ok ? 200 : 400 });
+  return actionResponse(req, r);
 }

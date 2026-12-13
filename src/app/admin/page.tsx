@@ -2,10 +2,14 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { getTranslations } from "next-intl/server";
 import { AdminConsole } from "@/features/admin/console/AdminConsole";
 import { requireAdmin } from "./_auth";
 
-export const metadata: Metadata = { title: "管理後台 · 窩 Nook", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("admin");
+  return { title: t("title"), robots: { index: false, follow: false } };
+}
 
 /** Anyone who isn't an admin sees a plain 404: the console doesn't admit it exists. */
 async function Gate({ searchParams }: { searchParams: Promise<{ s?: string | string[] }> }) {

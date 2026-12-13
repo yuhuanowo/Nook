@@ -89,7 +89,7 @@ export function SoundsPanel() {
                 const level = mix[id] ?? 0;
                 return (
                   // same columns as 總音量 below (name · slider · number), so the sliders line up
-                  <li key={id} className="grid grid-cols-[5rem_1fr_2rem] items-center gap-3 text-xs text-muted-foreground">
+                  <li key={id} className="grid grid-cols-[7rem_1fr_2rem] items-center gap-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5">
                       <meta.icon className="size-3.5" />
                       {soundName(mt, id)}
@@ -123,7 +123,7 @@ export function SoundsPanel() {
         </div>
       )}
 
-      <div className="mt-3 grid grid-cols-[5rem_1fr_2rem] items-center gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
+      <div className="mt-3 grid grid-cols-[7rem_1fr_2rem] items-center gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
         <span>{tt("master")}</span>
         <Slider label={tt("master")} value={[Math.round(master * 100)]} max={100} onValueChange={([v]) => useBridge.getState().setMasterVolume(v / 100)} />
         <span className="text-right tabular-nums">{Math.round(master * 100)}</span>

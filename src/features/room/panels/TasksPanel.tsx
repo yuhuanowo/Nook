@@ -17,7 +17,6 @@ import { hhmm } from "../copy";
 import { useRoomPrefs } from "../store";
 import { PanelHeader } from "./PanelHeader";
 import { useNow } from "@/lib/useNow";
-import { ExamCountdown } from "@/features/exams";
 import { useTranslations } from "next-intl";
 import { IconTile } from "@yuhuanowo/yunui/patterns";
 
@@ -199,11 +198,10 @@ export function TasksPanel() {
         />
         <SubjectPicker value={subjectId} onChange={setSubjectId} />
         {/* a real submit button: with two text fields, Enter only submits when one exists */}
-        <IconButton type="submit" label={tt("addTask")} icon={<Plus className="size-4" />} disabled={!title.trim()} className="shrink-0" />
+        <Button type="submit" variant="secondary" size="icon" aria-label={tt("addTask")} title={tt("addTask")} disabled={!title.trim()} className="shrink-0">
+          <Plus className="size-4" />
+        </Button>
       </form>
-      <div className="mt-3 -ml-1 sm:hidden">
-        <ExamCountdown />
-      </div>
       {view === "today" && left > 0 && <p className="mt-3 text-xs text-muted-foreground">{tt("pace", { n: left, time: hhmm(now + leftMin * 60_000, hour12) })}</p>}
     </div>
   );

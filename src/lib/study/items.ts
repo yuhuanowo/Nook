@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getServerDb } from "@/lib/db/server";
 import { quizAttempts, studyChunks, studyItems, studyMistakes, type QuizQuestion } from "@/lib/db/schema";
+import type { Lang } from "@/i18n/lang";
+import { code, StudyError, studyText } from "./codes";
 import { embed } from "./embed";
 import { chunk } from "./extract";
 
@@ -82,6 +84,7 @@ export function cleanQuestions(qs: QuizQuestion[]): QuizQuestion[] {
       if (!ans.length) continue;
       out.push(q.type === "single" ? { ...base, type: "single", choices, answer: ans[0] } : { ...base, type: "multi", choices, answer: [...new Set(ans)].sort() });
     } else if (q.type === "truefalse") {
+      // i18n: keep
       const a = typeof q.answer === "boolean" ? q.answer : /^(true|對|是|o|t)$/i.test(String(q.answer));
       out.push({ ...base, type: "truefalse", answer: a });
     } else {
@@ -100,7 +103,7 @@ export async function saveQuiz(
   input: { title: string; intro?: string; questions: QuizQuestion[]; subjectId: string | null; sources?: Source[]; threadId?: string | null },
 ): Promise<Item> {
   const questions = cleanQuestions(input.questions);
-  if (!questions.length) throw new Error("測驗沒有可用的題目（每題要有題目、選項和正確答案）");
+  if (!questions.length) throw new Error("測驗沒有可用的題目（每題要有題目、選項和正確答案）"); // i18n: keep (the model reads it)
   const id = randomUUID();
   const now = Date.now();
   await getServerDb()
@@ -199,10 +202,11 @@ export function gradeLocal(q: QuizQuestion, a: Answer): boolean | null {
 }
 
 /** Short answers that aren't an exact match: the fast model judges meaning, with a one-line reason. */
-async function gradeShort(items: { q: QuizQuestion; a: string }[]): Promise<Map<string, { correct: boolean; feedback: string }>> {
+async function gradeShort(items: { q: QuizQuestion; a: string }[], lang: Lang): Promise<Map<string, { correct: boolean; feedback: string }>> {
   const out = new Map<string, { correct: boolean; feedback: string }>();
   if (!items.length) return out;
-  const { structured } = await import("@/lib/agent/fast");
+  const [{ structured }, { langLine }] = await Promise.all([import("@/lib/agent/fast"), import("@/lib/agent/prompt")]);
+  // i18n: keep (the model reads it)
   const prompt = items.map(({ q, a }, i) => `#${i + 1} id=${q.id}\n題目：${q.prompt}\n標準答案：${q.answer}\n學生答案：${a}`).join("\n\n");
   const schema = {
     type: "object",
@@ -215,13 +219,15 @@ async function gradeShort(items: { q: QuizQuestion; a: string }[]): Promise<Map<
     required: ["results"],
   };
   const { value } = await structured<{ results: { id: string; correct: boolean; feedback: string }[] }>(prompt, schema, {
-    system: "你是改考卷的老師。判斷學生的簡答是否和標準答案意思相同（同義、換句話說、單位寫法不同都算對；關鍵概念錯或缺就算錯）。feedback 用一句繁體中文說明為什麼。",
+    // i18n: keep (the model reads it)
+    system: "你是改考卷的老師。判斷學生的簡答是否和標準答案意思相同（同義、換句話說、單位寫法不同都算對；關鍵概念錯或缺就算錯）。feedback 用一句話說明為什麼（" + langLine(lang) + "）。",
     timeoutMs: 45_000,
   }).catch(() => ({ value: null }));
   for (const r of value?.results ?? []) out.set(r.id, { correct: !!r.correct, feedback: r.feedback ?? "" });
   return out;
 }
 
+// i18n: keep-block (the grader model reads these)
 const show = (q: QuizQuestion, a: Answer): string => {
   if (a === null || a === undefined || a === "") return "（沒作答）";
   if (q.type === "single") return q.choices?.[Number(a)] ?? String(a);
@@ -237,17 +243,17 @@ export interface Graded {
 }
 
 /** Grade an attempt, keep it, and update the mistake log (a right answer counts toward clearing a mistake). */
-export async function gradeQuiz(userId: string, quizId: string, answers: Record<string, Answer>): Promise<Graded> {
+export async function gradeQuiz(userId: string, quizId: string, answers: Record<string, Answer>, lang: Lang = "zh-TW"): Promise<Graded> {
   const quiz = await getItem(userId, quizId);
-  if (!quiz || quiz.kind !== "quiz" || !quiz.questions) throw new Error("找不到這份測驗");
+  if (!quiz || quiz.kind !== "quiz" || !quiz.questions) throw new StudyError(code("quizNotFound"), "找不到這份測驗"); // i18n: keep
   const qs = quiz.questions;
   const local = qs.map((q) => ({ q, ok: gradeLocal(q, answers[q.id] ?? null) }));
-  const judged = await gradeShort(local.filter((x) => x.ok === null).map((x) => ({ q: x.q, a: String(answers[x.q.id] ?? "") })));
+  const judged = await gradeShort(local.filter((x) => x.ok === null).map((x) => ({ q: x.q, a: String(answers[x.q.id] ?? "") })), lang);
   const results = local.map(({ q, ok }) => {
     if (ok !== null) return { id: q.id, correct: ok };
     const j = judged.get(q.id);
     // without a reader, a non-exact short answer is marked for the student to check
-    return j ? { id: q.id, correct: j.correct, feedback: j.feedback } : { id: q.id, correct: false, feedback: "沒辦法自動判斷，請對照標準答案" };
+    return j ? { id: q.id, correct: j.correct, feedback: j.feedback } : { id: q.id, correct: false, feedback: studyText(lang, code("gradeManual")) };
   });
   const score = Math.round((results.filter((r) => r.correct).length / Math.max(1, results.length)) * 100) / 100;
   const db = getServerDb();
@@ -334,24 +340,26 @@ export async function resolveMistake(userId: string, id: string) {
 }
 
 /** A review quiz straight from the mistake log (no model needed): the most-missed open ones first. */
-export async function quizFromMistakes(userId: string, opts: { subjectId?: string | null; n?: number; dueOnly?: boolean } = {}): Promise<Item | null> {
+export async function quizFromMistakes(userId: string, opts: { subjectId?: string | null; n?: number; dueOnly?: boolean; lang?: Lang } = {}): Promise<Item | null> {
   // the ones due for review first, then the most-missed of the rest
   const n = opts.n ?? 10;
   const due = await listMistakes(userId, { subjectId: opts.subjectId, limit: n, dueBy: Date.now() });
   const ms = opts.dueOnly || due.length >= n ? due : [...due, ...(await listMistakes(userId, { subjectId: opts.subjectId, limit: n })).filter((m) => !due.some((d) => d.id === m.id))].slice(0, n);
   if (!ms.length) return null;
+  const lang = opts.lang ?? "zh-TW";
   return saveQuiz(userId, {
-    title: `錯題複習 · ${ms.length} 題`,
-    intro: "這些是你之前答錯的題目。連續答對兩次就會從錯題本畢業。",
+    title: studyText(lang, code("mistakeQuizTitle", { count: ms.length })),
+    intro: studyText(lang, code("mistakeQuizIntro")),
     questions: ms.map((m, i) => ({ ...m.question, id: `m${i + 1}` })),
     subjectId: opts.subjectId ?? null,
   });
 }
 
 /** A note, pack or quiz as a Markdown file (quizzes: questions, then an answer key). */
-export function toMarkdown(item: Item, subject?: string): string {
-  const head = `# ${item.title}\n\n${subject ? `科目：${subject}　` : ""}${new Date(item.updatedAt).toLocaleDateString("zh-TW")}\n\n`;
-  const src = item.sources.length ? `\n\n---\n\n資料來源：${item.sources.map((s) => `${s.name ?? s.fileId ?? ""}${s.page ? ` 第 ${s.page} 頁` : ""}`).join("、")}\n` : "";
+export function toMarkdown(item: Item, subject?: string, lang: Lang = "zh-TW"): string {
+  const T = (key: string, params?: Record<string, string | number>) => studyText(lang, code(key, params));
+  const head = `# ${item.title}\n\n${subject ? `${T("mdSubject", { name: subject })}${T("mdGap")}` : ""}${new Date(item.updatedAt).toLocaleDateString(lang === "en" ? "en-US" : "zh-TW")}\n\n`;
+  const src = item.sources.length ? `\n\n---\n\n${T("mdSources", { list: item.sources.map((s) => `${s.name ?? s.fileId ?? ""}${s.page ? T("mdPage", { page: s.page }) : ""}`).join(T("mdSep")) })}\n` : "";
   if (item.kind !== "quiz") return head + item.body + src;
   const qs = item.questions ?? [];
   const body = qs
@@ -360,7 +368,7 @@ export function toMarkdown(item: Item, subject?: string): string {
         q.type === "single" || q.type === "multi"
           ? "\n" + (q.choices ?? []).map((c, k) => `   ${String.fromCharCode(65 + k)}. ${c}`).join("\n")
           : q.type === "truefalse"
-            ? "\n   （對／錯）"
+            ? `\n   ${T("mdTrueFalse")}`
             : "\n   ＿＿＿＿＿＿＿＿";
       return `${i + 1}. ${q.prompt}${opts}`;
     })
@@ -371,14 +379,14 @@ export function toMarkdown(item: Item, subject?: string): string {
         q.type === "single"
           ? String.fromCharCode(65 + (q.answer as number))
           : q.type === "multi"
-            ? (q.answer as number[]).map((k) => String.fromCharCode(65 + k)).join("、")
+            ? (q.answer as number[]).map((k) => String.fromCharCode(65 + k)).join(T("mdSep"))
             : q.type === "truefalse"
               ? q.answer
-                ? "對"
-                : "錯"
+                ? T("mdTrue")
+                : T("mdFalse")
               : String(q.answer);
-      return `${i + 1}. ${a}${q.explanation ? `　${q.explanation}` : ""}`;
+      return `${i + 1}. ${a}${q.explanation ? `${T("mdGap")}${q.explanation}` : ""}`;
     })
     .join("\n");
-  return `${head}${item.body ? item.body + "\n\n" : ""}${body}\n\n---\n\n## 答案與解析\n\n${key}${src}`;
+  return `${head}${item.body ? item.body + "\n\n" : ""}${body}\n\n---\n\n## ${T("mdAnswers")}\n\n${key}${src}`;
 }

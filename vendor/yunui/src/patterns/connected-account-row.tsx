@@ -65,7 +65,7 @@ export function ConnectedAccountRow({
                     <span className="text-sm font-medium capitalize">{name}</span>
                     {subname != null && <span className="text-xs text-(--text-secondary) truncate">· {subname}</span>}
                 </div>
-                {detail != null && <div className="text-xs text-(--text-tertiary) truncate">{detail}</div>}
+                {detail != null && <div className="line-clamp-2 text-xs text-(--text-tertiary)">{detail}</div>}
                 {time != null && (
                     <div className="text-[10px] text-(--text-tertiary) flex items-center gap-1 mt-0.5">
                         <Clock size={8} />

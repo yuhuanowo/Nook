@@ -274,7 +274,20 @@ test.describe("widgets", () => {
     await page.getByRole("button", { name: "完成", exact: true }).click();
     await expect(page.locator(".nook-widgets[data-editing]")).toHaveCount(0);
 
-    // right-click → 大
+    // right-click → 大, once the page has finished re-packing after 完成 (a box read mid-animation
+    // points at whichever widget is passing through that spot)
+    let last = "";
+    await expect
+      .poll(
+        async () => {
+          const now = JSON.stringify(await page.locator("[data-widget=task]").boundingBox());
+          const settled = now === last;
+          last = now;
+          return settled;
+        },
+        { intervals: [150] },
+      )
+      .toBe(true);
     const t = (await page.locator("[data-widget=task]").boundingBox())!;
     // its caption (the body has its own buttons, which keep their own right-click)
     await page.mouse.click(t.x + 40, t.y + 18, { button: "right" });

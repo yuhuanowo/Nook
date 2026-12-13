@@ -2,6 +2,7 @@ import { studyUser } from "../../_auth";
 import { deleteFile, getFile, LibraryError, moveFile, readPages } from "@/lib/study/library";
 import { requestLang } from "@/i18n/server";
 import { apiMessage } from "@/i18n/errors";
+import { localizeFile } from "@/lib/study/codes";
 import { libraryText } from "../../_errors";
 
 /** One file; with ?from=&to= also its text for those pages. */
@@ -13,10 +14,10 @@ export async function GET(req: Request, { params }: RouteContext<"/api/study/fil
   const file = await getFile(user.id, id);
   const lang = await requestLang(req);
   if (!file) return Response.json({ error: apiMessage(lang, "study.fileNotFound") }, { status: 404 });
-  if (!s.has("from")) return Response.json({ file });
+  if (!s.has("from")) return Response.json({ file: localizeFile(lang, file) });
   try {
     const from = Math.max(1, Number(s.get("from")) || 1);
-    return Response.json({ ...(await readPages(user.id, id, from, Math.max(from, Number(s.get("to")) || from + 4), 60_000)), file });
+    return Response.json({ ...(await readPages(user.id, id, from, Math.max(from, Number(s.get("to")) || from + 4), 60_000)), file: localizeFile(lang, file) });
   } catch (e) {
     if (e instanceof LibraryError) return Response.json({ error: libraryText(lang, e) }, { status: 404 });
     throw e;
@@ -30,7 +31,8 @@ export async function PATCH(req: Request, { params }: RouteContext<"/api/study/f
   const { id } = await params;
   const body = (await req.json().catch(() => ({}))) as { subjectId?: string | null };
   await moveFile(user.id, id, body.subjectId || null);
-  return Response.json({ file: await getFile(user.id, id) });
+  const moved = await getFile(user.id, id);
+  return Response.json({ file: moved ? localizeFile(await requestLang(req), moved) : moved });
 }
 
 export async function DELETE(_req: Request, { params }: RouteContext<"/api/study/files/[id]">) {

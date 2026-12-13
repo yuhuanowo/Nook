@@ -37,7 +37,6 @@ export async function PATCH(req: Request) {
   await audit(admin, {
     action: "companion.settings",
     targetType: "settings",
-    targetLabel: "讀書夥伴",
     detail: { ...patch, models: patch.models === undefined ? undefined : patch.models === null ? "all" : patch.models.length },
   });
   return Response.json({ site });

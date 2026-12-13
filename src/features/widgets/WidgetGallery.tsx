@@ -49,14 +49,14 @@ export function WidgetGallery() {
   const add = (k: SizeKey) => useWidgets.getState().add(page, def.id, k);
 
   return (
-    <Card className="nook-gallery pointer-events-auto fixed bottom-[calc(var(--edge)-8px)] left-1/2 flex h-[300px] w-[min(100vw-2rem,880px)] -translate-x-1/2 overflow-hidden rounded-[28px] border-border bg-background/85 p-0 shadow-2xl backdrop-blur-xl max-sm:bottom-3 max-sm:h-[340px] max-sm:flex-col">
+    <Card className="nook-gallery pointer-events-auto fixed bottom-[calc(var(--edge)-8px)] left-1/2 flex h-[320px] w-[min(100vw-2rem,880px)] -translate-x-1/2 overflow-hidden rounded-[28px] border-border bg-background/85 p-0 shadow-2xl backdrop-blur-xl max-sm:bottom-3 max-sm:h-[340px] max-sm:flex-col">
       {/* the list, like the apps column */}
       <nav aria-label={t("gallery.list")} className="flex w-56 shrink-0 flex-col border-r border-border max-sm:w-full max-sm:border-r-0 max-sm:border-b">
         <div className="relative p-3 pb-2">
           <Search className="pointer-events-none absolute top-1/2 left-5 z-10 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("gallery.search")} aria-label={t("gallery.search")} className="h-8 pl-8 text-sm" />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 max-sm:flex max-sm:gap-1 max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:pb-2">
+        <div className="min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)] px-2 pb-8 max-sm:[mask-image:none] max-sm:flex max-sm:gap-1 max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:pb-2">
           {CATEGORIES.map((c) => {
             const items = WIDGETS.filter((w) => w.category === c.value && match(w));
             if (!items.length) return null;
@@ -91,14 +91,11 @@ export function WidgetGallery() {
 
       {/* the chosen widget, every size */}
       <section className="flex min-w-0 flex-1 flex-col p-5 max-sm:p-4" aria-label={t(`defs.${def.id}.name`)}>
-        <div className="flex items-baseline justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold">{t(`defs.${def.id}.name`)}</h2>
-            <p className="truncate text-xs text-muted-foreground">{t(`defs.${def.id}.desc`)}</p>
-          </div>
-          <p className="shrink-0 text-xs text-muted-foreground max-sm:hidden">{t("gallery.hint")}</p>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">{t(`defs.${def.id}.name`)}</h2>
+          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{t(`defs.${def.id}.desc`)}</p>
         </div>
-        <ul className="mt-5 flex min-h-0 flex-1 items-start gap-6 overflow-x-auto pt-2 pl-2 max-sm:mt-3 max-sm:gap-4">
+        <ul className="mt-4 flex min-h-0 flex-1 items-start gap-6 overflow-x-auto pt-2 pl-2 max-sm:mt-3 max-sm:gap-4">
           {def.sizes.map((k) => {
             const s = SIZES[k];
             // beside the clock / timer there may be no room for the bigger sizes
@@ -142,6 +139,7 @@ export function WidgetGallery() {
             );
           })}
         </ul>
+        <p className="mt-2 shrink-0 text-xs text-muted-foreground max-sm:hidden">{t("gallery.hint")}</p>
       </section>
     </Card>
   );

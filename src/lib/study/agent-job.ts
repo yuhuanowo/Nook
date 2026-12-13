@@ -4,6 +4,8 @@ import { langLine } from "@/lib/agent/prompt";
 import type { Artifact, Step } from "@/lib/agent/protocol";
 import { studyTools } from "@/lib/agent/study-tools";
 import { getFile, subjectNames } from "./library";
+import type { Lang } from "@/i18n/lang";
+import { code, StudyError, studyText } from "./codes";
 import { startJob, type JobCtx } from "./jobs";
 
 /*
@@ -26,9 +28,12 @@ export interface StudyJobSpec {
   subject?: string | null;
   /** the conversation's model (the worker writes in the same voice); default = the site's */
   model?: string;
+  /** the student's language when they asked (for the line the job leaves in the thread) */
+  lang?: Lang;
 }
 
-const WHAT: Record<JobKind, string> = { pack: "複習包", note: "筆記", quiz: "測驗" };
+const WHAT: Record<JobKind, string> = { pack: "複習包", note: "筆記", quiz: "測驗" }; // i18n: keep (the model reads it)
+const KIND: Record<JobKind, string> = { pack: "Pack", note: "Note", quiz: "Quiz" };
 const SAVE: Record<JobKind, string> = { pack: "save_pack", note: "save_note", quiz: "make_quiz" };
 
 const WORKER = `你是「窩 Nook」讀書夥伴的背景助手，替學生把他上傳的資料整理成一份成品。你在背景工作，學生不會即時看到你的文字，只會看到你存下的成品。
@@ -42,8 +47,8 @@ const WORKER = `你是「窩 Nook」讀書夥伴的背景助手，替學生把�
 export async function startStudyJob(userId: string, spec: StudyJobSpec): Promise<string> {
   // a file still being read (just uploaded) is waited for inside the job
   const files = (await Promise.all(spec.fileIds.slice(0, 12).map((id) => getFile(userId, id)))).filter((f): f is NonNullable<typeof f> => !!f && f.status !== "failed");
-  if (!files.length) throw new Error("沒有讀得到的檔案（資料夾是空的，或檔案讀取失敗了）");
-  const steps = [...files.map((f) => `讀「${f.name}」`), `寫${WHAT[spec.kind]}`, "存好"];
+  if (!files.length) throw new StudyError(code("noFiles"), "沒有讀得到的檔案（資料夾是空的，或檔案讀取失敗了）");
+  const steps = [...files.map((f) => code("stepReadFile", { name: f.name })), code(`stepWrite${KIND[spec.kind]}`), code("stepSave")];
   return startJob(userId, { kind: `study-${spec.kind}`, title: spec.title, threadId: spec.threadId, steps }, (ctx) => run(userId, spec, files, ctx));
 }
 
@@ -65,13 +70,17 @@ async function run(userId: string, spec: StudyJobSpec, files: { id: string; name
       const i = files.findIndex((f) => f.id === id);
       if (i >= 0 && !read.has(id)) {
         read.add(id);
-        void ctx.step(i, "done", s.summary);
+        const inp = s.input as { from?: number; to?: number };
+        const from = Math.max(1, inp.from ?? 1);
+        const to = Math.min(files[i].pages || Infinity, Math.max(from, inp.to ?? from + 4));
+        void ctx.step(i, "done", code("detailRead", { name: files[i].name, from, to }));
       }
       // once everything is read, the writing starts
       if (read.size === files.length) void ctx.step(writeStep, "running");
     } else if (s.name === SAVE[spec.kind] && s.status === "done") {
       void ctx.step(writeStep, "done");
-      void ctx.step(writeStep + 1, "done", s.summary);
+      const inp = s.input as { title?: string; questions?: number };
+      void ctx.step(writeStep + 1, "done", code(`detailSaved${KIND[spec.kind]}`, { title: inp.title ?? "", count: inp.questions ?? 0 }));
     }
   };
   const subjectIdOf = async (name?: string) => {
@@ -157,9 +166,9 @@ ${files.map((f) => `- ${f.name}（id: ${f.id}，${f.pages} 頁）`).join("\n")}
     clearTimeout(timer);
     if (total) await addCost(userId, total).catch(() => {});
   }
-  if (ctx.signal.aborted) throw new Error("停止了");
+  if (ctx.signal.aborted) throw new StudyError(code("stopped"), "停止了");
   const made = artifact as Artifact | null;
-  if (!made) throw new Error(`沒有寫出${WHAT[spec.kind]}（模型沒有存檔就結束了）`);
+  if (!made) throw new StudyError(code(`noOutput${KIND[spec.kind]}`), `沒有寫出${WHAT[spec.kind]}（模型沒有存檔就結束了）`);
   await finish(userId, spec, made, files.length, model);
   return { artifact: made };
 }
@@ -168,8 +177,11 @@ ${files.map((f) => `- ${f.name}（id: ${f.id}，${f.pages} 頁）`).join("\n")}
 async function finish(userId: string, spec: StudyJobSpec, a: Artifact, n: number, model: string) {
   if (!spec.threadId) return;
   const [{ addMessage, ensureThread }, { findSession }] = await Promise.all([import("@/lib/agent/threads"), import("@/lib/agent/session")]);
-  const text = `背景工作完成：把 ${n} 份資料整理成${WHAT[spec.kind]}「${a.title}」。`;
+  const { userLang } = await import("@/i18n/server");
+  // what the student reads, in the language they asked in (else their room's); the live session gets the Chinese line
+  const shown = studyText(spec.lang ?? (await userLang(userId)), code(`jobDone${KIND[spec.kind]}`, { count: n, title: a.title }));
+  const text = `背景工作完成：把 ${n} 份資料整理成${WHAT[spec.kind]}「${a.title}」。`; // i18n: keep
   await ensureThread(userId, spec.threadId);
-  await addMessage(userId, spec.threadId, { id: randomUUID(), role: "assistant", text, createdAt: Date.now(), data: { artifacts: [a], state: "complete", model } });
+  await addMessage(userId, spec.threadId, { id: randomUUID(), role: "assistant", text: shown, createdAt: Date.now(), data: { artifacts: [a], state: "complete", model } });
   findSession({ userId, threadId: spec.threadId })?.append(`（${text}id: ${a.id}）`);
 }

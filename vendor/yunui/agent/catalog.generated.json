@@ -6374,6 +6374,68 @@
     },
     {
       "entry": ".",
+      "name": "SegmentedMultiSelect",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/primitives/segmented-select.tsx",
+      "declarationFile": "dist/index.d.ts",
+      "import": "import { SegmentedMultiSelect } from \"@yuhuanowo/yunui\";",
+      "description": "Like `SegmentedSelect`, but any number of segments can be on (days of the week, filters). Same look as the\nsingle choice: the ones that are on take the full-strength foreground outline.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "<T = string>({ options, value, onChange, label, className, disabled, }: SegmentedMultiSelectProps<T>): JSX.Element",
+      "props": "SegmentedMultiSelectProps<T>",
+      "propsFields": [
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/primitives/segmented-select.tsx"
+        },
+        {
+          "name": "disabled",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "",
+          "source": "src/primitives/segmented-select.tsx"
+        },
+        {
+          "name": "label",
+          "required": false,
+          "type": "string | undefined",
+          "description": "Accessible name for the group, e.g. \"Repeat on\".",
+          "source": "src/primitives/segmented-select.tsx"
+        },
+        {
+          "name": "onChange",
+          "required": true,
+          "type": "(value: T[]) => void",
+          "description": "",
+          "source": "src/primitives/segmented-select.tsx"
+        },
+        {
+          "name": "options",
+          "required": true,
+          "type": "SegmentedOption<T>[]",
+          "description": "",
+          "source": "src/primitives/segmented-select.tsx"
+        },
+        {
+          "name": "value",
+          "required": true,
+          "type": "T[]",
+          "description": "The values currently on (controlled).",
+          "source": "src/primitives/segmented-select.tsx"
+        }
+      ]
+    },
+    {
+      "entry": ".",
       "name": "SegmentedOption",
       "kind": "type",
       "typeOnly": true,
@@ -27162,7 +27224,7 @@
           "route": "/docs"
         }
       },
-      "signature": "({ title, description, control, className }: SettingRowProps): JSX.Element",
+      "signature": "({ title, description, control, stack, className }: SettingRowProps): JSX.Element",
       "props": "SettingRowProps",
       "propsFields": [
         {
@@ -27184,6 +27246,13 @@
           "required": false,
           "type": "ReactNode",
           "description": "",
+          "source": "src/patterns/setting-row.tsx"
+        },
+        {
+          "name": "stack",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "On narrow screens, put the control under the text instead of squeezing the description beside it.",
           "source": "src/patterns/setting-row.tsx"
         },
         {
@@ -27230,6 +27299,13 @@
           "required": false,
           "type": "ReactNode",
           "description": "",
+          "source": "src/patterns/setting-row.tsx"
+        },
+        {
+          "name": "stack",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "On narrow screens, put the control under the text instead of squeezing the description beside it.",
           "source": "src/patterns/setting-row.tsx"
         },
         {

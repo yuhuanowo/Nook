@@ -82,25 +82,16 @@ describe("messages/*.json", () => {
  * function with `i18n: keep-block` on the line before it.
  */
 const ALLOW: string[] = [
-  // stays Chinese for now: the admin console (another owner)
-  "src/app/admin/",
-  "src/features/admin/",
-  "src/lib/admin/",
   // the companion's prompts are written in Chinese and carry a per-language line instead (C5, companion pass)
   "src/lib/agent/",
   // ---- not yet extracted (C5 passes still to come) ----
-  "src/app/api/admin/companion/settings/route.ts",
   "src/instrumentation.ts",
   "src/lib/auth/server.ts",
   "src/lib/db/migrate.ts",
   "src/lib/db/sync-client.ts",
   "src/lib/study/agent-job.ts",
   "src/lib/study/extract.ts",
-  "src/lib/study/items.ts",
-  "src/lib/study/jobs.ts",
-  "src/lib/study/library.ts",
   "src/lib/study/ocr.ts",
-  "src/lib/study/sources.ts",
 ];
 
 const ROOT = join(__dirname, "..", "..");

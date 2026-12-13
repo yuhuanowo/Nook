@@ -353,7 +353,7 @@ function StartMusic({ size }: { size: SizeKey }) {
   const choices = [
     { key: "gen", label: tt("music.generate"), Icon: Sparkles, go: () => void startSource("generative") },
     { key: "yt", label: tt("music.lofi"), Icon: Radio, go: () => void startSource("youtube") },
-    { key: "sp", label: spotify ? tt("music.yourSpotify") : tt("music.connectSpotify"), Icon: ListMusic, go: openSpotify },
+    { key: "sp", label: spotify ? tt("music.yourSpotify") : tt("music.connectSpotify"), short: tt("music.spotifyShort"), Icon: ListMusic, go: openSpotify },
   ];
   if (size === "s")
     return (
@@ -384,14 +384,14 @@ function StartMusic({ size }: { size: SizeKey }) {
           ))}
         </ul>
       )}
-      <div className="nook-empty mt-auto">
+      <div className="nook-empty my-auto">
         <p className="text-sm font-semibold">{tt("music.startTitle")}</p>
         {size === "l" && <Meta>{tt("music.startHint")}</Meta>}
         <div className="nook-widget-ctl mt-2 grid grid-cols-3 gap-1.5">
           {choices.map((c) => (
-            <Button key={c.key} size="sm" variant="secondary" className="h-9 min-w-0 gap-1.5 px-2 text-xs" onClick={c.go}>
+            <Button key={c.key} size="sm" variant="secondary" className="h-9 min-w-0 gap-1.5 px-2 text-xs" onClick={c.go} title={c.label}>
               <c.Icon className="size-4 shrink-0" />
-              <span className="truncate">{c.label}</span>
+              <span className="truncate">{c.short ?? c.label}</span>
             </Button>
           ))}
         </div>

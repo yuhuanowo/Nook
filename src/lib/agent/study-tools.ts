@@ -4,6 +4,8 @@ import type { QuizQuestion } from "@/lib/db/schema";
 import { getItem, lastAttempt, listItems, listMistakes, saveDoc, saveQuiz } from "@/lib/study/items";
 import { listFiles, readPages, searchLibrary, subjectNames } from "@/lib/study/library";
 import { listSources, saveSource, sourceText } from "@/lib/study/sources";
+import { errorText } from "@/i18n/errors";
+import { code, StudyError, studyText } from "@/lib/study/codes";
 import type { Artifact, Step } from "./protocol";
 
 /*
@@ -45,7 +47,13 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
           status: f.status === "processing" ? "讀取中" : f.status === "failed" ? `讀不出來：${f.error ?? ""}` : "可以讀",
           ocrPages: f.pageInfo.filter((x) => x.method === "ocr").length,
         }));
-        ctx.step({ id: ctx.callId("list_materials"), name: "list_materials", status: "done", input: a, summary: `${a.subject ?? "全部"} · ${files.length} 個檔案` });
+        ctx.step({
+          id: ctx.callId("list_materials"),
+          name: "list_materials",
+          status: "done",
+          input: a,
+          summary: a.subject ? code("stepListMaterials", { subject: a.subject, count: files.length }) : code("stepListMaterialsAll", { count: files.length }),
+        });
         return ctx.say(files.length ? files : "資料夾是空的。請學生在「資料」面板上傳講義、投影片或筆記照片。");
       },
       { annotations: { readOnlyHint: true } },
@@ -58,10 +66,10 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
         try {
           const from = a.from ?? 1;
           const r = await readPages(ownerId, a.id, from, Math.max(from, a.to ?? from + 4));
-          ctx.step({ id: ctx.callId("read_material"), name: "read_material", status: "done", input: a, summary: `${r.file.name} · 第 ${r.from}–${r.to} 頁` });
+          ctx.step({ id: ctx.callId("read_material"), name: "read_material", status: "done", input: a, summary: code("stepReadMaterial", { name: r.file.name, from: r.from, to: r.to }) });
           return ctx.say(r);
         } catch (e) {
-          ctx.step({ id: ctx.callId("read_material"), name: "read_material", status: "error", input: a, summary: "找不到檔案" });
+          ctx.step({ id: ctx.callId("read_material"), name: "read_material", status: "error", input: a, summary: code("stepNoFile") });
           return ctx.say({ error: e instanceof Error ? e.message : "讀不到" }, true);
         }
       },
@@ -77,7 +85,7 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
         const r = await searchLibrary(ownerId, a.query, { subjectId: a.subject ? (sid ?? "__none__") : undefined, limit: 6 });
         // kept web pages the answer may lean on: cited under the reply
         for (const h of r.hits) if (h.url) ctx.cite?.(h.url, h.name);
-        ctx.step({ id: ctx.callId("search_materials"), name: "search_materials", status: "done", input: a, summary: `${a.query} · ${r.hits.length} 段` });
+        ctx.step({ id: ctx.callId("search_materials"), name: "search_materials", status: "done", input: a, summary: code("stepSearchMaterials", { query: a.query, count: r.hits.length }) });
         return ctx.say(r.hits.length ? r : "資料夾裡沒有找到相關的內容。");
       },
       { annotations: { readOnlyHint: true } },
@@ -90,7 +98,7 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
         const sid = await subjectIdOf(a.subject);
         const it = await saveDoc(ownerId, { kind: "note", title: a.title, body: a.markdown, subjectId: sid, sources: a.sources, threadId: ctx.threadId });
         ctx.artifact({ kind: "note", id: it.id, title: it.title, subject: a.subject ?? null });
-        ctx.step({ id: ctx.callId("save_note"), name: "save_note", status: "done", input: { title: a.title, subject: a.subject }, summary: `存了筆記「${it.title}」` });
+        ctx.step({ id: ctx.callId("save_note"), name: "save_note", status: "done", input: { title: a.title, subject: a.subject }, summary: code("stepSavedNote", { title: it.title }) });
         return ctx.say({ saved: true, id: it.id, note: "學生在對話裡看得到這份筆記，不用把全文再貼一次。" });
       },
     ),
@@ -102,7 +110,7 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
         const sid = await subjectIdOf(a.subject);
         const it = await saveDoc(ownerId, { kind: "pack", title: a.title, body: a.markdown, subjectId: sid, sources: a.sources, threadId: ctx.threadId });
         ctx.artifact({ kind: "pack", id: it.id, title: it.title, subject: a.subject ?? null });
-        ctx.step({ id: ctx.callId("save_pack"), name: "save_pack", status: "done", input: { title: a.title, subject: a.subject }, summary: `存了複習包「${it.title}」` });
+        ctx.step({ id: ctx.callId("save_pack"), name: "save_pack", status: "done", input: { title: a.title, subject: a.subject }, summary: code("stepSavedPack", { title: it.title }) });
         return ctx.say({ saved: true, id: it.id, note: "學生在對話裡看得到、能匯出成 Markdown 或 PDF，不用把全文再貼一次。" });
       },
     ),
@@ -139,10 +147,16 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
           });
           const n = it.questions?.length ?? 0;
           ctx.artifact({ kind: "quiz", id: it.id, title: it.title, count: n, subject: a.subject ?? null });
-          ctx.step({ id: ctx.callId("make_quiz"), name: "make_quiz", status: "done", input: { title: a.title, subject: a.subject, questions: n }, summary: `出了 ${n} 題「${it.title}」` });
+          ctx.step({
+            id: ctx.callId("make_quiz"),
+            name: "make_quiz",
+            status: "done",
+            input: { title: a.title, subject: a.subject, questions: n },
+            summary: code("stepMadeQuiz", { count: n, title: it.title }),
+          });
           return ctx.say({ saved: true, id: it.id, questions: n, note: "測驗已經顯示給學生作答。只要簡短介紹，不要寫出題目或答案。" });
         } catch (e) {
-          ctx.step({ id: ctx.callId("make_quiz"), name: "make_quiz", status: "error", input: { title: a.title }, summary: "題目格式不對" });
+          ctx.step({ id: ctx.callId("make_quiz"), name: "make_quiz", status: "error", input: { title: a.title }, summary: code("stepBadQuiz") });
           return ctx.say({ error: e instanceof Error ? e.message : "題目格式不對" }, true);
         }
       },
@@ -154,7 +168,7 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
       async (a) => {
         const sid = a.subject ? await subjectIdOf(a.subject) : undefined;
         const items = await listItems(ownerId, { kind: a.kind, subjectId: a.subject ? sid : undefined });
-        ctx.step({ id: ctx.callId("list_study_items"), name: "list_study_items", status: "done", input: a, summary: `${items.length} 份` });
+        ctx.step({ id: ctx.callId("list_study_items"), name: "list_study_items", status: "done", input: a, summary: code("stepItems", { count: items.length }) });
         return ctx.say(
           items.map((i) => ({
             id: i.id,
@@ -193,7 +207,7 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
       async (a) => {
         const sid = a.subject ? await subjectIdOf(a.subject) : undefined;
         const ms = await listMistakes(ownerId, { subjectId: a.subject ? sid : undefined, limit: 30 });
-        ctx.step({ id: ctx.callId("get_mistakes"), name: "get_mistakes", status: "done", input: a, summary: `${ms.length} 題` });
+        ctx.step({ id: ctx.callId("get_mistakes"), name: "get_mistakes", status: "done", input: a, summary: code("stepMistakes", { count: ms.length }) });
         return ctx.say(
           ms.map((m) => ({
             prompt: m.question.prompt,
@@ -221,7 +235,11 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
           ctx.step({ id, name: "save_source", status: "done", input: a, summary: `${src.title} · ${src.domain}` });
           return ctx.say({ saved: true, id: src.id, title: src.title, chars: src.chars });
         } catch (e) {
-          ctx.step({ id, name: "save_source", status: "error", input: a, summary: e instanceof Error ? e.message : "存不了" });
+          // the step is what the student sees (their language); the result below is what the model reads
+          const { userLang } = await import("@/i18n/server");
+          const lang = await userLang(ownerId);
+          const shown = e instanceof StudyError ? studyText(lang, e.text) : typeof (e as { key?: unknown })?.key === "string" ? errorText(lang, e) : studyText(lang, code("cantKeep"));
+          ctx.step({ id, name: "save_source", status: "error", input: a, summary: shown });
           return ctx.say({ error: e instanceof Error ? e.message : "存不了" }, true);
         }
       },
@@ -233,7 +251,7 @@ export function studyTools(ownerId: string, ctx: StudyToolCtx) {
       async (a) => {
         const sid = a.subject ? await subjectIdOf(a.subject) : undefined;
         const list = await listSources(ownerId, a.subject ? (sid ?? "__none__") : undefined);
-        ctx.step({ id: ctx.callId("list_sources"), name: "list_sources", status: "done", input: a, summary: `${list.length} 個來源` });
+        ctx.step({ id: ctx.callId("list_sources"), name: "list_sources", status: "done", input: a, summary: code("stepSources", { count: list.length }) });
         return ctx.say(list.map((x) => ({ id: x.id, title: x.title, url: x.url, note: x.note, savedAt: new Date(x.createdAt).toISOString().slice(0, 10) })));
       },
       { annotations: { readOnlyHint: true } },

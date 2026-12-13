@@ -15,13 +15,14 @@ const OPTIONS: { value: Lang; label: string }[] = [
 export function LanguageRow() {
   const t = useTranslations("settings");
   const lang = useRoomPrefs((s) => s.lang);
+  // the help sits in the row beside the control (not under the card), so the list that opens never lands on top of it
   return (
     <SettingRow
       title={t("look.language")}
+      description={t("look.languageHint")}
       control={
         <LanguageSwitcher variant="pill" align="right" label={t("look.language")} locales={OPTIONS} currentLocale={lang} onChange={(v) => isLang(v) && useRoomPrefs.getState().set({ lang: v })} />
       }
-      className="max-sm:flex-wrap"
     />
   );
 }

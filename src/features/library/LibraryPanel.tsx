@@ -17,6 +17,7 @@ import {
   MoreHorizontal,
   NotebookPen,
   Presentation,
+  ScanText,
   Search,
   Sparkles,
   Trash2,
@@ -109,6 +110,7 @@ export function LibraryPanel() {
 
 function Folders() {
   const t = useTranslations("library");
+  const ts = useTranslations("study") as unknown as (key: string, values?: Record<string, string | number>) => string;
   const tl = t as unknown as LibT;
   const [tab, setTab] = useState<"files" | "notes" | "quizzes" | "mistakes" | "sources">("files");
   const { lib, jobs, error, refresh } = useLibrary(true);
@@ -147,9 +149,13 @@ function Folders() {
   };
 
   const usedPct = lib ? Math.min(100, (lib.used / lib.limits.total) * 100) : 0;
+  // a little used must still show a sliver of bar
+  const shownPct = lib && lib.used > 0 ? Math.max(usedPct, 2) : usedPct;
+  const ocrName = lib?.can.ocrModel ?? t("footer.modelFallback");
 
   return (
-    <div className="flex flex-col">
+    // a floor on the height keeps the bottom-anchored header where it is as the tabs change
+    <div className="flex min-h-[min(30rem,62dvh)] flex-col">
       <PanelHeader
         title={t("title")}
         tabs={{
@@ -255,20 +261,21 @@ function Folders() {
 
           {lib && (
             <div className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
-              <div className="flex items-center justify-end gap-1.5">
-                <Badge variant="outline" className="text-[10.5px]">
-                  {lib.can.semantic ? t("footer.semantic") : t("footer.keyword")}
-                </Badge>
-                <Badge
-                  variant="outline"
-                  className="text-[10.5px]"
-                  title={lib.can.ocr === "model" ? t("footer.ocrModelTitle", { model: lib.can.ocrModel ?? t("footer.modelFallback") }) : t("footer.ocrLocalTitle")}
+              <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                <span className="inline-flex items-center gap-1.5" title={lib.can.semantic ? ts("statusSemanticTitle") : ts("statusKeywordTitle")}>
+                  {lib.can.semantic ? <Sparkles className="size-3.5" aria-hidden /> : <Search className="size-3.5" aria-hidden />}
+                  {lib.can.semantic ? ts("statusSemantic") : ts("statusKeyword")}
+                </span>
+                <span
+                  className="inline-flex items-center gap-1.5"
+                  title={lib.can.ocr === "model" ? ts("statusOcrModelTitle", { model: ocrName }) : ts("statusOcrLocalTitle")}
                 >
-                  {lib.can.ocr === "model" ? t("footer.byModel") : t("footer.byLocal")}
-                </Badge>
+                  <ScanText className="size-3.5" aria-hidden />
+                  {lib.can.ocr === "model" ? ts("statusOcrModel", { model: ocrName }) : ts("statusOcrLocal")}
+                </span>
               </div>
-              <MetricBar icon={false} label={t("footer.usage")} value={<span className="text-xs tabular-nums">{`${fmtSize(lib.used)} / ${fmtSize(lib.limits.total)}`}</span>} percentage={usedPct} />
-              {!lib.can.transcribe && <p>{t("footer.noAudio")}</p>}
+              <MetricBar icon={false} label={t("footer.usage")} value={<span className="text-xs tabular-nums">{`${fmtSize(lib.used)} / ${fmtSize(lib.limits.total)}`}</span>} percentage={shownPct} />
+              {!lib.can.transcribe && <p>{ts("noAudioNow")}</p>}
             </div>
           )}
         </>

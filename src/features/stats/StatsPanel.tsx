@@ -136,7 +136,7 @@ export function StatsPanel({ className }: { className?: string }) {
         </SettingsGroup>
         <SettingsGroup title={tt("notes")}>
           {data.notes.length === 0 ? (
-            <p className="py-4 text-sm text-muted-foreground">{tt("notesHint")}</p>
+            <p className="grid min-h-40 place-items-center py-4 text-sm text-muted-foreground">{tt("notesHint")}</p>
           ) : (
             <ul className="flex flex-col gap-2 py-4 text-sm">
               {data.notes.map((n) => (

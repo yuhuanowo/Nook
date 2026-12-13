@@ -5,6 +5,7 @@ import { getServerDb } from "@/lib/db/server";
 import { studyBlobs, studyChunks, studyFiles, studyItems, studySources, subjects } from "@/lib/db/schema";
 import { cosine, embed } from "./embed";
 import { chunk, kindOf, MAX_FILE, MAX_TOTAL, readDoc, readPdf, readSlides, readText, toJpeg, type Kind, type Page } from "./extract";
+import { code, StudyError } from "./codes";
 import { startJob } from "./jobs";
 import { localOcr } from "./local-ocr";
 import { ocrPage, type OcrResult } from "./ocr";
@@ -68,10 +69,11 @@ export async function usedBytes(userId: string): Promise<number> {
 /** Store an upload and start reading it. Returns the file row (status "processing") at once. */
 export async function addFile(userId: string, input: { name: string; mime: string; bytes: Buffer; subjectId: string | null; threadId?: string | null }): Promise<StudyFile> {
   const kind = kindOf(input.name, input.mime);
-  if (!kind) throw new LibraryError("unsupported", "只收 PDF、PowerPoint（.pptx）、Word（.docx）、圖片、文字檔和錄音");
-  if (input.bytes.length > MAX_FILE) throw new LibraryError("too-big", `檔案太大了（上限 ${MAX_FILE / 1024 / 1024} MB）`);
-  if ((await usedBytes(userId)) + input.bytes.length > MAX_TOTAL) throw new LibraryError("full", `資料夾滿了（每人 ${MAX_TOTAL / 1024 / 1024} MB），先刪掉一些舊檔案`);
-  if (kind === "audio" && !(await roleModel("transcription"))) throw new LibraryError("no-asr", "閘道還沒有語音辨識模型，錄音沒辦法轉成文字");
+  // the messages below are for the logs; the route words the refusal from `code` (_errors.ts)
+  if (!kind) throw new LibraryError("unsupported", "unsupported file type");
+  if (input.bytes.length > MAX_FILE) throw new LibraryError("too-big", `file too big (max ${MAX_FILE / 1024 / 1024} MB)`);
+  if ((await usedBytes(userId)) + input.bytes.length > MAX_TOTAL) throw new LibraryError("full", `folder full (max ${MAX_TOTAL / 1024 / 1024} MB per person)`);
+  if (kind === "audio" && !(await roleModel("transcription"))) throw new LibraryError("no-asr", "the gateway has no transcription model");
   const id = randomUUID();
   const now = Date.now();
   const db = getServerDb();
@@ -79,10 +81,10 @@ export async function addFile(userId: string, input: { name: string; mime: strin
     .insert(studyFiles)
     .values({ id, userId, subjectId: input.subjectId, name: input.name.slice(0, 200), mime: input.mime || "application/octet-stream", kind, size: input.bytes.length, createdAt: now, updatedAt: now });
   await db.insert(studyBlobs).values({ fileId: id, bytes: input.bytes });
-  const jobId = await startJob(userId, { kind: "ingest", title: `讀取「${input.name}」`, threadId: input.threadId, steps: ["讀取文字"] }, (ctx) =>
+  const jobId = await startJob(userId, { kind: "ingest", title: code("ingestTitle", { name: input.name }), threadId: input.threadId, steps: [code("stepRead")] }, (ctx) =>
     ingest(userId, id, kind, input.bytes, input.mime, ctx).catch(async (e) => {
       // whatever went wrong, the file must not stay "reading" forever
-      const msg = ctx.signal.aborted ? "停止了" : e instanceof Error && !e.message.startsWith("讀不出") ? `讀取失敗（${e.message.slice(0, 80)}）` : String(e instanceof Error ? e.message : e);
+      const msg = ctx.signal.aborted ? code("stopped") : e instanceof StudyError ? e.text : readFailed(e);
       await db.update(studyFiles).set({ status: "failed", error: msg, updatedAt: Date.now() }).where(eq(studyFiles.id, id));
       throw e;
     }),
@@ -91,13 +93,16 @@ export async function addFile(userId: string, input: { name: string; mime: strin
   return (await getFile(userId, id))!;
 }
 
+/** What to store when reading a file broke: the reason when there is one (an error's own text is English or code). */
+const readFailed = (e: unknown) => (e instanceof Error && e.message ? code("readFailed", { reason: e.message.slice(0, 80) }) : code("readFailedPlain"));
+
 type Ctx = Parameters<Parameters<typeof startJob>[2]>[0];
 
 async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer, mime: string, ctx: Ctx) {
   const db = getServerDb();
   const fail = async (msg: string) => {
     await db.update(studyFiles).set({ status: "failed", error: msg, updatedAt: Date.now() }).where(eq(studyFiles.id, fileId));
-    throw new Error(msg);
+    throw new StudyError(msg, "could not read the file");
   };
   await ctx.step(0, "running");
   let pages: Page[];
@@ -115,16 +120,16 @@ async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer,
                 ? [{ page: 1, text: "", image: { data: await toJpeg(bytes), mime: "image/jpeg" } }]
                 : [];
   } catch (e) {
-    return fail(`讀不出這個檔案（${e instanceof Error ? e.message.slice(0, 80) : "格式不對"}）`);
+    return fail((e instanceof Error && e.message ? code("cantRead", { reason: e.message.slice(0, 80) }) : code("cantReadFormat")));
   }
   if (kind === "audio") pages = await transcribe(bytes, mime);
   const scans = pages.filter((p) => p.image);
-  const labels = ["讀取文字", ...scans.map((p) => (kind === "image" ? "辨識圖片" : `辨識第 ${p.page} 頁`)), "建立搜尋索引"];
+  const labels = [code("stepRead"), ...scans.map((p) => (kind === "image" ? code("stepOcrImage") : code("stepOcrPage", { page: p.page }))), code("stepIndex")];
   await ctx.setSteps(
     labels.map((label, i) => ({
       label,
       state: i === 0 ? "done" : "pending",
-      ...(i === 0 ? { detail: scans.length ? `${pages.length - scans.length} 頁有文字，${scans.length} 頁要辨識` : `${pages.length} 頁` } : {}),
+      ...(i === 0 ? { detail: scans.length ? code("detailMixed", { text: pages.length - scans.length, scans: scans.length }) : code("detailPages", { pages: pages.length }) } : {}),
     })),
   );
 
@@ -144,7 +149,7 @@ async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer,
         r = await ocrPage(p.image!, { model: vision, signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(120_000)]) });
         if (!r.markdown) r = null;
       } catch (e) {
-        why = e instanceof Error && /429|rate|limit/i.test(e.message) ? "模型限流" : "模型沒回應";
+        why = e instanceof Error && /429|rate|limit/i.test(e.message) ? "LocalRate" : "LocalSilent";
         // two misses in a row: stop asking the model for this file
         if (k > 0 && info.at(-1)?.engine === "local") vision = null;
       }
@@ -155,14 +160,14 @@ async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer,
         r = await localOcr(p.image!);
       } catch (e) {
         info.push({ page: p.page, method: "ocr", engine, confidence: 0, chars: 0 });
-        await ctx.step(1 + k, "failed", e instanceof Error ? e.message.slice(0, 80) : "辨識失敗");
+        await ctx.step(1 + k, "failed", code("ocrFailed"));
         continue;
       }
     }
     p.text = r.markdown;
     info.push({ page: p.page, method: "ocr", engine, ...(engine === "model" ? { model: vision! } : {}), confidence: r.confidence, chars: r.markdown.length });
-    const what = engine === "local" ? `本機辨識${why ? `（${why}）` : ""}` : r.kind === "handwritten" ? "手寫" : r.kind === "mixed" ? "印刷＋手寫" : "印刷";
-    await ctx.step(1 + k, r.markdown ? "done" : "failed", `${what} · 把握 ${Math.round(r.confidence * 100)}%`);
+    const what = engine === "local" ? why || "Local" : r.kind === "handwritten" ? "Handwritten" : r.kind === "mixed" ? "Mixed" : "Printed";
+    await ctx.step(1 + k, r.markdown ? "done" : "failed", code(`ocr${what}`, { pct: Math.round(r.confidence * 100) }));
   }
   for (const p of pages) if (!p.image) info.push({ page: p.page, method: kind === "audio" ? "transcript" : "text", chars: p.text.length });
   info.sort((a, b) => a.page - b.page);
@@ -176,7 +181,7 @@ async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer,
   await db.delete(studyChunks).where(eq(studyChunks.fileId, fileId));
   for (let i = 0; i < rows.length; i += 200)
     await db.insert(studyChunks).values(rows.slice(i, i + 200).map((r, j) => ({ ...r, subjectId: file?.subjectId ?? null, embedding: vec?.vectors[i + j] ?? null, embedModel: vec?.model ?? null })));
-  await ctx.step(last, "done", vec ? `${rows.length} 段 · 語意搜尋` : `${rows.length} 段 · 關鍵字搜尋`);
+  await ctx.step(last, "done", vec ? code("indexSemantic", { count: rows.length }) : code("indexKeyword", { count: rows.length }));
 
   const chars = pages.reduce((n, p) => n + p.text.length, 0);
   const unread = info.filter((x) => x.method === "ocr" && !x.chars).length;
@@ -184,7 +189,7 @@ async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer,
     .update(studyFiles)
     .set({
       status: chars ? "ready" : "failed",
-      error: chars ? (unread ? `${unread} 頁沒辨識成功` : null) : "這個檔案裡沒有讀得到的文字",
+      error: chars ? (unread ? code("unread", { count: unread }) : null) : code("noText"),
       pages: pages.length,
       chars,
       pageInfo: info,
@@ -203,7 +208,7 @@ async function transcribe(bytes: Buffer, mime: string): Promise<Page[]> {
   form.append("model", model);
   form.append("file", new Blob([new Uint8Array(bytes)], { type: mime || "audio/mpeg" }), "lecture");
   const r = await fetch(`${gatewayBase()}/v1/audio/transcriptions`, { method: "POST", headers: gatewayHeaders(), body: form, signal: AbortSignal.timeout(10 * 60_000) });
-  if (!r.ok) throw new Error(`語音辨識失敗（${r.status}）`);
+  if (!r.ok) throw new Error(`transcription failed (${r.status})`);
   const j = (await r.json()) as { text?: string };
   return readText(Buffer.from(j.text ?? ""));
 }
@@ -236,7 +241,7 @@ export async function fileBytes(userId: string, id: string): Promise<{ file: Stu
 /** Pages `from`..`to` (1-based, inclusive) of a file's text, capped so a tool result stays readable. */
 export async function readPages(userId: string, id: string, from = 1, to = from + 4, maxChars = 12_000) {
   const file = await getFile(userId, id);
-  if (!file) throw new LibraryError("not-found", "找不到這個檔案");
+  if (!file) throw new LibraryError("not-found", "file not found");
   const rows = await getServerDb()
     .select({ page: studyChunks.page, ord: studyChunks.ord, text: studyChunks.text })
     .from(studyChunks)
@@ -247,6 +252,7 @@ export async function readPages(userId: string, id: string, from = 1, to = from 
   let out = "";
   let lastPage = from - 1;
   for (const [page, parts] of [...pages.entries()].sort((a, b) => a[0] - b[0])) {
+    // i18n: keep (the model reads this)
     const block = `--- 第 ${page} 頁 ---\n${parts.join("\n")}\n`;
     if (out && out.length + block.length > maxChars) break;
     out += block.slice(0, maxChars);
@@ -372,9 +378,9 @@ export async function retryFile(userId: string, id: string): Promise<boolean> {
   const db = getServerDb();
   await db.delete(studyChunks).where(eq(studyChunks.fileId, id));
   await db.update(studyFiles).set({ status: "processing", error: null, updatedAt: Date.now() }).where(eq(studyFiles.id, id));
-  const jobId = await startJob(userId, { kind: "ingest", title: `重新讀取「${file.name}」`, steps: ["讀取文字"] }, (ctx) =>
+  const jobId = await startJob(userId, { kind: "ingest", title: code("reingestTitle", { name: file.name }), steps: [code("stepRead")] }, (ctx) =>
     ingest(userId, id, file.kind as Kind, bytes, file.mime, ctx).catch(async (e) => {
-      const msg = ctx.signal.aborted ? "停止了" : String(e instanceof Error ? e.message : e).slice(0, 120);
+      const msg = ctx.signal.aborted ? code("stopped") : e instanceof StudyError ? e.text : readFailed(e);
       await db.update(studyFiles).set({ status: "failed", error: msg, updatedAt: Date.now() }).where(eq(studyFiles.id, id));
       throw e;
     }),

@@ -16,8 +16,7 @@ export async function POST(req: Request) {
   const user = await studyUser();
   if (user instanceof Response) return user;
   const b = (await req.json().catch(() => ({}))) as { subjectId?: string | null };
-  const quiz = await quizFromMistakes(user.id, { subjectId: b.subjectId, n: 10 });
-  return quiz
-    ? Response.json({ quiz: { id: quiz.id, title: quiz.title, count: quiz.questions?.length ?? 0 } })
-    : Response.json({ error: apiMessage(await requestLang(req), "study.mistakesEmpty") }, { status: 404 });
+  const lang = await requestLang(req);
+  const quiz = await quizFromMistakes(user.id, { subjectId: b.subjectId, n: 10, lang });
+  return quiz ? Response.json({ quiz: { id: quiz.id, title: quiz.title, count: quiz.questions?.length ?? 0 } }) : Response.json({ error: apiMessage(lang, "study.mistakesEmpty") }, { status: 404 });
 }

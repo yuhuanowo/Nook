@@ -1,4 +1,9 @@
 {
+  "notFound": {
+    "title": "找不到這個頁面",
+    "description": "連結可能打錯了，或是它指向的房間、文件已經不在了。",
+    "home": "回到房間"
+  },
   "account": {
     "login": {
       "title": "登入或註冊",
@@ -31,7 +36,9 @@
         "USER_ALREADY_EXISTS": "這個信箱已經註冊過了，直接登入就好。",
         "PASSWORD_TOO_SHORT": "密碼至少要 8 個字。",
         "INVALID_EMAIL": "信箱格式不對。"
-      }
+      },
+      "emailRequired": "請輸入電子郵件。",
+      "passwordRequired": "請輸入密碼。"
     },
     "pane": {
       "loading": "載入帳號",
@@ -88,7 +95,9 @@
       "deleteRelogin": "可能要重新登入後再試。",
       "deleted": "帳號已刪除",
       "deleteConfirm": "確定刪除",
-      "deleteButton": "刪除"
+      "deleteButton": "刪除",
+      "devicesAll": "顯示全部（{n}）",
+      "devicesFewer": "收合"
     }
   },
   "palette": {
@@ -614,8 +623,10 @@
       "oldNook": "Nook 之前建的「窩 Nook」行事曆已經用不到了。",
       "oldNookDeleted": "已刪除「窩 Nook」行事曆",
       "deleteFailed": "沒有刪掉",
-      "deleteIt": "刪除它"
-    }
+      "deleteIt": "刪除它",
+      "footerNoGoogleUser": "這個網站還沒設定 Google 行事曆。"
+    },
+    "notSetUp": "這個網站還沒設定"
   },
   "settings": {
     "title": "設定",
@@ -861,7 +872,9 @@
       "by": "，{author}",
       "radio": "電台",
       "radioDesc": "Lofi Girl（YouTube 嵌入）",
-      "shaders": "生成的背景"
+      "shaders": "生成的背景",
+      "byPermission": "經作者同意使用（非商業、需標示作者）",
+      "shadersBy": "由 Paper Shaders 驅動"
     }
   },
   "common": {
@@ -1301,6 +1314,7 @@
       "lofi": "Lofi 電台",
       "yourSpotify": "你的 Spotify",
       "connectSpotify": "連 Spotify",
+      "spotifyShort": "Spotify",
       "title": "正在播放",
       "idle": "沒在播放",
       "recent": "最近播過",
@@ -1904,7 +1918,8 @@
     "removePin": "拿掉「{text}」",
     "pinPlaceholder": "寫一句話",
     "pinLabel": "釘選的話",
-    "pin": "釘上"
+    "pin": "釘上",
+    "repeatOn": "重複的日子"
   },
   "tasks": {
     "subjects": {
@@ -2537,6 +2552,17 @@
       "fallback": {
         "vision": "本機辨識（Tesseract）"
       }
+    },
+    "admin": {
+      "userNotFound": "找不到這個使用者",
+      "cantSuspendSelf": "不能停用自己的帳號",
+      "cantChangeOwnRole": "不能改自己的角色",
+      "cantDeleteSelf": "不能在這裡刪除自己的帳號",
+      "confirmMismatch": "確認文字要跟這個帳號的 Email 一樣",
+      "roomGone": "這個讀書房已經不在了",
+      "groupNotFound": "找不到這個群組",
+      "fileNotFound": "找不到這個檔案",
+      "fileContentGone": "這個檔案的內容不見了，沒辦法重讀"
     }
   },
   "companion": {
@@ -2568,7 +2594,21 @@
       "pomodoros": "{count} 個番茄",
       "listSep": "、",
       "planDay": "{day}：{items}",
-      "planItem": "{subject} {minutes} 分"
+      "planItem": "{subject} {minutes} 分",
+      "c": {
+        "stepListMaterials": "{subject} · {count} 個檔案",
+        "stepListMaterialsAll": "全部 · {count} 個檔案",
+        "stepReadMaterial": "{name} · 第 {from}–{to} 頁",
+        "stepNoFile": "找不到檔案",
+        "stepSearchMaterials": "{query} · {count} 段",
+        "stepSavedNote": "存了筆記「{title}」",
+        "stepSavedPack": "存了複習包「{title}」",
+        "stepMadeQuiz": "出了 {count} 題「{title}」",
+        "stepBadQuiz": "題目格式不對",
+        "stepItems": "{count} 份",
+        "stepMistakes": "{count} 題",
+        "stepSources": "{count} 個來源"
+      }
     },
     "timeline": {
       "stepCount": "{count} 步",
@@ -2927,7 +2967,8 @@
       "comeBackTomorrow": "明天再聊。",
       "imageUnreadable": "讀不了這張圖",
       "goneModel": "你選的 {name} 現在沒有提供，送出會改用 {fallback}。",
-      "useDefault": "改用預設"
+      "useDefault": "改用預設",
+      "leftShort": "剩 {left} 次"
     },
     "composer": {
       "placeholder": "跟夥伴說…（/ 看指令）",
@@ -2953,7 +2994,8 @@
       "noModels": "沒有可用的模型",
       "noMatchingSources": "找不到",
       "noMatchingCommands": "找不到這個指令",
-      "removeSource": "不讓它看{label}"
+      "removeSource": "不讓它看{label}",
+      "placeholderShort": "跟夥伴說…"
     },
     "empty": {
       "hello": "{part}，{name}",
@@ -3430,6 +3472,681 @@
     },
     "answer": {
       "sep": "、"
+    }
+  },
+  "study": {
+    "ingestTitle": "讀取「{name}」",
+    "reingestTitle": "重新讀取「{name}」",
+    "stepRead": "讀取文字",
+    "stepOcrImage": "辨識圖片",
+    "stepOcrPage": "辨識第 {page} 頁",
+    "stepIndex": "建立搜尋索引",
+    "stepReadFile": "讀「{name}」",
+    "stepSave": "存好",
+    "detailMixed": "{text} 頁有文字，{scans} 頁要辨識",
+    "detailPages": "{pages} 頁",
+    "ocrFailed": "辨識失敗",
+    "unread": "{count} 頁沒辨識成功",
+    "noText": "這個檔案裡沒有讀得到的文字",
+    "cantRead": "讀不出這個檔案（{reason}）",
+    "cantReadFormat": "讀不出這個檔案（格式不對）",
+    "readFailed": "讀取失敗（{reason}）",
+    "readFailedPlain": "讀取失敗",
+    "stopped": "停止了",
+    "restarted": "伺服器重新啟動，這項工作中斷了，請再試一次",
+    "noFiles": "沒有讀得到的檔案（資料夾是空的，或檔案讀取失敗了）",
+    "quizNotFound": "找不到這份測驗",
+    "gradeManual": "沒辦法自動判斷，請對照標準答案",
+    "mistakeQuizTitle": "錯題複習 · {count} 題",
+    "mistakeQuizIntro": "這些是你之前答錯的題目。連續答對兩次就會從錯題本畢業。",
+    "mdSubject": "科目：{name}",
+    "mdGap": "　",
+    "mdSources": "資料來源：{list}",
+    "mdPage": " 第 {page} 頁",
+    "mdSep": "、",
+    "mdTrueFalse": "（對／錯）",
+    "mdTrue": "對",
+    "mdFalse": "錯",
+    "mdAnswers": "答案與解析",
+    "pageUnreachable": "連不上這個網頁",
+    "pageStatus": "網頁回 {status}",
+    "pageTooBig": "網頁太大了",
+    "pageEmpty": "這個網頁讀不到內容（可能要登入，或內容是用程式產生的）",
+    "cantKeep": "存不了這個網頁",
+    "stepWritePack": "寫複習包",
+    "noOutputPack": "沒有寫出複習包（模型沒有存檔就結束了）",
+    "jobDonePack": "背景工作完成：把 {count} 份資料整理成複習包「{title}」。",
+    "stepWriteNote": "寫筆記",
+    "noOutputNote": "沒有寫出筆記（模型沒有存檔就結束了）",
+    "jobDoneNote": "背景工作完成：把 {count} 份資料整理成筆記「{title}」。",
+    "stepWriteQuiz": "寫測驗",
+    "noOutputQuiz": "沒有寫出測驗（模型沒有存檔就結束了）",
+    "jobDoneQuiz": "背景工作完成：把 {count} 份資料整理成測驗「{title}」。",
+    "ocrLocal": "本機辨識 · 把握 {pct}%",
+    "ocrLocalRate": "本機辨識（模型限流） · 把握 {pct}%",
+    "ocrLocalSilent": "本機辨識（模型沒回應） · 把握 {pct}%",
+    "ocrHandwritten": "手寫 · 把握 {pct}%",
+    "ocrMixed": "印刷＋手寫 · 把握 {pct}%",
+    "ocrPrinted": "印刷 · 把握 {pct}%",
+    "indexSemantic": "{count} 段 · 語意搜尋",
+    "indexKeyword": "{count} 段 · 關鍵字搜尋",
+    "detailRead": "{name} · 第 {from}–{to} 頁",
+    "detailSavedPack": "存了複習包「{title}」",
+    "detailSavedNote": "存了筆記「{title}」",
+    "detailSavedQuiz": "出了 {count} 題「{title}」",
+    "statusSemantic": "語意搜尋",
+    "statusSemanticTitle": "搜尋會依意思找到段落，不只比對你打的字",
+    "statusKeyword": "關鍵字搜尋",
+    "statusKeywordTitle": "搜尋會比對你打的字。這個網站還沒有語意搜尋。",
+    "statusOcrModel": "掃描檔由 {model} 辨識",
+    "statusOcrLocal": "掃描檔在伺服器上辨識",
+    "statusOcrModelTitle": "掃描檔和照片由 {model} 辨識",
+    "statusOcrLocalTitle": "掃描檔和照片在伺服器上辨識，手寫字可能比較不準",
+    "noAudioNow": "目前還不能上傳錄音。"
+  },
+  "admin": {
+    "title": "管理後台 · 窩 Nook",
+    "docTitle": "{section} · 管理後台 · 窩 Nook",
+    "appName": "窩 Nook 管理",
+    "shell": {
+      "close": "關閉選單",
+      "open": "打開選單",
+      "back": "回到房間"
+    },
+    "nav": {
+      "sites": "網站",
+      "records": "設定與紀錄",
+      "overview": "總覽",
+      "users": "使用者",
+      "community": "讀書房與社群",
+      "storage": "內容與儲存",
+      "companion": "讀書夥伴",
+      "settings": "網站設定",
+      "system": "系統",
+      "audit": "稽核紀錄"
+    },
+    "common": {
+      "refresh": "重新整理",
+      "loadFailed": "讀不到資料",
+      "forbidden": "沒有權限",
+      "httpError": "讀取失敗（{status}）",
+      "didntWork": "沒有成功",
+      "noReason": "沒有原因",
+      "failed": "失敗",
+      "loading": "載入中…",
+      "unknown": "不明",
+      "statusCode": "（{status}）",
+      "reload": "重新載入",
+      "cancel": "取消",
+      "close": "關閉",
+      "listSep": "、",
+      "auto": "自動",
+      "other": "其他",
+      "ago": {
+        "now": "剛剛",
+        "minutes": "{count} 分鐘前",
+        "hours": "{count} 小時前",
+        "days": "{count} 天前"
+      },
+      "span": {
+        "minutes": "{n} 分鐘",
+        "hours": "{n} 小時",
+        "days": "{n} 天",
+        "hm": "{h} 小時 {m} 分",
+        "m": "{m} 分"
+      }
+    },
+    "overview": {
+      "description": "今天和這一週，整個網站的狀況。",
+      "stats": {
+        "users": "使用者",
+        "usersSub": "今天上線 {n}",
+        "newWeek": "這週新註冊",
+        "focusToday": "今天專注",
+        "focusWeek": "這週 {time}",
+        "rooms": "開著的讀書房",
+        "roomsPeople": "{n} 人在裡面",
+        "files": "資料夾檔案",
+        "ai": "今天問夥伴",
+        "aiSub": "{people} 人 · {usd}"
+      },
+      "series": {
+        "title": "這兩週",
+        "desc": "每天的新註冊與問夥伴次數",
+        "newUsers": "新註冊",
+        "aiTurns": "問夥伴",
+        "aria": "這兩週每天的新註冊與問夥伴次數",
+        "empty": "這兩週還沒有紀錄",
+        "noData": "還沒有資料"
+      },
+      "focus": {
+        "title": "每天專注分鐘",
+        "desc": "所有登入的人加起來",
+        "label": "專注分鐘",
+        "aria": "這兩週每天的專注分鐘"
+      },
+      "errors": {
+        "title": "最近的錯誤",
+        "desc": "伺服器記下的最後幾筆（重新啟動後清空）",
+        "empty": "沒有錯誤"
+      },
+      "jobs": {
+        "title": "失敗的背景工作",
+        "desc": "讀檔案、整理資料時沒做完的",
+        "empty": "都很順利"
+      }
+    },
+    "users": {
+      "description": "找人、看他們用了什麼，停用或刪除帳號。",
+      "search": {
+        "placeholder": "找名字或 Email",
+        "label": "找使用者"
+      },
+      "cols": {
+        "user": "使用者",
+        "created": "註冊",
+        "active": "最近上線",
+        "providers": "登入方式",
+        "rows": "同步資料",
+        "storage": "資料夾",
+        "ai": "夥伴 30 天"
+      },
+      "badge": {
+        "admin": "管理員",
+        "suspended": "已停用"
+      },
+      "uses": "{count} 次",
+      "empty": "沒有符合的人",
+      "drawer": {
+        "title": "使用者",
+        "loading": "讀取中…",
+        "device": "{os} 上的 {browser}",
+        "deviceUnknown": "不明裝置",
+        "osFallback": "裝置",
+        "browserFallback": "瀏覽器",
+        "ipUnknown": "IP 不明",
+        "ipLocal": "本機",
+        "suspendedReasonDate": "停用中：{reason}（到 {date}）",
+        "suspendedReasonForever": "停用中：{reason}（沒有期限）",
+        "suspendedDate": "停用中（到 {date}）",
+        "suspendedForever": "停用中（沒有期限）",
+        "info": "資料",
+        "signedUp": "註冊",
+        "signIn": "登入方式",
+        "tasksExams": "任務／考試",
+        "focus": "專注",
+        "focusValue": "{sessions} 段 · {min} 分鐘",
+        "friendsGroups": "好友／群組",
+        "folder": "資料夾",
+        "folderValue": "{count} 個檔案 · {size}",
+        "companion14": "夥伴（14 天）",
+        "companion14Value": "{turns} 次 · {usd} · {threads} 段對話",
+        "sessions": "登入中的裝置（{n}）",
+        "sessionsEmpty": "沒有登入中的裝置",
+        "sessionDesc": "{ip} · 最近 {ago}",
+        "sessionDescAdmin": "{ip} · 最近 {ago} · 管理員代登",
+        "sessionSignedOut": "已登出這個裝置",
+        "signOut": "登出",
+        "manage": "管理",
+        "role": {
+          "title": "角色",
+          "desc": "管理員能進這個後台。NOOK_ADMIN_EMAILS 裡的人一律是管理員。",
+          "user": "一般",
+          "admin": "管理員",
+          "saved": "已更新角色"
+        },
+        "quota": {
+          "title": "夥伴今天的額度",
+          "desc": "把今天的次數與花費歸零。",
+          "button": "重設",
+          "saved": "已重設今天的額度"
+        },
+        "signOutAll": {
+          "title": "登出所有裝置",
+          "button": "全部登出",
+          "saved": "已登出所有裝置"
+        },
+        "ban": {
+          "titleSuspend": "停用這個帳號",
+          "titleRestore": "恢復這個帳號",
+          "descSuspend": "會立刻登出所有裝置，之後也不能再登入。",
+          "descRestore": "恢復後就能再登入。",
+          "suspend": "停用",
+          "restore": "恢復",
+          "suspended": "已停用",
+          "restored": "已恢復"
+        },
+        "delete": {
+          "title": "刪除帳號",
+          "desc": "帳號和同步的資料、資料夾、對話都會刪掉，不能復原。",
+          "button": "刪除",
+          "saved": "已刪除帳號"
+        },
+        "dialogBan": {
+          "title": "停用這個帳號",
+          "desc": "會立刻登出所有裝置，期限內不能再登入。",
+          "reason": "原因（會顯示給他）",
+          "reasonPlaceholder": "例如：洗版",
+          "length": "期限",
+          "days": "{count} 天",
+          "forever": "沒有期限",
+          "cancel": "取消",
+          "confirm": "停用"
+        },
+        "dialogDelete": {
+          "title": "刪除這個帳號？",
+          "desc": "帳號與它所有的資料都會刪掉，不能復原。輸入這個帳號的 Email 確認。",
+          "confirmAria": "輸入 Email 確認",
+          "cancel": "取消",
+          "confirm": "刪除"
+        }
+      }
+    },
+    "community": {
+      "description": "現在開著的讀書房、群組和好友關係。",
+      "rooms": {
+        "title": "開著的讀書房（{n}）",
+        "desc": "伺服器記憶體裡的即時房間；關閉後裡面的人會回到自己的房間。",
+        "code": "房號",
+        "members": "成員",
+        "timer": "計時",
+        "nobody": "沒有人",
+        "close": "關閉",
+        "closed": "已關閉讀書房",
+        "empty": "現在沒有開著的讀書房"
+      },
+      "state": {
+        "focus": "專注中",
+        "break": "休息",
+        "idle": "閒著"
+      },
+      "phase": {
+        "focus": "專注",
+        "short": "短休息",
+        "long": "長休息"
+      },
+      "timerNotStarted": "{phase} · 還沒開始",
+      "timerLeft": "{phase} · 剩 {min} 分 · 第 {round} 輪",
+      "groups": {
+        "title": "群組（{n}）",
+        "name": "名稱",
+        "owner": "建立的人",
+        "members": "人數",
+        "goal": "每週目標",
+        "goalHours": "{h} 小時",
+        "empty": "還沒有群組",
+        "confirmDelete": "刪除群組「{name}」？",
+        "deleted": "已刪除群組",
+        "delete": "刪除"
+      },
+      "friends": {
+        "title": "好友關係（{n}）",
+        "desc": "已成為好友的，和還在等對方確認的邀請。",
+        "one": "一方",
+        "other": "另一方",
+        "status": "狀態",
+        "time": "時間",
+        "friends": "好友",
+        "pending": "邀請中",
+        "remove": "移除",
+        "removed": "已移除",
+        "empty": "還沒有好友關係"
+      }
+    },
+    "storage": {
+      "description": "大家上傳到資料夾的檔案、讀取狀態和用掉的空間。",
+      "stats": {
+        "used": "用掉的空間",
+        "limit": "每人上限 {size}",
+        "files": "檔案",
+        "stuck": "失敗或卡住的工作"
+      },
+      "perUser": {
+        "title": "用得最多的人",
+        "empty": "還沒有人上傳",
+        "aria": "{email} 用掉的空間",
+        "meta": "{size} · {n} 個"
+      },
+      "jobs": {
+        "title": "失敗或卡住的工作",
+        "desc": "卡住 = 超過 10 分鐘沒有進度",
+        "failed": "失敗",
+        "stuck": "卡在 {pct}%"
+      },
+      "status": {
+        "ready": "可以用",
+        "processing": "讀取中",
+        "failed": "失敗"
+      },
+      "kind": {
+        "pdf": "PDF",
+        "slides": "投影片",
+        "doc": "Word",
+        "image": "圖片",
+        "audio": "錄音",
+        "text": "文字"
+      },
+      "engine": {
+        "local": "本機辨識",
+        "model": "模型辨識"
+      },
+      "meta": "{kind} · {pages} 頁",
+      "metaEngines": "{kind} · {pages} 頁 · {engines}",
+      "files": {
+        "title": "檔案",
+        "newest": "最新",
+        "largest": "最大",
+        "file": "檔案",
+        "owner": "擁有者",
+        "status": "狀態",
+        "size": "大小",
+        "uploaded": "上傳",
+        "empty": "還沒有檔案",
+        "retry": "重讀",
+        "delete": "刪除",
+        "confirmDelete": "刪除「{name}」？",
+        "retried": "已重新讀取",
+        "deleted": "已刪除檔案"
+      }
+    },
+    "companion": {
+      "description": "開放哪些模型、預設模型、每人額度，以及大家用了多少。",
+      "tabs": {
+        "settings": "設定",
+        "usage": "用量"
+      },
+      "defaults": {
+        "title": "預設",
+        "model": {
+          "title": "預設模型",
+          "desc": "每個人一開始用的模型（永遠開放）。",
+          "aria": "預設模型"
+        },
+        "fast": {
+          "title": "快速模型",
+          "desc": "標題、主動提醒、整理記憶、改簡答題。自動＝從清單挑便宜快速的。",
+          "aria": "快速模型"
+        },
+        "turns": {
+          "title": "每人每天的次數",
+          "desc": "用 Nook 的金鑰時；用自己金鑰的人不受限。",
+          "aria": "每人每天的次數"
+        },
+        "usd": {
+          "title": "每人每天的花費上限（USD）",
+          "desc": "依模型服務回報的費用估計；0 ＝不限。",
+          "aria": "每人每天的花費上限"
+        }
+      },
+      "models": {
+        "group": "開放給大家的模型 · {open}/{total}",
+        "allOpen": "全部開放",
+        "footer": "從閘道的 /v1/models 自動列出（略過 embedding、生圖、語音模型）。新上架的模型在「全部開放」時自動開放。",
+        "none": "閘道沒有回模型清單。",
+        "providerAria": "{provider} 的模型",
+        "openAria": "開放 {label}（{id}）",
+        "default": "預設"
+      },
+      "modelPick": {
+        "placeholder": "選一個模型",
+        "search": "找模型…",
+        "clearSearch": "清除",
+        "clearFilters": "清除篩選",
+        "all": "全部",
+        "noResults": "沒有符合的模型",
+        "auto": "自動",
+        "default": "預設"
+      },
+      "people": {
+        "title": "個別設定",
+        "footer": "空白＝用上面的預設。暫停後他還是能改用自己的金鑰。",
+        "search": "找名字或 email",
+        "searchAria": "找人",
+        "noName": "（沒有名字）",
+        "ownKeyUsed": "用自己的金鑰",
+        "ownKey": "有自己的金鑰",
+        "subtitle": "{email} · 今天 {turns} 次 · {usd}",
+        "turnsAria": "{name} 每天次數",
+        "usdAria": "{name} 每天花費上限",
+        "pause": "暫停 {name}",
+        "pauseText": "暫停",
+        "empty": "沒有符合的人。"
+      },
+      "saveFailed": "沒有存成功",
+      "onlyAdmins": "只有管理員能看",
+      "loading": "載入中…"
+    },
+    "usage": {
+      "title": "讀書夥伴用量",
+      "ranges": {
+        "today": "今天",
+        "days7": "7 天",
+        "days30": "30 天"
+      },
+      "stats": {
+        "calls": "呼叫次數",
+        "tokens": "Tokens",
+        "cost": "費用（Nook 的金鑰）",
+        "ownCalls": "用自己金鑰的呼叫",
+        "ownSub": "{usd} 由他們付"
+      },
+      "daily": {
+        "title": "每天",
+        "metric": {
+          "calls": "次數",
+          "tokens": "Tokens",
+          "usd": "費用"
+        },
+        "metricLong": {
+          "calls": "呼叫次數",
+          "tokens": "tokens",
+          "usd": "費用"
+        },
+        "chartAria": "近 {days} 天每天的{metric}",
+        "empty": "這段時間沒有用量"
+      },
+      "byModel": {
+        "title": "依模型",
+        "footer": "費用是模型服務回報的估計；直接呼叫閘道的工作（辨識、索引、能力檢查）沒有價格時顯示「—」。",
+        "empty": "這段時間沒有用量。",
+        "nookKey": "Nook 的金鑰",
+        "ownKey": "使用者自己的金鑰",
+        "nookAria": "Nook 的金鑰，依模型",
+        "ownAria": "自己的金鑰，依模型"
+      },
+      "top": {
+        "title": "用得最多的人",
+        "empty": "這段時間沒有人用。",
+        "noName": "（沒登入）",
+        "ownKeyCount": "自己的金鑰 {n}",
+        "value": "{calls} 次 · {tokens} · {usd}"
+      }
+    },
+    "system": {
+      "description": "這次部署、資料庫、模型閘道、行事曆同步和背景工作的狀態。",
+      "deploy": {
+        "title": "這次部署",
+        "version": "版本",
+        "built": "建置時間",
+        "uptime": "已執行",
+        "mode": "模式"
+      },
+      "db": {
+        "title": "資料庫",
+        "ok": "正常",
+        "down": "連不上",
+        "response": "回應",
+        "applied": "已套用的資料表變更",
+        "latest": "最新一筆",
+        "pending": "有 {n} 筆變更還沒套用：重新啟動伺服器時會自動套用。"
+      },
+      "gateway": {
+        "title": "模型閘道",
+        "checking": "檢查中",
+        "ok": "可以用",
+        "none": "沒有聊天模型",
+        "checkingText": "正在檢查每個模型能不能用（剛啟動時要一點時間），稍後按「重新整理」。",
+        "noModel": "沒有可用的模型",
+        "envModel": "{label}（環境變數指定）",
+        "roles": {
+          "chat": "聊天",
+          "fast": "快速",
+          "vision": "看圖（OCR）",
+          "embedding": "語意搜尋",
+          "image": "生圖",
+          "transcription": "語音辨識",
+          "speech": "朗讀"
+        }
+      },
+      "calendar": {
+        "title": "行事曆同步",
+        "none": "還沒有人連結行事曆",
+        "google": "Google 行事曆",
+        "caldav": "CalDAV（iCloud 等）",
+        "summary": "{n} 個 · {status} · 最近同步 {ago}",
+        "failing": "{n} 個出錯",
+        "ok": "都正常"
+      },
+      "jobs": {
+        "title": "背景工作",
+        "desc": "讀檔案、辨識、整理（這 24 小時）",
+        "running": "進行中",
+        "done": "完成",
+        "failed": "失敗",
+        "stopped": "停止",
+        "progress": "{pct}% · {ago}"
+      },
+      "logs": {
+        "title": "伺服器紀錄",
+        "desc": "最近的警告與錯誤，存在記憶體裡（重新啟動後清空）",
+        "time": "時間",
+        "level": "等級",
+        "message": "內容",
+        "error": "錯誤",
+        "warn": "警告",
+        "empty": "沒有警告或錯誤"
+      }
+    },
+    "audit": {
+      "description": "每一個管理動作：誰、什麼時候、做了什麼、對誰。",
+      "cols": {
+        "time": "時間",
+        "actor": "管理員",
+        "action": "動作",
+        "target": "對象",
+        "details": "細節"
+      },
+      "empty": "還沒有管理動作",
+      "actions": {
+        "sessionRevoke": "登出一個裝置",
+        "sessionRevokeAll": "登出所有裝置",
+        "userBan": "停用帳號",
+        "userUnban": "恢復帳號",
+        "userSetRole": "改角色",
+        "userDelete": "刪除帳號",
+        "quotaReset": "重設夥伴額度",
+        "roomClose": "關閉讀書房",
+        "groupDelete": "刪除群組",
+        "friendshipRemove": "移除好友關係",
+        "fileRetry": "重新讀取檔案",
+        "fileDelete": "刪除檔案",
+        "settingsUpdate": "改網站設定",
+        "companionSettings": "改夥伴設定",
+        "companionLimits": "改個人夥伴額度"
+      },
+      "settingNames": {
+        "registrationOpen": "開放註冊",
+        "emailLogin": "Email 登入",
+        "announcement": "公告",
+        "maintenance": "維護通知",
+        "defaultSceneId": "預設場景",
+        "defaultHomeWidgets": "預設小工具"
+      },
+      "detail": {
+        "reason": "原因：{reason}",
+        "days": "{days} 天",
+        "noEnd": "沒有期限",
+        "makeAdmin": "改成管理員",
+        "makeUser": "改成一般",
+        "allModels": "開放全部模型",
+        "models": "開放 {n} 個模型",
+        "defaultModel": "預設 {model}",
+        "fastModel": "快速 {model}",
+        "dailyTurns": "每天 {n} 次",
+        "dailyUsd": "每天 US${usd}",
+        "paused": "暫停",
+        "resumed": "恢復",
+        "turnsDefault": "次數用預設",
+        "usdDefault": "花費用預設"
+      }
+    },
+    "settings": {
+      "description": "存在資料庫裡，改了立刻生效；環境變數只是預設值。",
+      "account": "帳號",
+      "signUps": {
+        "title": "開放註冊",
+        "desc": "關掉後新的人不能建立帳號（Email 或第一次用 Google 等登入都一樣）；已經有帳號的照常登入。",
+        "label": "開放註冊"
+      },
+      "emailSignIn": {
+        "title": "Email 登入",
+        "desc": "用 Email 和密碼登入、註冊。關掉後只剩 Google、GitHub 等。",
+        "label": "Email 登入"
+      },
+      "toasts": {
+        "signUpsOn": "已開放註冊",
+        "signUpsOff": "已關閉註冊",
+        "emailOn": "已開啟 Email 登入",
+        "emailOff": "已關閉 Email 登入"
+      },
+      "oauth": {
+        "group": "第三方登入",
+        "footer": "每個供應商的回呼網址是 {url}，設定在部署的環境變數裡（見 docs/DEPLOY）。",
+        "callbackPattern": "{base}/<供應商>",
+        "configured": "已設定",
+        "missing": "沒設定",
+        "none": "沒有第三方登入"
+      },
+      "newcomers": {
+        "title": "新來的人",
+        "footer": "只影響第一次打開 Nook 的人；已經在用的人不會被改。",
+        "defaultScene": {
+          "title": "預設場景",
+          "aria": "預設場景",
+          "none": "不指定（雨天窗邊）",
+          "saved": "已更新預設場景"
+        },
+        "widgets": {
+          "title": "主畫面的小工具",
+          "desc": "沒選就用 Nook 的預設。",
+          "saved": "已更新預設小工具"
+        }
+      },
+      "announcement": {
+        "title": "公告",
+        "footer": "顯示在每個人房間的上方，看過的人可以關掉；內容換了會再出現一次。",
+        "placeholder": "例如：期末考週，自習室開到凌晨兩點",
+        "aria": "公告內容",
+        "tone": {
+          "info": "一般",
+          "success": "好消息",
+          "warning": "注意"
+        },
+        "remove": "撤下",
+        "publish": "發布",
+        "removed": "已撤下公告",
+        "published": "已發布公告"
+      },
+      "maintenance": {
+        "title": "維護通知",
+        "footer": "比公告優先顯示，例如預計停機的時間。",
+        "placeholder": "例如：今晚 23:00–23:30 更新，期間可能連不上",
+        "aria": "維護通知",
+        "remove": "撤下",
+        "publish": "發布",
+        "removed": "已撤下維護通知",
+        "published": "已發布維護通知"
+      }
     }
   }
 }

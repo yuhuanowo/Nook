@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AlarmClock, Bell, Pause, Pin as PinIcon, Play, Plus, Trash2, X } from "lucide-react";
-import { Button, IconButton, Input, NumberInput, SegmentedSelect, Switch, Tag, cn, toast } from "@yuhuanowo/yunui";
+import { Button, IconButton, Input, NumberInput, SegmentedMultiSelect, SegmentedSelect, Switch, Tag, cn, toast } from "@yuhuanowo/yunui";
 import { formatMs } from "@/features/timer/store";
 import { hhmm } from "@/features/room/copy";
 import { useRoomPrefs } from "@/features/room/store";
@@ -145,7 +145,6 @@ function NewAlarm() {
   const [label, setLabel] = useState("");
   const [kind, setKind] = useState<Alarm["kind"]>("alarm");
   const [days, setDays] = useState<number[]>([]);
-  const toggle = (d: number) => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]));
   return (
     <form
       className="space-y-3 py-4"
@@ -178,13 +177,15 @@ function NewAlarm() {
           onChange={(v) => setKind(v as Alarm["kind"])}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-          <Button key={d} type="button" size="sm" variant={days.includes(d) ? "primary" : "ghost"} aria-pressed={days.includes(d)} onClick={() => toggle(d)} className="w-9 px-0">
-            {tt(`week.${WEEK_KEYS[d]}`)}
-          </Button>
-        ))}
-        <span className="ml-2 text-xs text-muted-foreground">{daysText(days)}</span>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+        <SegmentedMultiSelect
+          label={tt("repeatOn")}
+          options={[1, 2, 3, 4, 5, 6, 0].map((d) => ({ value: d, label: tt(`week.${WEEK_KEYS[d]}`) }))}
+          value={days}
+          onChange={setDays}
+          className="gap-1.5"
+        />
+        <span className="text-xs text-muted-foreground">{daysText(days)}</span>
         <Button type="submit" size="sm" variant="secondary" className="ml-auto">
           <Plus className="size-3.5" />
           {tt("add")}

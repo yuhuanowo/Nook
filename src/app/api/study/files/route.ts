@@ -5,6 +5,7 @@ import { MAX_FILE, MAX_TOTAL } from "@/lib/study/extract";
 import { modelRoles } from "@/lib/agent/roles";
 import { requestLang } from "@/i18n/server";
 import { apiMessage } from "@/i18n/errors";
+import { localizeFile } from "@/lib/study/codes";
 import { libraryText } from "../_errors";
 
 /** The subject folders: every file (or one subject's with ?subject=id, ?subject= for 未分類), and how full they are. */
@@ -13,10 +14,11 @@ async function handleGET(req: Request) {
   if (user instanceof Response) return user;
   const s = new URL(req.url).searchParams;
   const subject = s.has("subject") ? s.get("subject") || null : undefined;
+  const lang = await requestLang(req);
   const roles = await modelRoles();
   const has = (r: string) => !!roles.find((x) => x.role === r)?.model;
   return Response.json({
-    files: await listFiles(user.id, subject),
+    files: (await listFiles(user.id, subject)).map((f) => localizeFile(lang, f)),
     used: await usedBytes(user.id),
     limits: { file: MAX_FILE, total: MAX_TOTAL },
     can: { ocr: has("vision") ? "model" : "local", ocrModel: roles.find((x) => x.role === "vision")?.label ?? null, semantic: has("embedding"), transcribe: has("transcription") },
@@ -40,7 +42,7 @@ async function handlePOST(req: Request) {
       subjectId: (form!.get("subjectId") as string | null) || null,
       threadId: (form!.get("threadId") as string | null) || null,
     });
-    return Response.json({ file: row });
+    return Response.json({ file: localizeFile(lang, row) });
   } catch (e) {
     if (e instanceof LibraryError) return Response.json({ error: libraryText(lang, e), code: e.code }, { status: e.code === "too-big" ? 413 : 400 });
     throw e;

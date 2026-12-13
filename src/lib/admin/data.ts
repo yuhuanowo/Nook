@@ -5,6 +5,8 @@ import { getServerDb } from "@/lib/db/server";
 import * as s from "@/lib/db/schema";
 import { listRooms } from "@/lib/rooms/hub";
 import { recentLogs } from "./log-buffer";
+import type { Lang } from "@/i18n/lang";
+import { studyText } from "@/lib/study/codes";
 import { MAX_TOTAL } from "@/lib/study/extract";
 
 /*
@@ -94,7 +96,7 @@ export async function overview() {
     errors: recentLogs()
       .filter((l) => l.level === "error")
       .slice(0, 5),
-    failedJobs,
+    failedJobs: failedJobs.map((j) => ({ ...j, title: studyText("zh-TW", j.title), error: studyText("zh-TW", j.error) })),
   };
 }
 
@@ -305,16 +307,17 @@ export async function storage(sort: "size" | "created" = "created") {
   return {
     files: files.map((f) => ({
       ...f,
-      engines: [...new Set((f.pageInfo ?? []).filter((p) => p.method === "ocr").map((p) => (p.engine === "local" ? "本機辨識" : "模型辨識")))],
+      error: studyText("zh-TW", f.error),
+      engines: [...new Set((f.pageInfo ?? []).filter((p) => p.method === "ocr").map((p) => (p.engine === "local" ? "local" : "model")))],
       pageInfo: undefined,
     })),
-    jobs,
+    jobs: jobs.map((j) => ({ ...j, title: studyText("zh-TW", j.title), error: studyText("zh-TW", j.error) })),
     perUser: perUser.map((u) => ({ ...u, bytes: num(u.bytes), n: num(u.n), limit: MAX_TOTAL })),
     total: { bytes: num(total.b), count: num(total.n), perUserLimit: MAX_TOTAL },
   };
 }
 
-export async function system() {
+export async function system(lang: Lang = "zh-TW") {
   const db = getServerDb();
   const t0 = Date.now();
   let dbOk = true;
@@ -352,15 +355,19 @@ export async function system() {
     roles: [],
   };
   try {
-    const { modelRoles } = await import("@/lib/agent/roles");
-    const roles = await modelRoles();
+    const { modelRoles, localizeRoles } = await import("@/lib/agent/roles");
+    // a slow or paused gateway must not hold the whole page: wait 5 s, then say it's still being checked
+    const probed = await Promise.race([modelRoles(), new Promise<null>((r) => setTimeout(() => r(null), 5000))]);
+    if (!probed) throw Object.assign(new Error("checking"), { checking: true });
+    const roles = localizeRoles(probed, lang);
     gateway = {
       ...gateway,
       ok: roles.some((r) => r.role === "chat" && r.model),
       roles: roles.map((r) => ({ role: r.role, model: r.model, label: r.label, source: r.source, hint: r.hint, fallback: r.fallback })),
     };
   } catch (e) {
-    gateway.error = e instanceof Error ? e.message : String(e);
+    if ((e as { checking?: boolean }).checking) gateway.checking = true;
+    else gateway.error = e instanceof Error ? e.message : String(e);
   }
 
   const calendar = await db
@@ -396,7 +403,7 @@ export async function system() {
     db: { ok: dbOk, error: dbError, ms: dbMs, applied, shipped: shipped.length, lastShipped: shipped.at(-1) ?? null, lastApplied },
     gateway,
     calendar: { byProvider: calendar.map((c) => ({ provider: c.provider, n: num(c.n), failing: num(c.failing), lastSync: c.lastSync ? num(c.lastSync) : null })), errors: calendarErrors },
-    jobs: { counts: Object.fromEntries(jobs.map((j) => [j.status, num(j.n)])), running },
+    jobs: { counts: Object.fromEntries(jobs.map((j) => [j.status, num(j.n)])), running: running.map((j) => ({ ...j, title: studyText("zh-TW", j.title) })) },
     logs: recentLogs().slice(0, 100),
   };
 }

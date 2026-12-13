@@ -1,3 +1,4 @@
+import { code, StudyError } from "./codes";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Readability } from "@mozilla/readability";
@@ -24,34 +25,31 @@ const UA = "Mozilla/5.0 (compatible; NookStudyReader/1.0)";
 
 export type Source = Omit<typeof studySources.$inferSelect, "userId">;
 
-export class SourceError extends Error {}
+/** A page that couldn't be kept: `text` is a code for the student (the step in the thread), `message` the Chinese the model reads. */
+export class SourceError extends StudyError {}
 
 /** Fetch a page and keep its readable text (articles via Readability; PDFs via the text layer). */
 export async function fetchReadable(raw: string): Promise<{ url: string; title: string; text: string }> {
-  let url = await checkPublicUrl(raw, "page").catch((e: Error) => {
-    throw new SourceError(e.message);
-  });
+  let url = await checkPublicUrl(raw, "page");
   let r: Response | null = null;
   for (let hop = 0; hop < 4; hop++) {
     r = await fetch(url, { redirect: "manual", headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml,application/pdf,text/plain;q=0.8" }, signal: AbortSignal.timeout(15_000) }).catch(
       () => null,
     );
-    if (!r) throw new SourceError("連不上這個網頁");
+    if (!r) throw new SourceError(code("pageUnreachable"), "連不上這個網頁"); // i18n: keep (the model reads it)
     if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
       // every hop goes through the guard again (a public page must not bounce us inside)
-      url = await checkPublicUrl(new URL(r.headers.get("location")!, url).href, "page").catch((e: Error) => {
-        throw new SourceError(e.message);
-      });
+      url = await checkPublicUrl(new URL(r.headers.get("location")!, url).href, "page");
       continue;
     }
     break;
   }
-  if (!r || !r.ok) throw new SourceError(`網頁回 ${r?.status ?? "錯誤"}`);
+  if (!r || !r.ok) throw new SourceError(code("pageStatus", { status: r?.status ?? 0 }), `網頁回 ${r?.status ?? "錯誤"}`); // i18n: keep (the model reads it)
   const len = Number(r.headers.get("content-length") || 0);
-  if (len > MAX_BYTES) throw new SourceError("網頁太大了");
+  if (len > MAX_BYTES) throw new SourceError(code("pageTooBig"), "網頁太大了"); // i18n: keep (the model reads it)
   const type = r.headers.get("content-type") ?? "";
   const buf = Buffer.from(await r.arrayBuffer());
-  if (buf.length > MAX_BYTES) throw new SourceError("網頁太大了");
+  if (buf.length > MAX_BYTES) throw new SourceError(code("pageTooBig"), "網頁太大了"); // i18n: keep (the model reads it)
   if (type.includes("pdf")) {
     const { readPdf } = await import("./extract");
     const pages = await readPdf(buf, { render: false });
@@ -99,7 +97,7 @@ const tidy = (t: string) =>
 /** Keep a page for a subject (fetched now; kept once per URL, a second save refreshes it). */
 export async function saveSource(userId: string, input: { url: string; subjectId: string | null; note?: string; threadId?: string | null }): Promise<Source> {
   const page = await fetchReadable(input.url);
-  if (page.text.replace(/\s/g, "").length < 80) throw new SourceError("這個網頁讀不到內容（可能要登入，或內容是用程式產生的）");
+  if (page.text.replace(/\s/g, "").length < 80) throw new SourceError(code("pageEmpty"), "這個網頁讀不到內容（可能要登入，或內容是用程式產生的）"); // i18n: keep (the model reads it)
   const db = getServerDb();
   const now = Date.now();
   const domain = new URL(page.url).hostname.replace(/^www\./, "");
@@ -107,7 +105,7 @@ export async function saveSource(userId: string, input: { url: string; subjectId
   if (/^zh\.(m\.)?wikipedia\.org$/.test(domain)) {
     const stored = decodeURIComponent(new URL(page.url).pathname.split("/").pop() ?? "").replace(/_/g, " ");
     const tw = (await zhTwWikiTitles([stored])).get(stored);
-    page.title = (tw ?? page.title).replace(/\s*[-–—]\s*(維基百科|维基百科).*$/, "");
+    page.title = (tw ?? page.title).replace(/\s*[-–—]\s*(維基百科|维基百科).*$/, ""); // i18n: keep
   }
   const [existing] = await db
     .select({ id: studySources.id })

@@ -107,8 +107,8 @@ export function FileDropzone({
       {children ?? (
         <>
           {icon && <div className="text-muted-foreground">{icon}</div>}
-          <div className="text-sm font-medium">{label}</div>
-          {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
+          <div className="text-sm font-medium text-balance">{label}</div>
+          {hint && <div className="text-xs text-muted-foreground text-balance">{hint}</div>}
         </>
       )}
     </div>

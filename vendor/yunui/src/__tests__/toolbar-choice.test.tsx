@@ -69,6 +69,13 @@ describe("ChoiceCard", () => {
     fireEvent.click(card);
     expect(pick).toHaveBeenCalledOnce();
   });
+
+  it("lets the description wrap to two lines instead of cutting it to one", () => {
+    render(<ChoiceCard title="Lava lamp" description="Sticky warm colours slowly rising and falling" />);
+    const note = screen.getByText(/Sticky warm/);
+    expect(note.className).toMatch(/line-clamp-2/);
+    expect(note.className).not.toMatch(/\btruncate\b/);
+  });
 });
 
 describe("BarChart layout", () => {
@@ -79,6 +86,13 @@ describe("BarChart layout", () => {
     // each value appears once (on its bar), not again as an axis maximum
     expect(screen.getAllByText("75 min")).toHaveLength(1);
     expect(container.textContent).not.toMatch(/^0/);
+  });
+
+  it("never truncates compact axis labels (a narrow column spills into the gap)", () => {
+    render(<BarChart density="compact" ariaLabel="Week" data={[{ id: "w", label: "Wed", value: 3 }]} />);
+    const label = screen.getByText("Wed");
+    expect(label.className).not.toMatch(/truncate/);
+    expect(label.className).toMatch(/whitespace-nowrap/);
   });
 });
 

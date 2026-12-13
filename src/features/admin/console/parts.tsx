@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Button, EmptyState, Skeleton } from "@yuhuanowo/yunui";
 import { RefreshCw, TriangleAlert } from "lucide-react";
 import { IconTile } from "@yuhuanowo/yunui/patterns";
@@ -25,6 +26,7 @@ export function Section({
   actions?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useTranslations("admin");
   return (
     <section className="flex flex-col gap-5" aria-busy={loading || undefined}>
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -32,12 +34,12 @@ export function Section({
           <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
           {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {actions}
           {onReload && (
-            <Button size="sm" variant="ghost" onClick={onReload} disabled={loading}>
+            <Button size="sm" variant="ghost" className="whitespace-nowrap" onClick={onReload} disabled={loading}>
               <RefreshCw className={loading ? "size-3.5 animate-spin" : "size-3.5"} />
-              重新整理
+              {t("common.refresh")}
             </Button>
           )}
         </div>
@@ -49,7 +51,7 @@ export function Section({
               <TriangleAlert />
             </IconTile>
           }
-          title="讀不到資料"
+          title={t("common.loadFailed")}
           description={error}
         />
       ) : !ready ? (

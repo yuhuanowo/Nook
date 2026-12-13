@@ -159,7 +159,8 @@ export function BarChart({
                   title={label}
                 />
               </div>
-              <span className={cn("truncate text-center text-foreground", compact ? "max-w-full text-[10px]" : "max-w-28 text-xs")}>{datum.label}</span>
+              {/* compact columns can be narrower than a three-letter weekday ("Wed"): the label may spill into the gap instead of being cut to "W…" */}
+              <span className={cn("text-center text-foreground", compact ? "text-[10px] whitespace-nowrap" : "max-w-28 truncate text-xs")}>{datum.label}</span>
             </div>
           );
         })}

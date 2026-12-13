@@ -14,6 +14,7 @@ import { ConnectedServices } from "@/features/account/ConnectedServices";
 import { CalendarServices } from "@/features/account/CalendarServices";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { useCached, writeCache } from "@/lib/cache";
+import { useIsAdmin } from "@/features/account/useIsAdmin";
 import { CompanionBehaviour, CompanionMemory, CompanionModels } from "@/features/agent/CompanionSettings";
 import { CompanionKey } from "@/features/agent/CompanionKey";
 import { CompanionReminders } from "@/features/agent/CompanionReminders";
@@ -132,6 +133,9 @@ function LocalName() {
   );
 }
 
+/** an outlined button in the danger colour: reads as destructive before the confirming second press fills it */
+const DANGER_QUIET = "border-destructive/40 text-destructive hover:border-destructive/60 hover:bg-destructive/10 hover:text-destructive";
+
 /** Everything that can't be undone, in one box at the bottom. */
 function DangerZone({ signedIn, onDone }: { signedIn: boolean; onDone: () => Promise<void> }) {
   const t = useTranslations("account");
@@ -156,6 +160,7 @@ function ClearData() {
           aria-label={sure ? t("pane.wipeSure") : t("pane.wipe")}
           variant={sure ? "destructive" : "secondary"}
           size="sm"
+          className={sure ? undefined : DANGER_QUIET}
           onClick={async () => {
             if (!sure) return setSure(true);
             localStorage.clear();
@@ -264,13 +269,13 @@ function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => 
     await onSaved();
   };
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-border bg-muted/30 p-4">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-border bg-muted/30 p-4">
       <Avatar className="size-12 shrink-0">
         {user.image && <AvatarImage src={user.image} alt="" />}
         <AvatarFallback>{(user.name || user.email || "?").slice(0, 1).toUpperCase()}</AvatarFallback>
       </Avatar>
       <form
-        className="min-w-0 flex-1"
+        className="min-w-0 flex-1 basis-32"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -289,11 +294,13 @@ function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => 
         />
         <p className="truncate text-xs text-muted-foreground">{user.email}</p>
       </form>
-      <AdminLink />
-      <Button size="sm" variant="secondary" onClick={() => void onSignOut()}>
-        <LogOut className="size-4" />
-        {t("pane.signOut")}
-      </Button>
+      <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-end">
+        <AdminLink />
+        <Button size="sm" variant="secondary" onClick={() => void onSignOut()}>
+          <LogOut className="size-4" />
+          {t("pane.signOut")}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -301,8 +308,7 @@ function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => 
 /** The way into /admin, only for admins (the server decides). */
 function AdminLink() {
   const t = useTranslations("account");
-  const { value } = useCached<{ admin: boolean }>("account.admin", () => fetch("/api/admin/whoami").then((r) => (r.ok ? (r.json() as Promise<{ admin: boolean }>) : undefined)));
-  if (!value?.admin) return null;
+  if (!useIsAdmin()) return null;
   return (
     <Button size="sm" variant="ghost" onClick={() => window.open("/admin", "_self")}>
       <ShieldCheck className="size-4" />
@@ -368,42 +374,39 @@ function describeAgent(ua: string | null | undefined) {
             ? "Windows"
             : /Linux/.test(ua)
               ? "Linux"
-              : t("pane.device");
-  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : t("pane.browser");
-  return { name: t("pane.deviceName", { os, browser }), phone: /iPhone|Android/.test(ua) };
+              : null;
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : null;
+  // say what is known: never a row of "device" / "browser" placeholders around the gap
+  const name = os && browser ? t("pane.deviceName", { os, browser }) : (os ?? browser ?? t("pane.unknownDevice"));
+  return { name, phone: /iPhone|Android/.test(ua) };
 }
+
+/** How many devices show before "Show all": this one, then the latest few. */
+const DEVICES_SHOWN = 4;
 
 /** Where you're signed in; sign the others out if a device is lost or shared. */
 function Devices() {
   const t = useTranslations("account");
   const { data } = useSession();
   const current = data?.session?.token;
+  const [all, setAll] = useState(false);
   const { value: list, refresh: load } = useCached<DeviceSession[]>("account.devices", () =>
     listSessions().then((r) => (r.error ? undefined : ((r.data ?? []) as DeviceSession[]).slice().sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)))),
   );
   if (!list || list.length === 0) return null;
+  // this device first, then the most recent
+  const ordered = [...list.filter((d) => d.token === current), ...list.filter((d) => d.token !== current)];
+  const shown = all ? ordered : ordered.slice(0, DEVICES_SHOWN);
   return (
-    <SettingRow
-      title={t("pane.devices")}
-      description={
-        <span className="flex flex-col gap-0.5">
-          {list.map((d) => {
-            const a = describeAgent(d.userAgent);
-            return (
-              <span key={d.id} className="flex items-center gap-1.5">
-                {a.phone ? <Smartphone className="size-3.5" aria-hidden /> : <Monitor className="size-3.5" aria-hidden />}
-                {a.name}
-                <span className="text-(--text-tertiary)">· {d.token === current ? t("pane.thisDevice") : ago(+new Date(d.updatedAt))}</span>
-              </span>
-            );
-          })}
-        </span>
-      }
-      control={
-        list.length > 1 ? (
+    <div className="border-b border-border py-3 last:border-0">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-sm font-medium">
+          {t("pane.devices")} <span className="font-normal text-(--text-tertiary)">· {list.length}</span>
+        </div>
+        {list.length > 1 && (
           <Button
             size="sm"
-            variant="ghost"
+            variant="secondary"
             onClick={async () => {
               const r = await revokeOtherSessions();
               if (r.error) return toast.error(t("pane.signOutOthersFailed"), r.error.message ?? "");
@@ -413,9 +416,26 @@ function Devices() {
           >
             {t("pane.signOutOthers")}
           </Button>
-        ) : undefined
-      }
-    />
+        )}
+      </div>
+      <ul className="mt-2.5 flex flex-col gap-2">
+        {shown.map((d) => {
+          const a = describeAgent(d.userAgent);
+          return (
+            <li key={d.id} className="flex items-center gap-2.5 text-xs text-muted-foreground">
+              <IconTile size={24}>{a.phone ? <Smartphone /> : <Monitor />}</IconTile>
+              <span className="min-w-0 truncate text-sm text-foreground">{a.name}</span>
+              <span className="shrink-0 text-(--text-tertiary)">· {d.token === current ? t("pane.thisDevice") : ago(+new Date(d.updatedAt))}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {list.length > DEVICES_SHOWN && (
+        <Button size="sm" variant="ghost" className="mt-1.5 -ml-2 h-7 px-2 text-xs" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          {all ? t("pane.devicesFewer") : t("pane.devicesAll", { n: list.length })}
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -433,6 +453,7 @@ function DeleteAccount({ onDone }: { onDone: () => Promise<void> }) {
           aria-label={sure ? t("pane.deleteSure") : t("pane.delete")}
           size="sm"
           variant={sure ? "destructive" : "secondary"}
+          className={sure ? undefined : DANGER_QUIET}
           loading={busy}
           onClick={async () => {
             if (!sure) return setSure(true);

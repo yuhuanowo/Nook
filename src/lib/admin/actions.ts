@@ -9,7 +9,7 @@ import type { AdminUser } from "@/app/admin/_auth";
 
 /*
  * Everything an admin can change, validated and audited. Each returns { ok } or { ok: false, error }
- * with a message the console shows as is.
+ * where `error` is a key in the api catalogue (api.admin.*); the route turns it into text in the request's language.
  */
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -28,7 +28,7 @@ export const UserAction = z.discriminatedUnion("action", [
 export async function userAction(actor: AdminUser, userId: string, a: z.infer<typeof UserAction>): Promise<Result> {
   const db = getServerDb();
   const [u] = await db.select({ id: s.user.id, email: s.user.email, name: s.user.name }).from(s.user).where(eq(s.user.id, userId));
-  if (!u) return fail("找不到這個使用者");
+  if (!u) return fail("admin.userNotFound");
   const self = u.id === actor.id;
   const target = { targetType: "user" as const, targetId: u.id, targetLabel: u.email };
   switch (a.action) {
@@ -43,7 +43,7 @@ export async function userAction(actor: AdminUser, userId: string, a: z.infer<ty
       return { ok: true };
     }
     case "ban": {
-      if (self) return fail("不能停用自己的帳號");
+      if (self) return fail("admin.cantSuspendSelf");
       const banExpires = a.days ? new Date(Date.now() + a.days * 86_400_000) : null;
       await db
         .update(s.user)
@@ -60,7 +60,7 @@ export async function userAction(actor: AdminUser, userId: string, a: z.infer<ty
       return { ok: true };
     }
     case "setRole": {
-      if (self) return fail("不能改自己的角色");
+      if (self) return fail("admin.cantChangeOwnRole");
       await db.update(s.user).set({ role: a.role }).where(eq(s.user.id, u.id));
       await audit(actor, { action: "user.setRole", ...target, detail: { role: a.role } });
       return { ok: true };
@@ -72,8 +72,8 @@ export async function userAction(actor: AdminUser, userId: string, a: z.infer<ty
       return { ok: true };
     }
     case "delete": {
-      if (self) return fail("不能在這裡刪除自己的帳號");
-      if (a.confirm.trim().toLowerCase() !== u.email.toLowerCase()) return fail("確認文字要跟這個帳號的 Email 一樣");
+      if (self) return fail("admin.cantDeleteSelf");
+      if (a.confirm.trim().toLowerCase() !== u.email.toLowerCase()) return fail("admin.confirmMismatch");
       await db.delete(s.user).where(eq(s.user.id, u.id));
       await audit(actor, { action: "user.delete", ...target, detail: { name: u.name } });
       return { ok: true };
@@ -91,13 +91,13 @@ export async function communityAction(actor: AdminUser, a: z.infer<typeof Commun
   const db = getServerDb();
   switch (a.action) {
     case "closeRoom": {
-      if (!closeRoom(a.code)) return fail("這個讀書房已經不在了");
+      if (!closeRoom(a.code)) return fail("admin.roomGone");
       await audit(actor, { action: "room.close", targetType: "room", targetId: a.code, targetLabel: a.code });
       return { ok: true };
     }
     case "deleteGroup": {
       const [g] = await db.select({ name: s.groups.name }).from(s.groups).where(eq(s.groups.id, a.id));
-      if (!g) return fail("找不到這個群組");
+      if (!g) return fail("admin.groupNotFound");
       await db.delete(s.groups).where(eq(s.groups.id, a.id));
       await audit(actor, { action: "group.delete", targetType: "group", targetId: a.id, targetLabel: g.name });
       return { ok: true };
@@ -119,9 +119,9 @@ export const StorageAction = z.discriminatedUnion("action", [
 export async function storageAction(actor: AdminUser, a: z.infer<typeof StorageAction>): Promise<Result> {
   const db = getServerDb();
   const [f] = await db.select({ userId: s.studyFiles.userId, name: s.studyFiles.name }).from(s.studyFiles).where(eq(s.studyFiles.id, a.fileId));
-  if (!f) return fail("找不到這個檔案");
+  if (!f) return fail("admin.fileNotFound");
   if (a.action === "retry") {
-    if (!(await retryFile(f.userId, a.fileId))) return fail("這個檔案的內容不見了，沒辦法重讀");
+    if (!(await retryFile(f.userId, a.fileId))) return fail("admin.fileContentGone");
     await audit(actor, { action: "file.retry", targetType: "file", targetId: a.fileId, targetLabel: f.name });
   } else {
     await deleteFile(f.userId, a.fileId);

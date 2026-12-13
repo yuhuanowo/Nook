@@ -20,6 +20,7 @@ import {
 import { disconnectSpotify, useSpotifySdk } from "@/features/music/spotify-sdk";
 import { clearCache, useCacheValue, useCached } from "@/lib/cache";
 import { useTranslations } from "next-intl";
+import { useIsAdmin } from "./useIsAdmin";
 
 interface Profile {
   display_name?: string;
@@ -59,6 +60,7 @@ export function ConnectedServices() {
 
 function SpotifyService() {
   const t = useTranslations("services");
+  const admin = useIsAdmin();
   const signedIn = useSpotifyAuth((x) => x.signedIn);
   // the site's own Spotify app comes from the server at run time
   useSpotifyAuth((x) => x.site);
@@ -114,7 +116,7 @@ function SpotifyService() {
         <BrandTile brand="spotify" size={36} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Spotify</p>
-          <p className="text-xs text-muted-foreground">{t("notLinked")}</p>
+          <p className="text-xs text-muted-foreground">{source || admin ? t("notLinked") : t("notSetUp")}</p>
         </div>
         {source && (
           <Button size="sm" variant="primary" onClick={login} disabled={!place.ok && !("hop" in place && place.hop)}>
@@ -123,7 +125,8 @@ function SpotifyService() {
         )}
       </div>
       {!place.ok && !("hop" in place && place.hop) && <p className="mt-2 text-xs leading-relaxed text-warning">{place.why}</p>}
-      {source !== "site" && <ClientIdForm onChange={() => bump((n) => n + 1)} />}
+      {/* the Spotify app's setup steps are for whoever runs the site; a listener who already brought their own app keeps its row */}
+      {source !== "site" && (admin || source) && <ClientIdForm onChange={() => bump((n) => n + 1)} />}
     </div>
   );
 }

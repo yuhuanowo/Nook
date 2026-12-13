@@ -28,6 +28,13 @@ describe("brand icons", () => {
     expect(screen.getByRole("img", { name: "Spotify" })).toBeTruthy();
   });
 
+  it("ConnectedAccountRow lets a long detail line wrap to two lines instead of cutting it to one", () => {
+    render(<ConnectedAccountRow icon={<svg />} name="Apple Music" detail="Paste a link to play it in the official player. Controlling it needs an Apple developer account" />);
+    const detail = screen.getByText(/Paste a link/);
+    expect(detail.className).toContain("line-clamp-2");
+    expect(detail.className).not.toContain("truncate");
+  });
+
   it("ConnectedAccountRow shows a glyph in a rounded square, not a circle", () => {
     const { container } = render(<ConnectedAccountRow icon={<svg />} name="Spotify" />);
     const tile = container.querySelector("svg")!.parentElement!;

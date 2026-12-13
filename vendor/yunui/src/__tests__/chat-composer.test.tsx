@@ -45,3 +45,30 @@ describe("ChatComposer model trigger", () => {
     expect(trigger.querySelector("[data-testid=qwen-icon]")).not.toBeNull();
   });
 });
+
+describe("ChatComposer menus", () => {
+  it("opens the commands list as wide as the composer and lets a long description wrap to two lines", () => {
+    render(
+      <ChatComposer
+        value=""
+        onChange={() => {}}
+        onSend={() => {}}
+        commandItems={[{ id: "plan", label: "/plan", description: "Plan today or the run-up to an exam, with the time you really have", insertText: "/plan " }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /command/i }));
+    const list = screen.getByRole("listbox");
+    expect(list.className).toContain("inset-x-0");
+    expect(list.className).not.toMatch(/w-\[min/);
+    const desc = screen.getByText(/Plan today or the run-up/);
+    expect(desc.className).toContain("line-clamp-2");
+    expect(desc.className).not.toContain("truncate");
+  });
+
+  it("anchors the model list to the whole composer, so it opens above the text box instead of over it", () => {
+    const { container } = render(<ChatComposer value="" onChange={() => {}} onSend={() => {}} modelItems={[{ id: "a", label: "Model A" }]} selectedModelId="a" />);
+    fireEvent.click(container.querySelector("[data-model-trigger]") as HTMLElement);
+    const list = screen.getAllByRole("listbox").find((el) => el.getAttribute("aria-label") !== null) as HTMLElement;
+    expect(list.parentElement?.className ?? "").not.toContain("relative");
+  });
+});

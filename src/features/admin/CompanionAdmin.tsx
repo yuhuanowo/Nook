@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { tr } from "@/i18n/translator";
 import { Cpu, KeyRound, Search, Sparkles, Users } from "lucide-react";
 import { Badge, Input, NumberInput, Switch, toast } from "@yuhuanowo/yunui";
 import { CapabilityIcon, ModelAvatar, ModelManagerCard, ModelSelect, getModelDeveloperId, getProviderName, type ModelSelectOption } from "@yuhuanowo/yunui/ai";
@@ -40,18 +42,20 @@ interface Person {
   usdToday: number;
 }
 
-const providerName = (p: string) => (p === "other" ? "其他" : getProviderName(p) || p);
+type T = ReturnType<typeof useTranslations<"admin">>;
+const providerName = (p: string, t: T) => (p === "other" ? t("common.other") : getProviderName(p) || p);
 
 async function patchSite(patch: Partial<Site>): Promise<Site | null> {
   const r = await fetch("/api/admin/companion/settings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(patch) });
   if (!r.ok) {
-    toast.error("沒有存成功");
+    toast.error(tr("admin")("companion.saveFailed"));
     return null;
   }
   return (await r.json()).site;
 }
 
 export function CompanionAdmin() {
+  const t = useTranslations("admin");
   const [site, setSite] = useState<Site | null>(null);
   const [gateway, setGateway] = useState<GatewayModel[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +64,7 @@ export function CompanionAdmin() {
     let alive = true;
     void fetch("/api/admin/companion/settings")
       .then(async (r) => {
-        if (!r.ok) throw new Error(r.status === 403 ? "只有管理員能看" : `HTTP ${r.status}`);
+        if (!r.ok) throw new Error(r.status === 403 ? tr("admin")("companion.onlyAdmins") : `HTTP ${r.status}`);
         return r.json();
       })
       .then((j) => {
@@ -82,11 +86,11 @@ export function CompanionAdmin() {
   const groups = useMemo(() => {
     const m = new Map<string, GatewayModel[]>();
     for (const g of gateway) m.set(g.provider, [...(m.get(g.provider) ?? []), g]);
-    return [...m.entries()].sort((a, b) => providerName(a[0]).localeCompare(providerName(b[0])));
-  }, [gateway]);
+    return [...m.entries()].sort((a, b) => providerName(a[0], t).localeCompare(providerName(b[0], t)));
+  }, [gateway, t]);
 
-  if (error) return <PageErrorState compact message={error} retryLabel="重新載入" onRetry={() => location.reload()} />;
-  if (!site) return <PageLoadingState compact message="載入中…" />;
+  if (error) return <PageErrorState compact message={error} retryLabel={t("common.reload")} onRetry={() => location.reload()} />;
+  if (!site) return <PageLoadingState compact message={t("companion.loading")} />;
 
   const open = (id: string) => site.models === null || site.models.includes(id) || id === site.defaultModel;
   const toggle = (id: string, on: boolean) => {
@@ -97,20 +101,20 @@ export function CompanionAdmin() {
 
   return (
     <div className="flex flex-col gap-6">
-      <SettingsGroup title="預設">
+      <SettingsGroup title={t("companion.defaults.title")}>
         <SettingRow
-          title="預設模型"
-          description="每個人一開始用的模型（永遠開放）。"
-          control={<ModelPick value={site.defaultModel} models={gateway} onChange={(v) => void save({ defaultModel: v })} label="預設模型" />}
+          title={t("companion.defaults.model.title")}
+          description={t("companion.defaults.model.desc")}
+          control={<ModelPick value={site.defaultModel} models={gateway} onChange={(v) => void save({ defaultModel: v })} label={t("companion.defaults.model.aria")} />}
         />
         <SettingRow
-          title="快速模型"
-          description="標題、主動提醒、整理記憶、改簡答題。自動＝從清單挑便宜快速的。"
-          control={<ModelPick value={site.fastModel ?? ""} models={gateway} auto onChange={(v) => void save({ fastModel: v || null })} label="快速模型" />}
+          title={t("companion.defaults.fast.title")}
+          description={t("companion.defaults.fast.desc")}
+          control={<ModelPick value={site.fastModel ?? ""} models={gateway} auto onChange={(v) => void save({ fastModel: v || null })} label={t("companion.defaults.fast.aria")} />}
         />
         <SettingRow
-          title="每人每天的次數"
-          description="用 Nook 的金鑰時；用自己金鑰的人不受限。"
+          title={t("companion.defaults.turns.title")}
+          description={t("companion.defaults.turns.desc")}
           control={
             <NumberInput
               value={site.dailyTurns}
@@ -118,14 +122,14 @@ export function CompanionAdmin() {
               max={10000}
               onChange={(v) => setSite({ ...site, dailyTurns: v })}
               onBlur={() => void save({ dailyTurns: site.dailyTurns })}
-              aria-label="每人每天的次數"
+              aria-label={t("companion.defaults.turns.aria")}
               className="w-32"
             />
           }
         />
         <SettingRow
-          title="每人每天的花費上限（USD）"
-          description="依模型服務回報的費用估計；0 ＝不限。"
+          title={t("companion.defaults.usd.title")}
+          description={t("companion.defaults.usd.desc")}
           control={
             <NumberInput
               value={site.dailyUsd}
@@ -134,7 +138,7 @@ export function CompanionAdmin() {
               step={0.1}
               onChange={(v) => setSite({ ...site, dailyUsd: Math.round(v * 100) / 100 })}
               onBlur={() => void save({ dailyUsd: site.dailyUsd })}
-              aria-label="每人每天的花費上限"
+              aria-label={t("companion.defaults.usd.aria")}
               className="w-32"
             />
           }
@@ -142,20 +146,20 @@ export function CompanionAdmin() {
       </SettingsGroup>
 
       <SettingsGroup
-        title={`開放給大家的模型 · ${openCount}/${gateway.length}`}
+        title={t("companion.models.group", { open: openCount, total: gateway.length })}
         action={
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            全部開放
-            <Switch label="全部開放" checked={site.models === null} onCheckedChange={(v) => void save({ models: v ? null : gateway.map((g) => g.id) })} />
+            {t("companion.models.allOpen")}
+            <Switch label={t("companion.models.allOpen")} checked={site.models === null} onCheckedChange={(v) => void save({ models: v ? null : gateway.map((g) => g.id) })} />
           </span>
         }
-        footer="從閘道的 /v1/models 自動列出（略過 embedding、生圖、語音模型）。新上架的模型在「全部開放」時自動開放。"
+        footer={t("companion.models.footer")}
       >
-        {!gateway.length && <PageEmptyState compact icon={Cpu} title="閘道沒有回模型清單。" />}
+        {!gateway.length && <PageEmptyState compact icon={Cpu} title={t("companion.models.none")} />}
         {groups.map(([provider, list]) => (
           <div key={provider} className="py-2">
-            <p className="px-0.5 pb-1 text-[11px] font-medium text-muted-foreground">{providerName(provider)}</p>
-            <ul className="flex flex-col" aria-label={`${providerName(provider)} 的模型`}>
+            <p className="px-0.5 pb-1 text-[11px] font-medium text-muted-foreground">{providerName(provider, t)}</p>
+            <ul className="flex flex-col" aria-label={t("companion.models.providerAria", { provider: providerName(provider, t) })}>
               {list.map((m) => (
                 <li key={m.id}>
                   <ModelManagerCard
@@ -178,11 +182,18 @@ export function CompanionAdmin() {
                     nameBadges={
                       m.id === site.defaultModel ? (
                         <Badge variant="outline" className="text-[11px]">
-                          預設
+                          {t("companion.models.default")}
                         </Badge>
                       ) : undefined
                     }
-                    selectSlot={<Switch label={`開放 ${m.label}（${m.id}）`} checked={open(m.id)} disabled={m.id === site.defaultModel} onCheckedChange={(v) => toggle(m.id, v)} />}
+                    selectSlot={
+                      <Switch
+                        label={t("companion.models.openAria", { label: m.label, id: m.id })}
+                        checked={open(m.id)}
+                        disabled={m.id === site.defaultModel}
+                        onCheckedChange={(v) => toggle(m.id, v)}
+                      />
+                    }
                   />
                 </li>
               ))}
@@ -196,17 +207,18 @@ export function CompanionAdmin() {
   );
 }
 
-/** YunUI's model picker (search, makers, what each can do) over the gateway's list; "自動" and a model that has left the list stay choosable. */
+/** YunUI's model picker (search, makers, what each can do) over the gateway's list; "Auto" and a model that has left the list stay choosable. */
 function ModelPick({ value, models, onChange, auto, label }: { value: string; models: GatewayModel[]; onChange: (v: string) => void; auto?: boolean; label: string }) {
+  const t = useTranslations("admin");
   const options = useMemo<ModelSelectOption[]>(() => {
-    const out = toModelOptions(models, { labels: { default: "預設", other: "其他" }, size: 20 });
-    if (value && !models.some((m) => m.id === value)) out.unshift({ id: value, label: value, group: "other", groupLabel: "其他" });
+    const out = toModelOptions(models, { labels: { default: t("companion.modelPick.default"), other: t("common.other") }, size: 20 });
+    if (value && !models.some((m) => m.id === value)) out.unshift({ id: value, label: value, group: "other", groupLabel: t("common.other") });
     if (auto)
       out.unshift({
         id: "__auto",
-        label: "自動",
+        label: t("companion.modelPick.auto"),
         group: "auto",
-        groupLabel: "自動",
+        groupLabel: t("companion.modelPick.auto"),
         icon: (
           <IconTile size={20}>
             <Sparkles />
@@ -214,7 +226,7 @@ function ModelPick({ value, models, onChange, auto, label }: { value: string; mo
         ),
       });
     return out;
-  }, [models, value, auto]);
+  }, [models, value, auto, t]);
   return (
     <div aria-label={label} role="group">
       <ModelSelect
@@ -222,7 +234,14 @@ function ModelPick({ value, models, onChange, auto, label }: { value: string; mo
         options={options}
         value={value || "__auto"}
         onChange={(v) => onChange(v === "__auto" ? "" : v)}
-        labels={{ placeholder: "選一個模型", search: "找模型…", clearSearch: "清除", clearFilters: "清除篩選", all: "全部", noResults: "沒有符合的模型" }}
+        labels={{
+          placeholder: t("companion.modelPick.placeholder"),
+          search: t("companion.modelPick.search"),
+          clearSearch: t("companion.modelPick.clearSearch"),
+          clearFilters: t("companion.modelPick.clearFilters"),
+          all: t("companion.modelPick.all"),
+          noResults: t("companion.modelPick.noResults"),
+        }}
       />
     </div>
   );
@@ -230,6 +249,7 @@ function ModelPick({ value, models, onChange, auto, label }: { value: string; mo
 
 /** Per-person overrides: limits (empty = the default) and a pause. */
 function People({ defaults }: { defaults: { turns: number; usd: number } }) {
+  const t = useTranslations("admin");
   const [q, setQ] = useState("");
   const [people, setPeople] = useState<Person[] | null>(null);
   const load = useCallback(async (query: string) => {
@@ -237,47 +257,63 @@ function People({ defaults }: { defaults: { turns: number; usd: number } }) {
     if (r.ok) setPeople((await r.json()).users);
   }, []);
   useEffect(() => {
-    const t = setTimeout(() => void load(q), 250);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => void load(q), 250);
+    return () => clearTimeout(timer);
   }, [q, load]);
   const patch = async (id: string, body: Partial<Pick<Person, "limitTurns" | "limitUsd" | "blocked">>) => {
     setPeople((ps) => ps?.map((p) => (p.id === id ? { ...p, ...body } : p)) ?? null);
     const r = await fetch(`/api/admin/companion/users/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    if (!r.ok) toast.error("沒有存成功");
+    if (!r.ok) toast.error(t("companion.saveFailed"));
   };
   return (
-    <SettingsGroup title="個別設定" footer="空白＝用上面的預設。暫停後他還是能改用自己的金鑰。">
+    <SettingsGroup title={t("companion.people.title")} footer={t("companion.people.footer")}>
       <div className="relative py-3">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="找名字或 email" aria-label="找人" className="h-9 pl-8" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("companion.people.search")} aria-label={t("companion.people.searchAria")} className="h-9 pl-8" />
       </div>
-      {!people && <PageLoadingState compact message="載入中…" />}
-      {people && !people.length && <PageEmptyState compact icon={Users} title="沒有符合的人。" />}
-      <ul className="flex flex-col divide-y divide-border" aria-label="使用者">
-        {(people ?? []).map((p) => (
-          <li key={p.id}>
-            <QuotaRow
-              name={p.name || "（沒有名字）"}
-              badges={
-                p.ownKey ? (
-                  <Badge variant="outline" className="gap-1 text-[11px]">
-                    <KeyRound className="size-3" />
-                    {p.useOwn ? "用自己的金鑰" : "有自己的金鑰"}
-                  </Badge>
-                ) : undefined
-              }
-              subtitle={`${p.email} · 今天 ${p.turnsToday} 次 · $${p.usdToday.toFixed(2)}`}
-              limits={[
-                { id: "turns", ariaLabel: `${p.name || p.email} 每天次數`, value: p.limitTurns, placeholder: String(defaults.turns), onCommit: (v) => void patch(p.id, { limitTurns: v }) },
-                { id: "usd", ariaLabel: `${p.name || p.email} 每天花費上限`, value: p.limitUsd, placeholder: `$${defaults.usd}`, step: 0.1, onCommit: (v) => void patch(p.id, { limitUsd: v }) },
-              ]}
-              blocked={p.blocked}
-              onBlockedChange={(v) => void patch(p.id, { blocked: v })}
-              blockLabel={`暫停 ${p.name || p.email}`}
-              blockText="暫停"
-            />
-          </li>
-        ))}
+      {!people && <PageLoadingState compact message={t("companion.loading")} />}
+      {people && !people.length && <PageEmptyState compact icon={Users} title={t("companion.people.empty")} />}
+      <ul className="flex flex-col divide-y divide-border" aria-label={t("nav.users")}>
+        {(people ?? []).map((p) => {
+          const name = p.name || t("companion.people.noName");
+          return (
+            <li key={p.id}>
+              <QuotaRow
+                name={name}
+                badges={
+                  p.ownKey ? (
+                    <Badge variant="outline" className="gap-1 text-[11px]">
+                      <KeyRound className="size-3" />
+                      {p.useOwn ? t("companion.people.ownKeyUsed") : t("companion.people.ownKey")}
+                    </Badge>
+                  ) : undefined
+                }
+                subtitle={t("companion.people.subtitle", { email: p.email, turns: p.turnsToday, usd: `$${p.usdToday.toFixed(2)}` })}
+                limits={[
+                  {
+                    id: "turns",
+                    ariaLabel: t("companion.people.turnsAria", { name: p.name || p.email }),
+                    value: p.limitTurns,
+                    placeholder: String(defaults.turns),
+                    onCommit: (v) => void patch(p.id, { limitTurns: v }),
+                  },
+                  {
+                    id: "usd",
+                    ariaLabel: t("companion.people.usdAria", { name: p.name || p.email }),
+                    value: p.limitUsd,
+                    placeholder: `$${defaults.usd}`,
+                    step: 0.1,
+                    onCommit: (v) => void patch(p.id, { limitUsd: v }),
+                  },
+                ]}
+                blocked={p.blocked}
+                onBlockedChange={(v) => void patch(p.id, { blocked: v })}
+                blockLabel={t("companion.people.pause", { name })}
+                blockText={t("companion.people.pauseText")}
+              />
+            </li>
+          );
+        })}
       </ul>
     </SettingsGroup>
   );

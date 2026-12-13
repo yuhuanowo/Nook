@@ -37,6 +37,7 @@ import { openLogin } from "@/features/account/LoginDialog";
 import { NudgeBubble } from "@/features/agent/NudgeBubble";
 import { useStudyDoc } from "@/features/library/doc-store";
 import { useTranslations } from "next-intl";
+import { useMedia } from "@/lib/useMedia";
 
 // rarely opened panels (chat UI, rooms) load on first open, not with the room
 const loadCompanion = () => import("@/features/agent/CompanionSheet");
@@ -107,11 +108,14 @@ const MODES: { value: Mode; icon: typeof House; key: string }[] = [
 export function Dock() {
   usePreloadPanels();
   const t = useTranslations("room");
+  // the two bottom bars share one row: with the mode names spelled out they need about 1000px, so
+  // narrower windows (tablets) show the mode icons alone, as the phone's top bar does
+  const wide = useMedia("(min-width: 1100px)");
   return (
     <>
       <ToolBar />
       <Toolbar label={t("bar.modes")} className="nook-ui nook-bar right-[var(--edge)] max-sm:hidden">
-        <Modes labelled />
+        <Modes labelled={wide} />
         <Separator orientation="vertical" className="mx-1 h-5" />
         <Streak />
         <WidgetsItem />

@@ -10,7 +10,7 @@ export * from "./primitives/index";
 
 // Standalone primitives (imported directly in apps, not via the barrel).
 export { CustomSelect, type SelectOption } from "./primitives/custom-select";
-export { SegmentedSelect, type SegmentedOption } from "./primitives/segmented-select";
+export { SegmentedSelect, SegmentedMultiSelect, type SegmentedOption } from "./primitives/segmented-select";
 export { Toolbar, type ToolbarProps } from "./primitives/toolbar";
 export { ToolbarItem, type ToolbarItemProps } from "./primitives/toolbar-item";
 export { ChoiceCard, type ChoiceCardProps } from "./primitives/choice-card";

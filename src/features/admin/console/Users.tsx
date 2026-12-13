@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Avatar,
   AvatarFallback,
@@ -46,10 +47,12 @@ interface UserRow {
   aiUsd: number;
 }
 type Sort = "created" | "active" | "name" | "email" | "storage" | "ai" | "rows";
+type T = ReturnType<typeof useTranslations<"admin">>;
 
 const initials = (n: string) => n.trim().slice(0, 1).toUpperCase() || "?";
 
 export function UsersSection() {
+  const t = useTranslations("admin");
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("created");
@@ -57,8 +60,8 @@ export function UsersSection() {
   const [open, setOpen] = useState<string | null>(null);
   // search as you type, after a short pause
   useEffect(() => {
-    const t = window.setTimeout(() => setQuery(q), 250);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setQuery(q), 250);
+    return () => window.clearTimeout(timer);
   }, [q]);
   const url = `/api/admin/users?q=${encodeURIComponent(query)}&sort=${sort}&dir=${dir}`;
   const { data, error, loading, reload } = useAdmin<{ users: UserRow[] }>(url);
@@ -79,19 +82,19 @@ export function UsersSection() {
     </TableHead>
   );
   return (
-    <Section title="使用者" description="找人、看他們用了什麼，停用或刪除帳號。" onReload={reload} loading={loading} error={error} ready={!!data}>
-      <SearchInput value={q} onChange={setQ} placeholder="找名字或 Email" aria-label="找使用者" className="max-w-md" />
-      <div className="card overflow-x-auto">
+    <Section title={t("nav.users")} description={t("users.description")} onReload={reload} loading={loading} error={error} ready={!!data}>
+      <SearchInput value={q} onChange={setQ} placeholder={t("users.search.placeholder")} aria-label={t("users.search.label")} className="max-w-md" />
+      <div className={`card overflow-x-auto max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]`}>
         <Table>
           <TableHeader>
             <TableRow>
-              {head("name", "使用者")}
-              {head("created", "註冊", undefined, true)}
-              {head("active", "最近上線")}
-              <TableHead className="max-xl:hidden">登入方式</TableHead>
-              {head("rows", "同步資料", "right", true)}
-              {head("storage", "資料夾", "right", true)}
-              {head("ai", "夥伴 30 天", "right", true)}
+              {head("name", t("users.cols.user"))}
+              {head("created", t("users.cols.created"), undefined, true)}
+              {head("active", t("users.cols.active"))}
+              <TableHead className="max-xl:hidden">{t("users.cols.providers")}</TableHead>
+              {head("rows", t("users.cols.rows"), "right", true)}
+              {head("storage", t("users.cols.storage"), "right", true)}
+              {head("ai", t("users.cols.ai"), "right", true)}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -106,8 +109,8 @@ export function UsersSection() {
                     <div className="min-w-0">
                       <p className="flex items-center gap-1.5 truncate font-medium">
                         {u.name}
-                        {u.role === "admin" && <Badge variant="secondary">管理員</Badge>}
-                        {u.banned && <Badge variant="destructive">已停用</Badge>}
+                        {u.role === "admin" && <Badge variant="secondary">{t("users.badge.admin")}</Badge>}
+                        {u.banned && <Badge variant="destructive">{t("users.badge.suspended")}</Badge>}
                       </p>
                       <p className="truncate text-xs text-muted-foreground">{u.email}</p>
                     </div>
@@ -115,7 +118,7 @@ export function UsersSection() {
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-muted-foreground max-md:hidden">{fmtDate(u.createdAt)}</TableCell>
                 <TableCell className="whitespace-nowrap text-muted-foreground">{ago(u.lastActive)}</TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground max-xl:hidden">{u.providers.map((p) => PROVIDER_NAMES[p] ?? p).join("、") || "—"}</TableCell>
+                <TableCell className="whitespace-nowrap text-muted-foreground max-xl:hidden">{u.providers.map((p) => PROVIDER_NAMES[p] ?? p).join(t("common.listSep")) || "—"}</TableCell>
                 <TableCell align="right" className="tabular-nums max-md:hidden">
                   {u.syncedRows}
                 </TableCell>
@@ -123,13 +126,14 @@ export function UsersSection() {
                   {fmtBytes(u.storage)}
                 </TableCell>
                 <TableCell align="right" className="whitespace-nowrap tabular-nums max-md:hidden">
-                  {u.aiTurns} 次<span className="block text-xs text-muted-foreground">{fmtUsd(u.aiUsd)}</span>
+                  {t("users.uses", { count: u.aiTurns })}
+                  <span className="block text-xs text-muted-foreground">{fmtUsd(u.aiUsd)}</span>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-        {data && data.users.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">沒有符合的人</p>}
+        {data && data.users.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t("users.empty")}</p>}
       </div>
       <UserDrawer id={open} onClose={() => setOpen(null)} onChanged={reload} />
     </Section>
@@ -157,8 +161,8 @@ interface Detail {
   counts: { tasks: number; exams: number; sessions: number; focusMin: number; friends: number; threads: number };
 }
 
-const device = (ua: string | null) => {
-  if (!ua) return "不明裝置";
+const device = (ua: string | null, t: T) => {
+  if (!ua) return t("users.drawer.deviceUnknown");
   const os = /iPhone/.test(ua)
     ? "iPhone"
     : /iPad/.test(ua)
@@ -171,12 +175,13 @@ const device = (ua: string | null) => {
             ? "Windows"
             : /Linux/.test(ua)
               ? "Linux"
-              : "裝置";
-  const b = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "瀏覽器";
-  return `${os} 上的 ${b}`;
+              : t("users.drawer.osFallback");
+  const b = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : t("users.drawer.browserFallback");
+  return t("users.drawer.device", { os, browser: b });
 };
 
 function UserDrawer({ id, onClose, onChanged }: { id: string | null; onClose: () => void; onChanged: () => void }) {
+  const t = useTranslations("admin");
   const { data: d, reload } = useAdmin<Detail>(id ? `/api/admin/users/${id}` : null);
   const [ban, setBan] = useState(false);
   const [del, setDel] = useState(false);
@@ -191,12 +196,20 @@ function UserDrawer({ id, onClose, onChanged }: { id: string | null; onClose: ()
   };
   const totals = useMemo(() => (d?.usage ?? []).reduce((a, r) => ({ turns: a.turns + r.turns, usd: a.usd + r.usd }), { turns: 0, usd: 0 }), [d]);
   const u = d?.user;
+  const suspended = (reason: string | null, expires: string | null) =>
+    reason
+      ? expires
+        ? t("users.drawer.suspendedReasonDate", { reason, date: fmtDate(expires) })
+        : t("users.drawer.suspendedReasonForever", { reason })
+      : expires
+        ? t("users.drawer.suspendedDate", { date: fmtDate(expires) })
+        : t("users.drawer.suspendedForever");
   return (
-    <Sheet open={!!id} onClose={onClose} title={u?.name ?? "使用者"} closeLabel="關閉" className="w-[min(480px,calc(100vw-1.5rem))] max-w-none">
+    <Sheet open={!!id} onClose={onClose} title={t("users.drawer.title")} closeLabel={t("common.close")} className="w-[min(480px,calc(100vw-1.5rem))] max-w-none">
       {!u || u.id !== id ? (
-        <p className="p-4 text-sm text-muted-foreground">讀取中…</p>
+        <p className="p-4 text-sm text-muted-foreground">{t("users.drawer.loading")}</p>
       ) : (
-        <div className="flex flex-col gap-5 p-1" data-user-detail={u.email}>
+        <div className="flex flex-col gap-5 p-1 pb-6" data-user-detail={u.email}>
           <div className="flex items-center gap-3">
             <Avatar className="size-12">
               {u.image && <AvatarImage src={u.image} alt="" />}
@@ -205,113 +218,112 @@ function UserDrawer({ id, onClose, onChanged }: { id: string | null; onClose: ()
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 truncate font-semibold">
                 {u.name}
-                {u.role === "admin" && <Badge variant="secondary">管理員</Badge>}
-                {u.banned && <Badge variant="destructive">已停用</Badge>}
+                {u.role === "admin" && <Badge variant="secondary">{t("users.badge.admin")}</Badge>}
+                {u.banned && <Badge variant="destructive">{t("users.badge.suspended")}</Badge>}
               </p>
               <p className="truncate text-sm text-muted-foreground">{u.email}</p>
             </div>
           </div>
-          {u.banned && (
-            <p className="rounded-xl bg-error-soft px-3 py-2 text-sm">
-              停用中{u.banReason ? `：${u.banReason}` : ""}
-              {u.banExpires ? `（到 ${fmtDate(u.banExpires)}）` : "（沒有期限）"}
-            </p>
-          )}
-          <Panel title="資料">
+          {u.banned && <p className="rounded-xl bg-error-soft px-3 py-2 text-sm">{suspended(u.banReason, u.banExpires)}</p>}
+          <Panel title={t("users.drawer.info")}>
             <div className="px-4 py-2">
-              <KV k="註冊" v={fmtDate(u.createdAt)} />
-              <KV k="登入方式" v={d.accounts.map((a) => PROVIDER_NAMES[a.provider] ?? a.provider).join("、") || "—"} />
-              <KV k="任務／考試" v={`${d.counts.tasks} ／ ${d.counts.exams}`} />
-              <KV k="專注" v={`${d.counts.sessions} 段 · ${d.counts.focusMin} 分鐘`} />
-              <KV k="好友／群組" v={`${d.counts.friends} ／ ${d.groups.map((g) => g.name).join("、") || "—"}`} />
-              <KV k="資料夾" v={`${d.files.count} 個檔案 · ${fmtBytes(d.files.bytes)}`} />
-              <KV k="夥伴（14 天）" v={`${totals.turns} 次 · ${fmtUsd(totals.usd)} · ${d.counts.threads} 段對話`} />
+              <KV k={t("users.drawer.signedUp")} v={fmtDate(u.createdAt)} />
+              <KV k={t("users.drawer.signIn")} v={d.accounts.map((a) => PROVIDER_NAMES[a.provider] ?? a.provider).join(t("common.listSep")) || "—"} />
+              <KV k={t("users.drawer.tasksExams")} v={`${d.counts.tasks} ／ ${d.counts.exams}`} />
+              <KV k={t("users.drawer.focus")} v={t("users.drawer.focusValue", { sessions: d.counts.sessions, min: d.counts.focusMin })} />
+              <KV k={t("users.drawer.friendsGroups")} v={`${d.counts.friends} ／ ${d.groups.map((g) => g.name).join(t("common.listSep")) || "—"}`} />
+              <KV k={t("users.drawer.folder")} v={t("users.drawer.folderValue", { count: d.files.count, size: fmtBytes(d.files.bytes) })} />
+              <KV k={t("users.drawer.companion14")} v={t("users.drawer.companion14Value", { turns: totals.turns, usd: fmtUsd(totals.usd), threads: d.counts.threads })} />
             </div>
           </Panel>
-          <SettingsGroup title={`登入中的裝置（${d.sessions.length}）`}>
-            {d.sessions.length === 0 && <p className="py-3 text-sm text-muted-foreground">沒有登入中的裝置</p>}
+          <SettingsGroup title={t("users.drawer.sessions", { n: d.sessions.length })}>
+            {d.sessions.length === 0 && <p className="py-3 text-sm text-muted-foreground">{t("users.drawer.sessionsEmpty")}</p>}
             {d.sessions.map((s) => (
               <SettingRow
                 key={s.id}
-                title={device(s.ua)}
-                description={`${ipLabel(s.ip)} · 最近 ${ago(s.updatedAt)}${s.impersonatedBy ? " · 管理員代登" : ""}`}
+                title={device(s.ua, t)}
+                description={
+                  s.impersonatedBy
+                    ? t("users.drawer.sessionDescAdmin", { ip: ipLabel(s.ip, t), ago: ago(s.updatedAt) })
+                    : t("users.drawer.sessionDesc", { ip: ipLabel(s.ip, t), ago: ago(s.updatedAt) })
+                }
                 control={
-                  <Button size="sm" variant="ghost" onClick={() => void run({ action: "revokeSession", sessionId: s.id }, "已登出這個裝置")}>
-                    登出
+                  <Button size="sm" variant="ghost" onClick={() => void run({ action: "revokeSession", sessionId: s.id }, t("users.drawer.sessionSignedOut"))}>
+                    {t("users.drawer.signOut")}
                   </Button>
                 }
               />
             ))}
           </SettingsGroup>
-          <SettingsGroup title="管理">
+          <SettingsGroup title={t("users.drawer.manage")}>
             <SettingRow
-              title="角色"
-              description="管理員能進這個後台。NOOK_ADMIN_EMAILS 裡的人一律是管理員。"
+              title={t("users.drawer.role.title")}
+              description={t("users.drawer.role.desc")}
               control={
                 <SegmentedSelect
                   options={[
-                    { value: "user", label: "一般" },
-                    { value: "admin", label: "管理員" },
+                    { value: "user", label: t("users.drawer.role.user") },
+                    { value: "admin", label: t("users.drawer.role.admin") },
                   ]}
                   value={u.role === "admin" ? "admin" : "user"}
-                  onChange={(v) => void run({ action: "setRole", role: v }, "已更新角色")}
+                  onChange={(v) => void run({ action: "setRole", role: v }, t("users.drawer.role.saved"))}
                 />
               }
             />
             <SettingRow
-              title="夥伴今天的額度"
-              description="把今天的次數與花費歸零。"
+              title={t("users.drawer.quota.title")}
+              description={t("users.drawer.quota.desc")}
               control={
-                <Button size="sm" variant="secondary" onClick={() => void run({ action: "resetQuota" }, "已重設今天的額度")}>
+                <Button size="sm" variant="secondary" onClick={() => void run({ action: "resetQuota" }, t("users.drawer.quota.saved"))}>
                   <RotateCcw className="size-3.5" />
-                  重設
+                  {t("users.drawer.quota.button")}
                 </Button>
               }
             />
             <SettingRow
-              title="登出所有裝置"
+              title={t("users.drawer.signOutAll.title")}
               control={
-                <Button size="sm" variant="secondary" onClick={() => void run({ action: "revokeAll" }, "已登出所有裝置")}>
+                <Button size="sm" variant="secondary" onClick={() => void run({ action: "revokeAll" }, t("users.drawer.signOutAll.saved"))}>
                   <LogOut className="size-3.5" />
-                  全部登出
+                  {t("users.drawer.signOutAll.button")}
                 </Button>
               }
             />
             <SettingRow
-              title={u.banned ? "恢復這個帳號" : "停用這個帳號"}
-              description={u.banned ? "恢復後就能再登入。" : "會立刻登出所有裝置，之後也不能再登入。"}
+              title={u.banned ? t("users.drawer.ban.titleRestore") : t("users.drawer.ban.titleSuspend")}
+              description={u.banned ? t("users.drawer.ban.descRestore") : t("users.drawer.ban.descSuspend")}
               control={
                 u.banned ? (
-                  <Button size="sm" variant="secondary" onClick={() => void run({ action: "unban" }, "已恢復")}>
+                  <Button size="sm" variant="secondary" onClick={() => void run({ action: "unban" }, t("users.drawer.ban.restored"))}>
                     <ShieldCheck className="size-3.5" />
-                    恢復
+                    {t("users.drawer.ban.restore")}
                   </Button>
                 ) : (
                   <Button size="sm" variant="secondary" onClick={() => setBan(true)}>
                     <Ban className="size-3.5" />
-                    停用
+                    {t("users.drawer.ban.suspend")}
                   </Button>
                 )
               }
             />
             <SettingRow
-              title="刪除帳號"
-              description="帳號和同步的資料、資料夾、對話都會刪掉，不能復原。"
+              title={t("users.drawer.delete.title")}
+              description={t("users.drawer.delete.desc")}
               control={
                 <Button size="sm" variant="destructive" onClick={() => setDel(true)}>
                   <Trash2 className="size-3.5" />
-                  刪除
+                  {t("users.drawer.delete.button")}
                 </Button>
               }
             />
           </SettingsGroup>
-          <BanDialog open={ban} onClose={() => setBan(false)} onBan={async (reason, days) => (await run({ action: "ban", reason, days }, "已停用")) && setBan(false)} />
+          <BanDialog open={ban} onClose={() => setBan(false)} onBan={async (reason, days) => (await run({ action: "ban", reason, days }, t("users.drawer.ban.suspended"))) && setBan(false)} />
           <DeleteDialog
             open={del}
             email={u.email}
             onClose={() => setDel(false)}
             onDelete={async (confirm) => {
-              if (await run({ action: "delete", confirm }, "已刪除帳號")) {
+              if (await run({ action: "delete", confirm }, t("users.drawer.delete.saved"))) {
                 setDel(false);
                 onClose();
               }
@@ -324,28 +336,29 @@ function UserDrawer({ id, onClose, onChanged }: { id: string | null; onClose: ()
 }
 
 function BanDialog({ open, onClose, onBan }: { open: boolean; onClose: () => void; onBan: (reason: string, days?: number) => void }) {
+  const t = useTranslations("admin");
   const [reason, setReason] = useState("");
   const [days, setDays] = useState("0");
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent closeLabel="取消">
+      <DialogContent closeLabel={t("users.drawer.dialogBan.cancel")}>
         <DialogHeader>
-          <DialogTitle>停用這個帳號</DialogTitle>
-          <DialogDescription>會立刻登出所有裝置，期限內不能再登入。</DialogDescription>
+          <DialogTitle>{t("users.drawer.dialogBan.title")}</DialogTitle>
+          <DialogDescription>{t("users.drawer.dialogBan.desc")}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ban-reason">原因（會顯示給他）</Label>
-            <Input id="ban-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="例如：洗版" />
+            <Label htmlFor="ban-reason">{t("users.drawer.dialogBan.reason")}</Label>
+            <Input id="ban-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder={t("users.drawer.dialogBan.reasonPlaceholder")} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label>期限</Label>
+            <Label>{t("users.drawer.dialogBan.length")}</Label>
             <SegmentedSelect
               options={[
-                { value: "1", label: "1 天" },
-                { value: "7", label: "7 天" },
-                { value: "30", label: "30 天" },
-                { value: "0", label: "沒有期限" },
+                { value: "1", label: t("users.drawer.dialogBan.days", { count: 1 }) },
+                { value: "7", label: t("users.drawer.dialogBan.days", { count: 7 }) },
+                { value: "30", label: t("users.drawer.dialogBan.days", { count: 30 }) },
+                { value: "0", label: t("users.drawer.dialogBan.forever") },
               ]}
               value={days}
               onChange={setDays}
@@ -354,10 +367,10 @@ function BanDialog({ open, onClose, onBan }: { open: boolean; onClose: () => voi
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            取消
+            {t("users.drawer.dialogBan.cancel")}
           </Button>
           <Button variant="destructive" onClick={() => onBan(reason.trim(), days === "0" ? undefined : Number(days))}>
-            停用
+            {t("users.drawer.dialogBan.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -366,21 +379,22 @@ function BanDialog({ open, onClose, onBan }: { open: boolean; onClose: () => voi
 }
 
 function DeleteDialog({ open, email, onClose, onDelete }: { open: boolean; email: string; onClose: () => void; onDelete: (confirm: string) => void }) {
+  const t = useTranslations("admin");
   const [text, setText] = useState("");
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent closeLabel="取消">
+      <DialogContent closeLabel={t("users.drawer.dialogDelete.cancel")}>
         <DialogHeader>
-          <DialogTitle>刪除這個帳號？</DialogTitle>
-          <DialogDescription>帳號與它所有的資料都會刪掉，不能復原。輸入這個帳號的 Email 確認。</DialogDescription>
+          <DialogTitle>{t("users.drawer.dialogDelete.title")}</DialogTitle>
+          <DialogDescription>{t("users.drawer.dialogDelete.desc")}</DialogDescription>
         </DialogHeader>
-        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={email} aria-label="輸入 Email 確認" />
+        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={email} aria-label={t("users.drawer.dialogDelete.confirmAria")} />
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            取消
+            {t("users.drawer.dialogDelete.cancel")}
           </Button>
           <Button variant="destructive" disabled={text.trim().toLowerCase() !== email.toLowerCase()} onClick={() => onDelete(text)}>
-            刪除
+            {t("users.drawer.dialogDelete.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -389,10 +403,10 @@ function DeleteDialog({ open, email, onClose, onDelete }: { open: boolean; email
 }
 
 /** Loopback / unspecified addresses mean the request came from this machine (or a proxy that hid the address). */
-function ipLabel(ip: string | null) {
-  if (!ip) return "IP 不明";
+function ipLabel(ip: string | null, t: T) {
+  if (!ip) return t("users.drawer.ipUnknown");
   const v = ip.replace(/^(::ffff:|0{0,4}(:0{1,4}){4}:ffff:)/i, "");
   const zeros = /^[0:]+$/.test(v);
   const loop6 = /^[0:]+:0*1$/.test(v);
-  return zeros || loop6 || v === "0.0.0.0" || v.startsWith("127.") ? "本機" : v;
+  return zeros || loop6 || v === "0.0.0.0" || v.startsWith("127.") ? t("users.drawer.ipLocal") : v;
 }

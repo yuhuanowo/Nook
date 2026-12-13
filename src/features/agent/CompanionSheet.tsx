@@ -137,7 +137,7 @@ export function CompanionSheet() {
       id="nook-companion"
       role="region"
       aria-label={t("sheet.title")}
-      className="nook-companion nook-ui flex flex-col rounded-2xl border border-border bg-popover/85 p-4 text-sm text-popover-foreground shadow-lg shadow-black/5 backdrop-blur-2xl"
+      className="nook-companion nook-ui flex flex-col rounded-2xl border border-border bg-popover/85 p-4 pt-5 text-sm text-popover-foreground shadow-lg shadow-black/5 backdrop-blur-2xl"
       style={talking && height ? { height } : undefined}
       data-state="open"
     >
@@ -199,7 +199,7 @@ function ResizeEdge({ panel, height }: { panel: React.RefObject<HTMLElement | nu
       aria-valuenow={height}
       aria-valuemin={MIN_H}
       tabIndex={0}
-      className="group/edge absolute inset-x-6 -top-1 z-10 flex h-3 cursor-ns-resize touch-none items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group/edge absolute inset-x-6 top-0.5 z-10 flex h-3 cursor-ns-resize touch-none items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
       onPointerDown={(e) => {
         e.preventDefault();
         const startY = e.clientY;
@@ -278,13 +278,13 @@ function Header({ status }: { status: CompanionStatus }) {
   return (
     <ChatHeader
       // the panel's own chrome is the bar: no rule, no fill, no page-sized padding
-      className="mb-3 h-auto min-h-8 flex-nowrap gap-x-1 border-0 bg-transparent px-0 py-0 sm:h-auto sm:px-0 sm:py-0"
+      className="mb-3 h-auto min-h-8 flex-nowrap gap-x-2 border-0 bg-transparent px-0 py-0 sm:h-auto sm:px-0 sm:py-0"
       left={
         <>
-          <h2 className="shrink-0 pr-1 text-sm font-semibold">{t("sheet.title")}</h2>
+          <h2 className="shrink-0 pr-1 text-sm font-semibold max-sm:text-[13px]">{t("sheet.title")}</h2>
           <DropdownMenu onOpenChange={(o) => o && void loadThreads()}>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-7 min-w-0 gap-1 px-2 text-xs font-normal text-muted-foreground" disabled={busy} aria-label={t("sheet.switchChat", { title })}>
+              <Button variant="ghost" size="sm" className="h-7 min-w-14 max-w-full gap-1 px-2 text-xs font-normal text-muted-foreground" disabled={busy} aria-label={t("sheet.switchChat", { title })}>
                 <span className="truncate">{title}</span>
                 <ChevronDown className="size-3 shrink-0" />
               </Button>
@@ -316,7 +316,14 @@ function Header({ status }: { status: CompanionStatus }) {
           </DropdownMenu>
         </>
       }
-      status={left != null && <span className={cn("shrink-0 whitespace-nowrap text-[11px] tabular-nums", left === 0 ? "text-warning" : "text-muted-foreground")}>{t("sheet.left", { left })}</span>}
+      // the short form ("40 left") keeps the header to one calm line; the whole sentence is its tooltip
+      status={
+        left != null && (
+          <span title={t("sheet.left", { left })} className={cn("shrink-0 whitespace-nowrap px-1 text-[11px] tabular-nums", left === 0 ? "text-warning" : "text-muted-foreground")}>
+            {t("sheet.leftShort", { left })}
+          </span>
+        )
+      }
       actions={
         <>
           <IconButton label={t("sheet.newChat")} icon={<MessageSquarePlus className="size-4" />} className="p-1.5" onClick={newConversation} disabled={busy} />
@@ -337,7 +344,9 @@ function Header({ status }: { status: CompanionStatus }) {
                 ))}
               </DropdownMenuRadioGroup>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => useRoomUi.getState().setSettings(true, "account")}>{signedIn ? t("sheet.memory") : t("sheet.reminders")}</DropdownMenuItem>
+              <DropdownMenuItem className="pl-8" onSelect={() => useRoomUi.getState().setSettings(true, "account")}>
+                {signedIn ? t("sheet.memory") : t("sheet.reminders")}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </>
@@ -481,6 +490,15 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
   const ts = t as unknown as StepT;
   const { model: chosen, deep, share, set } = useChat();
   const [draft, setDraft] = useState("");
+  // on a phone the long hint wraps to two lines: a short one, chosen after mount
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const q = matchMedia("(max-width: 639px)");
+    const put = () => setNarrow(q.matches);
+    put();
+    q.addEventListener("change", put);
+    return () => q.removeEventListener("change", put);
+  }, []);
   const [pics, setPics] = useState<Pic[]>([]);
   // closing the panel with a half-written message doesn't count as typing (nudges wait while you type)
   useEffect(
@@ -550,7 +568,7 @@ function Composer({ status, busy }: { status: CompanionStatus; busy: boolean }) 
         // sharing everything is the usual case and not worth a row of chips; narrow it and the chips say what is left
         sourceChips={share.length < SHARES.length}
         maxRows={8}
-        placeholder={t("composer.placeholder")}
+        placeholder={narrow ? t("composer.placeholderShort") : t("composer.placeholder")}
         attachments={
           pics.length > 0 ? (
             <div className="flex flex-wrap gap-2">

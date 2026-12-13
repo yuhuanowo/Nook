@@ -72,7 +72,7 @@ function Generated({ tab }: { tab: "generative" | "library" }) {
   const active = m.source === tab;
   const fallback = tab === "generative" ? tt("generated") : tt("library");
   const title = active ? (m.track?.title ?? fallback) : fallback;
-  const artist = active ? (m.track?.artist ?? tt(`meta.${tab}`)) : tt(`meta.${tab}`);
+  const artist = active && m.track?.artist ? m.track.artist : tt(`moods.${m.mood}`);
   const press = async () => {
     if (!active) {
       await m.setSource(tab);
@@ -85,9 +85,9 @@ function Generated({ tab }: { tab: "generative" | "library" }) {
   };
   return (
     <>
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-3.5 max-sm:gap-2">
         <div
-          className="grid size-14 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,#3b3256,#c27a5a)] bg-cover bg-center p-3 text-white/90"
+          className="grid size-14 shrink-0 max-sm:size-12 place-items-center rounded-xl bg-[linear-gradient(135deg,#3b3256,#c27a5a)] bg-cover bg-center p-3 text-white/90"
           style={active && m.track?.artwork ? { backgroundImage: `url(${m.track.artwork})` } : undefined}
           aria-hidden
         >

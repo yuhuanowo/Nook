@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { forbidden, requireAdmin } from "@/app/admin/_auth";
 import { storage } from "@/lib/admin/data";
 import { StorageAction, storageAction } from "@/lib/admin/actions";
+import { actionResponse } from "@/app/api/admin/_result";
 
 export async function GET(req: Request) {
   await connection();
@@ -15,5 +16,5 @@ export async function POST(req: Request) {
   const body = StorageAction.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
   const r = await storageAction(actor, body.data);
-  return Response.json(r, { status: r.ok ? 200 : 400 });
+  return actionResponse(req, r);
 }

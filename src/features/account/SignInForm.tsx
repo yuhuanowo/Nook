@@ -61,6 +61,8 @@ export function SignInForm({ status, onDone, callbackURL }: { status: AuthStatus
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // the form's own messages under the fields (not the browser's pop-up bubble)
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [redirecting, setRedirecting] = useState<string | null>(null);
 
   const providers = [
@@ -78,8 +80,16 @@ export function SignInForm({ status, onDone, callbackURL }: { status: AuthStatus
       {status.email && (
         <form
           className="space-y-4"
+          noValidate
           onSubmit={async (e) => {
             e.preventDefault();
+            const bad: { email?: string; password?: string } = {};
+            if (!email.trim()) bad.email = t("login.emailRequired");
+            else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) bad.email = t("login.errors.INVALID_EMAIL");
+            if (!password) bad.password = t("login.passwordRequired");
+            else if (mode === "up" && password.length < 8) bad.password = t("login.errors.PASSWORD_TOO_SHORT");
+            setFieldErrors(bad);
+            if (bad.email || bad.password) return;
             setBusy(true);
             setError(null);
             const r = mode === "up" ? await signUp.email({ email, password, name: name.trim() || email.split("@")[0] }) : await signIn.email({ email, password });
@@ -101,7 +111,16 @@ export function SignInForm({ status, onDone, callbackURL }: { status: AuthStatus
             <Label htmlFor="auth-email" size="sm">
               {t("login.email")}
             </Label>
-            <Input id="auth-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" />
+            <Input
+              id="auth-email"
+              type="email"
+              value={email}
+              onChange={(e) => (setEmail(e.target.value), setFieldErrors((x) => ({ ...x, email: undefined })))}
+              placeholder="you@example.com"
+              required
+              autoComplete="email"
+              error={fieldErrors.email}
+            />
           </div>
           <div>
             <Label htmlFor="auth-password" size="sm">
@@ -110,11 +129,11 @@ export function SignInForm({ status, onDone, callbackURL }: { status: AuthStatus
             <PasswordInput
               id="auth-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => (setPassword(e.target.value), setFieldErrors((x) => ({ ...x, password: undefined })))}
               placeholder={mode === "up" ? t("login.passwordNew") : t("login.passwordMine")}
-              minLength={8}
               required
               autoComplete={mode === "up" ? "new-password" : "current-password"}
+              error={fieldErrors.password}
             />
           </div>
           <Button type="submit" variant="primary" className="w-full" loading={busy}>
@@ -149,6 +168,7 @@ export function SignInForm({ status, onDone, callbackURL }: { status: AuthStatus
             onClick={() => {
               setMode(mode === "in" ? "up" : "in");
               setError(null);
+              setFieldErrors({});
             }}
           >
             {mode === "in" ? t("login.toSignUp") : t("login.toSignIn")}

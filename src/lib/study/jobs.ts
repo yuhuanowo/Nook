@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq, lt } from "drizzle-orm";
 import { getServerDb } from "@/lib/db/server";
 import { studyJobs } from "@/lib/db/schema";
+import { code, StudyError } from "./codes";
 
 /*
  * Background work: a job is a row with steps and a progress number, run in this server process
@@ -70,7 +71,7 @@ export async function startJob<T extends Record<string, unknown>>(
         steps: steps.map((s) => (s.state === "pending" || s.state === "running" ? { ...s, state: ac.signal.aborted ? s.state : "done" } : s)),
       });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
+      const msg = e instanceof StudyError ? e.text : e instanceof Error ? e.message : String(e);
       await save({ status: ac.signal.aborted ? "cancelled" : "failed", error: msg.slice(0, 500), steps: steps.map((s) => (s.state === "running" ? { ...s, state: "failed" } : s)) }).catch(() => {});
     } finally {
       live.delete(id);
@@ -84,7 +85,7 @@ export async function listJobs(userId: string, limit = 20): Promise<Job[]> {
   // cut off by a restart: say so instead of spinning forever
   await db
     .update(studyJobs)
-    .set({ status: "failed", error: "伺服器重新啟動，這項工作中斷了，請再試一次", updatedAt: Date.now() })
+    .set({ status: "failed", error: code("restarted"), updatedAt: Date.now() })
     .where(and(eq(studyJobs.userId, userId), eq(studyJobs.status, "running"), lt(studyJobs.updatedAt, Date.now() - STALE)));
   return db.select().from(studyJobs).where(eq(studyJobs.userId, userId)).orderBy(desc(studyJobs.createdAt)).limit(limit);
 }

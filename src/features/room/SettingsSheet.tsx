@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { isValidElement, useEffect } from "react";
 
 import { AlarmClock, ChartNoAxesColumn, Clock3, Image, Info, Palette, Shuffle, Timer, UserRound } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogTitle, ChoiceCard, Input, PaletteSwatches, NumberInput, SegmentedSelect, Skeleton, Switch, YUNUI_THEME_PRESETS, cn } from "@yuhuanowo/yunui";
@@ -20,6 +20,10 @@ import { CLOCK_STYLES, CLOCK_FONTS as FONTS, fontName, fontNote, loadWenkai } fr
 import { useTranslations } from "next-intl";
 import { tr } from "@/i18n/translator";
 import { LanguageRow } from "./LanguageRow";
+import { sceneText } from "@/engines/scene/text";
+
+/** the licence line the 1041uuu scenes carry (data, in the artist's terms); the words around it follow the room's language */
+const BY_PERMISSION = "經作者同意使用（非商業、需標示作者）"; // i18n: keep
 
 /** the low-saturation palettes make good surfaces */
 const NEUTRALS: Accent[] = ["gray", "sand", "slate", "mint", "rose", "dusk"];
@@ -86,7 +90,7 @@ export function SettingsSheet() {
           e.preventDefault();
           (e.currentTarget as HTMLElement | null)?.focus();
         }}
-        className="h-[min(640px,88dvh)] w-[calc(100%-2rem)] max-w-[880px] overflow-hidden p-0 outline-none focus-visible:outline-none focus-visible:ring-0"
+        className="h-[min(640px,88dvh)] w-[calc(100%-2rem)] max-sm:h-[calc(100dvh-2rem)] max-w-[880px] overflow-hidden p-0 outline-none focus-visible:outline-none focus-visible:ring-0"
       >
         <SettingsShell
           header={<DialogTitle className="text-sm font-semibold">{t("title")}</DialogTitle>}
@@ -95,19 +99,26 @@ export function SettingsSheet() {
           onValueChange={(k) => setTab(k as Section)}
           navigationLabel={t("nav")}
         >
-          <div className="h-full overflow-y-auto px-8 pt-7 pb-10 max-sm:px-5 max-sm:pt-4">
-            <h3 className="text-xl font-semibold tracking-tight">{t(`sections.${tab}.label`)}</h3>
-            <p className="mt-1 mb-6 text-sm text-muted-foreground">{t(`sections.${tab}.desc`)}</p>
-            {/* every page is a stack of grouped cards (SettingsGroup), like system settings */}
-            <div className="flex flex-col gap-7">
-              {tab === "scene" && <ScenePane />}
-              {tab === "clock" && <ClockPane />}
-              {tab === "look" && <LookPane />}
-              {tab === "alarms" && <AlarmsPane />}
-              {tab === "timer" && <TimerPane />}
-              {tab === "stats" && <StatsPanel />}
-              {tab === "account" && <AccountPane />}
-              {tab === "about" && <AboutPane />}
+          <div className="flex h-full min-h-0 flex-col">
+            {/* the page title stays put (and clear of the close button) while the page scrolls; on phones the page picker above already says it */}
+            <div className="shrink-0 border-b border-border/60 py-4 pr-16 pl-8 max-sm:hidden">
+              <h3 className="text-xl font-semibold tracking-tight">{t(`sections.${tab}.label`)}</h3>
+            </div>
+            {/* the bottom edge fades out, and the last row scrolls clear of it */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-8 pt-5 pb-16 max-sm:px-5 max-sm:pt-4 [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.75rem),transparent)]">
+              <h3 className="hidden text-xl font-semibold tracking-tight max-sm:block">{t(`sections.${tab}.label`)}</h3>
+              <p className="mb-6 text-sm text-muted-foreground max-sm:mt-1">{t(`sections.${tab}.desc`)}</p>
+              {/* every page is a stack of grouped cards (SettingsGroup), like system settings */}
+              <div className="flex flex-col gap-7">
+                {tab === "scene" && <ScenePane />}
+                {tab === "clock" && <ClockPane />}
+                {tab === "look" && <LookPane />}
+                {tab === "alarms" && <AlarmsPane />}
+                {tab === "timer" && <TimerPane />}
+                {tab === "stats" && <StatsPanel />}
+                {tab === "account" && <AccountPane />}
+                {tab === "about" && <AboutPane />}
+              </div>
             </div>
           </div>
         </SettingsShell>
@@ -117,7 +128,9 @@ export function SettingsSheet() {
 }
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return <SettingRow title={title} description={hint} control={children} className="max-sm:flex-wrap" />;
+  // a switch sits beside the text; anything wider goes under it on a phone, so the description keeps its width
+  const isSwitch = isValidElement(children) && children.type === Switch;
+  return <SettingRow title={title} description={hint} control={children} stack={!isSwitch} />;
 }
 
 /** A grid of choices inside a group card. */
@@ -166,14 +179,14 @@ function ClockPane() {
   return (
     <>
       <SettingsGroup title={t("clock.style")} footer={t("clock.styleFooter")}>
-        <Choices className="grid-cols-3 sm:grid-cols-6">
+        <Choices className="grid-cols-3 lg:grid-cols-6">
           {CLOCK_STYLES.map((c) => (
             <ChoiceCard key={c.id} selected={p.clockStyle === c.id} onClick={() => p.set({ clockStyle: c.id })} title={t(`clock.styles.${c.id}`)} />
           ))}
         </Choices>
       </SettingsGroup>
       <SettingsGroup title={t("clock.font")}>
-        <Choices className="grid-cols-2 sm:grid-cols-5">
+        <Choices className="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
           {FONTS.map((f) => (
             <ChoiceCard
               key={f.id}
@@ -237,6 +250,9 @@ function ClockPane() {
   );
 }
 
+/** swatches on an even grid (two tidy rows of twelve), never a ragged wrap */
+const SWATCH_GRID = "grid grid-cols-6 justify-items-center gap-x-1 gap-y-3 sm:grid-cols-12";
+
 const PRESET_KEYS = { aurora: 1, sunset: 1, forest: 1, ocean: 1, grape: 1, ember: 1, lagoon: 1, blossom: 1, royal: 1, citrus: 1, orchid: 1, mono: 1 } as const;
 const PLAYER_STYLES: PlayerStyle[] = ["pill", "card", "bar", "disc"];
 
@@ -291,11 +307,11 @@ function LookPane() {
   const names = useColorNames();
   return (
     <>
-      <SettingsGroup footer={t("look.languageHint")}>
+      <SettingsGroup>
         <LanguageRow />
       </SettingsGroup>
       <SettingsGroup title={t("look.presets")} footer={t("look.presetsFooter")}>
-        <Choices className="grid-cols-3 sm:grid-cols-6">
+        <Choices className="grid-cols-3 lg:grid-cols-6">
           {Object.entries(YUNUI_THEME_PRESETS).map(([key, th]) => (
             <ChoiceCard
               key={key}
@@ -315,7 +331,14 @@ function LookPane() {
       </SettingsGroup>
       <SettingsGroup title={t("look.accent")} footer={t("look.accentFooter")}>
         <div className="py-4">
-          <PaletteSwatches label={t("look.accent")} palettes={ACCENTS} names={names} value={p.sceneAccent ? null : p.accent} onChange={(a) => p.set({ accent: a as Accent, sceneAccent: false })} />
+          <PaletteSwatches
+            className={SWATCH_GRID}
+            label={t("look.accent")}
+            palettes={ACCENTS}
+            names={names}
+            value={p.sceneAccent ? null : p.accent}
+            onChange={(a) => p.set({ accent: a as Accent, sceneAccent: false })}
+          />
         </div>
         <SettingRow
           title={t("look.sceneLight")}
@@ -349,7 +372,7 @@ function LookPane() {
         }
       >
         <div className="py-4">
-          <PaletteSwatches label={t("look.neutral")} palettes={NEUTRALS} names={names} value={p.neutral} onChange={(a) => p.set({ neutral: a as Accent })} />
+          <PaletteSwatches className={SWATCH_GRID} label={t("look.neutral")} palettes={NEUTRALS} names={names} value={p.neutral} onChange={(a) => p.set({ neutral: a as Accent })} />
         </div>
       </SettingsGroup>
     </>
@@ -481,7 +504,7 @@ function AboutPane() {
         {SPRITE_SCENES.map((s) => (
           <SettingRow
             key={s.id}
-            title={s.name}
+            title={sceneText(`sprites.${s.id}`)}
             description={
               <>
                 <a className="underline decoration-border underline-offset-2 hover:text-foreground" href={s.credit.url} target="_blank" rel="noreferrer">
@@ -490,7 +513,7 @@ function AboutPane() {
                 {t("about.by", { author: s.credit.author })}
               </>
             }
-            control={<span className="text-xs text-muted-foreground">{s.credit.license}</span>}
+            control={<span className="max-w-48 text-right text-xs text-muted-foreground">{s.credit.license === BY_PERMISSION ? t("about.byPermission") : s.credit.license}</span>}
           />
         ))}
         <SettingRow title={t("about.radio")} description={t("about.radioDesc")} />
@@ -498,7 +521,7 @@ function AboutPane() {
           title={t("about.shaders")}
           description={
             <a className="underline decoration-border underline-offset-2 hover:text-foreground" href="https://shaders.paper.design" target="_blank" rel="noreferrer">
-              Powered by Paper Shaders
+              {t("about.shadersBy")}
             </a>
           }
           control={<span className="text-xs text-muted-foreground">Apache-2.0</span>}

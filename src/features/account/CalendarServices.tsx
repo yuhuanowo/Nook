@@ -27,6 +27,7 @@ import { linkSocial } from "@/lib/auth/client";
 import { runCalendarSync } from "@/lib/calendar/client";
 import { refreshCache, useCacheValue } from "@/lib/cache";
 import { useTranslations } from "next-intl";
+import { useIsAdmin } from "./useIsAdmin";
 import { tr } from "@/i18n/translator";
 
 export const GOOGLE_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
@@ -80,6 +81,7 @@ async function api<T>(body: unknown): Promise<T> {
  */
 export function CalendarServices({ userId }: { userId: string }) {
   const t = useTranslations("services");
+  const admin = useIsAdmin();
   // what's linked, remembered: the row is there at once, refreshed in the background
   const st = useCacheValue<State>("calendar.links") ?? null;
   const [busy, setBusy] = useState<string | null>(null);
@@ -165,7 +167,7 @@ export function CalendarServices({ userId }: { userId: string }) {
         footer={
           <>
             {t("cal.footer")}
-            {!st.google.configured && t("cal.footerNoGoogle")}
+            {!st.google.configured && (admin ? t("cal.footerNoGoogle") : t("cal.footerNoGoogleUser"))}
           </>
         }
       >
@@ -210,7 +212,8 @@ export function CalendarServices({ userId }: { userId: string }) {
         </div>
 
         <div className="flex flex-wrap gap-2 py-3">
-          {!st.links.some((l) => l.provider === "google") && (
+          {/* not set up on this site: only the admin sees the (inert) button, with the reason; everyone else just reads the line below */}
+          {!st.links.some((l) => l.provider === "google") && (st.google.configured || admin) && (
             <Button variant="secondary" onClick={connectGoogle} disabled={!st.google.configured || busy === "google"} title={st.google.configured ? undefined : t("cal.noGoogle")}>
               {BRAND_ICONS.googleCalendar.mark}
               {t("cal.linkGoogle")}
@@ -220,7 +223,8 @@ export function CalendarServices({ userId }: { userId: string }) {
             {BRAND_ICONS.icloud.mark}
             {t("cal.linkIcloud")}
           </Button>
-          <Button variant="ghost" onClick={() => setCaldav("other")}>
+          <Button variant="secondary" onClick={() => setCaldav("other")}>
+            <CalendarDays />
             {t("cal.otherCaldav")}
           </Button>
         </div>

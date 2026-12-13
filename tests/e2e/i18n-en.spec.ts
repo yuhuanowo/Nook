@@ -1,5 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import type { Server } from "node:http";
 import { openRoom, signUp } from "./helpers";
+import { lastToolResult, lastUserText, startScriptedModel } from "./scripted-model";
 
 /**
  * The room in English: 設定 → 外觀 → 語言 switches it; the shell, settings and sign-in then show no
@@ -37,10 +39,22 @@ async function pickSection(page: Page, name: RegExp) {
   await page.getByRole("option", { name }).first().click();
 }
 
+/** back to Chinese (the account keeps the language, and the other suites read Chinese) */
+async function toChinese(page: Page) {
+  await page.goto("/");
+  await openRoom(page);
+  await page.getByRole("button", { name: /^(設定|Settings)/ }).click();
+  await pickSection(page, /^(外觀|Appearance)/);
+  await pickLanguage(page, "繁體中文");
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+  await page.waitForTimeout(1500); // let the account sync carry it
+}
+
 async function toEnglish(page: Page) {
-  await page.getByRole("button", { name: /^設定/ }).click();
+  // the language follows the account: a signed-in account may already be in English from an earlier run
+  await page.getByRole("button", { name: /^(設定|Settings)/ }).click();
   const d = page.getByRole("dialog");
-  await pickSection(page, /^外觀/);
+  await pickSection(page, /^(外觀|Appearance)/);
   await pickLanguage(page, "English");
   await expect(d.getByRole("heading", { name: "Appearance" })).toBeVisible();
   return d;
@@ -250,3 +264,173 @@ async function englishCompanionChrome(page: Page, testInfo: TestInfo) {
 
 test("English companion, folder tabs and companion settings show no Chinese chrome", ({ page }, testInfo) => englishCompanionChrome(page, testInfo));
 test("English companion, folder tabs and companion settings show no Chinese chrome @phone", ({ page }, testInfo) => englishCompanionChrome(page, testInfo));
+
+/* ---- the study library in English: a scripted background job and an uploaded scan show no Chinese ---- */
+test.describe("study library in English", () => {
+  test.use({ locale: "en-US" });
+  const PORT = 3199;
+  const SHOTS = "/private/tmp/claude-501/s/663269954552/scratchpad/i18n-study";
+  let model: Server;
+  const text = (m: { content: unknown }) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content));
+  const isWorker = (messages: { role: string; content: unknown }[]) => messages.some((m) => text(m).includes("要整理的檔案"));
+
+  test.beforeAll(async () => {
+    model = await startScriptedModel(
+      PORT,
+      ({ messages }) => {
+        if (isWorker(messages)) {
+          const ids = [...text(messages[0]).matchAll(/id: ([0-9a-f-]{36})/g)].map((m) => m[1]);
+          const reads = messages.filter((m) => m.role === "user" && text(m).includes("tool_result")).length;
+          if (reads < ids.length) return [{ type: "tool_use", name: "mcp__nook__read_material", input: { id: ids[reads], from: 1, to: 5 } }];
+          if (reads === ids.length) return [{ type: "tool_use", name: "mcp__nook__save_pack", input: { title: "Midterm pack", markdown: "## Cells\n\n- The membrane controls what passes", sources: [{ name: "text-notes.pdf", page: 1 }] } }];
+          return [{ type: "text", text: "Saved." }];
+        }
+        if (lastToolResult(messages)) return [{ type: "text", text: "Started it in the background." }];
+        if (lastUserText(messages).includes("review pack")) return [{ type: "tool_use", name: "mcp__nook__start_study_job", input: { kind: "pack", title: "Midterm pack", brief: "Make a midterm review pack." } }];
+        return [{ type: "text", text: "Hello." }];
+      },
+      { delayMs: ({ messages }) => (isWorker(messages) ? 2500 : 0) },
+    );
+  });
+  test.afterAll(async () => {
+    await new Promise((r) => model?.close(r));
+  });
+
+  for (const tag of ["", " @phone"])
+    test(`file status and job steps have no Chinese${tag}`, async ({ page }) => {
+      test.setTimeout(240_000);
+      const p = tag ? "phone-" : "";
+      await openRoom(page);
+      const email = await signUp(page, "Study Tester");
+      test.skip(!email, "needs DATABASE_URL and email sign-in");
+      await page.reload();
+      await openRoom(page);
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await page.waitForFunction(() => !!(window as unknown as { __nook?: { companion?: unknown } }).__nook?.companion);
+      await page.evaluate(() =>
+        (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({ model: "nook-scripted", msgs: [], threadId: crypto.randomUUID() }),
+      );
+
+      // a text PDF and a scan (OCR steps), while it reads
+      await page.keyboard.press("l");
+      const panel = page.locator("#nook-panel");
+      await expect(panel.getByRole("heading", { name: "Folder", exact: true })).toBeVisible();
+      const chooser = page.waitForEvent("filechooser");
+      await panel.getByText(/Drop handouts/).click();
+      await (await chooser).setFiles(["tests/fixtures/study/text-notes.pdf", "tests/fixtures/study/scanned-page.pdf"]);
+      const scan = panel.locator("li").filter({ hasText: "scanned-page.pdf" }).first();
+      await expect(scan).toBeVisible({ timeout: 30_000 });
+      await page.screenshot({ path: `${SHOTS}/${p}folder-reading.png` });
+      await expect(scan).not.toContainText("Getting ready", { timeout: 90_000 });
+      await expect(scan.locator('[aria-label="Reading"]')).toHaveCount(0, { timeout: 120_000 });
+      await expect(panel.locator("li").filter({ hasText: "text-notes.pdf" }).first()).toContainText("PDF", { timeout: 60_000 });
+      // expand the step list if the file row offers it
+      await scan.click().catch(() => {});
+      await page.screenshot({ path: `${SHOTS}/${p}folder-files.png` });
+      const list = await panel.locator("ul").first().innerText();
+      expect(list).not.toMatch(HAN);
+      // the API itself hands the page English text for the steps and the title
+      const jobs = await page.evaluate(async () => (await (await fetch("/api/study/jobs")).json()).jobs as { title: string; error: string | null; steps: { label: string; detail?: string }[] }[]);
+      expect(jobs.length).toBeGreaterThan(0);
+      for (const j of jobs) expect(JSON.stringify([j.title, j.error, j.steps])).not.toMatch(HAN);
+      const files = await page.evaluate(async () => (await (await fetch("/api/study/files")).json()).files as { error: string | null }[]);
+      expect(JSON.stringify(files.map((f) => f.error))).not.toMatch(HAN);
+      await page.keyboard.press("Escape");
+
+      // a scripted background job
+      await page.keyboard.press("a");
+      const sheet = page.locator("#nook-companion");
+      const box = sheet.getByRole("textbox", { name: /Message the companion/ });
+      await box.fill("make a review pack from my folder");
+      await box.press("Enter");
+      const card = sheet.locator("[data-job]").first();
+      await expect(card).toBeVisible({ timeout: 60_000 });
+      await expect(card).toContainText("Read", { timeout: 30_000 });
+      await card.scrollIntoViewIfNeeded();
+      await sheet.screenshot({ path: `${SHOTS}/${p}job-running.png` });
+      expect(await card.innerText()).not.toMatch(HAN);
+      await expect(card).toHaveAttribute("data-status", "done", { timeout: 120_000 });
+      await sheet.screenshot({ path: `${SHOTS}/${p}job-done.png` });
+      expect(await card.innerText()).not.toMatch(HAN);
+      await expect(sheet.getByText(/Background job done: turned 2 files into the review pack "Midterm pack"/)).toBeVisible({ timeout: 20_000 });
+    });
+});
+
+/*
+ * The admin console in English: sign in as the dev admin, switch the room to English, then walk every section on a
+ * desktop and on a phone. Only the console's own text is checked (sidebar, headings, buttons, descriptions, column
+ * headers); the users, rooms, files and logs it lists are data. Boxes must not overflow. Screenshots go to
+ * NOOK_I18N_SHOTS (admin-<viewport>-<section>.png) when it is set.
+ */
+const ADMIN_EMAIL = "admin@nook.test";
+const ADMIN_SECTIONS = [
+  ["overview", "Overview"],
+  ["users", "Users"],
+  ["community", "Rooms & community"],
+  ["storage", "Content & storage"],
+  ["companion", "Companion"],
+  ["settings", "Site settings"],
+  ["system", "System"],
+  ["audit", "Audit log"],
+] as const;
+
+/** The console's own text: the sidebar (minus its footer, which is the admin's name and email) and the section, minus rows of data. */
+const adminChrome = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>("[data-admin]");
+    if (!root) return "";
+    const clean = (el: HTMLElement, drop: string) => {
+      const c = el.cloneNode(true) as HTMLElement;
+      c.querySelectorAll(drop).forEach((n) => n.remove());
+      return c.innerText;
+    };
+    const side = root.firstElementChild as HTMLElement | null;
+    const main = root.querySelector<HTMLElement>("main");
+    // labels on the console's own controls; those inside lists name the people and models listed, which is data
+    const labels = [...root.querySelectorAll<HTMLElement>("main [aria-label]:not(ul [aria-label], ol [aria-label])")].map((n) => n.getAttribute("aria-label") ?? "");
+    return [side ? clean(side, "div.border-t") : "", main ? clean(main, "tbody, ul, ol, [data-user], [data-file], [data-room], [data-audit]") : "", ...labels].join("\n");
+  });
+
+test("the admin console in English: every section, on a desktop and a phone, shows no Chinese chrome", async ({ browser }) => {
+  test.setTimeout(300_000);
+  const shots = process.env.NOOK_I18N_SHOTS;
+  if (shots) (await import("node:fs")).mkdirSync(shots, { recursive: true });
+  for (const phone of [false, true]) {
+    const name = phone ? "phone" : "desktop";
+    const ctx = await browser.newContext(
+      phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "en-US" } : { viewport: { width: 1440, height: 900 }, locale: "en-US" },
+    );
+    const page = await ctx.newPage();
+    try {
+      await page.goto("/");
+      const signedIn = await page.evaluate(
+        async (email) => (await fetch("/api/auth/sign-in/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: "password123" }) })).status,
+        ADMIN_EMAIL,
+      );
+      test.skip(signedIn !== 200, "needs DATABASE_URL and the dev admin account");
+      await openRoom(page);
+      await toEnglish(page);
+      await page.keyboard.press("Escape");
+      for (const [key, heading] of ADMIN_SECTIONS) {
+        await page.goto(`/admin?s=${key}`);
+        await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible({ timeout: 20_000 });
+        await expect(page.locator("main [aria-busy=true]")).toHaveCount(0, { timeout: 20_000 });
+        await page.waitForTimeout(400);
+        await expect(page.locator("html")).toHaveAttribute("lang", "en");
+        expect(await page.title(), `${name} ${key} title`).not.toMatch(HAN);
+        expect(await adminChrome(page), `${name} ${key}`).not.toMatch(HAN);
+        const over = await page.evaluate(() =>
+          [document.querySelector("main"), ...document.querySelectorAll<HTMLElement>("main .card")]
+            .filter((e): e is HTMLElement => !!e)
+            .filter((e) => e.scrollWidth > e.clientWidth + 1)
+            .map((e) => (e.textContent ?? "").slice(0, 40)),
+        );
+        expect(over, `${name} ${key}: overflowing boxes`).toEqual([]);
+        if (shots) await page.screenshot({ path: `${shots}/admin-${name}-${key}.png`, fullPage: true });
+      }
+    } finally {
+      await toChinese(page).catch(() => {});
+      await ctx.close();
+    }
+  }
+});

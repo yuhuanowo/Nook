@@ -15,12 +15,20 @@ export interface SettingRowProps {
     description?: ReactNode;
     /** The trailing control (e.g. a `<Switch>`). */
     control?: ReactNode;
+    /** On narrow screens, put the control under the text instead of squeezing the description beside it. */
+    stack?: boolean;
     className?: string;
 }
 
-export function SettingRow({ title, description, control, className }: SettingRowProps) {
+export function SettingRow({ title, description, control, stack = false, className }: SettingRowProps) {
     return (
-        <div className={cn("flex items-center justify-between gap-4 py-3 border-b border-border last:border-0", className)}>
+        <div
+            className={cn(
+                "flex items-center justify-between gap-4 py-3 border-b border-border last:border-0",
+                stack && "max-sm:flex-col max-sm:items-stretch max-sm:gap-2.5",
+                className,
+            )}
+        >
             <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium">{title}</div>
                 {description && (
@@ -29,7 +37,9 @@ export function SettingRow({ title, description, control, className }: SettingRo
                     </div>
                 )}
             </div>
-            {control != null && <div className="shrink-0">{control}</div>}
+            {control != null && (
+                <div className={cn("shrink-0", stack && "max-sm:shrink max-sm:self-start")}>{control}</div>
+            )}
         </div>
     );
 }
@@ -55,14 +65,14 @@ export interface SettingsGroupProps {
 
 export function SettingsGroup({ title, footer, action, children, className }: SettingsGroupProps) {
     return (
-        <section className={cn("space-y-2", className)}>
+        <section className={cn("flex flex-col gap-2", className)}>
             {(title != null || action != null) && (
                 <div className="flex min-h-6 items-end justify-between gap-3 px-1">
                     {title != null && <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>}
                     {action}
                 </div>
             )}
-            <div className="rounded-2xl border border-border bg-muted/30 px-4">{children}</div>
+            <div className="flex-1 rounded-2xl border border-border bg-muted/30 px-4">{children}</div>
             {footer != null && <p className="px-1 text-xs leading-relaxed text-(--text-tertiary)">{footer}</p>}
         </section>
     );

@@ -167,8 +167,22 @@ type In = Record<string, unknown>;
 const SOUND_IDS = ["rain", "thunder", "fire", "waves", "wind", "stream", "birds", "crickets", "cafe", "keyboard", "pages", "white", "pink", "brown"] as const;
 const soundName = (k: string, t: StepT) => ((SOUND_IDS as readonly string[]).includes(k) ? t(`sounds.${k}`) : k);
 
+/** A summary the server stored as a code ("@stepSavedNote?title=…"): the student's language, here. Old rows (plain text) pass through. */
+function codeText(s: string | undefined, t: StepT): string | undefined {
+  const m = s ? /^@(step[A-Za-z]+)(?:\?([\s\S]*))?$/.exec(s) : null;
+  if (!s || !m) return s;
+  const v: Record<string, string | number> = {};
+  for (const [k, x] of new URLSearchParams(m[2] ?? "")) v[k] = ["count", "from", "to"].includes(k) ? Number(x) : x;
+  return t(`step.c.${m[1]}`, v);
+}
+
 /** The short summary on the row and the lines inside it. */
-export function describeStep(s: Step, t: StepT): { summary?: string; details: string[] } {
+export function describeStep(step: Step, t: StepT): { summary?: string; details: string[] } {
+  const s = { ...step, summary: codeText(step.summary, t) };
+  return describe(s, t);
+}
+
+function describe(s: Step, t: StepT): { summary?: string; details: string[] } {
   const a = (s.input ?? {}) as In;
   const sep = t("step.listSep");
   switch (toolName(s.name)) {

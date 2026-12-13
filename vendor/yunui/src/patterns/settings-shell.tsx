@@ -75,7 +75,7 @@ export function SettingsShell({
                             className={cn(groupIndex > 0 && "mt-4 border-t border-border/70 pt-4")}
                         >
                             {group.label ? (
-                                <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                                <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                                     {group.label}
                                 </div>
                             ) : null}
@@ -120,7 +120,7 @@ export function SettingsShell({
                             {groups.map((group) => (
                                 <div key={group.key}>
                                     {group.label ? (
-                                        <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                                        <div className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                                             {group.label}
                                         </div>
                                     ) : null}

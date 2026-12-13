@@ -45,6 +45,7 @@ import { useRoomHotkeys } from "./useRoomHotkeys";
 import { SiteNotice } from "./SiteNotice";
 import { useTranslations } from "next-intl";
 import { tr } from "@/i18n/translator";
+import { useMedia } from "@/lib/useMedia";
 
 const subscribe = () => () => {};
 
@@ -143,6 +144,7 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   const mode = useRoomPrefs((s) => s.mode);
   const showQuote = useRoomPrefs((s) => s.showQuote);
   const t = useTranslations("room");
+  const phone = useMedia("(max-width: 639px)");
 
   return (
     <div className="nook-room pointer-events-none fixed inset-0 z-10 text-white">
@@ -152,9 +154,10 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
           {t("brand")}
           <span className="font-clock-pixel text-xl font-medium">Nook</span>
         </p>
-        {(live || mode !== "ambient") && (
-          <Toolbar label={t("bar.info")} className="max-sm:hidden">
-            {live && (
+        {(phone ? mode !== "ambient" : live || mode !== "ambient") && (
+          // phones: no room beside the brand and the mode bar, so the chip sits on its own row below them
+          <Toolbar label={t("bar.info")} className={phone ? "absolute top-full left-0 mt-2 max-w-[calc(100vw-32px)]" : undefined}>
+            {live && !phone && (
               <ToolbarItem label={t("together.label")} icon={<StatusIndicator status="online" pulse />} onClick={() => useRoomUi.getState().openPanel("together")}>
                 <span className="tabular-nums">{t("together.members", { n: live.members.length, code: live.code })}</span>
               </ToolbarItem>

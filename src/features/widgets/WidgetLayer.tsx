@@ -490,8 +490,11 @@ export function WidgetLayer() {
             知道了 quiets it on this device until a different set no longer fits (a phone's clock
             page has no room beside the clock: the bar must not stay there forever) */}
         {!editing && hidden.length > 0 && !hiddenOk && (
-          <Toolbar label={t("layer.hiddenLabel")} className="nook-ui nook-widget-hidden pointer-events-auto fixed top-[calc(var(--edge)-6px)] left-1/2 -translate-x-1/2 max-sm:top-16">
-            <span className="pl-3 text-xs whitespace-nowrap text-muted-foreground">
+          <Toolbar
+            label={t("layer.hiddenLabel")}
+            className="nook-ui nook-widget-hidden pointer-events-auto fixed top-[calc(var(--edge)-6px)] left-1/2 -translate-x-1/2 max-sm:top-[116px] max-sm:h-auto max-sm:w-[calc(100vw-32px)] max-sm:flex-wrap max-sm:justify-end max-sm:rounded-3xl max-sm:px-1.5 max-sm:py-1.5"
+          >
+            <span className="pl-3 text-xs whitespace-nowrap text-muted-foreground max-sm:basis-full max-sm:pt-1 max-sm:pb-0.5 max-sm:whitespace-normal">
               {hidden.length === 1 ? t("layer.hiddenOne", { name: t(`defs.${hidden[0].def.id}.name`) }) : t("layer.hiddenMany", { count: hidden.length })}
             </span>
             <ToolbarItem label={t("layer.moveHome")} showLabel onClick={() => hidden.forEach((v) => useWidgets.getState().move(page, "desk", v.key))} />

@@ -12,6 +12,8 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@yuhuanowo/yunui";
+import { IconTile } from "@yuhuanowo/yunui/patterns";
+import { Cloud, Command, House, LayoutDashboard, LayoutGrid, Maximize, Minimize, Pause, Play, Settings2, Timer } from "lucide-react";
 import { useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
 import { useWidgets } from "@/features/widgets/store";
@@ -25,15 +27,21 @@ export function usePlayerShapes(): { value: PlayerStyle; label: string }[] {
   return (["pill", "card", "bar", "disc"] as const).map((value) => ({ value, label: t(`look.players.${value}.name`) }));
 }
 
-const MODES: { value: Mode; key: string }[] = [
-  { value: "home", key: "1" },
-  { value: "focus", key: "2" },
-  { value: "ambient", key: "3" },
-  { value: "desk", key: "4" },
+const MODES: { value: Mode; key: string; icon: typeof House }[] = [
+  { value: "home", key: "1", icon: House },
+  { value: "focus", key: "2", icon: Timer },
+  { value: "ambient", key: "3", icon: Cloud },
+  { value: "desk", key: "4", icon: LayoutGrid },
 ];
 
-/* like a macOS context menu: words and shortcuts, no icons; every row starts where the radio rows do */
-const ROW = "pl-8";
+/* every row: a small icon tile, then the words and the shortcut. The radio rows keep their dot in the
+   left gutter, so a plain row starts where they do (pl-8) and all the tiles line up in one column. */
+const ROW = "gap-2.5 pl-8";
+const Tile = ({ icon: Icon }: { icon: typeof House }) => (
+  <IconTile size={20}>
+    <Icon />
+  </IconTile>
+);
 
 /** where the browser's own menu still makes sense: editing text */
 const isText = (t: EventTarget | null) => t instanceof Element && !!t.closest("input, textarea, select, [contenteditable=''], [contenteditable='true']");
@@ -84,13 +92,13 @@ export function RoomMenu() {
       <DropdownMenuTrigger asChild>
         <span className="pointer-events-none fixed size-px" style={{ left: at.x, top: at.y }} aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="nook-roommenu w-56">
+      <DropdownMenuContent align="start" className="nook-roommenu w-60">
         {onPlayer && (
           <>
             <DropdownMenuLabel className={ROW}>{t("menu.player")}</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={playerStyle} onValueChange={(v) => useRoomPrefs.getState().set({ playerStyle: v as PlayerStyle })}>
               {shapes.map((x) => (
-                <DropdownMenuRadioItem key={x.value} value={x.value}>
+                <DropdownMenuRadioItem key={x.value} value={x.value} className="gap-2.5">
                   {x.label}
                 </DropdownMenuRadioItem>
               ))}
@@ -99,6 +107,7 @@ export function RoomMenu() {
           </>
         )}
         <DropdownMenuItem className={ROW} onSelect={() => timer.toggle()}>
+          <Tile icon={running ? Pause : Play} />
           {running ? t("menu.pauseTimer") : t("menu.startFocus")}
           <DropdownMenuShortcut>Space</DropdownMenuShortcut>
         </DropdownMenuItem>
@@ -106,7 +115,8 @@ export function RoomMenu() {
         <DropdownMenuLabel className={ROW}>{t("menu.pages")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={mode} onValueChange={(v) => useRoomPrefs.getState().set({ mode: v as Mode })}>
           {MODES.map((m) => (
-            <DropdownMenuRadioItem key={m.value} value={m.value}>
+            <DropdownMenuRadioItem key={m.value} value={m.value} className="gap-2.5">
+              <Tile icon={m.icon} />
               {t(`modes.${m.value}`)}
               <DropdownMenuShortcut>{m.key}</DropdownMenuShortcut>
             </DropdownMenuRadioItem>
@@ -114,17 +124,21 @@ export function RoomMenu() {
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem className={ROW} onSelect={() => useWidgets.getState().setEditing(true)}>
+          <Tile icon={LayoutDashboard} />
           {t("menu.editWidgets")}
           <DropdownMenuShortcut>W</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem className={ROW} onSelect={toggleFullscreen}>
+          <Tile icon={fullscreen ? Minimize : Maximize} />
           {fullscreen ? t("menu.exitFullscreen") : t("menu.fullscreen")}
           <DropdownMenuShortcut>F</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem className={ROW} onSelect={() => ui().setSettings(true)}>
+          <Tile icon={Settings2} />
           {t("menu.settings")}
         </DropdownMenuItem>
         <DropdownMenuItem className={ROW} onSelect={() => ui().setPalette(true)}>
+          <Tile icon={Command} />
           {t("menu.commands")}
           <DropdownMenuShortcut>⌘K</DropdownMenuShortcut>
         </DropdownMenuItem>

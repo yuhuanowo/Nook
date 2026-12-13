@@ -209,9 +209,15 @@ test("a nudge stored before the thread's first message does not eat the reply", 
   // along with that message, it is not a message of its own whose result could end the reply early
   const nudge = await page.evaluate(async () => {
     const { threadId } = (window as unknown as { __nook: { companion: { chat: { getState: () => { threadId: string } } } } }).__nook.companion.chat.getState();
-    const now = { now: "x", tz: -new Date().getTimezoneOffset(), page: "home", scene: "x", timer: { phase: "focus", status: "idle", remainingMin: 25 }, lang: "zh-TW" };
+    // a zone where it is midday right now, so the night rule doesn't decide this test by the clock
+    const d = new Date();
+    let tz = (12 * 60 - (d.getUTCHours() * 60 + d.getUTCMinutes()) + 1440) % 1440;
+    if (tz > 840) tz -= 1440;
+    const now = { now: "x", tz, page: "home", scene: "x", timer: { phase: "focus", status: "idle", remainingMin: 25 }, lang: "zh-TW" };
     const body = { moment: { kind: "first_open", label: "今天第一次打開" }, level: "often", typing: false, focusRunning: false, now, threadId };
-    return (await fetch("/api/agent/nudge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
+    return (
+      await fetch("/api/agent/nudge", { method: "POST", headers: { "content-type": "application/json", "x-nook-test-say": encodeURIComponent("今天想從哪裡開始？") }, body: JSON.stringify(body) })
+    ).json();
   });
   expect(nudge.say, JSON.stringify(nudge)).toBeTruthy();
   const box = sheet.getByRole("textbox", { name: "跟夥伴說" });

@@ -1,24 +1,26 @@
 "use client";
 
 import { SegmentedSelect } from "@yuhuanowo/yunui";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { AiUsage } from "@/features/admin/AiUsage";
 import { CompanionAdmin } from "@/features/admin/CompanionAdmin";
 import { Section } from "./parts";
 
-/** 讀書夥伴: open models, default / fast model, limits, per-person overrides, and who used how much. */
+/** Companion: open models, default / fast model, limits, per-person overrides, and who used how much. */
 export function CompanionSection() {
+  const t = useTranslations("admin");
   const [tab, setTab] = useState("settings");
   return (
     <Section
-      title="讀書夥伴"
-      description="開放哪些模型、預設模型、每人額度，以及大家用了多少。"
+      title={t("nav.companion")}
+      description={t("companion.description")}
       ready
       actions={
         <SegmentedSelect
           options={[
-            { value: "settings", label: "設定" },
-            { value: "usage", label: "用量" },
+            { value: "settings", label: t("companion.tabs.settings") },
+            { value: "usage", label: t("companion.tabs.usage") },
           ]}
           value={tab}
           onChange={setTab}

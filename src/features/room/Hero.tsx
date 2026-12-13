@@ -139,9 +139,9 @@ function FocusTimer() {
           {running ? "" : t("hero.startNow")}
           <span className="font-medium text-white tabular-nums">{hhmm(now + remaining, hour12)}</span>
           {phase === "focus" ? t("hero.ends") : t("hero.backToDesk")}
-          <span className="text-white/50 max-sm:hidden">{t("hero.then", { text: thenText })}</span>
+          <span className="text-white/50 max-lg:hidden">{t("hero.then", { text: thenText })}</span>
         </p>
-        <div className="nook-ui pointer-events-auto mt-7 flex flex-wrap items-center justify-center gap-3 max-sm:mt-5">
+        <div className="nook-ui pointer-events-auto mt-7 flex flex-wrap items-center justify-center gap-3 max-lg:max-w-[26rem] max-sm:mt-5">
           {phase === "focus" && <FocusTaskPicker />}
           <Toolbar label={t("hero.controls")}>
             <ToolbarItem label={t("hero.reset")} icon={<RotateCcw />} onClick={timer.reset} />

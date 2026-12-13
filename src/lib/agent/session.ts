@@ -356,6 +356,7 @@ export class LiveSession {
                   fileIds,
                   subject: a.subject ?? null,
                   model: this.turn?.model,
+                  lang: this.lang,
                 });
                 const ref: JobRef = { id: jobId, title: a.title, kind: a.kind };
                 if (this.turn) {

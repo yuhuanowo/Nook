@@ -252,6 +252,18 @@ body {
       opacity: 0;
     }
   }
+  /* a tablet is too narrow for a clock, widgets and a panel at once: with a panel, the sheet or the
+     expanded player open the widgets step out and the clock sits centred in the space the panel leaves */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    html[data-page-widgets="true"]:is([data-panel="open"], [data-player="open"]) .nook-stage {
+      translate: calc((min(420px, 100vw - 32px) + var(--edge)) / 2) 0;
+      scale: 0.9;
+    }
+    html[data-page-widgets="true"]:is([data-panel="open"], [data-sheet="open"], [data-player="open"]) .nook-widget {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
   @media (max-width: 639px) {
     html[data-panel="open"] .nook-stage {
       opacity: 0;

@@ -89,10 +89,14 @@ async function handlePOST(req: Request) {
   const [profile, episodes] = user ? await Promise.all([readMemory(user.id), recentEpisodes(user.id, 1)]) : [[], []];
   // i18n: keep (the prompt the nudge is written from: a model prompt)
   const prompt = `時刻：${b.moment.label}${b.moment.detail ? `\n細節：${b.moment.detail}` : ""}\n現在：${JSON.stringify(b.now)}${profile.length ? `\n你記得：${profile.map((p) => `${p.key}：${p.value}`).join("；")}` : ""}${episodes[0] ? `\n上次聊：${episodes[0].summary}` : ""}`;
-  const { value, costUsd } = await structured<{ say: string | null; action?: NudgeAction | null }>(prompt, SCHEMA, { system: SYSTEM(b.now.lang), timeoutMs: 30_000, kind: "nudge" }).catch(() => ({
-    value: null,
-    costUsd: 0,
-  }));
+  // development only: an e2e test can hand the line in (x-nook-test-say) instead of asking a real model that may stay quiet
+  const testSay = process.env.NODE_ENV !== "production" ? req.headers.get("x-nook-test-say") : null;
+  const { value, costUsd } = testSay
+    ? { value: { say: decodeURIComponent(testSay) }, costUsd: 0 }
+    : await structured<{ say: string | null; action?: NudgeAction | null }>(prompt, SCHEMA, { system: SYSTEM(b.now.lang), timeoutMs: 30_000, kind: "nudge" }).catch(() => ({
+        value: null,
+        costUsd: 0,
+      }));
   if (user) await addCost(user.id, costUsd, true).catch(() => {});
   const say = value?.say?.trim().slice(0, 200) || null;
   if (b.moment.followupId && user) await finishFollowup(user.id, b.moment.followupId).catch(() => {});

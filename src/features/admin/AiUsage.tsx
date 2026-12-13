@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { BarChart3, Coins, Hash, KeyRound, Sparkles, Users } from "lucide-react";
 import { Badge, BarChart, SegmentedSelect } from "@yuhuanowo/yunui";
 import { ModelAvatar, ModelUsageRow, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
 import { PageEmptyState, PageErrorState, PageLoadingState, RankedList, SettingsGroup, StatCard, StatGrid } from "@yuhuanowo/yunui/patterns";
-import { KIND_LABEL, byModel, fmtTokens, fmtUsd, type UsageRow } from "@/features/agent/CompanionUsage";
+import { byModel, fmtTokens, fmtUsd, type UsageRow } from "@/features/agent/CompanionUsage";
 
 /*
  * The companion's usage across everyone, for /admin (no props; fetches /api/admin/companion/usage):
@@ -20,23 +21,23 @@ interface SiteUsage {
   top: { userId: string | null; name: string; email: string; calls: number; tokens: number; usd: number; ownCalls: number }[];
 }
 
-const RANGES = [
-  { value: "1", label: "今天" },
-  { value: "7", label: "7 天" },
-  { value: "30", label: "30 天" },
-];
+const KINDS = ["chat", "job", "fast", "nudge", "ocr", "embed", "check"] as const;
+type Kind = (typeof KINDS)[number];
+type Metric = "usd" | "calls" | "tokens";
 
 export function AiUsage() {
+  const t = useTranslations("admin");
+  const tc = useTranslations("companion");
   const [days, setDays] = useState("7");
   const [data, setData] = useState<SiteUsage | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [metric, setMetric] = useState<"usd" | "calls" | "tokens">("calls");
+  const [metric, setMetric] = useState<Metric>("calls");
 
   useEffect(() => {
     let alive = true;
     void fetch(`/api/admin/companion/usage?days=${days}`)
       .then(async (r) => {
-        if (!r.ok) throw new Error(r.status === 403 ? "只有管理員能看" : `HTTP ${r.status}`);
+        if (!r.ok) throw new Error(r.status === 403 ? t("companion.onlyAdmins") : `HTTP ${r.status}`);
         return r.json();
       })
       .then((j) => alive && (setData(j), setError(null)))
@@ -44,7 +45,7 @@ export function AiUsage() {
     return () => {
       alive = false;
     };
-  }, [days]);
+  }, [days, t]);
 
   const totals = useMemo(() => {
     const rows = data?.byModel ?? [];
@@ -72,70 +73,86 @@ export function AiUsage() {
     return out;
   }, [data, days, metric]);
 
-  if (error) return <PageErrorState compact message={error} retryLabel="重新載入" onRetry={() => location.reload()} />;
+  const kind = (k: string) => ((KINDS as readonly string[]).includes(k) ? tc(`usage.kind.${k as Kind}`) : k);
+
+  if (error) return <PageErrorState compact message={error} retryLabel={t("common.reload")} onRetry={() => location.reload()} />;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">讀書夥伴用量</h2>
-        <SegmentedSelect options={RANGES} value={days} onChange={setDays} />
+        <h2 className="text-sm font-semibold">{t("usage.title")}</h2>
+        <SegmentedSelect
+          options={[
+            { value: "1", label: t("usage.ranges.today") },
+            { value: "7", label: t("usage.ranges.days7") },
+            { value: "30", label: t("usage.ranges.days30") },
+          ]}
+          value={days}
+          onChange={setDays}
+        />
       </div>
       <StatGrid columns={4}>
-        <StatCard icon={Hash} label="呼叫次數" value={data ? totals.all.calls.toLocaleString() : "—"} compact />
-        <StatCard icon={Sparkles} label="Tokens" value={data ? fmtTokens(totals.all.tokens) : "—"} compact />
-        <StatCard icon={Coins} label="費用（Nook 的金鑰）" value={data ? fmtUsd(totals.nook.usd) : "—"} compact />
-        <StatCard icon={KeyRound} label="用自己金鑰的呼叫" value={data ? totals.own.calls.toLocaleString() : "—"} subtext={data ? `${fmtUsd(totals.own.usd)} 由他們付` : undefined} compact />
+        <StatCard icon={Hash} label={t("usage.stats.calls")} value={data ? totals.all.calls.toLocaleString() : "—"} compact />
+        <StatCard icon={Sparkles} label={t("usage.stats.tokens")} value={data ? fmtTokens(totals.all.tokens) : "—"} compact />
+        <StatCard icon={Coins} label={t("usage.stats.cost")} value={data ? fmtUsd(totals.nook.usd) : "—"} compact />
+        <StatCard
+          icon={KeyRound}
+          label={t("usage.stats.ownCalls")}
+          value={data ? totals.own.calls.toLocaleString() : "—"}
+          subtext={data ? t("usage.stats.ownSub", { usd: fmtUsd(totals.own.usd) }) : undefined}
+          compact
+        />
       </StatGrid>
 
       {Number(days) > 1 && (
         <SettingsGroup
-          title="每天"
+          title={t("usage.daily.title")}
           action={
             <SegmentedSelect
               options={[
-                { value: "calls", label: "次數" },
-                { value: "tokens", label: "Tokens" },
-                { value: "usd", label: "費用" },
+                { value: "calls", label: t("usage.daily.metric.calls") },
+                { value: "tokens", label: t("usage.daily.metric.tokens") },
+                { value: "usd", label: t("usage.daily.metric.usd") },
               ]}
               value={metric}
-              onChange={(v) => setMetric(v as typeof metric)}
+              onChange={(v) => setMetric(v as Metric)}
             />
           }
         >
           <div className="py-4">
             <BarChart
-              ariaLabel={`近 ${days} 天每天的${metric === "usd" ? "費用" : metric === "tokens" ? " tokens" : "呼叫次數"}`}
+              ariaLabel={t("usage.daily.chartAria", { metric: t(`usage.daily.metricLong.${metric}`), days })}
               data={chart.every((c) => !c.value) ? [] : chart}
               formatValue={metric === "usd" ? (v) => `$${v.toFixed(2)}` : metric === "tokens" ? fmtTokens : undefined}
-              emptyLabel="這段時間沒有用量"
+              emptyLabel={t("usage.daily.empty")}
               height={180}
             />
           </div>
         </SettingsGroup>
       )}
 
-      <SettingsGroup title="依模型" footer="費用是模型服務回報的估計；直接呼叫閘道的工作（辨識、索引、能力檢查）沒有價格時顯示「—」。">
-        {!data && <PageLoadingState compact message="載入中…" />}
-        {data && !data.byModel.length && <PageEmptyState compact icon={BarChart3} title="這段時間沒有用量。" />}
+      <SettingsGroup title={t("usage.byModel.title")} footer={t("usage.byModel.footer")}>
+        {!data && <PageLoadingState compact message={t("companion.loading")} />}
+        {data && !data.byModel.length && <PageEmptyState compact icon={BarChart3} title={t("usage.byModel.empty")} />}
         {(["nook", "own"] as const).map((src) => {
           const list = byModel((data?.byModel ?? []).filter((r) => r.source === src));
           if (!list.length) return null;
           return (
             <div key={src} className="py-2.5">
               <Badge variant="outline" className="mb-2 text-[11px]">
-                {src === "nook" ? "Nook 的金鑰" : "使用者自己的金鑰"}
+                {src === "nook" ? t("usage.byModel.nookKey") : t("usage.byModel.ownKey")}
               </Badge>
-              <ul className="flex flex-col gap-1.5" aria-label={src === "nook" ? "Nook 的金鑰，依模型" : "自己的金鑰，依模型"}>
+              <ul className="flex flex-col gap-1.5" aria-label={src === "nook" ? t("usage.byModel.nookAria") : t("usage.byModel.ownAria")}>
                 {list.map((x) => (
                   <li key={x.model}>
                     <ModelUsageRow
                       icon={<ModelAvatar developer={getModelDeveloperId(x.model)} provider={getModelDeveloperId(x.model)} size={22} />}
                       name={x.model}
-                      detail={[...x.kinds].map((k) => KIND_LABEL[k] ?? k).join("、")}
+                      detail={[...x.kinds].map(kind).join(t("common.listSep"))}
                       calls={x.calls}
                       tokens={x.tokens}
                       usd={x.usd}
-                      labels={{ calls: (n) => `${n.toLocaleString()} 次`, tokens: (n) => fmtTokens(n) }}
+                      labels={{ calls: (n) => tc("usage.calls", { count: n }), tokens: (n) => fmtTokens(n) }}
                       formatCost={fmtUsd}
                     />
                   </li>
@@ -146,23 +163,23 @@ export function AiUsage() {
         })}
       </SettingsGroup>
 
-      <SettingsGroup title="用得最多的人">
-        {!data && <PageLoadingState compact message="載入中…" />}
+      <SettingsGroup title={t("usage.top.title")}>
+        {!data && <PageLoadingState compact message={t("companion.loading")} />}
         {data && (
           <RankedList
-            ariaLabel="用得最多的人"
-            empty={<PageEmptyState compact icon={Users} title="這段時間沒有人用。" />}
-            items={data.top.map((t, i) => ({
-              id: t.userId ?? String(i),
-              title: t.name || "（沒登入）",
-              subtitle: t.email,
+            ariaLabel={t("usage.top.title")}
+            empty={<PageEmptyState compact icon={Users} title={t("usage.top.empty")} />}
+            items={data.top.map((x, i) => ({
+              id: x.userId ?? String(i),
+              title: x.name || t("usage.top.noName"),
+              subtitle: x.email,
               badges:
-                t.ownCalls > 0 ? (
+                x.ownCalls > 0 ? (
                   <Badge variant="outline" className="text-[11px]">
-                    自己的金鑰 {t.ownCalls}
+                    {t("usage.top.ownKeyCount", { n: x.ownCalls })}
                   </Badge>
                 ) : undefined,
-              value: `${t.calls} 次 · ${fmtTokens(t.tokens)} · ${fmtUsd(t.usd)}`,
+              value: t("usage.top.value", { calls: x.calls, tokens: fmtTokens(x.tokens), usd: fmtUsd(x.usd) }),
             }))}
           />
         )}

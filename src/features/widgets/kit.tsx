@@ -92,7 +92,7 @@ export function Empty({ icon: Icon, children, detail, action, className }: { ico
       title={children}
       description={detail}
       action={action ? <div className="nook-widget-ctl">{action}</div> : undefined}
-      className={cn("nook-empty nook-empty-state mt-auto", className)}
+      className={cn("nook-empty nook-empty-state my-auto", className)}
     />
   );
 }

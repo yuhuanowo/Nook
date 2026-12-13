@@ -530,7 +530,7 @@ export function NotesBody({ size }: BodyProps) {
       </p>
       {pins.length === 0 && size === "s" ? (
         <form
-          className="nook-widget-ctl nook-empty mt-auto"
+          className="nook-widget-ctl nook-empty my-auto"
           onSubmit={(e) => {
             e.preventDefault();
             if (!draft.trim()) return;

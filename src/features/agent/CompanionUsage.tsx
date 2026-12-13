@@ -83,8 +83,9 @@ export function CompanionUsage() {
                   : t("usage.left", { left: Math.max(0, q.turns - q.usedTurns) })}
             </span>
           }
-          percentage={Math.min(100, (q.usedTurns / Math.max(1, q.turns)) * 100)}
-
+          // what is LEFT fills the bar (a full bar at 40 of 40), and it turns warm when little remains
+          percentage={Math.max(0, Math.min(100, ((q.turns - q.usedTurns) / Math.max(1, q.turns)) * 100))}
+          color={q.blocked || q.turns - q.usedTurns <= Math.max(1, q.turns * 0.15) ? "var(--warning)" : undefined}
           icon={false}
         />
       </div>

@@ -38,7 +38,7 @@ export function ScenesPanel() {
           </Button>
         }
       />
-      <div className="-mr-2 max-h-[min(56vh,520px)] overflow-y-auto pr-2">
+      <div className="-mr-2 max-h-[min(56vh,520px)] overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)] pr-2 pb-7">
         <LocalScenes sceneId={sceneId} />
         <GeneratedScenes sceneId={sceneId} />
         <p className="mt-4 mb-2 text-xs text-muted-foreground">{tt("pixel")}</p>

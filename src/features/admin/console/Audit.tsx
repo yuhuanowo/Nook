@@ -1,6 +1,7 @@
 "use client";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@yuhuanowo/yunui";
+import { useTranslations } from "next-intl";
 import { fmtDate, useAdmin } from "./api";
 import { Section } from "./parts";
 
@@ -15,81 +16,103 @@ interface Entry {
   detail: Record<string, unknown> | null;
 }
 
-export const ACTIONS: Record<string, string> = {
-  "session.revoke": "登出一個裝置",
-  "session.revokeAll": "登出所有裝置",
-  "user.ban": "停用帳號",
-  "user.unban": "恢復帳號",
-  "user.setRole": "改角色",
-  "user.delete": "刪除帳號",
-  "quota.reset": "重設夥伴額度",
-  "room.close": "關閉讀書房",
-  "group.delete": "刪除群組",
-  "friendship.remove": "移除好友關係",
-  "file.retry": "重新讀取檔案",
-  "file.delete": "刪除檔案",
-  "settings.update": "改網站設定",
-  "companion.settings": "改夥伴設定",
-  "companion.limits": "改個人夥伴額度",
+/** The stored action names (kept as they are in the database) → the catalogue's keys in admin.audit.actions. */
+const ACTION_KEY = {
+  "session.revoke": "sessionRevoke",
+  "session.revokeAll": "sessionRevokeAll",
+  "user.ban": "userBan",
+  "user.unban": "userUnban",
+  "user.setRole": "userSetRole",
+  "user.delete": "userDelete",
+  "quota.reset": "quotaReset",
+  "room.close": "roomClose",
+  "group.delete": "groupDelete",
+  "friendship.remove": "friendshipRemove",
+  "file.retry": "fileRetry",
+  "file.delete": "fileDelete",
+  "settings.update": "settingsUpdate",
+  "companion.settings": "companionSettings",
+  "companion.limits": "companionLimits",
+} as const;
+type ActionKey = (typeof ACTION_KEY)[keyof typeof ACTION_KEY];
+const actionKey = (a: string): ActionKey | null => (a in ACTION_KEY ? ACTION_KEY[a as keyof typeof ACTION_KEY] : null);
+
+const SETTING_NAMES = ["registrationOpen", "emailLogin", "announcement", "maintenance", "defaultSceneId", "defaultHomeWidgets"] as const;
+type SettingName = (typeof SETTING_NAMES)[number];
+const settingName = (k: string): SettingName | null => ((SETTING_NAMES as readonly string[]).includes(k) ? (k as SettingName) : null);
+
+type T = ReturnType<typeof useTranslations<"admin">>;
+const actionLabel = (a: string, t: T) => {
+  const key = actionKey(a);
+  return key ? t(`audit.actions.${key}`) : a;
 };
 
-const SETTINGS: Record<string, string> = {
-  registrationOpen: "開放註冊",
-  emailLogin: "Email 登入",
-  announcement: "公告",
-  maintenance: "維護通知",
-  defaultSceneId: "預設場景",
-  defaultHomeWidgets: "預設小工具",
-};
-
-function describe(e: Entry) {
+function describe(e: Entry, t: T) {
   const d = e.detail ?? {};
-  if (e.action === "user.ban") return [d.reason ? `原因：${d.reason}` : null, d.days ? `${d.days} 天` : "沒有期限"].filter(Boolean).join(" · ");
-  if (e.action === "user.setRole") return d.role === "admin" ? "改成管理員" : "改成一般";
+  const sep = t("common.listSep");
+  if (e.action === "user.ban")
+    return [d.reason ? t("audit.detail.reason", { reason: String(d.reason) }) : null, d.days ? t("audit.detail.days", { days: Number(d.days) }) : t("audit.detail.noEnd")].filter(Boolean).join(" · ");
+  if (e.action === "user.setRole") return d.role === "admin" ? t("audit.detail.makeAdmin") : t("audit.detail.makeUser");
   if (e.action === "settings.update")
     return Object.keys(d)
-      .map((k) => SETTINGS[k] ?? k)
-      .join("、");
+      .map((k) => {
+        const name = settingName(k);
+        return name ? t(`audit.settingNames.${name}`) : k;
+      })
+      .join(sep);
   if (e.action === "companion.settings")
     return Object.entries(d)
       .map(([k, v]) =>
         k === "models"
           ? v === "all"
-            ? "開放全部模型"
-            : `開放 ${v} 個模型`
+            ? t("audit.detail.allModels")
+            : t("audit.detail.models", { n: Number(v) })
           : k === "defaultModel"
-            ? `預設 ${v}`
+            ? t("audit.detail.defaultModel", { model: String(v) })
             : k === "fastModel"
-              ? `快速 ${v ?? "自動"}`
+              ? t("audit.detail.fastModel", { model: v ? String(v) : t("common.auto") })
               : k === "dailyTurns"
-                ? `每天 ${v} 次`
+                ? t("audit.detail.dailyTurns", { n: Number(v) })
                 : k === "dailyUsd"
-                  ? `每天 US$${v}`
+                  ? t("audit.detail.dailyUsd", { usd: String(v) })
                   : k,
       )
       .join(" · ");
   if (e.action === "companion.limits")
     return Object.entries(d)
       .map(([k, v]) =>
-        k === "blocked" ? (v ? "暫停" : "恢復") : k === "limitTurns" ? (v == null ? "次數用預設" : `每天 ${v} 次`) : k === "limitUsd" ? (v == null ? "花費用預設" : `每天 US$${v}`) : k,
+        k === "blocked"
+          ? v
+            ? t("audit.detail.paused")
+            : t("audit.detail.resumed")
+          : k === "limitTurns"
+            ? v == null
+              ? t("audit.detail.turnsDefault")
+              : t("audit.detail.dailyTurns", { n: Number(v) })
+            : k === "limitUsd"
+              ? v == null
+                ? t("audit.detail.usdDefault")
+                : t("audit.detail.dailyUsd", { usd: String(v) })
+              : k,
       )
       .join(" · ");
   return "";
 }
 
 export function AuditSection() {
+  const t = useTranslations("admin");
   const { data, error, loading, reload } = useAdmin<{ entries: Entry[] }>("/api/admin/audit?limit=200");
   return (
-    <Section title="稽核紀錄" description="每一個管理動作：誰、什麼時候、做了什麼、對誰。" onReload={reload} loading={loading} error={error} ready={!!data}>
-      <div className="card overflow-x-auto">
+    <Section title={t("nav.audit")} description={t("audit.description")} onReload={reload} loading={loading} error={error} ready={!!data}>
+      <div className={`card overflow-x-auto max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]`}>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>時間</TableHead>
-              <TableHead>管理員</TableHead>
-              <TableHead>動作</TableHead>
-              <TableHead>對象</TableHead>
-              <TableHead>細節</TableHead>
+              <TableHead>{t("audit.cols.time")}</TableHead>
+              <TableHead>{t("audit.cols.actor")}</TableHead>
+              <TableHead>{t("audit.cols.action")}</TableHead>
+              <TableHead>{t("audit.cols.target")}</TableHead>
+              <TableHead>{t("audit.cols.details")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -97,14 +120,14 @@ export function AuditSection() {
               <TableRow key={e.id} data-audit={e.action}>
                 <TableCell className="whitespace-nowrap text-muted-foreground">{fmtDate(e.at)}</TableCell>
                 <TableCell className="whitespace-nowrap">{e.actorEmail}</TableCell>
-                <TableCell className="whitespace-nowrap">{ACTIONS[e.action] ?? e.action}</TableCell>
+                <TableCell className="whitespace-nowrap">{actionLabel(e.action, t)}</TableCell>
                 <TableCell className="max-w-56 truncate text-muted-foreground">{e.targetLabel ?? e.targetId ?? "—"}</TableCell>
-                <TableCell className="max-w-72 truncate text-muted-foreground">{describe(e) || "—"}</TableCell>
+                <TableCell className="max-w-72 truncate text-muted-foreground">{describe(e, t) || "—"}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-        {data && data.entries.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">還沒有管理動作</p>}
+        {data && data.entries.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t("audit.empty")}</p>}
       </div>
     </Section>
   );

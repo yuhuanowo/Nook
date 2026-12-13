@@ -1,3 +1,4 @@
+import { StudyError, studyText } from "@/lib/study/codes";
 import { withUserCreds } from "@/lib/agent/with-user";
 import { studyUser } from "../../../_auth";
 import { getItem, gradeQuiz, type Answer } from "@/lib/study/items";
@@ -13,11 +14,11 @@ async function handlePOST(req: Request, { params }: RouteContext<"/api/study/ite
   const b = (await req.json().catch(() => ({}))) as { answers?: Record<string, Answer> };
   if (!b.answers || typeof b.answers !== "object") return Response.json({ error: apiMessage(lang, "study.noAnswers") }, { status: 400 });
   try {
-    const graded = await gradeQuiz(user.id, id, b.answers);
+    const graded = await gradeQuiz(user.id, id, b.answers, lang);
     const it = await getItem(user.id, id);
     return Response.json({ ...graded, questions: it?.questions ?? [] });
   } catch (e) {
-    return Response.json({ error: errorText(lang, e, "study.gradeFailed") }, { status: 404 });
+    return Response.json({ error: e instanceof StudyError ? studyText(lang, e.text) : errorText(lang, e, "study.gradeFailed") }, { status: 404 });
   }
 }
 
