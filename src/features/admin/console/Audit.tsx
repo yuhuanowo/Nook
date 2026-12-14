@@ -33,6 +33,10 @@ const ACTION_KEY = {
   "settings.update": "settingsUpdate",
   "companion.settings": "companionSettings",
   "companion.limits": "companionLimits",
+  "siteScene.import": "siteSceneImport",
+  "siteScene.enable": "siteSceneEnable",
+  "siteScene.reorder": "siteSceneReorder",
+  "siteScene.delete": "siteSceneDelete",
 } as const;
 type ActionKey = (typeof ACTION_KEY)[keyof typeof ACTION_KEY];
 const actionKey = (a: string): ActionKey | null => (a in ACTION_KEY ? ACTION_KEY[a as keyof typeof ACTION_KEY] : null);

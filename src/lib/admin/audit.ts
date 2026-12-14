@@ -5,7 +5,7 @@ import { adminAudit } from "@/lib/db/schema";
 
 export interface AuditInput {
   action: string;
-  targetType: "user" | "session" | "room" | "group" | "friendship" | "file" | "job" | "settings" | "quota";
+  targetType: "user" | "session" | "room" | "group" | "friendship" | "file" | "job" | "settings" | "quota" | "scene";
   targetId?: string | null;
   targetLabel?: string | null;
   detail?: Record<string, unknown>;

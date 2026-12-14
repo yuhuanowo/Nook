@@ -257,8 +257,6 @@ Files that still contain Chinese outside comments (counted by lines, `i18n: keep
 #### `src/engines/scene/` (~91 lines)
 
 - `src/engines/scene/gradient/presets.ts` (20)
-- `src/engines/scene/local.ts` (1)
-- `src/engines/scene/sprite/scenes-1041.ts` (47)
 - `src/engines/scene/sprite/scenes.ts` (23)
 
 #### `src/features/agent/` (~354 lines)

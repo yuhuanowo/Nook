@@ -29,6 +29,8 @@ export interface Hotspot {
   x: number;
   y: number;
   label: string;
+  /** a site scene (pack) names its spots in every language; the built-in ones are in the scene catalogue */
+  labels?: { "zh-TW": string; en: string };
   action: "lamp" | "window" | "sound" | "tasks" | "timer";
   /** for action "sound" */
   sound?: string;
@@ -37,6 +39,12 @@ export interface Hotspot {
 export interface SpriteScene {
   id: string;
   name: string;
+  /** set for scenes that come from a pack: their name in each language (built-in ones are in the scene catalogue) */
+  names?: { "zh-TW": string; en: string };
+  /** from a scene pack the site's admin imported, not from the repository */
+  site?: true;
+  /** the pack's name, for the admin */
+  pack?: string;
   width: number;
   height: number;
   frameMs: number;
@@ -73,7 +81,7 @@ export interface SpriteScene {
   focus: { x: number; y: number };
   /** centre of interest when the screen is taller than wide (phones) */
   focusPortrait?: { x: number; y: number };
-  credit: { title: string; author: string; url: string; license: string };
+  credit: { title: string; author: string; url: string; license: string; licenses?: { "zh-TW": string; en: string } };
   /** season shown in the art — the picker groups by it */
   season?: "spring" | "summer" | "autumn" | "winter";
 }

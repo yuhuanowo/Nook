@@ -1697,64 +1697,9 @@
       "sakura-river": "櫻花河岸",
       "mountain-dusk": "山間黃昏",
       "dusk-city": "暮色城市",
-      "red-cliffs": "紅岩月夜",
-      "night-highway": "高架橋夜景",
-      "sakura-cat": "櫻花堤防",
-      "spring-skytree": "新綠與晴空塔",
-      "koi-pond": "錦鯉池",
-      "snow-deer": "雪地小鹿",
-      "river-morning": "隅田川清晨",
-      "maple-egret": "紅葉與白鷺",
-      "stadium-path": "海邊小徑",
-      "oarai-lighthouse": "大洗燈塔"
+      "red-cliffs": "紅岩月夜"
     },
     "hotspots": {
-      "night-highway": {
-        "lamp": "路燈（開關燈光）",
-        "tower": "晴空塔下的街（城市聲）",
-        "river": "河面",
-        "highway": "高架橋的車流"
-      },
-      "sakura-cat": {
-        "cat": "貓咪（開始專注）",
-        "tree": "櫻花樹的風",
-        "train": "電車與城市",
-        "sky": "麻雀"
-      },
-      "spring-skytree": {
-        "branch": "樹梢的風",
-        "train": "電車與城市",
-        "leaves": "枝頭的鳥"
-      },
-      "koi-pond": {
-        "water": "池水",
-        "reeds": "草叢的蟲",
-        "surface": "落在池面的雨"
-      },
-      "snow-deer": {
-        "water": "雪融的溪",
-        "snow": "雪地的風"
-      },
-      "river-morning": {
-        "river": "隅田川",
-        "town": "街區（城市聲）",
-        "sky": "清晨的鳥"
-      },
-      "maple-egret": {
-        "water": "溪水",
-        "leaves": "落葉與風",
-        "egret": "白鷺"
-      },
-      "stadium-path": {
-        "grass": "芒草的風",
-        "bush": "草叢的蟲",
-        "sky": "遠處的鳥"
-      },
-      "oarai-lighthouse": {
-        "sea": "海浪",
-        "clouds": "海風",
-        "gull": "海鷗"
-      },
       "mountain-dusk": {
         "forest": "林子裡的蟲",
         "clouds": "山風"

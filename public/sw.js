@@ -1,4 +1,4 @@
-/* Nook service worker: app shell + /scenes/** (stale-while-revalidate). Never touches /api/**. */
+/* Nook service worker: app shell + /scenes/** and the site's scene pictures (stale-while-revalidate). Never touches the rest of /api/**. */
 const CACHE = "nook-v1";
 const SHELL = ["/", "/icons/icon-192.png", "/icons/icon-512.png"];
 
@@ -21,7 +21,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
+  // a site scene's pictures are addressed by the hash of their bytes: safe to keep, and they work offline
+  if (url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/site-scenes/file/")) return;
   if (req.headers.has("range")) return; // media streaming
 
   e.respondWith(

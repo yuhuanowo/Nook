@@ -32,7 +32,8 @@ import { useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
 import { useMusic } from "@/engines/music";
 import { useBridge } from "@/engines/bridge/store";
-import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
+import { SPRITE_SCENES, spriteName } from "@/engines/scene/sprite/scenes";
+import { useSiteScenes } from "@/engines/scene/sprite/use-site-scenes";
 import { GRADIENTS, GRADIENT_PREFIX } from "@/engines/scene/gradient/presets";
 import { shuffleScene } from "@/features/scene/scenePrefs";
 import { useWidgets } from "@/features/widgets/store";
@@ -49,6 +50,7 @@ const SETTINGS: SettingsTab[] = ["scene", "clock", "look", "alarms", "timer", "s
 
 /** ⌘K: every action in the room, searchable. */
 export function Palette() {
+  const site = useSiteScenes();
   const open = useRoomUi((s) => s.palette);
   const [query, setQuery] = useState("");
   const running = useTimer((s) => s.status === "running");
@@ -78,7 +80,7 @@ export function Palette() {
       { id: "music-next", group: t("groups.sound"), title: t("musicNext"), icon: <SkipForward />, onSelect: () => useMusic.getState().next() },
       ...BUILTIN_PRESETS.map((p) => ({ id: `preset-${p.id}`, group: t("groups.presets"), title: presetName(p), icon: <AudioLines />, onSelect: () => applyPreset(p) })),
       { id: "scene-minimal", group: t("groups.scenes"), title: t("minimal"), description: t("minimalDesc"), icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene("minimal") },
-      ...SPRITE_SCENES.map((sc) => ({ id: `scene-${sc.id}`, group: t("groups.scenes"), title: sc.name, icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene(sc.id) })),
+      ...[...SPRITE_SCENES, ...site].map((sc) => ({ id: `scene-${sc.id}`, group: t("groups.scenes"), title: spriteName(sc), icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene(sc.id) })),
       ...GRADIENTS.map((g) => ({
         id: `scene-gradient-${g.id}`,
         group: t("groups.scenes"),
@@ -118,7 +120,7 @@ export function Palette() {
       { id: "fs", group: t("groups.window"), title: t("fullscreen"), icon: <Maximize />, onSelect: toggleFullscreen },
     ];
     return items;
-  }, [running, t, ts, tm]);
+  }, [running, t, ts, tm, site]);
 
   const q = query.trim().toLowerCase();
   const hits = q ? all.filter((i) => `${i.title} ${i.description ?? ""} ${i.group}`.toLowerCase().includes(q)) : all;

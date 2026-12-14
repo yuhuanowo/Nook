@@ -7,6 +7,7 @@ import { StatCard } from "@yuhuanowo/yunui/patterns";
 import { FileText, HardDrive, TriangleAlert } from "lucide-react";
 import { act, ago, fmtBytes, fmtDate, useAdmin } from "./api";
 import { Panel, Section } from "./parts";
+import { SiteScenesPanel } from "./SiteScenes";
 
 interface Storage {
   files: { id: string; userId: string; email: string; name: string; kind: string; size: number; status: string; error: string | null; pages: number; engines: string[]; createdAt: number }[];
@@ -47,6 +48,7 @@ export function StorageSection() {
             <StatCard compact valueFirst icon={FileText} label={t("storage.stats.files")} value={d.total.count} />
             <StatCard compact valueFirst icon={TriangleAlert} label={t("storage.stats.stuck")} value={d.jobs.length} />
           </div>
+          <SiteScenesPanel />
           <Panel title={t("storage.perUser.title")}>
             {d.perUser.length ? (
               <ul className="divide-y divide-border">

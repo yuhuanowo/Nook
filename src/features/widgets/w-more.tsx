@@ -30,7 +30,8 @@ import { speak } from "@/lib/speech/speak";
 import { Avatar, AvatarFallback, AvatarImage, Button, Checkbox, DonutChart, IconButton, Input, Progress, cn } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import { defaultLocation } from "@/engines/bridge/derive";
-import { SPRITE_SCENES, allSceneIds, sceneName } from "@/engines/scene/sprite/scenes";
+import { allSceneIds, allSpriteScenes, sceneName } from "@/engines/scene/sprite/scenes";
+import { useSiteScenes } from "@/engines/scene/sprite/use-site-scenes";
 import { GRADIENTS, GRADIENT_PREFIX } from "@/engines/scene/gradient/presets";
 import { sceneThumbStyle } from "@/features/scene/SceneThumb";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
@@ -190,6 +191,7 @@ export function SubjectsBody({ size, opts }: BodyProps) {
 export function SceneBody({ size }: BodyProps) {
   const tt = useTranslations("widgets");
   const current = useBridge((s) => s.sceneId);
+  useSiteScenes();
   // every scene in the order of the scene panel: 極簡, the pictures, the generated backdrops
   const list = allSceneIds();
   const i = Math.max(0, list.indexOf(current));
@@ -209,7 +211,7 @@ export function SceneBody({ size }: BodyProps) {
       </div>
     );
   // a few pictures and a few generated ones
-  const picks = [...SPRITE_SCENES.slice(0, 8).map((x) => x.id), ...GRADIENTS.slice(0, 4).map((g) => GRADIENT_PREFIX + g.id)];
+  const picks = [...allSpriteScenes().slice(0, 8).map((x) => x.id), ...GRADIENTS.slice(0, 4).map((g) => GRADIENT_PREFIX + g.id)];
   return (
     <div className="flex h-full flex-col gap-2">
       <div className="flex items-center justify-between">

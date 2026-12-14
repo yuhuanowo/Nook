@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Badge, Button, Checkbox, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SegmentedSelect, Switch, Textarea } from "@yuhuanowo/yunui";
 import { IconTile, OAUTH_ICONS, SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { KeyRound } from "lucide-react";
-import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
+import { allSpriteScenes, spriteName } from "@/engines/scene/sprite/scenes";
+import { useSiteScenes } from "@/engines/scene/sprite/use-site-scenes";
 import { GRADIENT_PREFIX, GRADIENTS } from "@/engines/scene/gradient/presets";
 import { useSceneText } from "@/engines/scene/text-hooks";
 import { WIDGETS } from "@/features/widgets/widgets";
@@ -27,16 +28,19 @@ interface Payload {
   oauth: { configured: { id: string; name: string }[]; missing: { id: string; name: string }[]; callbackBase: string | null };
 }
 
-const SCENE_IDS = [...SPRITE_SCENES.map((s) => ({ id: s.id, kind: "sprite" as const })), ...GRADIENTS.map((g) => ({ id: `${GRADIENT_PREFIX}${g.id}`, kind: "gradient" as const, gid: g.id }))];
+const gradientIds = () => GRADIENTS.map((g) => ({ id: `${GRADIENT_PREFIX}${g.id}`, kind: "gradient" as const, gid: g.id }));
 
 export function SettingsSection() {
   const t = useTranslations("admin");
   const st = useSceneText();
+  const lang = useLocale() as "zh-TW" | "en";
   const { data, error, loading, reload } = useAdmin<Payload>("/api/admin/settings");
   const s = data?.settings;
   const save = async (patch: Partial<SiteSettings>, ok: string) => (await act("/api/admin/settings", patch, ok, "PATCH")) && reload();
   const widgets = s?.defaultHomeWidgets ?? [];
-  const sceneName = (x: (typeof SCENE_IDS)[number]) => (x.kind === "sprite" ? st(`sprites.${x.id}`) : st(`gradients.${x.gid}.name`));
+  useSiteScenes();
+  const SCENE_IDS = [...allSpriteScenes().map((s) => ({ id: s.id, kind: "sprite" as const, sprite: s })), ...gradientIds()];
+  const sceneName = (x: (typeof SCENE_IDS)[number]) => (x.kind === "sprite" ? spriteName(x.sprite, lang) : st(`gradients.${x.gid}.name`));
   return (
     <Section title={t("nav.settings")} description={t("settings.description")} onReload={reload} loading={loading} error={error} ready={!!s}>
       {s && data && (

@@ -1,7 +1,8 @@
 "use client";
 
 import { useBridge } from "@/engines/bridge/store";
-import { getSpriteScene, sceneName } from "@/engines/scene/sprite/scenes";
+import { getSpriteScene, sceneName, spriteName } from "@/engines/scene/sprite/scenes";
+import { getSiteScenes } from "@/engines/scene/sprite/site-registry";
 import { listCustomNames } from "@/lib/scenes/registry";
 import { customSceneId } from "@/lib/scenes/types";
 import { useAlarms } from "@/features/alarms/store";
@@ -146,6 +147,8 @@ const TOOLS: Record<keyof typeof PAGE_TOOLS, Run> = {
       ok: true,
       result: {
         scene: { id: b.sceneId, name: sceneName(b.sceneId) },
+        // scenes the site added (scene packs): pick one with set_scene by id or name
+        siteScenes: getSiteScenes().map((s) => ({ id: s.id, name: spriteName(s) })),
         // the person's own pictures: pick one by name or id with set_scene
         customScenes: listCustomNames().map((n) => ({ id: customSceneId(n.id), name: n.name })),
         sounds: b.mix,
@@ -248,9 +251,10 @@ const TOOLS: Record<keyof typeof PAGE_TOOLS, Run> = {
     // one of the person's own scenes, by id or by the name they gave it
     const want = input.sceneId.trim().toLowerCase();
     const own = listCustomNames().find((n) => customSceneId(n.id) === input.sceneId || n.id === input.sceneId || n.name.toLowerCase() === want);
-    const id = own ? customSceneId(own.id) : input.sceneId;
+    const site = own ? undefined : getSiteScenes().find((s) => s.id === input.sceneId || Object.values(s.names ?? {}).some((n) => n.toLowerCase() === want));
+    const id = own ? customSceneId(own.id) : (site?.id ?? input.sceneId);
     useBridge.getState().setScene(id);
-    return { ok: true, result: { sceneId: id }, summary: pt("page.sceneChanged", { name: own ? own.name : getSpriteScene(id).name }), undo: { kind: "scene", sceneId: before } };
+    return { ok: true, result: { sceneId: id }, summary: pt("page.sceneChanged", { name: own ? own.name : site ? spriteName(site) : getSpriteScene(id).name }), undo: { kind: "scene", sceneId: before } };
   },
   async add_exam(input: { name: string; day: string; time?: string; subject?: string }) {
     const at = new Date(`${input.day}T${input.time ?? "09:00"}:00`).getTime();

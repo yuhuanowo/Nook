@@ -1,6 +1,7 @@
 import { GRADIENTS, GRADIENT_PREFIX, getGradient, isGradient } from "../gradient/presets";
 import type { SpriteScene } from "./types";
-import { SCENES_1041 } from "./scenes-1041";
+import { getSiteScenes } from "./site-registry";
+import { currentLang } from "@/i18n/translator";
 import { sceneText } from "../text";
 import { customSceneName } from "@/lib/scenes/registry";
 import { isCustomScene } from "@/lib/scenes/types";
@@ -203,13 +204,22 @@ export const RED_CLIFFS: SpriteScene = {
   credit: { title: "Mountain Dusk Parallax background", author: "ansimuz", url: "https://ansimuz.itch.io/mountain-dusk-parallax-background", license: "CC0 1.0" },
 };
 
-export const SPRITE_SCENES: SpriteScene[] = [RAINY_WINDOW, ...SCENES_1041, SAKURA_RIVER, MOUNTAIN_DUSK, RED_CLIFFS, DUSK_CITY];
-export const getSpriteScene = (id: string) => SPRITE_SCENES.find((s) => s.id === id) ?? RAINY_WINDOW;
+/** The scenes that ship with Nook. More come from scene packs the site's admin imports (see site-registry.ts). */
+export const SPRITE_SCENES: SpriteScene[] = [RAINY_WINDOW, SAKURA_RIVER, MOUNTAIN_DUSK, RED_CLIFFS, DUSK_CITY];
+/** built-in first, then the site's, in the admin's order */
+export const allSpriteScenes = (): SpriteScene[] => [...SPRITE_SCENES, ...getSiteScenes()];
+/** An id nobody has (a pack not imported yet, a scene removed) shows the default, and the choice itself is left alone. */
+export const getSpriteScene = (id: string) => SPRITE_SCENES.find((s) => s.id === id) ?? getSiteScenes().find((s) => s.id === id) ?? RAINY_WINDOW;
+export const isSpriteScene = (id: string) => allSpriteScenes().some((s) => s.id === id);
+
+/** A scene's name in the room's language: the catalogue for built-in ones, the pack's own words for the rest. */
+export const spriteName = (sc: SpriteScene, lang = currentLang()) => (sc.names ? sc.names[lang] : sceneText(`sprites.${sc.id}`));
+export const hotspotLabel = (sc: SpriteScene, h: { id: string; labels?: { "zh-TW": string; en: string } }, lang = currentLang()) => (h.labels ? h.labels[lang] : sceneText(`hotspots.${sc.id}.${h.id}`));
 
 /** No art: a charcoal backdrop with drawn contour lines, where the clock is the whole picture. */
 export const MINIMAL_ID = "minimal";
 /** every scene that can be picked (not local pictures): for 隨機 and the like */
-export const allSceneIds = () => [MINIMAL_ID, ...SPRITE_SCENES.map((s) => s.id), ...GRADIENTS.map((g) => GRADIENT_PREFIX + g.id)];
+export const allSceneIds = () => [MINIMAL_ID, ...allSpriteScenes().map((s) => s.id), ...GRADIENTS.map((g) => GRADIENT_PREFIX + g.id)];
 export const isMinimal = (id: string) => id === MINIMAL_ID;
 export const sceneName = (id: string) =>
   isMinimal(id)
@@ -218,4 +228,4 @@ export const sceneName = (id: string) =>
       ? sceneText(`gradients.${getGradient(id).id}.name`)
       : isCustomScene(id)
         ? customSceneName(id) || sceneText("custom.fallback")
-        : sceneText(`sprites.${getSpriteScene(id).id}`);
+        : spriteName(getSpriteScene(id));

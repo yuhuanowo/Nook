@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openRoom } from "./helpers";
+import { adminPage, buildPack, importPack, removeScenes } from "./scene-pack-kit";
 
 test.describe("scene", () => {
   test("a sound source in the art opens a card with a switch and its own volume", async ({ page }) => {
@@ -49,47 +50,62 @@ test.describe("scene", () => {
     expect(loc?.name).toBe("台北市");
   });
 
-  test("day to night is a slow dusk, not a cut — picture and type change together", async ({ page }) => {
-    await page.addInitScript(() => {
-      if (sessionStorage.getItem("seeded")) return;
-      sessionStorage.setItem("seeded", "1");
-      localStorage.setItem(
-        "nook-bridge",
-        JSON.stringify({ state: { sceneId: "sakura-cat", syncMode: "locked", locked: { hour: 12, precip: { kind: "none", intensity: 0 }, cloud: 0.2 }, mix: {}, soundOn: false, masterVolume: 0.8, windowOpen: true, lampOn: true, followWeatherSound: true, location: null, weather: null, style: "pixel", quality: "auto", timeOffsetMs: 0 }, version: 1 }),
-      );
-    });
-    await openRoom(page);
-    await page.waitForTimeout(1500);
-    const sample = () =>
-      page.evaluate(() => {
-        const c = document.querySelector("canvas")!;
-        const d = c.getContext("2d")!.getImageData(c.width / 2 - 200, c.height / 4, 400, 100).data;
-        let sum = 0;
-        for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
-        return { bright: sum / (d.length / 4) / 3, ink: document.documentElement.dataset.ink ?? "white" };
-      });
-    const noon = await sample();
-    expect(noon.ink).toBe("dark");
-    await page.keyboard.press(",");
-    await page.getByRole("dialog").getByText("場景與天氣", { exact: true }).first().click();
-    await page.getByRole("slider", { name: "場景時間" }).focus();
-    await page.keyboard.press("End");
-    await page.keyboard.press("Escape");
-    const steps: { bright: number; ink: string }[] = [];
-    for (let i = 0; i < 8; i++) {
-      await page.waitForTimeout(500);
-      steps.push(await sample());
+  // pale art with dark type is not built in any more: the test brings its own, through a scene pack
+  test("day to night is a slow dusk, not a cut — picture and type change together", async ({ page, browser }) => {
+    test.setTimeout(90_000);
+    const admin = await adminPage(browser);
+    test.skip(!admin, "needs DATABASE_URL and an admin account");
+    const pale = { id: `e2e${Math.random().toString(36).slice(2, 6)}-pale`, en: "Pale day", zh: "淡色白天", pale: true };
+    expect((await importPack(admin!, await buildPack(admin!, [pale]))).status).toBe(200);
+    try {
+      await page.addInitScript((id) => {
+        if (sessionStorage.getItem("seeded")) return;
+        sessionStorage.setItem("seeded", "1");
+        localStorage.setItem(
+          "nook-bridge",
+          JSON.stringify({ state: { sceneId: id, syncMode: "locked", locked: { hour: 12, precip: { kind: "none", intensity: 0 }, cloud: 0.2 }, mix: {}, soundOn: false, masterVolume: 0.8, windowOpen: true, lampOn: true, followWeatherSound: true, location: null, weather: null, style: "pixel", quality: "auto", timeOffsetMs: 0 }, version: 1 }),
+        );
+      }, pale.id);
+      await dusk(page, pale.zh);
+    } finally {
+      await removeScenes(admin!, [pale.id]);
     }
-    // it darkens over several samples (no single jump does most of the change)
-    const total = noon.bright - steps[steps.length - 1].bright;
-    expect(total).toBeGreaterThan(30);
-    let prev = noon.bright;
-    for (const s of steps) {
-      expect(prev - s.bright).toBeLessThan(total * 0.5);
-      prev = s.bright;
-    }
-    // the type is still dark half a second in, and white by the end
-    expect(steps[0].ink).toBe("dark");
-    expect(steps[steps.length - 1].ink).toBe("white");
   });
 });
+
+async function dusk(page: import("@playwright/test").Page, name: string) {
+  await openRoom(page);
+  await expect(page.locator("canvas[role=img]").first()).toHaveAttribute("aria-label", `場景：${name}`, { timeout: 15_000 });
+  await page.waitForTimeout(1500);
+  const sample = () =>
+    page.evaluate(() => {
+      const c = document.querySelector("canvas")!;
+      const d = c.getContext("2d")!.getImageData(c.width / 2 - 200, c.height / 4, 400, 100).data;
+      let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+      return { bright: sum / (d.length / 4) / 3, ink: document.documentElement.dataset.ink ?? "white" };
+    });
+  const noon = await sample();
+  expect(noon.ink).toBe("dark");
+  await page.keyboard.press(",");
+  await page.getByRole("dialog").getByText("場景與天氣", { exact: true }).first().click();
+  await page.getByRole("slider", { name: "場景時間" }).focus();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Escape");
+  const steps: { bright: number; ink: string }[] = [];
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(500);
+    steps.push(await sample());
+  }
+  // it darkens over several samples (no single jump does most of the change)
+  const total = noon.bright - steps[steps.length - 1].bright;
+  expect(total).toBeGreaterThan(30);
+  let prev = noon.bright;
+  for (const s of steps) {
+    expect(prev - s.bright).toBeLessThan(total * 0.5);
+    prev = s.bright;
+  }
+  // the type is still dark half a second in, and white by the end
+  expect(steps[0].ink).toBe("dark");
+  expect(steps[steps.length - 1].ink).toBe("white");
+}

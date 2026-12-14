@@ -5,7 +5,8 @@ import { Shuffle } from "lucide-react";
 import { useRoomUi } from "../store";
 import { useWeatherPlace, weatherLine } from "@/features/scene/WeatherSettings";
 import { useBridge } from "@/engines/bridge/store";
-import { MINIMAL_ID, SPRITE_SCENES, isMinimal } from "@/engines/scene/sprite/scenes";
+import { MINIMAL_ID, allSpriteScenes, isMinimal, spriteName } from "@/engines/scene/sprite/scenes";
+import { useSiteScenes } from "@/engines/scene/sprite/use-site-scenes";
 import { FLOW_GRADIENTS, GRADIENT_PREFIX, SOFT_GRADIENTS, type Backdrop } from "@/engines/scene/gradient/presets";
 import { GradientThumb } from "@/features/scene/GradientStage";
 import { shuffleScene } from "@/features/scene/scenePrefs";
@@ -13,12 +14,15 @@ import { MinimalThumb } from "@/features/scene/MinimalThumb";
 import { CustomScenes } from "@/features/scenes/CustomScenes";
 import { PanelHeader } from "./PanelHeader";
 import { sceneText } from "@/engines/scene/text";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 /** Pick a place to sit. The sky over it is set in Settings → 場景與天氣. */
 export function ScenesPanel() {
   const tt = useTranslations("room.panels.scenes");
   const sceneId = useBridge((s) => s.sceneId);
+  const lang = useLocale() as "zh-TW" | "en";
+  // built-in scenes first, then the ones from the site's packs
+  useSiteScenes();
   // re-render when the sky changes so the status line stays true
   useBridge((s) => s.syncMode);
   useBridge((s) => s.weather);
@@ -41,7 +45,7 @@ export function ScenesPanel() {
         <GeneratedScenes sceneId={sceneId} />
         <p className="mt-4 mb-2 text-xs text-muted-foreground">{tt("pixel")}</p>
         <div className="grid grid-cols-2 gap-2">
-          {SPRITE_SCENES.map((sc) => {
+          {allSpriteScenes().map((sc) => {
             const on = sc.id === sceneId;
             return (
               <ChoiceCard
@@ -50,7 +54,7 @@ export function ScenesPanel() {
                 onClick={() => b.setScene(sc.id)}
                 // eslint-disable-next-line @next/next/no-img-element
                 media={<img src={sc.thumb} alt="" loading="lazy" className="aspect-video object-cover [image-rendering:pixelated]" />}
-                title={sceneText(`sprites.${sc.id}`)}
+                title={spriteName(sc, lang)}
                 description={sc.credit.author}
               />
             );

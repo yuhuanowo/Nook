@@ -5,7 +5,8 @@ import { isValidElement, useEffect } from "react";
 import { AlarmClock, ChartNoAxesColumn, Clock3, ExternalLink, Image, Info, Palette, Shuffle, Timer, UserRound } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogTitle, ChoiceCard, Input, PaletteSwatches, NumberInput, SegmentedSelect, Skeleton, Switch, YUNUI_THEME_PRESETS, cn } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsGroup, SettingsShell } from "@yuhuanowo/yunui/patterns";
-import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
+import { allSpriteScenes } from "@/engines/scene/sprite/scenes";
+import { useSiteScenes } from "@/engines/scene/sprite/use-site-scenes";
 import { useBridge } from "@/engines/bridge/store";
 import { shuffleScene } from "@/features/scene/scenePrefs";
 import { WeatherSettings } from "@/features/scene/WeatherSettings";
@@ -17,14 +18,11 @@ import { TALLY_ICONS } from "./tally";
 import { CHIME_VOICES, playChime } from "@/engines/audio/chime";
 import { unlockAudio } from "@/engines/audio/graph";
 import { CLOCK_STYLES, CLOCK_FONTS as FONTS, fontName, fontNote, loadWenkai } from "./clock/BigClock";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { tr } from "@/i18n/translator";
 import { LanguageRow } from "./LanguageRow";
 import pkg from "../../../package.json";
 import { DOCS_URL, ISSUES_URL, REPO_URL } from "@/lib/repo";
-
-/** the licence line the 1041uuu scenes carry (data, in the artist's terms); the words around it follow the room's language */
-const BY_PERMISSION = "經作者同意使用（非商業、需標示作者）"; // i18n: keep
 
 /** the low-saturation palettes make good surfaces */
 const NEUTRALS: Accent[] = ["gray", "sand", "slate", "mint", "rose", "dusk"];
@@ -489,6 +487,8 @@ const AccountPane = dynamic(() => loadAccount().then((m) => m.AccountPane), { ss
 
 function AboutPane() {
   const t = useTranslations("settings");
+  const lang = useLocale() as "zh-TW" | "en";
+  useSiteScenes();
   const sha = process.env.NOOK_BUILD_SHA;
   const link = "underline decoration-border underline-offset-2 hover:text-foreground";
   const linkRow = (title: string, href: string) => (
@@ -519,9 +519,10 @@ function AboutPane() {
         </Row>
       </SettingsGroup>
       <SettingsGroup title={t("about.credits")}>
-        {SPRITE_SCENES.map((s) => {
-          // 1041uuu's works: the author and their page; the others: the work and its page
-          const own = s.credit.license === BY_PERMISSION;
+        {allSpriteScenes().map((s) => {
+          // a site's own scenes (from a pack): the author and their page; the built-in ones: the work and its page
+          const own = !!s.site;
+          const licence = s.credit.licenses?.[lang] ?? s.credit.license;
           return (
             <SettingRow
               key={s.id}
@@ -543,7 +544,7 @@ function AboutPane() {
                   s.credit.author
                 )
               }
-              control={own ? undefined : <span className="max-w-48 text-right text-xs text-muted-foreground">{s.credit.license}</span>}
+              control={licence ? <span className="max-w-48 text-right text-xs text-muted-foreground">{licence}</span> : undefined}
             />
           );
         })}

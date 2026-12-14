@@ -6,6 +6,9 @@ import { effectiveTime, effectiveWeather, skyAt, defaultLocation } from "@/engin
 import { bridgeEvents, useBridge } from "@/engines/bridge/store";
 import { SpritePlayer, type Placement } from "@/engines/scene/sprite/player";
 import { SPRITE_SCENES, getSpriteScene, isMinimal } from "@/engines/scene/sprite/scenes";
+import { useSiteScenes } from "@/engines/scene/sprite/use-site-scenes";
+import { useSiteScenesLoad } from "@/engines/scene/sprite/site";
+import { useLocale } from "next-intl";
 import { readPicture } from "@/engines/scene/picture";
 import { isCustomScene } from "@/lib/scenes/types";
 import { useSceneSync } from "@/features/scenes/useSceneSync";
@@ -29,6 +32,9 @@ export function SceneStage() {
   const sceneId = useBridge((s) => s.sceneId);
   const minimal = isMinimal(sceneId);
   useSceneSync();
+  useSiteScenesLoad();
+  // a site scene arriving later (pack list loaded) re-renders the stage with the real one
+  useSiteScenes();
   useEffect(() => {
     document.documentElement.dataset.backdrop = minimal ? "minimal" : "scene";
   }, [minimal]);
@@ -95,6 +101,7 @@ function applyInk(scene: SpriteScene, dl: number) {
 /** Full-bleed pixel scene + hotspots. Spec: docs/research/ui-study.md §3.1, §3.3. */
 function SpriteStage({ sceneId }: { sceneId: string }) {
   const st = useSceneText();
+  const lang = useLocale() as "zh-TW" | "en";
   const tt = useMountedTranslations("scene");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scene = getSpriteScene(sceneId);
@@ -190,7 +197,7 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
         className="absolute inset-0 h-full w-full transition-opacity duration-700 ease-out"
         style={{ opacity: ready ? 1 : 0, imageRendering: "pixelated" }}
         role="img"
-        aria-label={tt("aria", { name: st(`sprites.${scene.id}`) })}
+        aria-label={tt("aria", { name: scene.names ? scene.names[lang] : st(`sprites.${scene.id}`) })}
       />
       <div className="nook-scrim pointer-events-none absolute inset-0" />
       {!ready && (
@@ -207,12 +214,12 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
           // only where the clock actually is (measured), not a fixed box in the middle
           if (clockRect && x > clockRect.left - 20 && x < clockRect.right + 20 && y > clockRect.top - 20 && y < clockRect.bottom + 20) return null;
           const icon = <Sparkle px={Math.max(2, Math.round(placement.scale * 0.75))} delay={-i * 1.3} />;
-          if (h.action === "sound" && h.sound) return <SoundSpot key={h.id} sound={h.sound as SoundId} label={st(`hotspots.${scene.id}.${h.id}`)} x={x} y={y} icon={icon} />;
+          if (h.action === "sound" && h.sound) return <SoundSpot key={h.id} sound={h.sound as SoundId} label={h.labels ? h.labels[lang] : st(`hotspots.${scene.id}.${h.id}`)} x={x} y={y} icon={icon} />;
           return (
             <IconButton
               key={h.id}
               data-nook-ui
-              label={st(`hotspots.${scene.id}.${h.id}`)}
+              label={h.labels ? h.labels[lang] : st(`hotspots.${scene.id}.${h.id}`)}
               onClick={() => runHotspot(h)}
               icon={icon}
               className="nook-ui nook-enter nook-spot absolute -translate-x-1/2 -translate-y-1/2 rounded-md p-2 hover:bg-transparent [animation-delay:900ms] [&:hover_.nook-sparkle]:opacity-100"

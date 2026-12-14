@@ -835,3 +835,36 @@ export const userSceneBlobs = pgTable("user_scene_blobs", {
   bytes: bytea("bytes").notNull(),
   thumb: bytea("thumb").notNull(),
 });
+
+/* ------------------------------ site scenes (scene packs) ------------------------------ */
+
+/** An animated scene the site's admin imported from a pack (not part of the repository). One row per scene id. */
+export const siteScenes = pgTable("site_scenes", {
+  id: text("id").primaryKey(),
+  /** the validated definition, with files as paths inside the pack */
+  definition: jsonb("definition").$type<Record<string, unknown>>().notNull(),
+  packName: text("pack_name").notNull(),
+  /** the order in the Scenes panel */
+  position: integer("position").notNull(),
+  enabled: boolean("enabled").notNull().default(true),
+  /** bytes of all its files */
+  size: integer("size").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+});
+
+/** A scene's picture files. The hash of the bytes is their public address, so a file never changes under its URL. */
+export const siteSceneFiles = pgTable(
+  "site_scene_files",
+  {
+    sceneId: text("scene_id")
+      .notNull()
+      .references(() => siteScenes.id, { onDelete: "cascade" }),
+    path: text("path").notNull(),
+    hash: text("hash").notNull(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    bytes: bytea("bytes").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.sceneId, t.path] }), index("site_scene_files_hash_idx").on(t.hash)],
+);

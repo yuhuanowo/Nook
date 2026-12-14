@@ -120,6 +120,13 @@
       "when": 1797247237972,
       "tag": "0016_custom_scenes",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797264447005,
+      "tag": "0017_site_scenes",
+      "breakpoints": true
     }
   ]
 }

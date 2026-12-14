@@ -1697,64 +1697,9 @@
       "sakura-river": "Cherry blossom riverbank",
       "mountain-dusk": "Mountain dusk",
       "dusk-city": "City at dusk",
-      "red-cliffs": "Red cliffs under the moon",
-      "night-highway": "Elevated road at night",
-      "sakura-cat": "Cherry blossom embankment",
-      "spring-skytree": "Fresh green and the Skytree",
-      "koi-pond": "Koi pond",
-      "snow-deer": "Deer in the snow",
-      "river-morning": "Sumida River at dawn",
-      "maple-egret": "Red leaves and egret",
-      "stadium-path": "Seaside path",
-      "oarai-lighthouse": "Oarai lighthouse"
+      "red-cliffs": "Red cliffs under the moon"
     },
     "hotspots": {
-      "night-highway": {
-        "lamp": "Street lamp (switches the light)",
-        "tower": "Street under the Skytree (city sounds)",
-        "river": "River surface",
-        "highway": "Traffic on the elevated road"
-      },
-      "sakura-cat": {
-        "cat": "The cat (start focusing)",
-        "tree": "Wind in the cherry tree",
-        "train": "Trains and the city",
-        "sky": "Sparrows"
-      },
-      "spring-skytree": {
-        "branch": "Wind in the treetops",
-        "train": "Trains and the city",
-        "leaves": "Birds in the branches"
-      },
-      "koi-pond": {
-        "water": "Pond water",
-        "reeds": "Insects in the grass",
-        "surface": "Rain on the pond"
-      },
-      "snow-deer": {
-        "water": "Melting snow stream",
-        "snow": "Wind on the snow"
-      },
-      "river-morning": {
-        "river": "Sumida River",
-        "town": "Neighborhood (city sounds)",
-        "sky": "Birds at dawn"
-      },
-      "maple-egret": {
-        "water": "Stream",
-        "leaves": "Fallen leaves and wind",
-        "egret": "Egret"
-      },
-      "stadium-path": {
-        "grass": "Wind in the pampas grass",
-        "bush": "Insects in the grass",
-        "sky": "Birds in the distance"
-      },
-      "oarai-lighthouse": {
-        "sea": "Waves",
-        "clouds": "Sea breeze",
-        "gull": "Seagulls"
-      },
       "mountain-dusk": {
         "forest": "Insects in the woods",
         "clouds": "Mountain wind"
