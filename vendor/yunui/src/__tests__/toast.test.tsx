@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("sonner", () => ({
   Toaster: mocks.toaster,
   toast: {
+    message: vi.fn(),
     success: vi.fn(),
     error: vi.fn(),
     info: vi.fn(),
@@ -18,7 +19,8 @@ vi.mock("sonner", () => ({
   },
 }));
 
-import { Toaster } from "../primitives/toast";
+import { toast as sonner } from "sonner";
+import { Toaster, toast } from "../primitives/toast";
 
 describe("Toaster", () => {
   beforeEach(() => {
@@ -60,5 +62,16 @@ describe("Toaster", () => {
       }),
       undefined,
     );
+  });
+
+  it("undo: a message with an Undo action that runs the callback", () => {
+    const undo = vi.fn();
+    toast.undo("Forgot it", undo);
+    const [msg, opts] = vi.mocked(sonner.message).mock.calls[0] as unknown as [string, { duration: number; action: { label: string; onClick: () => void } }];
+    expect(msg).toBe("Forgot it");
+    expect(opts.action.label).toBe("Undo");
+    expect(opts.duration).toBe(6000);
+    opts.action.onClick();
+    expect(undo).toHaveBeenCalledOnce();
   });
 });

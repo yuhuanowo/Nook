@@ -1,6 +1,7 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { getServerDb } from "@/lib/db/server";
 import { companionMessages, companionThreads } from "@/lib/db/schema";
+import { purgeSession } from "./disk";
 import type { StoredMessage, ThreadSummary } from "./protocol";
 
 /** Conversations with the companion, kept per account so they follow you between devices. */
@@ -72,9 +73,12 @@ export async function setTitle(userId: string, id: string, title: string) {
 }
 
 export async function deleteThread(userId: string, id: string) {
+  const thread = await getThread(userId, id);
   await getServerDb()
     .delete(companionThreads)
     .where(and(eq(companionThreads.id, id), eq(companionThreads.userId, userId)));
+  // the transcript goes with the thread (rows in the database, the CLI's copy on disk)
+  if (thread?.sessionId) await purgeSession(userId, thread.sessionId);
 }
 
 export async function setSessionId(userId: string, id: string, sessionId: string) {

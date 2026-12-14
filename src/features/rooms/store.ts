@@ -22,6 +22,8 @@ export function clientId() {
 interface LiveState {
   code: string | null;
   room: RoomSnapshot | null;
+  /** this browser's public handle in the room (the server tells us when we join; RoomMember.id is a handle, not the secret client id) */
+  me: string | null;
   connected: boolean;
   /** serverNow − Date.now(), to correct the shared timer for clock skew */
   skew: number;
@@ -32,6 +34,7 @@ interface LiveState {
 export const useRoomLive = create<LiveState>()((set) => ({
   code: null,
   room: null,
+  me: null,
   connected: false,
   skew: 0,
   cheers: null,

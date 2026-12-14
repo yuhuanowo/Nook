@@ -123,7 +123,13 @@ class Pushable implements AsyncIterable<SDKUserMessage> {
 
 /* ---------------- guest session handles ---------------- */
 
-const secret = () => process.env.BETTER_AUTH_SECRET || process.env.NOOK_AGENT_SECRET || "nook-dev-secret";
+const secret = () => {
+  const s = process.env.BETTER_AUTH_SECRET || process.env.NOOK_AGENT_SECRET;
+  if (s) return s;
+  // a guessable fallback would let anyone mint a handle for any signed-out session
+  if (process.env.NODE_ENV === "production") throw new Error("BETTER_AUTH_SECRET is not set");
+  return "nook-dev-secret";
+};
 /** A signed-out thread gets its session id signed, so it can resume it later and nobody else's. */
 export const signSession = (sessionId: string) => `${sessionId}.${createHmac("sha256", secret()).update(sessionId).digest("base64url").slice(0, 22)}`;
 export function verifySession(handle: string | undefined): string | null {
@@ -200,7 +206,7 @@ export class LiveSession {
               }
             : agentEnv(),
         settingSources: [],
-        sessionStore: process.env.DATABASE_URL ? postgresSessionStore() : undefined,
+        sessionStore: process.env.DATABASE_URL ? postgresSessionStore(owner.userId) : undefined,
         tools: ["AskUserQuestion", "TaskCreate", "TaskUpdate", "TaskList", "Agent", "Skill", "WebFetch", ...(webSearch ? ["WebSearch"] : [])],
         allowedTools: [
           "TaskCreate",
@@ -972,6 +978,11 @@ export async function getSession(owner: Owner, opts: { sessionId: string | null;
   live.set(key, s);
   return s;
 }
+
+/** Close every open session of a person (their account is going). */
+export const closeSessionsOf = (userId: string) => {
+  for (const s of [...live.values()]) if (s.owner.userId === userId) s.close();
+};
 
 export const findSession = (owner: Owner) => {
   const s = live.get(keyOf(owner));

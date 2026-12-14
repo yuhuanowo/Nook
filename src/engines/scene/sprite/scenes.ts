@@ -2,6 +2,8 @@ import { GRADIENTS, GRADIENT_PREFIX, getGradient, isGradient } from "../gradient
 import type { SpriteScene } from "./types";
 import { SCENES_1041 } from "./scenes-1041";
 import { sceneText } from "../text";
+import { customSceneName } from "@/lib/scenes/registry";
+import { isCustomScene } from "@/lib/scenes/types";
 
 const base = "/scenes/rainy-window/";
 const L = (n: string) => base + n + ".png";
@@ -214,9 +216,6 @@ export const sceneName = (id: string) =>
     ? sceneText("minimal")
     : isGradient(id)
       ? sceneText(`gradients.${getGradient(id).id}.name`)
-      : id.startsWith("local:")
-        ? id
-            .slice(6)
-            .replace(/^_Gallery_/, "")
-            .replace(/\.[a-z0-9]+$/i, "")
+      : isCustomScene(id)
+        ? customSceneName(id) || sceneText("custom.fallback")
         : sceneText(`sprites.${getSpriteScene(id).id}`);

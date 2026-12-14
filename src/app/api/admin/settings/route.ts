@@ -3,6 +3,7 @@ import { forbidden, requireAdmin } from "@/app/admin/_auth";
 import { audit } from "@/lib/admin/audit";
 import { getSiteSettings, saveSiteSettings, settingDefaults, SiteSettingsPatch } from "@/lib/admin/site-settings";
 import { listProviders, missingProviders } from "@/lib/auth/providers";
+import { jsonOr } from "@/lib/http/body";
 
 async function payload() {
   const base = (process.env.BETTER_AUTH_URL || "").replace(/\/$/, "");
@@ -26,7 +27,7 @@ export async function GET() {
 export async function PATCH(req: Request) {
   const actor = await requireAdmin();
   if (!actor) return forbidden();
-  const body = SiteSettingsPatch.safeParse(await req.json().catch(() => null));
+  const body = SiteSettingsPatch.safeParse(await jsonOr(req, null));
   if (!body.success) return Response.json({ error: "bad-request", issues: body.error.issues }, { status: 400 });
   const before = await getSiteSettings();
   await saveSiteSettings(body.data, actor.id);

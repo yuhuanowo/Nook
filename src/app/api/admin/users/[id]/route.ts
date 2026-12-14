@@ -3,6 +3,7 @@ import { forbidden, requireAdmin } from "@/app/admin/_auth";
 import { userDetail } from "@/lib/admin/data";
 import { UserAction, userAction } from "@/lib/admin/actions";
 import { actionResponse } from "@/app/api/admin/_result";
+import { jsonOr } from "@/lib/http/body";
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/admin/users/[id]">) {
   await connection();
@@ -14,7 +15,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/admin/users/[id
 export async function POST(req: Request, ctx: RouteContext<"/api/admin/users/[id]">) {
   const actor = await requireAdmin();
   if (!actor) return forbidden();
-  const body = UserAction.safeParse(await req.json().catch(() => null));
+  const body = UserAction.safeParse(await jsonOr(req, null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
   const r = await userAction(actor, (await ctx.params).id, body.data);
   return actionResponse(req, r);

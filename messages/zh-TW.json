@@ -26,7 +26,7 @@
       "notSetUp": "{name}（還沒設定）",
       "failed": "沒有成功，再試一次。",
       "unreachable": "連不上登入服務，再試一次。",
-      "closed": "這個網站還沒開放登入。",
+      "closed": "這個網站未開放登入。",
       "noAccount": "還沒有帳號？",
       "haveAccount": "已經有帳號了？",
       "toSignUp": "註冊",
@@ -42,7 +42,7 @@
     },
     "pane": {
       "loading": "載入帳號",
-      "closedTitle": "帳號功能還沒開放",
+      "closedTitle": "帳號功能未啟用",
       "closedDesc": "現在不用登入：任務、紀錄和設定都存在這台裝置，換瀏覽器或清除資料前都會留著。",
       "thisAccount": "這個帳號",
       "pitch": "登入後任務和紀錄會跨裝置同步，也能加好友、加入讀書群組。",
@@ -51,7 +51,7 @@
       "yourNameFooter": "一起讀的人會看到這個名字。",
       "danger": "無法復原",
       "wipe": "清除這台裝置的資料",
-      "wipeDesc": "任務、紀錄、設定、鬧鐘、音樂和 Spotify 連結都會刪掉。登入過的話雲端那份還在。",
+      "wipeDesc": "任務、紀錄、設定、鬧鐘、音樂和 Spotify 連結都會刪掉；語言和網站提示會保留。登入過的話雲端那份還在。",
       "wipeSure": "確定清除這台裝置的資料",
       "wipeConfirm": "確定全部刪掉",
       "wipeButton": "清除",
@@ -97,7 +97,14 @@
       "deleteConfirm": "確定刪除",
       "deleteButton": "刪除",
       "devicesAll": "顯示全部（{n}）",
-      "devicesFewer": "收合"
+      "devicesFewer": "收合",
+      "signOutUnsavedTitle": "還有沒存到帳號的變更",
+      "signOutUnsaved": "有 {n} 項變更還沒存到你的帳號（目前連不上伺服器）。現在登出，這些變更會被丟掉。",
+      "signOutDiscard": "丟掉並登出",
+      "signOutKeep": "先不要登出",
+      "signOutFailed": "沒登出成功",
+      "signOutFailedDesc": "請連上網路後再試一次。",
+      "signOutHint": "登出會清掉這台裝置上的個人資料；語言和網站提示會保留。"
     }
   },
   "palette": {
@@ -450,8 +457,66 @@
         "flow": "流動",
         "motion": "會動",
         "motionLabel": "生成的背景會動",
-        "yourPictures": "你的圖（只在這台電腦，不會上線）",
-        "weatherSettings": "天氣設定"
+        "weatherSettings": "天氣設定",
+        "mine": {
+          "title": "我的場景",
+          "count": "{n} / {max}",
+          "where": {
+            "device": "只存在這台裝置。登入後會跟著帳號。",
+            "account": "存在你的帳號，這台裝置留有一份。",
+            "syncing": "正在與帳號同步…",
+            "waiting": "已存在這台裝置，連得上帳號時會送上去。",
+            "full": "帳號空間已滿，{n} 個場景沒辦法加進帳號，仍留在這台裝置。"
+          },
+          "add": "加入圖片",
+          "addHint": "或拖進來、貼上",
+          "accept": "JPEG、PNG、WebP、AVIF、GIF、MP4 或 WebM，每個最多 {max} MB",
+          "adding": "加入中…",
+          "added": "已加入「{name}」",
+          "dismiss": "關閉",
+          "edit": "編輯「{name}」",
+          "animated": "動態圖片",
+          "errors": {
+            "type": "「{name}」不是 Nook 能用的圖片或影片。請選 JPEG、PNG、WebP、AVIF、GIF、MP4 或 WebM。",
+            "svg": "「{name}」是 SVG，不接受這種格式。請先匯出成 PNG 或 WebP。",
+            "tooBig": "「{name}」有 {size} MB，單一檔案上限是 {max} MB。",
+            "tooMany": "你已經有 {max} 個場景了，刪掉一個才能再加。",
+            "quota": "加入「{name}」會超過總共 {max} MB，刪掉一個場景騰出空間吧。",
+            "decode": "打不開「{name}」。檔案可能損毀，或這個瀏覽器讀不了這種格式。",
+            "storage": "這個瀏覽器存不下「{name}」，儲存空間可能已滿或被封鎖。",
+            "server": "「{name}」存不起來。"
+          },
+          "editor": {
+            "title": "編輯場景",
+            "name": "名稱",
+            "focus": "要看得到的位置",
+            "focusHint": "窄螢幕會裁掉圖片的邊緣。拖動圓點，或選一個位置，讓重點留在畫面裡。",
+            "focusGrid": "要留在畫面裡的位置",
+            "cells": [
+              "左上",
+              "上",
+              "右上",
+              "左",
+              "中間",
+              "右",
+              "左下",
+              "下",
+              "右下"
+            ],
+            "pixel": "像素風縮放",
+            "pixelHint": "放大時保留清楚的方格邊緣。",
+            "dim": "壓暗",
+            "dimHint": "整張圖變暗一點，時鐘會更好讀。",
+            "dimValue": "{n}%",
+            "delete": "刪除場景",
+            "deleteTitle": "刪除「{name}」？",
+            "deleteBody": "會從這台裝置{account, select, true {和你的帳號} other {}}移除，無法復原。",
+            "deleteConfirm": "刪除",
+            "cancel": "取消",
+            "done": "完成"
+          },
+          "hostQuiet": "你自己的圖片不會分享給房間，其他人維持他們原本的場景。"
+        }
       },
       "sounds": {
         "title": "音景",
@@ -556,7 +621,7 @@
     "remove": "移除",
     "badClientId": "Client ID 是 32 個英數字",
     "savedClientId": "已儲存 Client ID",
-    "ownAppBefore": "這個網站還沒有自己的 Spotify App，先用你的：到 developer.spotify.com/dashboard 建一個（勾 Web API、Web Playback SDK），Redirect URI 填",
+    "ownAppBefore": "這個網站沒有設定 Spotify App，請用你自己的：到 developer.spotify.com/dashboard 建一個（勾 Web API、Web Playback SDK），Redirect URI 填",
     "ownAppAfter": "，再把 Client ID 貼在這裡。",
     "save": "儲存",
     "cal": {
@@ -584,7 +649,7 @@
       "exams": "考試",
       "tasks": "排了日期的任務",
       "syncWhat": "同步{what}",
-      "noGoogle": "這個網站還沒設定 Google 登入",
+      "noGoogle": "這個網站未設定 Google 登入",
       "linkGoogle": "連結 Google 行事曆",
       "linkIcloud": "連結 iCloud 行事曆",
       "otherCaldav": "其他 CalDAV",
@@ -624,9 +689,9 @@
       "oldNookDeleted": "已刪除「窩 Nook」行事曆",
       "deleteFailed": "沒有刪掉",
       "deleteIt": "刪除它",
-      "footerNoGoogleUser": "這個網站還沒設定 Google 行事曆。"
+      "footerNoGoogleUser": "這個網站未設定 Google 行事曆。"
     },
-    "notSetUp": "這個網站還沒設定"
+    "notSetUp": "這個網站未設定"
   },
   "settings": {
     "title": "設定",
@@ -668,8 +733,7 @@
         "desc": "不登入也能用；登入後任務和紀錄會在你的裝置間同步。"
       },
       "about": {
-        "label": "關於",
-        "desc": "免費、沒有廣告。"
+        "label": "關於"
       }
     },
     "scene": {
@@ -861,20 +925,19 @@
       "reminders": "提醒"
     },
     "about": {
-      "what": "免費的線上自習空間",
-      "whatHint": "沒有廣告、不賣資料。不登入也能用，資料存在這台裝置。",
       "shortcuts": "快捷鍵",
       "shortcutsHint": "按 ? 也能打開",
       "allShortcuts": "看所有快捷鍵",
       "credits": "素材來源",
-      "creditsFooter": "1041uuu 的作品經作者同意使用（非商業、需標示作者）。",
       "brand": "窩 Nook",
-      "by": "，{author}",
       "radio": "電台",
       "radioDesc": "Lofi Girl（YouTube 嵌入）",
       "shaders": "生成的背景",
-      "byPermission": "經作者同意使用（非商業、需標示作者）",
-      "shadersBy": "由 Paper Shaders 驅動"
+      "summary": "在瀏覽器裡的自習空間：時鐘、番茄鐘、任務、場景與音樂，附一位讀書夥伴。",
+      "source": "原始碼",
+      "docs": "文件",
+      "issues": "回報問題",
+      "version": "版本"
     }
   },
   "common": {
@@ -1767,13 +1830,7 @@
         "note": "用你選的主色流動"
       }
     },
-    "credit": {
-      "license": "經作者同意使用（非商業、需標示作者）"
-    },
     "minimal": "極簡",
-    "local": {
-      "numbered": "你的圖 {n}"
-    },
     "aria": "場景：{name}",
     "spot": {
       "toggle": "{label}開關",
@@ -1821,6 +1878,9 @@
       "notFound": "找不到，換個寫法試試。",
       "joiner": "，",
       "attribution": "資料來源：交通部中央氣象署 (CWA) 開放資料平臺"
+    },
+    "custom": {
+      "fallback": "我的場景"
     }
   },
   "mixer": {
@@ -2549,8 +2609,8 @@
         "timeout": "逾時",
         "unreachable": "連不上",
         "noImage": "沒有回傳圖片",
-        "imageNotWired": "生圖還沒接上（{status}）",
-        "noProvider": "閘道上這個端點還沒接供應商"
+        "imageNotWired": "未接上生圖（{status}）",
+        "noProvider": "閘道上這個端點沒有接供應商"
       },
       "fallback": {
         "vision": "本機辨識（Tesseract）"
@@ -2566,6 +2626,15 @@
       "groupNotFound": "找不到這個群組",
       "fileNotFound": "找不到這個檔案",
       "fileContentGone": "這個檔案的內容不見了，沒辦法重讀"
+    },
+    "tooLarge": "內容太大，送不出去。",
+    "tooMany": "請求太頻繁，請稍後再試。",
+    "crossOrigin": "這個請求來自別的網站，已拒絕。",
+    "auth": {
+      "registrationClosed": "目前不開放註冊。",
+      "emailLoginClosed": "目前不開放用 Email 登入。",
+      "adminEmailReserved": "這個 Email 地址已保留，請改用 Google、GitHub 或學校帳號登入。",
+      "banned": "這個帳號已被停用。如果覺得是誤會，請聯絡網站管理者。"
     }
   },
   "companion": {
@@ -3171,7 +3240,14 @@
         "followups": "說好要回頭問的",
         "promised": "說好的事",
         "episodes": "聊過的事",
-        "deleteEpisode": "刪掉 {day} 的紀錄"
+        "deleteEpisode": "刪掉 {day} 的紀錄",
+        "plan": "讀書計畫",
+        "planUntil": "到 {until}",
+        "forgotten": "已忘掉「{key}」",
+        "forgottenAll": "已全部忘掉",
+        "planDeleted": "已刪掉計畫",
+        "episodeDeleted": "已刪掉 {day} 的紀錄",
+        "undo": "復原"
       }
     },
     "usage": {
@@ -3540,7 +3616,7 @@
     "statusSemantic": "語意搜尋",
     "statusSemanticTitle": "搜尋會依意思找到段落，不只比對你打的字",
     "statusKeyword": "關鍵字搜尋",
-    "statusKeywordTitle": "搜尋會比對你打的字。這個網站還沒有語意搜尋。",
+    "statusKeywordTitle": "搜尋會比對你打的字，不做語意搜尋。",
     "statusOcrModel": "掃描檔由 {model} 辨識",
     "statusOcrLocal": "掃描檔在伺服器上辨識",
     "statusOcrModelTitle": "掃描檔和照片由 {model} 辨識",

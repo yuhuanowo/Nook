@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { decide } from "@/lib/agent/bridge";
+import { jsonOr } from "@/lib/http/body";
 
 const Body = z.object({
   runId: z.string().max(64),
@@ -14,7 +15,7 @@ const Body = z.object({
 
 /** The student answers the companion's question, or OKs / refuses an action it is waiting on. */
 export async function POST(req: Request) {
-  const body = Body.safeParse(await req.json().catch(() => null));
+  const body = Body.safeParse(await jsonOr(req, null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
   const ok = decide(body.data.runId, body.data.token, body.data.id, body.data.decision);
   return Response.json({ ok }, { status: ok ? 200 : 410 });

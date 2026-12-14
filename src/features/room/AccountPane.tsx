@@ -3,9 +3,10 @@
 import { openLogin } from "@/features/account/LoginDialog";
 import { useEffect, useState } from "react";
 import { KeyRound, LogIn, LogOut, ShieldCheck, Monitor, RefreshCw, Smartphone, UserRound } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage, Button, EmptyState, Input, toast, Skeleton } from "@yuhuanowo/yunui";
+import { Avatar, AvatarFallback, AvatarImage, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, EmptyState, Input, toast, Skeleton } from "@yuhuanowo/yunui";
 import { deleteUser, linkSocial, listAccounts, listSessions, revokeOtherSessions, signOut, unlinkAccount, updateUser, useSession } from "@/lib/auth/client";
-import { forgetSyncState, syncNow, useSyncStatus } from "@/lib/db/sync-client";
+import { forgetSyncState, pendingChanges, syncNow, useSyncStatus } from "@/lib/db/sync-client";
+import { getOwner, wipeDevice } from "@/lib/db/owner";
 import { useRoomPrefs } from "./store";
 import type { ProviderInfo } from "@/lib/auth/providers";
 import { useAuthStatus } from "@/features/account/SignInForm";
@@ -78,11 +79,7 @@ export function AccountPane() {
           <Profile
             user={user}
             onSaved={after}
-            onSignOut={async () => {
-              await signOut();
-              forgetSyncState();
-              await after();
-            }}
+            userId={user.id}
           />
           {/* this account across devices: one card, a row each */}
           <SettingsGroup title={t("pane.thisAccount")}>
@@ -163,12 +160,7 @@ function ClearData() {
           className={sure ? undefined : DANGER_QUIET}
           onClick={async () => {
             if (!sure) return setSure(true);
-            localStorage.clear();
-            sessionStorage.clear();
-            await new Promise((r) => {
-              const q = indexedDB.deleteDatabase("nook");
-              q.onsuccess = q.onerror = q.onblocked = r;
-            });
+            await wipeDevice(getOwner());
             location.reload();
           }}
         >
@@ -252,8 +244,9 @@ interface SignedIn {
 }
 
 /** Who you are here: picture from the provider, the name others see in rooms (edit it in place), sign out. */
-function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => Promise<void>; onSignOut: () => Promise<void> }) {
+function Profile({ user, onSaved, userId }: { user: SignedIn; onSaved: () => Promise<void>; userId: string }) {
   const t = useTranslations("account");
+  const out = useSignOut(userId);
   const [name, setName] = useState(user.name ?? "");
   const [busy, setBusy] = useState(false);
   const dirty = name.trim() !== (user.name ?? "") && name.trim().length > 0;
@@ -296,13 +289,66 @@ function Profile({ user, onSaved, onSignOut }: { user: SignedIn; onSaved: () => 
       </form>
       <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-end">
         <AdminLink />
-        <Button size="sm" variant="secondary" onClick={() => void onSignOut()}>
+        <Button size="sm" variant="secondary" loading={out.busy} title={t("pane.signOutHint")} onClick={() => void out.start()}>
           <LogOut className="size-4" />
           {t("pane.signOut")}
         </Button>
       </div>
+      <Dialog open={out.unsaved !== null} onOpenChange={(o) => !o && out.cancel()}>
+        <DialogContent closeLabel={t("login.close")}>
+          <DialogHeader>
+            <DialogTitle>{t("pane.signOutUnsavedTitle")}</DialogTitle>
+            <DialogDescription>{t("pane.signOutUnsaved", { n: out.unsaved ?? 0 })}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={out.cancel}>
+              {t("pane.signOutKeep")}
+            </Button>
+            <Button variant="destructive" onClick={() => void out.finish()}>
+              {t("pane.signOutDiscard")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
+}
+
+/**
+ * Sign out: first push what is pending; if that can't be done, say how much would be lost and
+ * ask. Then end the session, wipe this device and reload into an empty anonymous room.
+ */
+function useSignOut(userId: string) {
+  const t = useTranslations("account");
+  const [busy, setBusy] = useState(false);
+  const [unsaved, setUnsaved] = useState<number | null>(null);
+  const finish = async () => {
+    setBusy(true);
+    const r = await signOut().catch((e: Error) => ({ error: e }));
+    if (r && "error" in r && r.error) {
+      setBusy(false);
+      setUnsaved(null);
+      return toast.error(t("pane.signOutFailed"), t("pane.signOutFailedDesc"));
+    }
+    await wipeDevice(null);
+    location.reload();
+  };
+  return {
+    busy,
+    unsaved,
+    cancel: () => setUnsaved(null),
+    finish,
+    start: async () => {
+      setBusy(true);
+      await syncNow(userId).catch(() => {});
+      const n = await pendingChanges().catch(() => 0);
+      if (n > 0) {
+        setBusy(false);
+        return setUnsaved(n);
+      }
+      await finish();
+    },
+  };
 }
 
 /** The way into /admin, only for admins (the server decides). */

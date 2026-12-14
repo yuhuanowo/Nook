@@ -3,10 +3,12 @@ import { withUserCreds } from "@/lib/agent/with-user";
 import { getUser } from "@/lib/auth/session";
 import { defineWithModel } from "@/lib/dictionary/model";
 import { lookUp, Term, type Definition } from "@/lib/dictionary/lookup";
+import { ipLimit } from "@/lib/http/ip-limit";
 import { rateLimit } from "@/lib/rate-limit";
 import type { Lang } from "@/i18n/lang";
 import { requestLang } from "@/i18n/server";
 
+const limit = ipLimit(120, 60_000);
 const modelLookups = rateLimit(60, 60 * 60_000);
 
 /**
@@ -17,6 +19,8 @@ const modelLookups = rateLimit(60, 60 * 60_000);
  * 400 not a word · 404 nobody knows it · 502 the dictionary can't be reached.
  */
 export const GET = withUserCreds(async (request: Request) => {
+  const limited = await limit(request);
+  if (limited) return limited;
   const term = Term.safeParse(new URL(request.url).searchParams.get("word") ?? "");
   if (!term.success) return Response.json({ error: "invalid_word" }, { status: 400 });
   let unreachable = false;

@@ -7,6 +7,9 @@ import { findSession, getSession, verifySession, type Owner } from "@/lib/agent/
 import { addMessage, ensureThread, getMessages, getThread, setSessionId, setTitle } from "@/lib/agent/threads";
 import { REQUIRE_LOGIN, agentEnabled, canTakeTurn, takeTurn } from "@/lib/agent/usage";
 import { getUser } from "@/lib/auth/session";
+import { readJson, tooLarge } from "@/lib/http/body";
+import { clientIp } from "@/lib/http/client-ip";
+import { guestBudget } from "@/lib/agent/guest-budget";
 import { requestLang } from "@/i18n/server";
 import { apiMessage } from "@/i18n/errors";
 
@@ -16,19 +19,8 @@ function titleInput(question: string, answer: string) {
   return `學生：${question}\n夥伴：${answer.slice(0, 600)}`;
 }
 
-/** Signed out (when allowed): a small per-IP budget. */
-const WINDOW_MS = 60 * 60_000;
-const LIMIT = Number(process.env.NOOK_AGENT_HOURLY_LIMIT || 30);
-const g = globalThis as { __nookAgentHits?: Map<string, number[]> };
-const hits: Map<string, number[]> = (g.__nookAgentHits ??= new Map());
-function allow(ip: string) {
-  const now = Date.now();
-  const list = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (list.length >= LIMIT) return false;
-  list.push(now);
-  hits.set(ip, list);
-  return true;
-}
+/** three images of ~1.4 MB (base64) plus the history and text */
+const MAX_BYTES = 6 * 1024 * 1024;
 
 /**
  * One turn with the companion, streamed as SSE. The thread's Agent SDK session is opened
@@ -39,7 +31,9 @@ async function handlePOST(req: Request) {
   const lang = await requestLang(req);
   if (!agentEnabled()) return Response.json({ error: apiMessage(lang, "agent.disabled") }, { status: 503 });
   const user = process.env.DATABASE_URL ? await getUser().catch(() => null) : null;
-  const body = AgentRequest.safeParse(await req.json().catch(() => null));
+  const read = await readJson(req, MAX_BYTES);
+  if (read.tooLarge) return tooLarge(lang);
+  const body = AgentRequest.safeParse(read.data);
   if (!body.success) return Response.json({ error: apiMessage(lang, "invalidBody") }, { status: 400 });
   const r = body.data;
   const owner: Owner = { userId: user?.id ?? null, threadId: r.threadId };
@@ -60,8 +54,7 @@ async function handlePOST(req: Request) {
     if (!ok.ok) return Response.json({ error: apiMessage(lang, ok.key, ok.values) }, { status: 429 });
   } else {
     if (process.env.DATABASE_URL && REQUIRE_LOGIN) return Response.json({ error: apiMessage(lang, "agent.loginRequired") }, { status: 401 });
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-    if (!allow(ip)) return Response.json({ error: apiMessage(lang, "agent.rateLimited") }, { status: 429 });
+    if (!guestBudget(clientIp(req))) return Response.json({ error: apiMessage(lang, "agent.rateLimited") }, { status: 429 });
   }
 
   const thread = user ? (await ensureThread(user.id, r.threadId), await getThread(user.id, r.threadId)) : null;

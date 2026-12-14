@@ -94,7 +94,7 @@ export const PAGE_TOOLS = {
     description: `設定背景音景（取代目前的組合）。值是 0 到 1 的音量。可用：${SOUND_IDS.join(", ")}。`,
     input: { sounds: z.partialRecord(z.enum(SOUND_IDS), z.number().min(0).max(1)) },
   },
-  set_scene: { description: "換場景。", input: { sceneId: z.enum(SCENE_IDS) } },
+  set_scene: { description: "換場景：內建場景的 id，或學生自己的場景（id 或他取的名字，見 get_room 的 customScenes）。", input: { sceneId: z.union([z.enum(SCENE_IDS), z.string().min(1).max(80)]) } },
   add_exam: { description: "新增考試。", input: { name: z.string().min(1).max(80), day, time: hhmm.optional(), subject: z.string().max(40).optional() } },
   set_alarm: { description: "設一個提醒（今天或明天的 HH:MM，只響一次）。", input: { time: hhmm, label: z.string().min(1).max(60) } },
   pin_note: { description: "把一句話釘在畫面上（例如今天的目標）。", input: { text: z.string().min(1).max(80) } },

@@ -1,9 +1,10 @@
 "use client";
 
 import { AudioLines, Brain, Eye, ImageIcon, MessageSquare, Mic, Zap } from "lucide-react";
+import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { MemoryItem, MemoryList, ModelAvatar, ModelManagerCard, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
-import { Badge, Button, SegmentedSelect } from "@yuhuanowo/yunui";
+import { MemoryGroup, MemoryItem, ModelAvatar, ModelManagerCard, getModelDeveloperId } from "@yuhuanowo/yunui/ai";
+import { Badge, Button, SegmentedSelect, toast } from "@yuhuanowo/yunui";
 import { IconTile, PageEmptyState, SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { useCached, writeCache } from "@/lib/cache";
 import { dayKey } from "@/lib/db/types";
@@ -21,11 +22,13 @@ export function CompanionBehaviour() {
   return (
     <SettingsGroup title={t("settings.behaviour.title")}>
       <SettingRow
+        stack
         title={t("settings.nudge.title")}
         description={t(`settings.levelHint.${level}`)}
         control={<SegmentedSelect options={LEVELS.map((v) => ({ value: v, label: t(`settings.level.${v}`) }))} value={level} onChange={(v) => useChat.getState().set({ nudgeLevel: v })} />}
       />
       <SettingRow
+        stack
         title={t("settings.perm.title")}
         description={t(`settings.perm.${permission}Hint`)}
         control={<SegmentedSelect options={PERMS.map((v) => ({ value: v, label: t(`settings.perm.${v}`) }))} value={permission} onChange={(v) => useChat.getState().set({ permission: v })} />}
@@ -114,85 +117,104 @@ interface Memory {
   plan: { goal: string; until: string; planned: number; done: number; behind: unknown[] } | null;
   followups: { id: string; why: string; at: number | null }[];
 }
+/** how long "forget" can still be taken back before the server is told */
+const UNDO_MS = 6000;
+const KIND_ORDER = ["preference", "goal", "fact"] as const;
+
 export function CompanionMemory() {
   const t = useTranslations("companion");
   const format = useFormatter();
   const { value: m } = useCached<Memory>("account.companion-memory.v2", () => fetch(`/api/agent/memory?today=${dayKey()}`).then((r) => (r.ok ? (r.json() as Promise<Memory>) : undefined)));
+  // forgotten here at once; the server hears about it only when the undo time is up
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const del = async (q: string) => {
     const r = await fetch(`/api/agent/memory?today=${dayKey()}${q ? `&${q}` : ""}`, { method: "DELETE" });
     if (r.ok) writeCache("account.companion-memory.v2", (await r.json()) as Memory);
   };
+  const forget = (id: string, q: string, message: string) => {
+    let undone = false;
+    const set = (f: (s: Set<string>) => void) =>
+      setHidden((cur) => {
+        const n = new Set(cur);
+        f(n);
+        return n;
+      });
+    set((s) => s.add(id));
+    toast.undo(
+      message,
+      () => {
+        undone = true;
+        set((s) => s.delete(id));
+      },
+      { label: t("settings.memory.undo"), duration: UNDO_MS },
+    );
+    window.setTimeout(() => {
+      if (!undone) void del(q).finally(() => set((s) => s.delete(id)));
+    }, UNDO_MS);
+  };
   if (!m) return null;
-  const empty = !m.items.length && !m.episodes.length && !m.plan && !m.followups.length;
+  const all = hidden.has("all");
+  const items = all ? [] : m.items.filter((x) => !hidden.has(`key:${x.key}`));
+  const episodes = all ? [] : m.episodes.filter((e) => !hidden.has(`episode:${e.id}`));
+  const plan = all || hidden.has("plan") ? null : m.plan;
+  const followups = all ? [] : m.followups;
+  const empty = !items.length && !episodes.length && !plan && !followups.length;
   return (
     <SettingsGroup
       title={t("settings.memory.title")}
       footer={t("settings.memory.footer")}
       action={
         !empty ? (
-          <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => void del("")}>
+          <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => forget("all", "", t("settings.memory.forgottenAll"))}>
             {t("settings.memory.forgetAll")}
           </Button>
         ) : undefined
       }
     >
       {empty && <PageEmptyState compact icon={Brain} title={t("settings.memory.emptyTitle")} description={t("settings.memory.emptyDesc")} />}
-      {m.items.length > 0 && (
-        <MemoryList ariaLabel={t("settings.memory.list")}>
-          {m.items.map((x) => (
-            <MemoryItem
-              key={x.key}
-              kind={t(`settings.memory.kind.${x.kind}`)}
-              title={x.key}
-              value={x.value}
-              onForget={() => void del(`key=${encodeURIComponent(x.key)}`)}
-              forgetLabel={t("settings.memory.forget", { key: x.key })}
-            />
-          ))}
-        </MemoryList>
-      )}
-      {m.plan && (
-        <div className="border-t border-border">
+      {KIND_ORDER.map((kind) => {
+        const rows = items.filter((x) => x.kind === kind);
+        return (
+          rows.length > 0 && (
+            <MemoryGroup key={kind} label={t(`settings.memory.kind.${kind}`)}>
+              {rows.map((x) => (
+                <MemoryItem key={x.key} value={x.value} title={x.key} onForget={() => forget(`key:${x.key}`, `key=${encodeURIComponent(x.key)}`, t("settings.memory.forgotten", { key: x.key }))} forgetLabel={t("settings.memory.forget", { key: x.key })} />
+              ))}
+            </MemoryGroup>
+          )
+        );
+      })}
+      {plan && (
+        <MemoryGroup label={t("settings.memory.plan")}>
           <MemoryItem
-            title={t("settings.memory.planTitle", { until: m.plan.until })}
-            value={m.plan.goal}
-            meta={`${t("settings.memory.planMeta", { planned: m.plan.planned, done: m.plan.done })}${m.plan.behind.length ? t("settings.memory.planBehind", { count: m.plan.behind.length }) : ""}`}
-            onForget={() => void del("plan=1")}
+            key="plan"
+            value={plan.goal}
+            title={t("settings.memory.planUntil", { until: plan.until })}
+            meta={`${t("settings.memory.planMeta", { planned: plan.planned, done: plan.done })}${plan.behind.length ? t("settings.memory.planBehind", { count: plan.behind.length }) : ""}`}
+            onForget={() => forget("plan", "plan=1", t("settings.memory.planDeleted"))}
             forgetLabel={t("settings.memory.deletePlan")}
           />
-        </div>
+        </MemoryGroup>
       )}
-      {m.followups.length > 0 && (
-        <div className="border-t border-border py-2.5 text-sm">
-          <p className="text-xs text-muted-foreground">{t("settings.memory.followups")}</p>
-          <MemoryList>
-            {m.followups.map((f) => (
-              <MemoryItem
-                key={f.id}
-                title={f.at ? format.dateTime(new Date(f.at), { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : t("settings.memory.promised")}
-                value={f.why}
-                className="py-2"
-              />
-            ))}
-          </MemoryList>
-        </div>
+      {followups.length > 0 && (
+        <MemoryGroup label={t("settings.memory.followups")}>
+          {followups.map((f) => (
+            <MemoryItem key={f.id} value={f.why} title={f.at ? format.dateTime(new Date(f.at), { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : t("settings.memory.promised")} />
+          ))}
+        </MemoryGroup>
       )}
-      {m.episodes.length > 0 && (
-        <div className="border-t border-border py-2.5">
-          <p className="pb-1 text-xs text-muted-foreground">{t("settings.memory.episodes")}</p>
-          <MemoryList ariaLabel={t("settings.memory.episodes")} className="divide-border/60">
-            {m.episodes.slice(0, 12).map((e) => (
-              <MemoryItem
-                key={e.id}
-                title={`${e.day}${e.mood ? ` · ${e.mood}` : ""}`}
-                value={e.summary}
-                className="py-2"
-                onForget={() => void del(`episode=${e.id}`)}
-                forgetLabel={t("settings.memory.deleteEpisode", { day: e.day })}
-              />
-            ))}
-          </MemoryList>
-        </div>
+      {episodes.length > 0 && (
+        <MemoryGroup label={t("settings.memory.episodes")}>
+          {episodes.slice(0, 12).map((e) => (
+            <MemoryItem
+              key={e.id}
+              value={e.summary}
+              title={`${e.day}${e.mood ? ` · ${e.mood}` : ""}`}
+              onForget={() => forget(`episode:${e.id}`, `episode=${e.id}`, t("settings.memory.episodeDeleted", { day: e.day }))}
+              forgetLabel={t("settings.memory.deleteEpisode", { day: e.day })}
+            />
+          ))}
+        </MemoryGroup>
       )}
     </SettingsGroup>
   );

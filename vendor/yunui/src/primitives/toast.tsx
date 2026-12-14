@@ -80,6 +80,18 @@ export const toast = {
         });
     },
 
+    /**
+     * A message with an Undo button, for something done at once that can still be taken back
+     * (the caller does the real work only when `onUndo` was not called by the time it closes).
+     */
+    undo: (message: string, onUndo: () => void, options?: { label?: string; duration?: number; description?: string }) => {
+        return sonnerToast.message(message, {
+            description: options?.description,
+            duration: options?.duration ?? 6000,
+            action: { label: options?.label ?? "Undo", onClick: onUndo },
+        });
+    },
+
     loading: (message: string) => {
         return sonnerToast.loading(message, {
             icon: <Loader2 className="w-5 h-5 animate-spin" />,

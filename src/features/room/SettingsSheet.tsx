@@ -2,7 +2,7 @@
 
 import { isValidElement, useEffect } from "react";
 
-import { AlarmClock, ChartNoAxesColumn, Clock3, Image, Info, Palette, Shuffle, Timer, UserRound } from "lucide-react";
+import { AlarmClock, ChartNoAxesColumn, Clock3, ExternalLink, Image, Info, Palette, Shuffle, Timer, UserRound } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogTitle, ChoiceCard, Input, PaletteSwatches, NumberInput, SegmentedSelect, Skeleton, Switch, YUNUI_THEME_PRESETS, cn } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsGroup, SettingsShell } from "@yuhuanowo/yunui/patterns";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
@@ -20,7 +20,8 @@ import { CLOCK_STYLES, CLOCK_FONTS as FONTS, fontName, fontNote, loadWenkai } fr
 import { useTranslations } from "next-intl";
 import { tr } from "@/i18n/translator";
 import { LanguageRow } from "./LanguageRow";
-import { sceneText } from "@/engines/scene/text";
+import pkg from "../../../package.json";
+import { DOCS_URL, ISSUES_URL, REPO_URL } from "@/lib/repo";
 
 /** the licence line the 1041uuu scenes carry (data, in the artist's terms); the words around it follow the room's language */
 const BY_PERMISSION = "經作者同意使用（非商業、需標示作者）"; // i18n: keep
@@ -107,7 +108,7 @@ export function SettingsSheet() {
             {/* the bottom edge fades out, and the last row scrolls clear of it */}
             <div className="min-h-0 flex-1 overflow-y-auto px-8 pt-5 pb-16 max-sm:px-5 max-sm:pt-4 [mask-image:linear-gradient(to_bottom,#000_calc(100%-1.75rem),transparent)]">
               <h3 className="hidden text-xl font-semibold tracking-tight max-sm:block">{t(`sections.${tab}.label`)}</h3>
-              <p className="mb-6 text-sm text-muted-foreground max-sm:mt-1">{t(`sections.${tab}.desc`)}</p>
+              {tab === "about" ? null : <p className="mb-6 text-sm text-muted-foreground max-sm:mt-1">{t(`sections.${tab}.desc`)}</p>}
               {/* every page is a stack of grouped cards (SettingsGroup), like system settings */}
               <div className="flex flex-col gap-7">
                 {tab === "scene" && <ScenePane />}
@@ -488,40 +489,70 @@ const AccountPane = dynamic(() => loadAccount().then((m) => m.AccountPane), { ss
 
 function AboutPane() {
   const t = useTranslations("settings");
+  const sha = process.env.NOOK_BUILD_SHA;
+  const link = "underline decoration-border underline-offset-2 hover:text-foreground";
+  const linkRow = (title: string, href: string) => (
+    <SettingRow
+      key={href}
+      title={title}
+      stack
+      control={
+        <a className={cn("inline-flex items-center gap-1 break-all text-xs text-muted-foreground", link)} href={href} target="_blank" rel="noreferrer">
+          {href.replace(/^https:\/\//, "")}
+          <ExternalLink className="size-3" aria-hidden />
+        </a>
+      }
+    />
+  );
   return (
     <>
-      <SettingsGroup title={t("about.brand")}>
-        <Row title={t("about.what")} hint={t("about.whatHint")}>
-          <span className="text-xs text-muted-foreground">v{process.env.NEXT_PUBLIC_APP_VERSION ?? "0.1"}</span>
-        </Row>
+      <SettingsGroup>
+        <SettingRow title={t("about.brand")} description={t("about.summary")} />
+        <SettingRow title={t("about.version")} control={<span className="text-xs text-muted-foreground tabular-nums">{`v${pkg.version}${sha && sha !== "unknown" ? ` · ${sha.slice(0, 7)}` : ""}`}</span>} />
+        {linkRow(t("about.source"), REPO_URL)}
+        {linkRow(t("about.docs"), DOCS_URL)}
+        {linkRow(t("about.issues"), ISSUES_URL)}
         <Row title={t("about.shortcuts")} hint={t("about.shortcutsHint")}>
           <Button variant="secondary" size="sm" onClick={() => useRoomUi.setState({ settings: false, shortcuts: true })}>
             {t("about.allShortcuts")}
           </Button>
         </Row>
       </SettingsGroup>
-      <SettingsGroup title={t("about.credits")} footer={t("about.creditsFooter")}>
-        {SPRITE_SCENES.map((s) => (
-          <SettingRow
-            key={s.id}
-            title={sceneText(`sprites.${s.id}`)}
-            description={
-              <>
-                <a className="underline decoration-border underline-offset-2 hover:text-foreground" href={s.credit.url} target="_blank" rel="noreferrer">
-                  {s.credit.title}
-                </a>
-                {t("about.by", { author: s.credit.author })}
-              </>
-            }
-            control={<span className="max-w-48 text-right text-xs text-muted-foreground">{s.credit.license === BY_PERMISSION ? t("about.byPermission") : s.credit.license}</span>}
-          />
-        ))}
+      <SettingsGroup title={t("about.credits")}>
+        {SPRITE_SCENES.map((s) => {
+          // 1041uuu's works: the author and their page; the others: the work and its page
+          const own = s.credit.license === BY_PERMISSION;
+          return (
+            <SettingRow
+              key={s.id}
+              title={
+                own ? (
+                  s.credit.title
+                ) : (
+                  <a className={link} href={s.credit.url} target="_blank" rel="noreferrer">
+                    {s.credit.title}
+                  </a>
+                )
+              }
+              description={
+                own ? (
+                  <a className={link} href={s.credit.url} target="_blank" rel="noreferrer">
+                    {s.credit.author}
+                  </a>
+                ) : (
+                  s.credit.author
+                )
+              }
+              control={own ? undefined : <span className="max-w-48 text-right text-xs text-muted-foreground">{s.credit.license}</span>}
+            />
+          );
+        })}
         <SettingRow title={t("about.radio")} description={t("about.radioDesc")} />
         <SettingRow
           title={t("about.shaders")}
           description={
-            <a className="underline decoration-border underline-offset-2 hover:text-foreground" href="https://shaders.paper.design" target="_blank" rel="noreferrer">
-              {t("about.shadersBy")}
+            <a className={link} href="https://shaders.paper.design" target="_blank" rel="noreferrer">
+              Paper Shaders
             </a>
           }
           control={<span className="text-xs text-muted-foreground">Apache-2.0</span>}

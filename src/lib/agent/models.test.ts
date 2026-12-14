@@ -48,7 +48,7 @@ describe("model discovery", () => {
   it("names models the gateway does not describe, and has a default", () => {
     expect(prettyModel("claude-sonnet-5-5")).toBe("Claude Sonnet 5.5");
     vi.stubEnv("NOOK_AGENT_MODEL", "");
-    expect(defaultModel()).toBe("claude-opus-5-5");
+    expect(defaultModel()).toBe("claude-sonnet-5-5");
   });
 });
 

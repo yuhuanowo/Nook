@@ -11,3 +11,14 @@ describe("placeName", () => {
   it("only a country when that's all there is", () => expect(placeName({ address: { country: "Japan" } })).toBe("Japan"));
   it("nothing usable", () => expect(placeName({ error: "Unable to geocode" })).toBeNull());
 });
+
+describe("userAgent", () => {
+  it("names the deployment's own address, and nothing of anyone else's", async () => {
+    const { userAgent } = await import("./reverse");
+    expect(userAgent({ BETTER_AUTH_URL: "https://nook.example.com/x" })).toBe("Nook study room (https://nook.example.com)");
+    expect(userAgent({ NEXT_PUBLIC_APP_URL: "https://study.example.org" })).toBe("Nook study room (https://study.example.org)");
+    expect(userAgent({ BETTER_AUTH_URL: "http://localhost:3000" })).toBe("Nook study room (self-hosted)");
+    expect(userAgent({})).toBe("Nook study room (self-hosted)");
+    expect(userAgent({ BETTER_AUTH_URL: "nonsense" })).toBe("Nook study room (self-hosted)");
+  });
+});

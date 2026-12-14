@@ -94,4 +94,22 @@ Inline $x^2$, <mark>highlight</mark>, <abbr title="World Wide Web">WWW</abbr>.
     await waitFor(() => expect(container.querySelectorAll(".highlighted-line")).toHaveLength(2));
     expect(container.querySelectorAll("span[data-line]")).toHaveLength(2);
   });
+
+  it("blockRemoteImages: only same-origin, data: and blob: images load; others become a link with the host", () => {
+    const md = `![a](https://evil.test/?d=secret) ![b](//evil2.test/x.png) ![c](/local.png) ![d](data:image/png;base64,AAAA) ![e](blob:https://app.test/1) ![f](https://app.test/own.png)
+<img src="https://evil3.test/p.png" srcset="https://evil3.test/q.png 2x" alt="raw">`;
+    const { container } = render(<MarkdownRenderer content={md} blockRemoteImages linkOrigin="https://app.test" />);
+    const srcs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src") ?? "");
+    expect(srcs.some((s) => /evil/.test(s))).toBe(false);
+    expect(container.querySelector("[srcset]")).toBeNull();
+    const blocked = [...container.querySelectorAll("a[data-remote-image]")].map((a) => a.textContent);
+    expect(blocked).toEqual(["a (evil.test)", "b (evil2.test)", "raw (evil3.test)"]);
+    expect(container.innerHTML).toContain("/local.png");
+    expect(container.innerHTML).toContain("own.png");
+  });
+
+  it("remote images still load by default", () => {
+    const { container } = render(<MarkdownRenderer content="![x](https://cdn.test/a.png)" />);
+    expect(container.querySelector("a[data-remote-image]")).toBeNull();
+  });
 });

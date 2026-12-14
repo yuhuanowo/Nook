@@ -1,3 +1,4 @@
+import { ensureAdmin } from "./admin-grant";
 import { expect, test, type Page } from "@playwright/test";
 import type { Server } from "node:http";
 import { openRoom, signUp } from "./helpers";
@@ -112,6 +113,7 @@ for (const tag of ["", " @phone"])
 
 const ADMIN = "e2e-admin@example.com";
 async function signInAdmin(page: Page) {
+  expect(await ensureAdmin(page, ADMIN, "管理員")).toBe(true);
   const ok = await page.evaluate(async (email) => {
     const body = (b: object) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
     const up = await fetch("/api/auth/sign-up/email", body({ email, password: "password123", name: "管理員" }));

@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { z } from "zod";
 import { getUser } from "@/lib/auth/session";
+import { readJson } from "@/lib/http/body";
 import { getServerDb } from "@/lib/db/server";
 import { userState } from "@/lib/db/schema";
 import { STATE_KEYS } from "@/lib/db/state-keys";
@@ -35,15 +36,10 @@ export async function POST(req: Request) {
   if (!process.env.DATABASE_URL) return disabled();
   const user = await getUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const text = await req.text();
-  if (text.length > MAX_BYTES) return Response.json({ error: "too-large" }, { status: 413 });
-  let body: unknown;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    return Response.json({ error: "invalid json" }, { status: 400 });
-  }
-  const parsed = Push.safeParse(body);
+  const read = await readJson(req, MAX_BYTES);
+  if (read.tooLarge) return Response.json({ error: "too-large" }, { status: 413 });
+  if (read.data === null) return Response.json({ error: "invalid json" }, { status: 400 });
+  const parsed = Push.safeParse(read.data);
   if (!parsed.success) return Response.json({ error: "bad-request" }, { status: 400 });
   const db = getServerDb();
   // a device whose clock runs ahead would otherwise win every later edit from the others

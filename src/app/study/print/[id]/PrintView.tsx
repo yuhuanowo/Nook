@@ -51,14 +51,14 @@ export function PrintView() {
         <p className="mt-1 text-xs text-neutral-500">{item.sources.length ? t("metaSources", { date, list: sources }) : t("meta", { date })}</p>
       </header>
       {item.kind !== "quiz" ? (
-        <MarkdownRenderer content={item.body} />
+        <MarkdownRenderer blockRemoteImages content={item.body} />
       ) : (
         <>
-          {item.body && <MarkdownRenderer content={item.body} />}
+          {item.body && <MarkdownRenderer blockRemoteImages content={item.body} />}
           <ol className="mt-4 flex list-decimal flex-col gap-5 pl-5">
             {qs.map((q) => (
               <li key={q.id} className="break-inside-avoid">
-                <MarkdownRenderer content={q.prompt} />
+                <MarkdownRenderer blockRemoteImages content={q.prompt} />
                 {q.choices && (
                   <ol className="mt-1 flex flex-col gap-1 pl-1 text-sm">
                     {q.choices.map((c, k) => (

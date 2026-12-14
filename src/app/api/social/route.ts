@@ -3,6 +3,7 @@ import { getUser } from "@/lib/auth/session";
 import { requestLang } from "@/i18n/server";
 import { apiMessage, errorText } from "@/i18n/errors";
 import { SocialError, acceptFriend, addFriend, createGroup, joinGroup, leaveGroup, removeFriend, socialState, updateGroup } from "@/lib/social/server";
+import { jsonOr } from "@/lib/http/body";
 
 /*
  * Friends and study groups for signed-in people. One endpoint:
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
   if (!process.env.DATABASE_URL) return Response.json({ error: "disabled" }, { status: 503 });
   const user = await getUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const parsed = Action.safeParse(await req.json().catch(() => null));
+  const parsed = Action.safeParse(await jsonOr(req, null));
   if (!parsed.success) return Response.json({ error: "invalid", message: apiMessage(await requestLang(), "social.invalid") }, { status: 400 });
   const a = parsed.data;
   try {

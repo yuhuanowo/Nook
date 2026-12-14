@@ -7,6 +7,7 @@ import { requestLang } from "@/i18n/server";
 import { apiMessage } from "@/i18n/errors";
 import { localizeFile } from "@/lib/study/codes";
 import { libraryText } from "../_errors";
+import { declaredTooLarge } from "@/lib/http/body";
 
 /** The subject folders: every file (or one subject's with ?subject=id, ?subject= for 未分類), and how full they are. */
 async function handleGET(req: Request) {
@@ -29,9 +30,11 @@ async function handleGET(req: Request) {
 async function handlePOST(req: Request) {
   const user = await studyUser();
   if (user instanceof Response) return user;
+  const lang = await requestLang(req);
+  // formData() reads the whole body into memory: refuse by the declared size first (a little over MAX_FILE for the other fields)
+  if (declaredTooLarge(req, MAX_FILE + 256 * 1024)) return Response.json({ error: apiMessage(lang, "study.tooBig", { max: MAX_FILE / 1024 / 1024 }), code: "too-big" }, { status: 413 });
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
-  const lang = await requestLang(req);
   if (!(file instanceof File)) return Response.json({ error: apiMessage(lang, "study.noFile") }, { status: 400 });
   if (file.size > MAX_FILE) return Response.json({ error: apiMessage(lang, "study.tooBig", { max: MAX_FILE / 1024 / 1024 }), code: "too-big" }, { status: 413 });
   try {

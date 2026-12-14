@@ -1,6 +1,7 @@
 import { studyUser } from "../../_auth";
 import { asUser } from "@/lib/agent/creds";
 import { markDeliverySeen, runDue, unseenDeliveries } from "@/lib/study/schedule";
+import { jsonOr } from "@/lib/http/body";
 
 /**
  * What the reminders said that the student hasn't seen. Opening Nook also runs any reminder whose
@@ -17,7 +18,7 @@ export async function GET() {
 export async function PATCH(req: Request) {
   const user = await studyUser();
   if (user instanceof Response) return user;
-  const b = (await req.json().catch(() => ({}))) as { id?: string };
+  const b = (await jsonOr(req, {})) as { id?: string };
   if (b.id) await markDeliverySeen(user.id, b.id);
   return Response.json({ ok: true });
 }

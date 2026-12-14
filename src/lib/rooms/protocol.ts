@@ -23,6 +23,7 @@ export interface RoomTimer {
 }
 
 export interface RoomMember {
+  /** a public handle for this person in this room (never their secret client id, which is what acts for them) */
   id: string;
   name: string;
   state: MemberState;
@@ -34,6 +35,7 @@ export interface RoomMember {
 export interface RoomSnapshot {
   code: string;
   sceneId: string;
+  /** the host's public handle (same kind as RoomMember.id) */
   hostId: string;
   members: RoomMember[];
   timer: RoomTimer;
@@ -43,6 +45,7 @@ export interface RoomSnapshot {
 /** Server → client (SSE `data:` JSON). */
 export type RoomEvent =
   | { type: "snapshot"; room: RoomSnapshot }
+  /** `from` is the sender's public handle */
   | { type: "cheer"; from: string; name: string }
   | { type: "closed" };
 

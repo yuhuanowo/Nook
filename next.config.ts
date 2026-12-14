@@ -17,6 +17,39 @@ const gitSha = (() => {
   }
 })();
 
+/*
+ * Security headers. The CSP lists only what the app loads: the music providers' players and scripts, Spotify's API,
+ * the place search, fonts. Inline scripts stay allowed because partial prerendering inlines the page's own bootstrap
+ * (a nonce would make every page dynamic); the rest of the policy (no foreign scripts, no plugins, no framing,
+ * same-site forms and base) is what carries it. NOOK_CSP=report-only logs violations without blocking, NOOK_CSP=off drops it.
+ */
+const dev = process.env.NODE_ENV !== "production";
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""} https://sdk.scdn.co https://open.spotify.com https://*.spotifycdn.com https://www.youtube.com https://w.soundcloud.com`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' https: data: blob:",
+  "media-src 'self' blob: https:",
+  "frame-src https://open.spotify.com https://sdk.scdn.co https://www.youtube.com https://www.youtube-nocookie.com https://w.soundcloud.com https://embed.music.apple.com https://music.163.com",
+  `connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://open.spotify.com https://*.spotify.com wss://*.spotify.com https://*.scdn.co https://*.spotifycdn.com https://geocoding-api.open-meteo.com${dev ? " ws: wss:" : ""}`,
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+const cspMode = process.env.NOOK_CSP ?? "enforce";
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  // what the app never asks for is off; the embedded players keep autoplay, DRM, fullscreen and picture-in-picture
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(self), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=()" },
+  ...(cspMode === "off" ? [] : [{ key: cspMode === "report-only" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy", value: csp }]),
+];
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -41,6 +74,9 @@ const nextConfig: NextConfig = {
       "./node_modules/.pnpm/@tesseract.js-data*/node_modules/@tesseract.js-data/*/package.json",
     ],
     "/api/agent/**": ["./node_modules/@anthropic-ai/claude-agent-sdk/**/*", "./node_modules/.pnpm/@anthropic-ai+claude-agent-sdk*/**/*", "./agent-plugin/**/*"],
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
   },
   turbopack: {
     rules: {

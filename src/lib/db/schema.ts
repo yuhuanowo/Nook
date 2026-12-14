@@ -459,6 +459,8 @@ export const companionSessionEntries = pgTable(
     seq: bigint("seq", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
     projectKey: text("project_key").notNull(),
     sessionId: text("session_id").notNull(),
+    /** whose conversation this is (null = a signed-out visitor's, swept when stale); deleted with the account */
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     /** "" = the main transcript; "subagents/agent-…" for a subagent's */
     subpath: text("subpath").notNull().default(""),
     uuid: text("uuid"),
@@ -467,6 +469,7 @@ export const companionSessionEntries = pgTable(
   },
   (t) => [
     index("companion_session_entries_key_idx").on(t.projectKey, t.sessionId, t.subpath, t.seq),
+    index("companion_session_entries_user_idx").on(t.userId),
     uniqueIndex("companion_session_entries_uuid_idx").on(t.projectKey, t.sessionId, t.subpath, t.uuid),
   ],
 );
@@ -785,3 +788,50 @@ export const studySources = pgTable(
   },
   (t) => [index("study_sources_user_idx").on(t.userId, t.subjectId, t.createdAt), uniqueIndex("study_sources_url_idx").on(t.userId, t.url)],
 );
+
+/* ------------------------------ custom scenes ------------------------------ */
+
+/**
+ * A scene the person made from their own picture or video. Metadata only (so listing is cheap);
+ * deleting is soft: the row stays as a tombstone (and its blob goes) so the delete reaches other devices.
+ */
+export const userScenes = pgTable(
+  "user_scenes",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    kind: text("kind").$type<"image" | "video">().notNull(),
+    /** the type sniffed from the bytes, never the one the client claimed */
+    mime: text("mime").notNull(),
+    thumbMime: text("thumb_mime").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    /** bytes of the file; counts toward the person's quota with the thumbnail */
+    size: integer("size").notNull(),
+    thumbSize: integer("thumb_size").notNull(),
+    animated: boolean("animated").notNull().default(false),
+    /** the picture's own light colour and overall brightness, read once on the device */
+    light: text("light").notNull(),
+    brightness: real("brightness").notNull(),
+    focusX: real("focus_x").notNull().default(0.5),
+    focusY: real("focus_y").notNull().default(0.5),
+    pixelated: boolean("pixelated").notNull().default(false),
+    dim: real("dim").notNull().default(0),
+    deleted: boolean("deleted").notNull().default(false),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("user_scenes_user_idx").on(t.userId, t.createdAt)],
+);
+
+/** The scene's bytes and its thumbnail, apart from the metadata. */
+export const userSceneBlobs = pgTable("user_scene_blobs", {
+  sceneId: text("scene_id")
+    .primaryKey()
+    .references(() => userScenes.id, { onDelete: "cascade" }),
+  bytes: bytea("bytes").notNull(),
+  thumb: bytea("thumb").notNull(),
+});

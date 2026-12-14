@@ -9,7 +9,7 @@ import { FriendsPane, GroupsPane, useSocial } from "./Social";
 import { PanelHeader } from "@/features/room/panels/PanelHeader";
 import { useRoomPrefs, useRoomUi } from "@/features/room/store";
 import { RoomCode } from "@/lib/rooms/protocol";
-import { clientId, sendRoom, useRoomLive } from "./store";
+import { sendRoom, useRoomLive } from "./store";
 
 const STATE = {
   focus: { status: "online" },
@@ -92,7 +92,7 @@ function InRoom({ code }: { code: string }) {
   const router = useRouter();
   const room = useRoomLive((s) => s.room);
   const connected = useRoomLive((s) => s.connected);
-  const me = clientId();
+  const me = useRoomLive((s) => s.me);
   const link = typeof window !== "undefined" ? `${location.origin}/r/${code}` : `/r/${code}`;
   const members = [...(room?.members ?? [])].sort((a, b) => Number(b.id === me) - Number(a.id === me) || b.focusedMs - a.focusedMs);
 

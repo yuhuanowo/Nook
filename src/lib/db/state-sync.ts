@@ -17,6 +17,7 @@
  */
 import type { StoreApi, UseBoundStore } from "zustand";
 import type { StateKey } from "./state-keys";
+import { getOwner } from "./owner";
 
 type Obj = Record<string, unknown>;
 interface Spec {
@@ -69,18 +70,25 @@ const SPECS: Spec[] = [
 const META = "nook.state.meta";
 /** per key: when this device's value last changed (0 = never since sync began here) and whether it's waiting to go up */
 type Meta = Record<string, { at: number; dirty?: boolean }>;
+/** stored as { o: owner, m }: another owner's "what is dirty / how new" must never apply to this account */
 const readMeta = (): Meta => {
   try {
-    return JSON.parse(localStorage.getItem(META) ?? "{}") as Meta;
+    const v = JSON.parse(localStorage.getItem(META) ?? "null") as { o?: string; m?: Meta } | null;
+    return v?.o && v.o === getOwner() ? (v.m ?? {}) : {};
   } catch {
     return {};
   }
 };
 const writeMeta = (m: Meta) => {
+  const o = getOwner();
+  if (!o) return;
   try {
-    localStorage.setItem(META, JSON.stringify(m));
+    localStorage.setItem(META, JSON.stringify({ o, m }));
   } catch {}
 };
+
+/** Stores changed here that the account has not received yet. */
+export const dirtyStateCount = () => Object.values(readMeta()).filter((v) => v.dirty).length;
 
 interface Live {
   spec: Spec;

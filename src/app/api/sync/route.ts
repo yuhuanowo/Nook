@@ -1,12 +1,15 @@
 import { and, eq, getTableColumns, gt, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { getUser } from "@/lib/auth/session";
+import { readJson } from "@/lib/http/body";
 import { getServerDb } from "@/lib/db/server";
 import * as s from "@/lib/db/schema";
 import { parseSyncPush } from "@/lib/db/sync-core";
 import type { SyncPull, SyncTable } from "@/lib/db/types";
 
 const PULL_LIMIT = 5000;
+/** a first sync of a long history is a few thousand rows; this is far above that and far below memory trouble */
+const MAX_BYTES = 8 * 1024 * 1024;
 
 type SyncPgTable = PgTable & {
   id: any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -28,13 +31,10 @@ export async function POST(req: Request) {
   const user = await getUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: "invalid json" }, { status: 400 });
-  }
-  const parsed = parseSyncPush(body);
+  const read = await readJson(req, MAX_BYTES);
+  if (read.tooLarge) return Response.json({ error: "too-large" }, { status: 413 });
+  if (read.data === null) return Response.json({ error: "invalid json" }, { status: 400 });
+  const parsed = parseSyncPush(read.data);
   if (!parsed.success) return Response.json({ error: "invalid payload", issues: parsed.error.issues }, { status: 400 });
   const { since, changes } = parsed.data;
   if (parsed.rejected.length) console.warn("[nook sync] left out rows that don't fit the schema", parsed.rejected.slice(0, 20));
@@ -44,6 +44,8 @@ export async function POST(req: Request) {
     // Serialise syncs per user so server_seq order matches commit order.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${user.id}))`);
 
+    // a device whose clock runs ahead would otherwise win every later edit from the others
+    const latest = Date.now() + 60_000;
     for (const name of NAMES) {
       const incoming = (changes[name] ?? []) as unknown as Record<string, unknown>[];
       if (!incoming.length) continue;
@@ -55,6 +57,7 @@ export async function POST(req: Request) {
       for (const row of incoming) {
         const values: Record<string, unknown> = { userId: user.id };
         for (const k of keys) if (k !== "userId" && k in row) values[k] = row[k];
+        if (typeof values.updatedAt === "number") values.updatedAt = Math.min(values.updatedAt, latest);
         const had = byId.get(values.id as string);
         if (!had || (had.updatedAt as number) < (values.updatedAt as number)) byId.set(values.id as string, values);
       }

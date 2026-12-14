@@ -1,6 +1,7 @@
 import { studyUser } from "../_auth";
 import { withUserCreds } from "@/lib/agent/with-user";
 import { gatewayBase, gatewayHeaders, roleModel } from "@/lib/agent/roles";
+import { jsonOr } from "@/lib/http/body";
 
 /**
  * Read a card or an answer aloud with the speech model. Without one: 501 and
@@ -9,7 +10,7 @@ import { gatewayBase, gatewayHeaders, roleModel } from "@/lib/agent/roles";
 async function handlePOST(req: Request) {
   const user = await studyUser();
   if (user instanceof Response) return user;
-  const { text, voice } = (await req.json().catch(() => ({}))) as { text?: string; voice?: string };
+  const { text, voice } = (await jsonOr(req, {})) as { text?: string; voice?: string };
   if (!text?.trim()) return Response.json({ error: "empty" }, { status: 400 });
   const model = await roleModel("speech");
   if (!model) return Response.json({ fallback: "browser" }, { status: 501 });

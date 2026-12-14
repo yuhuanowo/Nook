@@ -4,14 +4,27 @@ import { nextCookies } from "better-auth/next-js";
 import { genericOAuth } from "better-auth/plugins/generic-oauth";
 import { admin } from "better-auth/plugins/admin";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { eq } from "drizzle-orm";
 import { getSiteSettings } from "@/lib/admin/site-settings";
-import { adminEmails } from "@/app/admin/_auth";
+import { isListedEmail } from "./admin";
+import { unclaimUnverified } from "./unclaim";
+import { apiMessage } from "@/i18n/errors";
+import { requestLang } from "@/i18n/server";
+import type { Lang } from "@/i18n/lang";
 import { builtinProviders, emailLoginEnabled, oidcProvider } from "./providers";
 import { getServerDb } from "@/lib/db/server";
 import * as schema from "@/lib/db/schema";
 
 // NOTE: passkey is not part of better-auth 1.7 core (it lives in the separate
 // `@better-auth/passkey` package, not installed) so it is intentionally off.
+
+/** The language of the request that is being answered (the room's cookie, else Accept-Language). */
+const langOf = (req: Request | undefined | null): Promise<Lang> => (req ? requestLang(req) : Promise.resolve("zh-TW" as Lang));
+
+/** Refuse with a translated message; `code` is what the client can match on. */
+async function refuse(req: Request | undefined | null, key: string, code: string): Promise<never> {
+  throw new APIError("FORBIDDEN", { message: apiMessage(await langOf(req), key), code });
+}
 
 function create() {
   const baseURL = process.env.BETTER_AUTH_URL;
@@ -30,41 +43,74 @@ function create() {
         // Google: ask for a refresh token, so calendar sync keeps working after the first hour
         .map(([id, c]) => [id, id === "google" ? { ...c, accessType: "offline", prompt: "select_account consent" } : c]),
     ),
-    // one person, several ways in: signing in with another provider that reports
-    // the same verified email joins the existing account instead of making a second one
+    // one person, several ways in: signing in with another provider that reports the same verified email
+    // joins the existing account instead of making a second one. No provider is trusted by name: its identity must
+    // be verified. Nothing proves ownership of a password account's address, so such an account is joined too, but
+    // then the password and sessions on it are dropped (./unclaim.ts) so whoever registered it first can't keep access.
     account: {
-      accountLinking: { enabled: true, trustedProviders: ["google", "github", "discord"] },
+      accountLinking: { enabled: true, trustedProviders: [], requireLocalEmailVerified: false },
+      // provider tokens (Google calendar) are sealed in the database; rows from before are sealed at start
+      encryptOAuthTokens: true,
       // the OAuth state rides in an encrypted, signed cookie instead of a one-use database row:
       // a callback that reaches the server twice (proxy retry, a double request) no longer fails
       // with "State mismatch: verification not found"
       storeStateStrategy: "cookie",
     },
     // people can leave: the account and everything synced under it go (rows cascade on user id)
-    user: { deleteUser: { enabled: true } },
-    // /admin → 網站設定: closing registration or email sign-in takes effect without a redeploy
+    user: {
+      deleteUser: {
+        enabled: true,
+        // the companion's transcripts on disk go with the account (the database rows cascade)
+        beforeDelete: async (u) => {
+          const { purgeUserTranscripts } = await import("@/lib/agent/disk");
+          await purgeUserTranscripts(u.id).catch(() => {});
+        },
+      },
+    },
+    // the site settings (admin console): closing registration or email sign-in takes effect without a redeploy
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         const p = ctx.path;
         if (p !== "/sign-up/email" && p !== "/sign-in/email") return;
         const s = await getSiteSettings();
-        if (!s.emailLogin) throw new APIError("FORBIDDEN", { message: "目前不開放用 Email 登入", code: "EMAIL_LOGIN_CLOSED" });
-        if (p === "/sign-up/email" && !s.registrationOpen) throw new APIError("FORBIDDEN", { message: "目前不開放註冊", code: "REGISTRATION_CLOSED" });
+        if (!s.emailLogin) return refuse(ctx.request, "auth.emailLoginClosed", "EMAIL_LOGIN_CLOSED");
+        if (p === "/sign-in/email") {
+          // the admin plugin refuses a banned account too, but with one fixed sentence; this answers in the person's language
+          const email = String((ctx.body as { email?: unknown } | undefined)?.email ?? "").trim().toLowerCase();
+          const [u] = email ? await getServerDb().select({ banned: schema.user.banned, until: schema.user.banExpires }).from(schema.user).where(eq(schema.user.email, email)) : [];
+          if (u?.banned && (!u.until || u.until.getTime() > Date.now())) return refuse(ctx.request, "auth.banned", "BANNED_USER");
+        }
+        if (p === "/sign-up/email") {
+          if (!s.registrationOpen) return refuse(ctx.request, "auth.registrationClosed", "REGISTRATION_CLOSED");
+          // an admin address is claimed through a verified provider (or scripts/grant-admin.mjs), never by typing it into a form
+          if (isListedEmail((ctx.body as { email?: unknown } | undefined)?.email as string | undefined)) return refuse(ctx.request, "auth.adminEmailReserved", "ADMIN_EMAIL_RESERVED");
+        }
       }),
     },
-    // registration closed also stops a first sign-in with Google / GitHub… from creating an account (admins excepted)
     databaseHooks: {
       user: {
         create: {
-          before: async (u) => {
-            if (!(await getSiteSettings()).registrationOpen && !adminEmails().includes(String(u.email).toLowerCase()))
-              throw new APIError("FORBIDDEN", { message: "目前不開放註冊", code: "REGISTRATION_CLOSED" });
+          // registration closed also stops a first sign-in with Google / GitHub… from creating an account; listed admins
+          // are exempt only when the provider verified the address (a password sign-up never is)
+          before: async (u, ctx) => {
+            if (!(await getSiteSettings()).registrationOpen && !(u.emailVerified === true && isListedEmail(u.email))) await refuse(ctx?.request, "auth.registrationClosed", "REGISTRATION_CLOSED");
+          },
+        },
+      },
+      account: {
+        create: {
+          before: async (a, ctx) => {
+            if (a.providerId === "credential") return;
+            const headers = ctx?.request?.headers ?? ctx?.headers;
+            const me = headers ? await getAuth().api.getSession({ headers }).catch(() => null) : null;
+            await unclaimUnverified({ userId: String(a.userId), providerId: String(a.providerId) }, me?.user.id ?? null);
           },
         },
       },
     },
     plugins: [
       // roles and bans (a banned account can't sign in; its sessions are revoked when banned in /admin)
-      admin({ bannedUserMessage: "這個帳號已被停用。如果覺得是誤會，請聯絡網站管理者。" }),
+      admin({ bannedUserMessage: apiMessage("en", "auth.banned") }),
       ...(oidc ? [genericOAuth({ config: [oidc] })] : []),
       nextCookies(), // keep last
     ],

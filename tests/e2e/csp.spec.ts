@@ -1,0 +1,73 @@
+import { expect, test, type Page } from "@playwright/test";
+import { openRoom } from "./helpers";
+
+/*
+ * The site's Content-Security-Policy (next.config.ts) must not get in the way of anything the app does:
+ * no securitypolicyviolation event and no "Refused to ..." message while the room loads, the companion opens,
+ * a YouTube station is chosen and a Spotify embed is shown. Works the same with the policy enforced or report-only.
+ */
+
+async function watch(page: Page) {
+  const seen: string[] = [];
+  const requested: string[] = [];
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) => {
+      (window as unknown as { __csp: string[] }).__csp ??= [];
+      (window as unknown as { __csp: string[] }).__csp.push(`${e.effectiveDirective} blocked ${e.blockedURI || "inline"} (${e.sourceFile || "page"})`);
+    });
+  });
+  page.on("console", (m) => /content security policy|refused to (load|connect|frame|execute|apply)/i.test(m.text()) && seen.push(m.text()));
+  page.on("request", (r) => requested.push(r.url()));
+  const dom = () => page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []).catch(() => [] as string[]);
+  return { violations: async () => [...seen, ...(await dom())], requested };
+}
+
+test("the room loads without a policy violation, and the response carries the policy", async ({ page }) => {
+  const w = await watch(page);
+  const res = await page.goto("/");
+  const h = res!.headers();
+  expect(h["x-content-type-options"]).toBe("nosniff");
+  expect(h["x-frame-options"]).toBe("DENY");
+  expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(h["permissions-policy"]).toContain("camera=()");
+  expect(h["content-security-policy"] ?? h["content-security-policy-report-only"]).toContain("frame-ancestors 'none'");
+  await openRoom(page);
+  expect(await w.violations()).toEqual([]);
+});
+
+test("the companion opens without a violation", async ({ page }) => {
+  const w = await watch(page);
+  await openRoom(page);
+  await page.keyboard.press("a");
+  await expect(page.locator("#nook-companion")).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(800);
+  expect(await w.violations()).toEqual([]);
+});
+
+test("a YouTube station loads its player without a violation", async ({ page }) => {
+  const w = await watch(page);
+  await page.addInitScript(() => localStorage.setItem("nook-music", JSON.stringify({ state: { source: "youtube", volume: 0.5 }, version: 0 })));
+  await openRoom(page);
+  await page.keyboard.press("m");
+  const panel = page.locator("#nook-panel");
+  await expect(panel).toBeVisible();
+  // pressing play starts the provider's player (script from www.youtube.com, then its iframe)
+  await panel.getByRole("button", { name: /lofi hip hop radio/ }).click({ timeout: 10_000 });
+  await page.waitForTimeout(4000);
+  expect(await w.violations()).toEqual([]);
+  expect(w.requested.some((u) => u.startsWith("https://www.youtube.com/"))).toBe(true);
+});
+
+test("a Spotify embed loads without a violation", async ({ page }) => {
+  const w = await watch(page);
+  await page.addInitScript(() =>
+    localStorage.setItem("nook-music", JSON.stringify({ state: { source: "spotify", spotifyUrl: "https://open.spotify.com/playlist/37i9dQZF1DX8Uebhn9wzrS", volume: 0.5 }, version: 0 })),
+  );
+  await openRoom(page);
+  await page.keyboard.press("m");
+  await expect(page.locator("#nook-panel")).toBeVisible();
+  await page.waitForTimeout(3500);
+  expect(await w.violations()).toEqual([]);
+  // the embed was really asked for (a blocked one never leaves the browser)
+  expect(w.requested.some((u) => u.startsWith("https://open.spotify.com/"))).toBe(true);
+});

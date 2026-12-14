@@ -33,7 +33,7 @@ import { answerAsk, askCompanion, branchFrom, decideApprovals, regenerate, setFe
 
 /** One of the companion's turns: a single process row (thinking + what it did), the answer, its questions and approvals. */
 
-export const md = (text: string) => <MarkdownRenderer content={text} className="nook-companion-md" />;
+export const md = (text: string) => <MarkdownRenderer blockRemoteImages content={text} className="nook-companion-md" />;
 
 function secs(ms?: number) {
   return Math.max(1, Math.round((ms ?? 0) / 1000));
@@ -273,7 +273,7 @@ function useAnswerMarkdown(sources: ChatMsg["data"]["sources"]) {
     },
     [byId],
   );
-  return useCallback((text: string) => <MarkdownRenderer content={text} className="nook-companion-md" renderLink={renderLink} />, [renderLink]);
+  return useCallback((text: string) => <MarkdownRenderer blockRemoteImages content={text} className="nook-companion-md" renderLink={renderLink} />, [renderLink]);
 }
 
 function stepBlock(msgId: string, s: Step, t: StepT, modelName?: string): Extract<AgentTimelineEntry, { kind: "tool" }> {

@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from "node:crypto";
 import type { Phase, RoomAction, RoomEvent, RoomMember, RoomSnapshot, RoomTimer } from "./protocol";
 
 /**
@@ -10,6 +11,9 @@ const STALE_MS = 45_000; // a member who missed 3 heartbeats is gone
 const EMPTY_TTL_MS = 10 * 60_000; // keep an empty room's timer around briefly
 const MAX_MEMBERS = 50;
 const MAX_ROOMS = 2_000;
+/** streams per room and in all: each holds a connection open */
+const MAX_LISTENERS = 120;
+const MAX_LISTENERS_ALL = 4_000;
 
 type Listener = (e: RoomEvent) => void;
 
@@ -23,8 +27,15 @@ interface Room {
   emptySince: number | null;
 }
 
-const g = globalThis as unknown as { __nookRooms?: Map<string, Room>; __nookSweep?: ReturnType<typeof setInterval> };
+const g = globalThis as unknown as { __nookRooms?: Map<string, Room>; __nookSweep?: ReturnType<typeof setInterval>; __nookHandleKey?: Buffer };
 const rooms = (g.__nookRooms ??= new Map());
+
+/*
+ * A client's id is its secret: whoever has it can act as that member (and as the host). Others only ever see a handle,
+ * a keyed hash of it that can't be turned back into the id.
+ */
+const handleKey = (g.__nookHandleKey ??= randomBytes(32));
+const handleOf = (code: string, id: string) => createHmac("sha256", handleKey).update(`${code}\n${id}`).digest("base64url").slice(0, 16);
 
 const ms = (m: number) => Math.round(m * 60_000);
 const DEFAULT_MIN: Record<Phase, number> = { focus: 25, short: 5, long: 15 };
@@ -39,8 +50,8 @@ function snapshot(r: Room): RoomSnapshot {
   return {
     code: r.code,
     sceneId: r.sceneId,
-    hostId: r.hostId,
-    members: [...r.members.values()].map(({ lastSeen: _l, ...m }) => m),
+    hostId: r.hostId ? handleOf(r.code, r.hostId) : "",
+    members: [...r.members.values()].map(({ lastSeen: _l, id, ...m }) => ({ ...m, id: handleOf(r.code, id) })),
     timer: r.timer,
     serverNow: Date.now(),
   };
@@ -91,15 +102,21 @@ export function ensureRoom(code: string, sceneId = "rainy-window") {
   return r;
 }
 
+/** Can one more stream open on this room (without making it)? */
+export const canListen = (code: string) => (rooms.get(code)?.listeners.size ?? 0) < MAX_LISTENERS && listenerCount() < MAX_LISTENERS_ALL;
+
+const listenerCount = () => [...rooms.values()].reduce((n, r) => n + r.listeners.size, 0);
+
 export function subscribe(code: string, l: Listener) {
   const r = ensureRoom(code);
+  if (r.listeners.size >= MAX_LISTENERS || listenerCount() >= MAX_LISTENERS_ALL) throw new Error("rooms-full");
   settle(r);
   r.listeners.add(l);
   l({ type: "snapshot", room: snapshot(r) });
   return () => void r.listeners.delete(l);
 }
 
-export function apply(code: string, a: RoomAction): { ok: true } | { ok: false; error: string } {
+export function apply(code: string, a: RoomAction): { ok: true; handle?: string } | { ok: false; error: string } {
   const r = a.type === "join" ? ensureRoom(code, a.sceneId) : rooms.get(code);
   if (!r) return { ok: false, error: "no-room" };
   const now = Date.now();
@@ -114,7 +131,8 @@ export function apply(code: string, a: RoomAction): { ok: true } | { ok: false; 
       // an empty room that hasn't started takes the lengths of whoever opens it
       if (r.members.size === 1 && a.minutes && r.timer.status === "idle" && r.timer.round === 0) r.timer = freshTimer(r.timer.phase, a.minutes, 0);
       r.emptySince = null;
-      break;
+      broadcast(r);
+      return { ok: true, handle: handleOf(r.code, a.id) };
     }
     case "heartbeat":
       if (!me) return { ok: false, error: "not-member" };
@@ -134,7 +152,7 @@ export function apply(code: string, a: RoomAction): { ok: true } | { ok: false; 
       break;
     case "cheer":
       if (!me) return { ok: false, error: "not-member" };
-      emit(r, { type: "cheer", from: a.id, name: me.name });
+      emit(r, { type: "cheer", from: handleOf(r.code, a.id), name: me.name });
       return { ok: true };
     case "scene":
       if (!me) return { ok: false, error: "not-member" };

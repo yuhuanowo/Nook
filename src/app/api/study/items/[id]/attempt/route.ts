@@ -4,6 +4,7 @@ import { studyUser } from "../../../_auth";
 import { getItem, gradeQuiz, type Answer } from "@/lib/study/items";
 import { requestLang } from "@/i18n/server";
 import { apiMessage, errorText } from "@/i18n/errors";
+import { jsonOr } from "@/lib/http/body";
 
 /** Hand in a quiz ({ answers: { [questionId]: answer } }): graded (short answers by the fast model), kept, mistakes logged. */
 async function handlePOST(req: Request, { params }: RouteContext<"/api/study/items/[id]/attempt">) {
@@ -11,7 +12,7 @@ async function handlePOST(req: Request, { params }: RouteContext<"/api/study/ite
   if (user instanceof Response) return user;
   const lang = await requestLang(req);
   const { id } = await params;
-  const b = (await req.json().catch(() => ({}))) as { answers?: Record<string, Answer> };
+  const b = (await jsonOr(req, {})) as { answers?: Record<string, Answer> };
   if (!b.answers || typeof b.answers !== "object") return Response.json({ error: apiMessage(lang, "study.noAnswers") }, { status: 400 });
   try {
     const graded = await gradeQuiz(user.id, id, b.answers, lang);

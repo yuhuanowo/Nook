@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { ensureAdmin } from "./admin-grant";
 import { openRoom } from "./helpers";
 
 /*
@@ -28,6 +29,7 @@ async function adminPage(browser: Browser, phone = false) {
   const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   await page.goto("/");
+  expect(await ensureAdmin(page, ADMIN, "管理員")).toBe(true);
   expect(await auth(page, ADMIN, "管理員")).toBe(200);
   return page;
 }

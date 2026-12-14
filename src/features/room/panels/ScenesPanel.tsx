@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-
 import { Button, ChoiceCard, Switch } from "@yuhuanowo/yunui";
 import { Shuffle } from "lucide-react";
 import { useRoomUi } from "../store";
@@ -12,7 +10,7 @@ import { FLOW_GRADIENTS, GRADIENT_PREFIX, SOFT_GRADIENTS, type Backdrop } from "
 import { GradientThumb } from "@/features/scene/GradientStage";
 import { shuffleScene } from "@/features/scene/scenePrefs";
 import { MinimalThumb } from "@/features/scene/MinimalThumb";
-import { LOCAL_PREFIX, localName, localSrc, useLocalScenes } from "@/engines/scene/local";
+import { CustomScenes } from "@/features/scenes/CustomScenes";
 import { PanelHeader } from "./PanelHeader";
 import { sceneText } from "@/engines/scene/text";
 import { useTranslations } from "next-intl";
@@ -39,7 +37,7 @@ export function ScenesPanel() {
         }
       />
       <div className="-mr-2 max-h-[min(56vh,520px)] overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)] pr-2 pb-7">
-        <LocalScenes sceneId={sceneId} />
+        <CustomScenes sceneId={sceneId} />
         <GeneratedScenes sceneId={sceneId} />
         <p className="mt-4 mb-2 text-xs text-muted-foreground">{tt("pixel")}</p>
         <div className="grid grid-cols-2 gap-2">
@@ -99,31 +97,6 @@ function GeneratedScenes({ sceneId }: { sceneId: string }) {
       </div>
       <p className="mt-4 mb-2 text-xs text-muted-foreground">{tt("flow")}</p>
       <div className="grid grid-cols-2 gap-2">{FLOW_GRADIENTS.map(card)}</div>
-    </>
-  );
-}
-
-/** Pictures that live only on this computer (public/local-scenes). Never shown on the public site. */
-export function LocalScenes({ sceneId }: { sceneId: string }) {
-  const tt = useTranslations("room.panels.scenes");
-  const { files, load } = useLocalScenes();
-  useEffect(load, [load]);
-  if (files.length === 0) return null;
-  return (
-    <>
-      <p className="mb-2 text-xs text-muted-foreground">{tt("yourPictures")}</p>
-      <div className="mb-4 grid grid-cols-2 gap-2">
-        {files.map((f) => (
-          <ChoiceCard
-            key={f}
-            selected={sceneId === LOCAL_PREFIX + f}
-            onClick={() => useBridge.getState().setScene(LOCAL_PREFIX + f)}
-            // eslint-disable-next-line @next/next/no-img-element
-            media={<img src={localSrc(f)} alt="" loading="lazy" className="aspect-video object-cover [image-rendering:pixelated]" />}
-            title={localName(f, files)}
-          />
-        ))}
-      </div>
     </>
   );
 }

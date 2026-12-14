@@ -9,6 +9,7 @@ import { useRoomPrefs } from "@/features/room/store";
 import { useTimer } from "@/features/timer/store";
 import type { RoomEvent } from "@/lib/rooms/protocol";
 import { clientId, sendRoom, useRoomLive } from "./store";
+import { followRoomScene, sceneForJoin, shareScene } from "./scene-share";
 
 /**
  * Join `code`: SSE down, POST up. Mirrors the shared timer into the local
@@ -19,7 +20,7 @@ export function useRoomConnection(code: string | null) {
   useEffect(() => {
     if (!code) return;
     const live = useRoomLive.getState();
-    live.set({ code, room: null, connected: false });
+    live.set({ code, room: null, me: null, connected: false });
     const id = clientId();
     let focusedMs = 0;
     let lastTick = Date.now();
@@ -27,12 +28,18 @@ export function useRoomConnection(code: string | null) {
     let lastRoomScene: string | null = null;
     let toldAboutScene = false;
 
+    // one join at a time: snapshots keep arriving while the answer (our handle) is on its way
+    let joining: Promise<void> | null = null;
     const join = () =>
-      fetch(`/api/rooms/${code}`, {
+      (joining ??= fetch(`/api/rooms/${code}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ type: "join", id, name: useRoomPrefs.getState().name, sceneId: useBridge.getState().sceneId, minutes: useTimer.getState().minutes }),
-      }).catch(() => {});
+        body: JSON.stringify({ type: "join", id, name: useRoomPrefs.getState().name, sceneId: sceneForJoin(useBridge.getState().sceneId), minutes: useTimer.getState().minutes }),
+      })
+        .then((r) => r.json() as Promise<{ handle?: string }>)
+        .then((j) => void (j.handle && useRoomLive.getState().set({ me: j.handle })))
+        .catch(() => {})
+        .finally(() => void (joining = null)));
 
     const es = new EventSource(`/api/rooms/${code}`);
     es.onopen = () => {
@@ -51,7 +58,7 @@ export function useRoomConnection(code: string | null) {
         return;
       }
       if (e.type === "cheer") {
-        if (e.from !== id) useRoomLive.getState().set({ cheers: { n: (useRoomLive.getState().cheers?.n ?? 0) + 1, name: e.name } });
+        if (e.from !== useRoomLive.getState().me) useRoomLive.getState().set({ cheers: { n: (useRoomLive.getState().cheers?.n ?? 0) + 1, name: e.name } });
         return;
       }
       if (e.type !== "snapshot") return;
@@ -59,7 +66,8 @@ export function useRoomConnection(code: string | null) {
       const skew = room.serverNow - Date.now();
       useRoomLive.getState().set({ room, skew });
       // a sweep may have dropped us (sleeping laptop); rejoin
-      if (!room.members.some((x) => x.id === id)) void join();
+      const me = useRoomLive.getState().me;
+      if (!me || !room.members.some((x) => x.id === me)) void join();
       const t = room.timer;
       useTimer.getState().syncTo({
         roomId: code,
@@ -70,7 +78,7 @@ export function useRoomConnection(code: string | null) {
       // follow the room's place when the host changes it (or when we first arrive)
       if (room.sceneId !== lastRoomScene) {
         lastRoomScene = room.sceneId;
-        if (room.sceneId !== useBridge.getState().sceneId) {
+        if (followRoomScene(room.sceneId, useBridge.getState().sceneId)) {
           applyingRemoteScene = true;
           useBridge.getState().setScene(room.sceneId);
           applyingRemoteScene = false;
@@ -82,8 +90,8 @@ export function useRoomConnection(code: string | null) {
     const offScene = useBridge.subscribe((s, prev) => {
       if (s.sceneId === prev.sceneId || applyingRemoteScene) return;
       const room = useRoomLive.getState().room;
-      if (!room || room.sceneId === s.sceneId) return;
-      if (room.hostId === id) void sendRoom({ type: "scene", sceneId: s.sceneId });
+      if (!room || room.sceneId === s.sceneId || !shareScene(s.sceneId)) return;
+      if (room.hostId === useRoomLive.getState().me) void sendRoom({ type: "scene", sceneId: s.sceneId });
       else if (!toldAboutScene) {
         toldAboutScene = true;
         toast.info(tr("social")("onlyYourView"), tr("social")("sceneByHost"));

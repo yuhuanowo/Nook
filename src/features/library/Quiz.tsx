@@ -9,7 +9,7 @@ import { MarkdownRenderer } from "@yuhuanowo/yunui/content";
 import { exportUrl, getItem, submitQuiz, type Item } from "./items";
 
 /** Text in a question: Markdown with formulas, tight (no paragraph gaps). */
-const rich = (s: string) => <MarkdownRenderer content={s} className="text-sm [&_.katex]:text-[1em] [&>div>div]:mb-0" />;
+const rich = (s: string) => <MarkdownRenderer blockRemoteImages content={s} className="text-sm [&_.katex]:text-[1em] [&>div>div]:mb-0" />;
 
 /** A quiz from the companion: answer it here, it's graded on the server, wrong ones go to 錯題本. */
 export function Quiz({ id, className }: { id: string; className?: string }) {

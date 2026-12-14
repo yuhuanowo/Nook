@@ -16,13 +16,14 @@ describe("who is an admin", () => {
   it("reads NOOK_ADMIN_EMAILS case-insensitively", () => {
     process.env.NOOK_ADMIN_EMAILS = " Boss@Nook.test , second@nook.test,";
     expect(adminEmails()).toEqual(["boss@nook.test", "second@nook.test"]);
-    expect(isAdminUser({ email: "BOSS@nook.test" })).toBe(true);
-    expect(isAdminUser({ email: "someone@nook.test" })).toBe(false);
+    expect(isAdminUser({ email: "BOSS@nook.test", emailVerified: true })).toBe(true);
+    expect(isAdminUser({ email: "someone@nook.test", emailVerified: true })).toBe(false);
   });
   it("the admin role counts too; a ban always wins; nobody signed in isn't one", () => {
     expect(isAdminUser({ email: "x@y.z", role: "admin" })).toBe(true);
     process.env.NOOK_ADMIN_EMAILS = "boss@nook.test";
-    expect(isAdminUser({ email: "boss@nook.test", banned: true })).toBe(false);
+    expect(isAdminUser({ email: "boss@nook.test", emailVerified: true, banned: true })).toBe(false);
+    expect(isAdminUser({ email: "x@y.z", role: "admin", banned: true })).toBe(false);
     expect(isAdminUser(null)).toBe(false);
   });
 });

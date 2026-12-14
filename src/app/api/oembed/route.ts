@@ -2,6 +2,9 @@
  * Title + thumbnail for a pasted music link (YouTube, SoundCloud and Spotify
  * oEmbed don't all allow browser CORS). Only these three hosts are ever fetched.
  */
+import { ipLimit } from "@/lib/http/ip-limit";
+
+const limit = ipLimit(60, 60_000);
 const PROVIDERS: { test: RegExp; endpoint: (u: string) => string }[] = [
   { test: /^https:\/\/(www\.|music\.)?youtube\.com\/|^https:\/\/youtu\.be\//, endpoint: (u) => `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(u.replace("music.youtube.com", "www.youtube.com"))}` },
   { test: /^https:\/\/soundcloud\.com\//, endpoint: (u) => `https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(u)}` },
@@ -9,6 +12,8 @@ const PROVIDERS: { test: RegExp; endpoint: (u: string) => string }[] = [
 ];
 
 export async function GET(req: Request) {
+  const limited = await limit(req);
+  if (limited) return limited;
   const url = new URL(req.url).searchParams.get("url") ?? "";
   const p = PROVIDERS.find((x) => x.test.test(url));
   if (!p || url.length > 500) return Response.json({ error: "unsupported" }, { status: 400 });

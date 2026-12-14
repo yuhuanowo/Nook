@@ -3,6 +3,7 @@ import { audit } from "@/lib/admin/audit";
 import { requireAdmin } from "@/lib/auth/admin";
 import { discover, providerOf } from "@/lib/agent/models";
 import { loadSite, saveSite, type CompanionSite } from "@/lib/agent/site";
+import { jsonOr } from "@/lib/http/body";
 
 /** The companion's site settings, and every chat model Nook's gateway lists (to choose which are open). */
 export async function GET() {
@@ -21,7 +22,7 @@ export async function PATCH(req: Request) {
   await connection();
   const admin = await requireAdmin();
   if (admin instanceof Response) return admin;
-  const b = (await req.json().catch(() => ({}))) as Partial<CompanionSite>;
+  const b = (await jsonOr(req, {})) as Partial<CompanionSite>;
   const patch: Partial<CompanionSite> = {};
   if ("models" in b) patch.models = Array.isArray(b.models) ? b.models.filter((x): x is string => typeof x === "string").slice(0, 500) : null;
   if (typeof b.defaultModel === "string" && b.defaultModel.trim()) patch.defaultModel = b.defaultModel.trim();

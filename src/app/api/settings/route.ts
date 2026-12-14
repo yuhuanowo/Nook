@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getUser } from "@/lib/auth/session";
 import { getServerDb } from "@/lib/db/server";
 import { userSettings } from "@/lib/db/schema";
+import { jsonOr } from "@/lib/http/body";
 
 /**
  * Small per-account settings that should follow you between devices (not the
@@ -33,7 +34,7 @@ export async function PATCH(req: Request) {
   if (!process.env.DATABASE_URL) return Response.json({ error: "disabled" }, { status: 503 });
   const user = await getUser();
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const body = Patch.safeParse(await req.json().catch(() => null));
+  const body = Patch.safeParse(await jsonOr(req, null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
   const next: Record<string, unknown> = { ...(await read(user.id)) };
   for (const [k, v] of Object.entries(body.data)) {

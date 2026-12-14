@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getUser } from "@/lib/auth/session";
 import { findSession } from "@/lib/agent/session";
 import { deleteThread, getMessages, getThread, setTitle } from "@/lib/agent/threads";
+import { jsonOr } from "@/lib/http/body";
 
 /** One conversation: its messages (any device sees the same thread). */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -19,7 +20,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = await getUser().catch(() => null);
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const body = z.object({ title: z.string().min(1).max(60) }).safeParse(await req.json().catch(() => null));
+  const body = z.object({ title: z.string().min(1).max(60) }).safeParse(await jsonOr(req, null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
   await setTitle(user.id, (await ctx.params).id, body.data.title);
   return Response.json({ ok: true });

@@ -11,6 +11,13 @@ patch = fixes, anything may change between 0.x releases).
 
 ## [Unreleased]
 
+### Memory list, remote images (from Nook)
+
+- `MemoryItem` redesigned: the remembered sentence is the primary text, one quiet `text-xs` line under it (`title` · `kind` · `meta`, no pill), and a small ghost forget button (`size-8`, 16px icon) centred on the row, shown on hover/focus for pointer devices and always on touch, danger colour on hover. New `MemoryGroup` (small section label + rows).
+- `toast.undo(message, onUndo, { label, duration })`: a message with an Undo action.
+- `MarkdownRenderer` `blockRemoteImages` (opt-in): only same-origin, `data:` and `blob:` images load; any other becomes a link showing its host. For text written by a model or taken from a page.
+- `ModelManagerCard` `variant="row"`: on phones the control wraps under the text instead of squeezing it.
+
 ### Study library rows (from Nook)
 
 - New `MistakeCard` (`/ai`; grades with the same tinted result boxes as `QuizCard`), `ArtifactKindTile` / `ArtifactKindIcon` and `ArtifactCard` `kind` + `variant="row"` (one mark per note / pack / quiz / source).

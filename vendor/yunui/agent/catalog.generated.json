@@ -13239,20 +13239,100 @@
     },
     {
       "entry": "./ai",
-      "name": "MemoryItem",
+      "name": "MemoryGroup",
       "kind": "component",
       "typeOnly": false,
       "source": "src/ai/memory-list.tsx",
       "declarationFile": "dist/ai.d.ts",
-      "import": "import { MemoryItem } from \"@yuhuanowo/yunui/ai\";",
-      "description": "One thing an assistant remembers about the user: kind, key, value, and a way to forget it.",
+      "import": "import { MemoryGroup } from \"@yuhuanowo/yunui/ai\";",
+      "description": "A small labelled section of `MemoryItem`s, so the kind is said once instead of on every row.",
       "docs": {
         "overview": {
           "path": "site/content/docs/index.mdx",
           "route": "/docs"
         }
       },
-      "signature": "({ kind, title, value, meta, onForget, forgetLabel, className }: MemoryItemProps): React.JSX.Element",
+      "signature": "({ label, children, className }: MemoryGroupProps): React.JSX.Element",
+      "props": "MemoryGroupProps",
+      "propsFields": [
+        {
+          "name": "children",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "label",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "The section label (\"Preferences\", \"Goals\").",
+          "source": "src/ai/memory-list.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "MemoryGroupProps",
+      "kind": "type",
+      "typeOnly": true,
+      "source": "src/ai/memory-list.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import type { MemoryGroupProps } from \"@yuhuanowo/yunui/ai\";",
+      "description": "",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "propsFields": [
+        {
+          "name": "children",
+          "required": false,
+          "type": "React.ReactNode",
+          "description": "",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "className",
+          "required": false,
+          "type": "string | undefined",
+          "description": "",
+          "source": "src/ai/memory-list.tsx"
+        },
+        {
+          "name": "label",
+          "required": true,
+          "type": "React.ReactNode",
+          "description": "The section label (\"Preferences\", \"Goals\").",
+          "source": "src/ai/memory-list.tsx"
+        }
+      ]
+    },
+    {
+      "entry": "./ai",
+      "name": "MemoryItem",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/ai/memory-list.tsx",
+      "declarationFile": "dist/ai.d.ts",
+      "import": "import { MemoryItem } from \"@yuhuanowo/yunui/ai\";",
+      "description": "One thing an assistant remembers about the user: the sentence, one quiet line under it, and a\nsmall button to forget it (shown on hover or focus with a mouse, always on touch screens).",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "({ value, title, kind, meta, onForget, forgetLabel, className }: MemoryItemProps): React.JSX.Element",
       "props": "MemoryItemProps",
       "propsFields": [
         {
@@ -13273,14 +13353,14 @@
           "name": "kind",
           "required": false,
           "type": "React.ReactNode",
-          "description": "What kind of memory (\"Fact\", \"Goal\"): a small badge before the title.",
+          "description": "What kind of memory, as plain text in the quiet line. Prefer grouping rows with `MemoryGroup`.",
           "source": "src/ai/memory-list.tsx"
         },
         {
           "name": "meta",
           "required": false,
           "type": "React.ReactNode",
-          "description": "A muted line under it (a date, progress).",
+          "description": "More for the quiet line (a date, progress).",
           "source": "src/ai/memory-list.tsx"
         },
         {
@@ -13292,16 +13372,16 @@
         },
         {
           "name": "title",
-          "required": true,
+          "required": false,
           "type": "React.ReactNode",
-          "description": "The key or heading line (muted, small).",
+          "description": "A short label for what it is about (\"Study needs\"): first part of the quiet line under the sentence.",
           "source": "src/ai/memory-list.tsx"
         },
         {
           "name": "value",
           "required": true,
           "type": "React.ReactNode",
-          "description": "The remembered content.",
+          "description": "The remembered sentence: the row's primary text.",
           "source": "src/ai/memory-list.tsx"
         }
       ]
@@ -13340,14 +13420,14 @@
           "name": "kind",
           "required": false,
           "type": "React.ReactNode",
-          "description": "What kind of memory (\"Fact\", \"Goal\"): a small badge before the title.",
+          "description": "What kind of memory, as plain text in the quiet line. Prefer grouping rows with `MemoryGroup`.",
           "source": "src/ai/memory-list.tsx"
         },
         {
           "name": "meta",
           "required": false,
           "type": "React.ReactNode",
-          "description": "A muted line under it (a date, progress).",
+          "description": "More for the quiet line (a date, progress).",
           "source": "src/ai/memory-list.tsx"
         },
         {
@@ -13359,16 +13439,16 @@
         },
         {
           "name": "title",
-          "required": true,
+          "required": false,
           "type": "React.ReactNode",
-          "description": "The key or heading line (muted, small).",
+          "description": "A short label for what it is about (\"Study needs\"): first part of the quiet line under the sentence.",
           "source": "src/ai/memory-list.tsx"
         },
         {
           "name": "value",
           "required": true,
           "type": "React.ReactNode",
-          "description": "The remembered content.",
+          "description": "The remembered sentence: the row's primary text.",
           "source": "src/ai/memory-list.tsx"
         }
       ]
@@ -20218,9 +20298,16 @@
           "route": "/docs"
         }
       },
-      "signature": "({ content, className, urlTransform, linkOrigin, onCodeEdit, renderLink, }: MarkdownRendererProps): React.JSX.Element",
+      "signature": "({ content, className, urlTransform, linkOrigin, blockRemoteImages, onCodeEdit, renderLink, }: MarkdownRendererProps): React.JSX.Element",
       "props": "MarkdownRendererProps",
       "propsFields": [
+        {
+          "name": "blockRemoteImages",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "For text a model wrote or that came from a web page: a remote image URL can carry private\ndata in its query string and the browser would fetch it unasked. When true, only same-origin\n(relative, or `linkOrigin` / the page's origin), `data:` and `blob:` images load; any other\nbecomes a plain link showing its host. Default false.",
+          "source": "src/content/markdown-renderer.tsx"
+        },
         {
           "name": "className",
           "required": false,
@@ -20281,6 +20368,13 @@
         }
       },
       "propsFields": [
+        {
+          "name": "blockRemoteImages",
+          "required": false,
+          "type": "boolean | undefined",
+          "description": "For text a model wrote or that came from a web page: a remote image URL can carry private\ndata in its query string and the browser would fetch it unasked. When true, only same-origin\n(relative, or `linkOrigin` / the page's origin), `data:` and `blob:` images load; any other\nbecomes a plain link showing its host. Default false.",
+          "source": "src/content/markdown-renderer.tsx"
+        },
         {
           "name": "className",
           "required": false,

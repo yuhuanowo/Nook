@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { open, seal } from "@/lib/calendar/secret";
-import { checkPublicUrl } from "@/lib/calendar/safe-url";
+import { checkPublicUrl } from "@/lib/net/safe-url";
 import { creds, mask, nookCreds, ownCreds, withCreds, credsEnv } from "./creds";
 import { discover, forgetModels, listModels, defaultModel } from "./models";
 import { canTakeTurn, takeTurn, usageDelta } from "./usage";

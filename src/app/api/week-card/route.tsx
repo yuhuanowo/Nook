@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ipLimit } from "@/lib/http/ip-limit";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 
 /*
@@ -28,7 +29,11 @@ const fmt = (t: Week, min: number) => {
   return h ? (m ? t("hoursMinutes", { h, m }) : t("hours", { h })) : t("minutes", { m });
 };
 
+const limit = ipLimit(30, 60_000);
+
 export async function GET(req: Request) {
+  const limited = await limit(req);
+  if (limited) return limited;
   const t = await getTranslations("api.weekCard");
   const locale = await getLocale();
   const q = new URL(req.url).searchParams;

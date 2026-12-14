@@ -1,4 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+// the guarded fetch (pinning, redirects) has its own tests; here it is the page-reading code that is under test
+const gf = vi.hoisted(() => ({ impl: null as null | ((u: string) => Promise<Response>) }));
+vi.mock("@/lib/net/guarded-fetch", async (orig) => ({ ...(await orig<typeof import("@/lib/net/guarded-fetch")>()), guardedFetch: (u: string) => gf.impl!(u) }));
+import { UrlError } from "@/lib/net/safe-url";
 import { fetchReadable, readableHtml } from "./sources";
 import { searchWeb } from "@/lib/agent/search";
 
@@ -22,23 +27,40 @@ describe("reading a web page", () => {
     expect(r.text).not.toContain("版權所有");
   });
 
-  it("refuses private addresses, also behind a redirect", async () => {
+  it("refuses private addresses before connecting, and what the guarded fetch refuses (a redirect inside)", async () => {
     delete process.env.NOOK_CALDAV_ALLOW_PRIVATE;
+    gf.impl = async () => {
+      throw new Error("must not connect");
+    };
     await expect(fetchReadable("http://example.org/")).rejects.toThrow(/https/);
     await expect(fetchReadable("https://127.0.0.1/admin")).rejects.toThrow(/內部網路/);
-    vi.stubGlobal("fetch", async () => new Response(null, { status: 302, headers: { location: "https://10.0.0.7/secret" } }));
+    await expect(fetchReadable("https://[::ffff:7f00:1]/admin")).rejects.toThrow(/內部網路/);
+    gf.impl = async () => {
+      throw new UrlError("url.private");
+    };
     await expect(fetchReadable("https://93.184.216.34/")).rejects.toThrow(/內部網路/);
   });
 
-  it("reads a public page through a redirect", async () => {
+  it("reads a public page, at the address it ended up at after redirects", async () => {
     delete process.env.NOOK_CALDAV_ALLOW_PRIVATE;
-    let n = 0;
-    vi.stubGlobal("fetch", async () =>
-      n++ === 0 ? new Response(null, { status: 301, headers: { location: "/chain" } }) : new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } }),
-    );
+    gf.impl = async () => {
+      const r = new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
+      Object.defineProperty(r, "url", { value: "https://93.184.216.34/chain" });
+      return r;
+    };
     const r = await fetchReadable("https://93.184.216.34/old");
     expect(r.url).toBe("https://93.184.216.34/chain");
     expect(r.text).toContain("連鎖律");
+  });
+
+  it("gives up on a page that is too big or can't be reached", async () => {
+    delete process.env.NOOK_CALDAV_ALLOW_PRIVATE;
+    gf.impl = async () => new Response("x", { headers: { "content-length": String(10 * 1024 * 1024) } });
+    await expect(fetchReadable("https://93.184.216.34/big")).rejects.toThrow();
+    gf.impl = async () => {
+      throw new TypeError("fetch failed");
+    };
+    await expect(fetchReadable("https://93.184.216.34/down")).rejects.toThrow();
   });
 });
 

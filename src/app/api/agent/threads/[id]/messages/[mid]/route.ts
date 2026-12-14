@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getUser } from "@/lib/auth/session";
 import { patchMessage } from "@/lib/agent/threads";
+import { jsonOr } from "@/lib/http/body";
 
 /** Small changes to a stored message: a step taken back (undo), feedback. */
 const Patch = z.object({
@@ -11,7 +12,7 @@ const Patch = z.object({
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string; mid: string }> }) {
   const user = await getUser().catch(() => null);
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const body = Patch.safeParse(await req.json().catch(() => null));
+  const body = Patch.safeParse(await jsonOr(req, null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
   const { id, mid } = await ctx.params;
   const { getMessages } = await import("@/lib/agent/threads");

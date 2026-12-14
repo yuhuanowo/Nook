@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
-import { checkPublicUrl } from "@/lib/calendar/safe-url";
+import { guardedFetch } from "@/lib/net/guarded-fetch";
+import { checkPublicUrl } from "@/lib/net/safe-url";
 import { apiMessage, errorText } from "@/i18n/errors";
 import type { Lang } from "@/i18n/lang";
 import { seal } from "@/lib/calendar/secret";
@@ -48,7 +49,7 @@ export async function testKey(base: string, key: string, lang: Lang = "zh-TW"): 
   }
   try {
     const c = ownCreds("test", url, key);
-    const r = await fetch(`${c.base}/v1/models?limit=1000`, { headers: anthropicHeaders(c), signal: AbortSignal.timeout(10_000), redirect: "error" });
+    const r = await guardedFetch(`${c.base}/v1/models?limit=1000`, { headers: anthropicHeaders(c), signal: AbortSignal.timeout(10_000), redirect: "error" }, { what: "gateway", maxBytes: 5 * 1024 * 1024 });
     if (r.status === 401 || r.status === 403) return { ok: false, error: apiMessage(lang, "agent.byok.rejected") };
     if (r.status === 404) return { ok: false, error: apiMessage(lang, "agent.byok.noModels") };
     if (!r.ok) return { ok: false, error: apiMessage(lang, "agent.byok.gatewayStatus", { status: r.status }) };

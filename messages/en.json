@@ -26,7 +26,7 @@
       "notSetUp": "{name} (not set up)",
       "failed": "That didn't work. Try again.",
       "unreachable": "Couldn't reach the sign-in service. Try again.",
-      "closed": "Sign-in isn't open on this site yet.",
+      "closed": "Sign-in is turned off on this site.",
       "noAccount": "No account yet?",
       "haveAccount": "Already have an account?",
       "toSignUp": "Sign up",
@@ -42,7 +42,7 @@
     },
     "pane": {
       "loading": "Loading account",
-      "closedTitle": "Accounts aren't open yet",
+      "closedTitle": "Accounts are turned off",
       "closedDesc": "You don't need to sign in. Tasks, history and settings stay on this device until you switch browsers or clear its data.",
       "thisAccount": "This account",
       "pitch": "Sign in to sync tasks and history across devices, add friends and join study groups.",
@@ -51,7 +51,7 @@
       "yourNameFooter": "People studying with you see this name.",
       "danger": "Can't be undone",
       "wipe": "Clear this device",
-      "wipeDesc": "Deletes tasks, history, settings, alarms, music and the Spotify link on this device. If you've signed in, your cloud copy stays.",
+      "wipeDesc": "Tasks, records, settings, alarms, music and the Spotify link are deleted; language and site notices are kept. If you signed in, the copy in your account stays.",
       "wipeSure": "Confirm clearing this device",
       "wipeConfirm": "Yes, delete everything",
       "wipeButton": "Clear",
@@ -97,7 +97,14 @@
       "deleteConfirm": "Yes, delete",
       "deleteButton": "Delete",
       "devicesAll": "Show all ({n})",
-      "devicesFewer": "Show fewer"
+      "devicesFewer": "Show fewer",
+      "signOutUnsavedTitle": "Changes not saved to your account",
+      "signOutUnsaved": "{n, plural, one {# change isn't} other {# changes aren't}} saved to your account yet (the server can't be reached). Signing out now discards them.",
+      "signOutDiscard": "Discard and sign out",
+      "signOutKeep": "Stay signed in",
+      "signOutFailed": "Couldn't sign out",
+      "signOutFailedDesc": "Connect to the internet and try again.",
+      "signOutHint": "Signing out clears personal data from this device. Language and site notices are kept."
     }
   },
   "palette": {
@@ -450,8 +457,66 @@
         "flow": "Flowing",
         "motion": "Motion",
         "motionLabel": "Animate generated backdrops",
-        "yourPictures": "Your pictures (only on this computer, never online)",
-        "weatherSettings": "Weather settings"
+        "weatherSettings": "Weather settings",
+        "mine": {
+          "title": "Your scenes",
+          "count": "{n} of {max}",
+          "where": {
+            "device": "Only on this device. Sign in to keep them with your account.",
+            "account": "Kept with your account. This device keeps a copy.",
+            "syncing": "Syncing with your account…",
+            "waiting": "Saved on this device. They will go to your account when it can be reached.",
+            "full": "{n, plural, one {# scene} other {# scenes}} couldn't be added to your account because it is full. They stay on this device."
+          },
+          "add": "Add a picture",
+          "addHint": "or drop or paste one",
+          "accept": "JPEG, PNG, WebP, AVIF, GIF, MP4 or WebM, up to {max} MB each",
+          "adding": "Adding…",
+          "added": "Added “{name}”",
+          "dismiss": "Dismiss",
+          "edit": "Edit “{name}”",
+          "animated": "Moving picture",
+          "errors": {
+            "type": "“{name}” isn't a picture or video Nook can use. Choose JPEG, PNG, WebP, AVIF, GIF, MP4 or WebM.",
+            "svg": "“{name}” is an SVG, which isn't accepted. Export it as PNG or WebP first.",
+            "tooBig": "“{name}” is {size} MB. The limit is {max} MB for one file.",
+            "tooMany": "You already have {max} scenes. Delete one to add another.",
+            "quota": "“{name}” would take you past {max} MB in total. Delete a scene to make room.",
+            "decode": "“{name}” couldn't be opened. It may be damaged, or this browser can't read that format.",
+            "storage": "This browser couldn't save “{name}”. Its storage may be full or blocked.",
+            "server": "“{name}” couldn't be saved."
+          },
+          "editor": {
+            "title": "Edit scene",
+            "name": "Name",
+            "focus": "Keep this part in view",
+            "focusHint": "On a narrow screen the picture is cropped. Drag the dot, or pick a spot, to keep it visible.",
+            "focusGrid": "Spot to keep in view",
+            "cells": [
+              "Top left",
+              "Top",
+              "Top right",
+              "Left",
+              "Centre",
+              "Right",
+              "Bottom left",
+              "Bottom",
+              "Bottom right"
+            ],
+            "pixel": "Pixel-art scaling",
+            "pixelHint": "Keep hard edges when the picture is enlarged.",
+            "dim": "Dimming",
+            "dimHint": "Darkens the whole picture so the clock reads better.",
+            "dimValue": "{n}%",
+            "delete": "Delete scene",
+            "deleteTitle": "Delete “{name}”?",
+            "deleteBody": "It will be removed from this device{account, select, true { and from your account} other {}}. This can't be undone.",
+            "deleteConfirm": "Delete",
+            "cancel": "Cancel",
+            "done": "Done"
+          },
+          "hostQuiet": "Your own picture isn't shared with the room. Everyone else keeps the scene they have."
+        }
       },
       "sounds": {
         "title": "Sounds",
@@ -556,7 +621,7 @@
     "remove": "Remove",
     "badClientId": "A Client ID is 32 letters and numbers",
     "savedClientId": "Client ID saved",
-    "ownAppBefore": "This site doesn't have its own Spotify app yet, so use yours: create one at developer.spotify.com/dashboard (with Web API and Web Playback SDK), set the Redirect URI to",
+    "ownAppBefore": "This site has no Spotify app configured, so use yours: create one at developer.spotify.com/dashboard (with Web API and Web Playback SDK), set the Redirect URI to",
     "ownAppAfter": ", then paste the Client ID here.",
     "save": "Save",
     "cal": {
@@ -624,9 +689,9 @@
       "oldNookDeleted": "Deleted the “窩 Nook” calendar",
       "deleteFailed": "Couldn't delete it",
       "deleteIt": "Delete it",
-      "footerNoGoogleUser": " Google Calendar isn't set up on this site yet."
+      "footerNoGoogleUser": " Google Calendar isn't set up on this site."
     },
-    "notSetUp": "Not set up on this site yet"
+    "notSetUp": "Not set up on this site"
   },
   "settings": {
     "title": "Settings",
@@ -668,8 +733,7 @@
         "desc": "Nook works without an account. Sign in to sync tasks and history across devices."
       },
       "about": {
-        "label": "About",
-        "desc": "Free, with no ads."
+        "label": "About"
       }
     },
     "scene": {
@@ -861,20 +925,19 @@
       "reminders": "Reminders"
     },
     "about": {
-      "what": "A free place to study online",
-      "whatHint": "No ads, and your data isn't sold. Works without an account; your data stays on this device.",
       "shortcuts": "Keyboard shortcuts",
       "shortcutsHint": "Or press ?",
       "allShortcuts": "Show all shortcuts",
       "credits": "Credits",
-      "creditsFooter": "Work by 1041uuu is used with the artist's permission (non-commercial, with credit).",
       "brand": "Nook",
-      "by": ", {author}",
       "radio": "Radio",
       "radioDesc": "Lofi Girl (YouTube embed)",
       "shaders": "Generated backgrounds",
-      "byPermission": "Used with the artist's permission (non-commercial, credited)",
-      "shadersBy": "Powered by Paper Shaders"
+      "summary": "A study room in the browser: clock, focus timer, tasks, scenes and music, with a study companion.",
+      "source": "Source code",
+      "docs": "Documentation",
+      "issues": "Report an issue",
+      "version": "Version"
     }
   },
   "common": {
@@ -1767,13 +1830,7 @@
         "note": "Flows in your accent colour"
       }
     },
-    "credit": {
-      "license": "Used with the artist's permission (non-commercial, credit required)"
-    },
     "minimal": "Minimal",
-    "local": {
-      "numbered": "Picture {n}"
-    },
     "aria": "Scene: {name}",
     "spot": {
       "toggle": "{label} on or off",
@@ -1821,6 +1878,9 @@
       "notFound": "Nothing found. Try another spelling.",
       "joiner": ", ",
       "attribution": "Source: Central Weather Administration (CWA), Taiwan, open data"
+    },
+    "custom": {
+      "fallback": "My scene"
     }
   },
   "mixer": {
@@ -2549,8 +2609,8 @@
         "timeout": "Timed out",
         "unreachable": "Can't reach it",
         "noImage": "No image came back",
-        "imageNotWired": "Image generation isn't connected yet ({status})",
-        "noProvider": "This endpoint has no provider connected on the gateway yet"
+        "imageNotWired": "Image generation isn't connected ({status})",
+        "noProvider": "No provider is connected for this endpoint on the gateway"
       },
       "fallback": {
         "vision": "Local reading (Tesseract)"
@@ -2566,6 +2626,15 @@
       "groupNotFound": "Couldn't find this group",
       "fileNotFound": "Couldn't find this file",
       "fileContentGone": "This file's content is gone, so it can't be read again"
+    },
+    "tooLarge": "That is too large to send.",
+    "tooMany": "Too many requests. Try again in a little while.",
+    "crossOrigin": "This request came from another site, so it was refused.",
+    "auth": {
+      "registrationClosed": "Sign-ups are closed right now.",
+      "emailLoginClosed": "Email sign-in is turned off right now.",
+      "adminEmailReserved": "This email address is reserved. Sign in with your Google, GitHub or school account instead.",
+      "banned": "This account has been suspended. If you think that is a mistake, contact the site owner."
     }
   },
   "companion": {
@@ -3032,8 +3101,8 @@
       "useLabel": "Use your own key",
       "change": "Change key",
       "remove": "Remove",
-      "gateway": "Gateway URL (compatible with the Anthropic Messages API)",
-      "gatewayPlaceholder": "https://api.anthropic.com (leave blank to use this)",
+      "gateway": "Gateway URL (Anthropic Messages API compatible; blank uses Anthropic's)",
+      "gatewayPlaceholder": "https://api.anthropic.com",
       "keyLabel": "API key",
       "keyLabelHas": "API key (leave blank to keep {masked})",
       "connected": "Connected. {count, plural, one {# chat model} other {# chat models}} found.",
@@ -3171,7 +3240,14 @@
         "followups": "Follow-ups it promised",
         "promised": "Promised",
         "episodes": "Past conversations",
-        "deleteEpisode": "Delete the record from {day}"
+        "deleteEpisode": "Delete the record from {day}",
+        "plan": "Study plan",
+        "planUntil": "Until {until}",
+        "forgotten": "Forgot \"{key}\"",
+        "forgottenAll": "Forgot everything",
+        "planDeleted": "Plan deleted",
+        "episodeDeleted": "Deleted the record from {day}",
+        "undo": "Undo"
       }
     },
     "usage": {
@@ -3540,7 +3616,7 @@
     "statusSemantic": "Meaning search",
     "statusSemanticTitle": "Search finds passages by meaning, not only by the words you type",
     "statusKeyword": "Keyword search",
-    "statusKeywordTitle": "Search matches the words you type. Meaning search isn't available on this site yet.",
+    "statusKeywordTitle": "Search matches the words you type; it doesn't search by meaning.",
     "statusOcrModel": "Scans read by {model}",
     "statusOcrLocal": "Scans read on the server",
     "statusOcrModelTitle": "Scanned files and photos are read by {model}",

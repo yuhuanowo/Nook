@@ -2,6 +2,8 @@
 
 import { useBridge } from "@/engines/bridge/store";
 import { getSpriteScene, sceneName } from "@/engines/scene/sprite/scenes";
+import { listCustomNames } from "@/lib/scenes/registry";
+import { customSceneId } from "@/lib/scenes/types";
 import { useAlarms } from "@/features/alarms/store";
 import { applyMix } from "@/features/mixer/actions";
 import { useRoomPrefs, type Mode } from "@/features/room/store";
@@ -144,6 +146,8 @@ const TOOLS: Record<keyof typeof PAGE_TOOLS, Run> = {
       ok: true,
       result: {
         scene: { id: b.sceneId, name: sceneName(b.sceneId) },
+        // the person's own pictures: pick one by name or id with set_scene
+        customScenes: listCustomNames().map((n) => ({ id: customSceneId(n.id), name: n.name })),
         sounds: b.mix,
         soundOn: b.soundOn,
         page: useRoomPrefs.getState().mode,
@@ -241,8 +245,12 @@ const TOOLS: Record<keyof typeof PAGE_TOOLS, Run> = {
   },
   async set_scene(input: { sceneId: string }) {
     const before = useBridge.getState().sceneId;
-    useBridge.getState().setScene(input.sceneId);
-    return { ok: true, result: { sceneId: input.sceneId }, summary: pt("page.sceneChanged", { name: getSpriteScene(input.sceneId).name }), undo: { kind: "scene", sceneId: before } };
+    // one of the person's own scenes, by id or by the name they gave it
+    const want = input.sceneId.trim().toLowerCase();
+    const own = listCustomNames().find((n) => customSceneId(n.id) === input.sceneId || n.id === input.sceneId || n.name.toLowerCase() === want);
+    const id = own ? customSceneId(own.id) : input.sceneId;
+    useBridge.getState().setScene(id);
+    return { ok: true, result: { sceneId: id }, summary: pt("page.sceneChanged", { name: own ? own.name : getSpriteScene(id).name }), undo: { kind: "scene", sceneId: before } };
   },
   async add_exam(input: { name: string; day: string; time?: string; subject?: string }) {
     const at = new Date(`${input.day}T${input.time ?? "09:00"}:00`).getTime();

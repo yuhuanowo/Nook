@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
-import { checkPublicUrl } from "@/lib/calendar/safe-url";
+import { guardedFetch, TooBigError } from "@/lib/net/guarded-fetch";
+import { checkPublicUrl, UrlError } from "@/lib/net/safe-url";
 import { getServerDb } from "@/lib/db/server";
 import { studyChunks, studySources } from "@/lib/db/schema";
 import { zhTwWikiTitles } from "@/lib/agent/search";
@@ -30,25 +31,26 @@ export class SourceError extends StudyError {}
 
 /** Fetch a page and keep its readable text (articles via Readability; PDFs via the text layer). */
 export async function fetchReadable(raw: string): Promise<{ url: string; title: string; text: string }> {
-  let url = await checkPublicUrl(raw, "page");
-  let r: Response | null = null;
-  for (let hop = 0; hop < 4; hop++) {
-    r = await fetch(url, { redirect: "manual", headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml,application/pdf,text/plain;q=0.8" }, signal: AbortSignal.timeout(15_000) }).catch(
-      () => null,
-    );
-    if (!r) throw new SourceError(code("pageUnreachable"), "連不上這個網頁"); // i18n: keep (the model reads it)
-    if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
-      // every hop goes through the guard again (a public page must not bounce us inside)
-      url = await checkPublicUrl(new URL(r.headers.get("location")!, url).href, "page");
-      continue;
-    }
-    break;
-  }
-  if (!r || !r.ok) throw new SourceError(code("pageStatus", { status: r?.status ?? 0 }), `網頁回 ${r?.status ?? "錯誤"}`); // i18n: keep (the model reads it)
+  const url0 = await checkPublicUrl(raw, "page");
+  // the guarded fetch pins each connection to the address it checked and re-checks every redirect
+  const r = await guardedFetch(
+    url0,
+    { headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml,application/pdf,text/plain;q=0.8" }, signal: AbortSignal.timeout(15_000) },
+    { what: "page", maxBytes: MAX_BYTES, maxRedirects: 3 },
+  ).catch((e) => {
+    if (e instanceof UrlError) throw e;
+    return null;
+  });
+  if (!r) throw new SourceError(code("pageUnreachable"), "連不上這個網頁"); // i18n: keep (the model reads it)
+  const url = r.url || url0;
+  if (!r.ok) throw new SourceError(code("pageStatus", { status: r.status }), `網頁回 ${r.status}`); // i18n: keep (the model reads it)
   const len = Number(r.headers.get("content-length") || 0);
   if (len > MAX_BYTES) throw new SourceError(code("pageTooBig"), "網頁太大了"); // i18n: keep (the model reads it)
   const type = r.headers.get("content-type") ?? "";
-  const buf = Buffer.from(await r.arrayBuffer());
+  const buf = await r.arrayBuffer().then(Buffer.from, (e) => {
+    if (e instanceof TooBigError) throw new SourceError(code("pageTooBig"), "網頁太大了"); // i18n: keep (the model reads it)
+    throw new SourceError(code("pageUnreachable"), "連不上這個網頁"); // i18n: keep (the model reads it)
+  });
   if (buf.length > MAX_BYTES) throw new SourceError(code("pageTooBig"), "網頁太大了"); // i18n: keep (the model reads it)
   if (type.includes("pdf")) {
     const { readPdf } = await import("./extract");

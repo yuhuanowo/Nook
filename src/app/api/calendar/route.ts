@@ -10,7 +10,8 @@ import { CALDAV_PRESETS, listCalDavCalendars, makeNookCalendar } from "@/lib/cal
 import { deleteGoogleCalendar, listGoogleCalendars } from "@/lib/calendar/google";
 import { adapterFor, googleToken } from "@/lib/calendar/run";
 import { seal } from "@/lib/calendar/secret";
-import { checkCalDavUrl } from "@/lib/calendar/safe-url";
+import { jsonOr } from "@/lib/http/body";
+import { checkCalDavUrl } from "@/lib/net/safe-url";
 import { CalendarAuthError, CalendarError } from "@/lib/calendar/adapter";
 import { requestLang } from "@/i18n/server";
 import { apiMessage, errorText } from "@/i18n/errors";
@@ -61,7 +62,7 @@ const Body = z.discriminatedUnion("action", [
 export async function POST(req: Request) {
   const user = await getUser();
   if (!user) return await unauthorized();
-  const parsed = Body.safeParse(await req.json().catch(() => null));
+  const parsed = Body.safeParse(await jsonOr(req, null, 32 * 1024));
   if (!parsed.success) return fail(new CalendarError("invalidBody"));
   const b = parsed.data;
   const db = getServerDb();

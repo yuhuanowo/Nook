@@ -1,12 +1,20 @@
-import { apply, getRoom, subscribe } from "@/lib/rooms/hub";
+import { apply, canListen, getRoom, subscribe } from "@/lib/rooms/hub";
 import { RoomAction, RoomCode, type RoomEvent } from "@/lib/rooms/protocol";
 import { requestLang } from "@/i18n/server";
 import { apiMessage } from "@/i18n/errors";
+import { jsonOr } from "@/lib/http/body";
+import { ipLimit } from "@/lib/http/ip-limit";
+
+const openStream = ipLimit(60, 60_000);
+const joining = ipLimit(60, 60_000);
 
 /** GET → Server-Sent Events: a snapshot on connect, then every change. */
 export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) {
   const { code } = await ctx.params;
   if (!RoomCode.safeParse(code).success) return new Response("bad code", { status: 400 });
+  const limited = await openStream(req);
+  if (limited) return limited;
+  if (!canListen(code)) return Response.json({ error: "rooms-full", message: apiMessage(await requestLang(), "roomsFull") }, { status: 503 });
   // joining a room that doesn't exist yet makes it; a full server says so instead of a broken stream
   if (!getRoom(code)) {
     try {
@@ -53,8 +61,12 @@ export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) 
 export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">) {
   const { code } = await ctx.params;
   if (!RoomCode.safeParse(code).success) return Response.json({ error: "bad-code" }, { status: 400 });
-  const body = RoomAction.safeParse(await req.json().catch(() => null));
+  const body = RoomAction.safeParse(await jsonOr(req, null));
   if (!body.success) return Response.json({ error: "bad-action" }, { status: 400 });
+  if (body.data.type === "join") {
+    const limited = await joining(req);
+    if (limited) return limited;
+  }
   let r: ReturnType<typeof apply>;
   try {
     r = apply(code, body.data);

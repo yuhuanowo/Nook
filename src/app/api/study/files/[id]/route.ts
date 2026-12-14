@@ -4,6 +4,7 @@ import { requestLang } from "@/i18n/server";
 import { apiMessage } from "@/i18n/errors";
 import { localizeFile } from "@/lib/study/codes";
 import { libraryText } from "../../_errors";
+import { jsonOr } from "@/lib/http/body";
 
 /** One file; with ?from=&to= also its text for those pages. */
 export async function GET(req: Request, { params }: RouteContext<"/api/study/files/[id]">) {
@@ -29,7 +30,7 @@ export async function PATCH(req: Request, { params }: RouteContext<"/api/study/f
   const user = await studyUser();
   if (user instanceof Response) return user;
   const { id } = await params;
-  const body = (await req.json().catch(() => ({}))) as { subjectId?: string | null };
+  const body = (await jsonOr(req, {})) as { subjectId?: string | null };
   await moveFile(user.id, id, body.subjectId || null);
   const moved = await getFile(user.id, id);
   return Response.json({ file: moved ? localizeFile(await requestLang(req), moved) : moved });

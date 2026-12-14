@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { credsEnv } from "./creds";
+import { allowedEnv } from "./env-allow";
 import { fastModel } from "./fast";
 import { defaultModel } from "./models";
 
@@ -28,12 +29,12 @@ export function agentDirs() {
 /** The Nook study-skills plugin (skills/ = /計畫 /拆任務 /考我 /解釋 /回顧). */
 export const pluginDir = () => process.env.NOOK_AGENT_PLUGIN_DIR || path.join(process.cwd(), "agent-plugin");
 
-/** The CLI's environment: the server's (keys, gateway) plus what keeps it contained and on the right models. */
+/** The CLI's environment: an allowlist of the server's (see env-allow.ts: gateway and keys, no database or auth secrets) plus what keeps it contained and on the right models. */
 export function agentEnv(): Record<string, string | undefined> {
   const { config } = agentDirs();
   const fast = fastModel();
   return {
-    ...process.env,
+    ...allowedEnv(),
     CLAUDE_CONFIG_DIR: config,
     // only Nook's own subagents (規劃師, 家教, 記憶整理), not the coding agents
     CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS: "1",

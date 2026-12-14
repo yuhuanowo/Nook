@@ -136,4 +136,4 @@ export {
 export { ArtifactCard, ArtifactKindIcon, ArtifactKindTile, MistakeCard, QuizCard, type ArtifactCardProps, type ArtifactKind, type MistakeCardProps, type MistakeCardLabels, type QuizAnswer, type QuizCardLabels, type QuizCardProps, type QuizQuestionView, type QuizResultItem } from "./quiz-card";
 
 export { ModelUsageRow, type ModelUsageRowProps, type ModelUsageRowLabels } from "./model-usage-row";
-export { MemoryItem, MemoryList, type MemoryItemProps, type MemoryListProps } from "./memory-list";
+export { MemoryGroup, MemoryItem, MemoryList, type MemoryGroupProps, type MemoryItemProps, type MemoryListProps } from "./memory-list";

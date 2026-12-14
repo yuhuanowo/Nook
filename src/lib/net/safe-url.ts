@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { isPublicIp } from "./ip";
 import { apiMessage } from "@/i18n/errors";
 
 /**
@@ -19,26 +20,20 @@ export class UrlError extends Error {
 /** Whose address is being checked, for the https message (the noun in the catalogue). */
 export type UrlWhat = "server" | "gateway" | "page";
 
+/** Whether private and loopback targets are allowed (development, a Radicale on the same box). */
+export const allowPrivate = () => process.env.NOOK_CALDAV_ALLOW_PRIVATE === "1";
+
 /**
- * A CalDAV server URL is typed by the user and fetched by our server, so it must
- * not reach inside our network (SSRF): https only, and the host must not resolve
- * to a private, loopback or link-local address. NOOK_CALDAV_ALLOW_PRIVATE=1
- * (development, self-hosted Radicale on the same box) lifts both rules.
+ * The addresses a host name stands for, all of them public (throws url.private if any is not, so a
+ * name can't mix a public and an internal record). Empty when it doesn't resolve.
  */
-const PRIVATE = [
-  /^10\./,
-  /^127\./,
-  /^0\./,
-  /^169\.254\./,
-  /^192\.168\./,
-  /^172\.(1[6-9]|2\d|3[01])\./,
-  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
-  /^::1$/,
-  /^::$/,
-  /^f[cd][0-9a-f]{2}:/i,
-  /^fe[89ab][0-9a-f]:/i,
-  /^::ffff:(10|127|169\.254|192\.168)\./i,
-];
+export async function resolvePublic(hostname: string): Promise<{ address: string; family: 4 | 6 }[]> {
+  const host = hostname.replace(/^\[|\]$/g, "");
+  const lit = isIP(host);
+  const found = lit ? [{ address: host, family: lit as 4 | 6 }] : ((await lookup(host, { all: true }).catch(() => [])) as { address: string; family: 4 | 6 }[]);
+  if (found.some((a) => !isPublicIp(a.address))) throw new UrlError("url.private");
+  return found;
+}
 
 /**
  * The same guard for any server a person types in (a CalDAV server, their own model gateway, a web page):
@@ -59,14 +54,12 @@ async function checkUrl(raw: string, what: UrlWhat | "calendar"): Promise<string
   } catch {
     throw new UrlError("url.badFormat");
   }
-  const allowPrivate = process.env.NOOK_CALDAV_ALLOW_PRIVATE === "1";
-  if (u.protocol !== "https:" && !(allowPrivate && u.protocol === "http:")) throw new UrlError(`url.httpsOnly.${what}`);
+  const lax = allowPrivate();
+  if (u.protocol !== "https:" && !(lax && u.protocol === "http:")) throw new UrlError(`url.httpsOnly.${what}`);
   if (u.username || u.password) throw new UrlError("url.credentials");
-  if (!allowPrivate) {
-    const host = u.hostname.replace(/^\[|\]$/g, "");
-    const addrs = isIP(host) ? [host] : (await lookup(host, { all: true }).catch(() => [])).map((a) => a.address);
+  if (!lax) {
+    const addrs = await resolvePublic(u.hostname);
     if (!addrs.length) throw new UrlError("url.notFound");
-    if (addrs.some((a) => PRIVATE.some((r) => r.test(a)))) throw new UrlError("url.private");
   }
   return u.href;
 }

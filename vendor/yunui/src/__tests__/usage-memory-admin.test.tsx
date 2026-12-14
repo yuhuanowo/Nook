@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { MemoryItem, MemoryList } from "../ai/memory-list";
+import { MemoryGroup, MemoryItem, MemoryList } from "../ai/memory-list";
 import { ModelManagerCard } from "../ai/model-manager-card";
 import { ModelUsageRow } from "../ai/model-usage-row";
 import { formatCostUsd, formatTokenCount } from "../chat/generation-stats";
@@ -70,7 +70,7 @@ describe("QuotaRow", () => {
 });
 
 describe("MemoryList / MemoryItem", () => {
-  it("lists items with a kind badge and forgets one", () => {
+  it("shows the sentence first, one quiet line under it, and forgets one", () => {
     const forget = vi.fn();
     render(
       <MemoryList ariaLabel="Memories" empty="Nothing yet">
@@ -78,15 +78,34 @@ describe("MemoryList / MemoryItem", () => {
       </MemoryList>,
     );
     expect(screen.getByRole("list", { name: "Memories" })).toBeInTheDocument();
-    expect(screen.getByText("Fact")).toBeInTheDocument();
+    const row = screen.getByText("EE").closest('[data-yunui="memory-item"]')!;
+    expect(row.querySelector("p")!.textContent).toBe("Fact · major");
+    // no pill: the kind is plain text
+    expect(row.querySelector(".rounded-full")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Forget major" }));
     expect(forget).toHaveBeenCalledOnce();
   });
-  it("shows the empty line without items, and a default forget label", () => {
-    const { rerender } = render(<MemoryList empty="Nothing yet" />);
+  it("the forget button is small, and revealed on hover only for pointer devices", () => {
+    render(<MemoryItem title="t" value="v" onForget={() => {}} />);
+    const b = screen.getByRole("button", { name: "Forget" });
+    expect(b.className).toContain("size-8");
+    expect(b.className).toContain("[@media(hover:hover)]:opacity-0");
+    expect(b.className).toContain("group-focus-within/memory:opacity-100");
+  });
+  it("omits the quiet line when there is nothing for it, and the empty line shows without items", () => {
+    const { container, rerender } = render(<MemoryItem value="v" />);
+    expect(container.querySelector("p")).toBeNull();
+    rerender(<MemoryList empty="Nothing yet" />);
     expect(screen.getByText("Nothing yet")).toBeInTheDocument();
-    rerender(<MemoryItem title="t" value="v" onForget={() => {}} />);
-    expect(screen.getByRole("button", { name: "Forget" })).toBeInTheDocument();
+  });
+  it("a group names its section once", () => {
+    render(
+      <MemoryGroup label="Goals">
+        <MemoryItem key="g" value="Pass calculus" />
+      </MemoryGroup>,
+    );
+    expect(screen.getByRole("region", { name: "Goals" })).toBeInTheDocument();
+    expect(screen.getByText("Pass calculus")).toBeInTheDocument();
   });
 });
 
@@ -95,6 +114,8 @@ describe("ModelManagerCard row variant", () => {
     const { container } = render(<ModelManagerCard variant="row" name="Claude" ids={<span>claude-x</span>} nameBadges={<span>default</span>} capabilities={{ value: <span data-testid="cap" /> }} selectSlot={<button type="button">open</button>} fields={[{ label: "L", value: "hidden" }]} />);
     expect(container.querySelector('[data-yunui="model-manager-row"]')).not.toBeNull();
     expect(container.querySelector(".card")).toBeNull();
+    // on a phone the control wraps under the text instead of squeezing it
+    expect(container.querySelector('[data-yunui="model-manager-row"]')!.className).toContain("max-sm:flex-wrap");
     expect(screen.getByTestId("cap")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "open" })).toBeInTheDocument();
     expect(screen.queryByText("hidden")).not.toBeInTheDocument();

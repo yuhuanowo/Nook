@@ -35,6 +35,18 @@ export function placeName(body: unknown): string | null {
   return /[぀-鿿]/.test(parts.join("")) ? parts.join("") : parts.join(" ");
 }
 
+/** Nominatim asks apps to identify themselves: this deployment's own address when it has one, a generic name otherwise. */
+export function userAgent(env: Record<string, string | undefined> = process.env): string {
+  const own = env.BETTER_AUTH_URL || env.NEXT_PUBLIC_APP_URL;
+  try {
+    const u = own ? new URL(own) : null;
+    if (u && !/^(localhost|127\.|\[::1\])/.test(u.hostname)) return `Nook study room (${u.origin})`;
+  } catch {
+    /* not a URL: generic */
+  }
+  return "Nook study room (self-hosted)";
+}
+
 /**
  * Reverse geocoding through OpenStreetMap's Nominatim, from the server, cached per
  * ~1 km cell for a week (their usage policy: identify the app, stay light, cache).
@@ -49,7 +61,7 @@ async function cached(lat: number, lon: number): Promise<string | null> {
   cacheTag("geo", `geo:${lat},${lon}`);
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&accept-language=zh-TW,zh,en`, {
-      headers: { "user-agent": "Nook study room (https://study.yuhuanstudio.com)" },
+      headers: { "user-agent": userAgent() },
       signal: AbortSignal.timeout(8000),
     });
     return r.ok ? placeName(await r.json()) : null;

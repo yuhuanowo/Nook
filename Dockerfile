@@ -19,7 +19,8 @@ RUN --mount=type=cache,id=nook-pnpm-store,target=/pnpm/store \
 
 # ---------- builder: produce .next/standalone ----------
 FROM base AS builder
-ARG NEXT_PUBLIC_APP_URL=https://study.yuhuanstudio.com
+# the public address of the site (inlined at build time): pass your own, e.g. --build-arg NEXT_PUBLIC_APP_URL=https://nook.example.com
+ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
 ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
 # public (not a secret): the site's Spotify app; empty = each listener pastes their own Client ID
 ARG NEXT_PUBLIC_SPOTIFY_CLIENT_ID=
@@ -47,6 +48,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # the server applies these on start (src/instrumentation.ts), so a deploy needs no migration step
 COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
+# `node scripts/grant-admin.mjs <email>` in the container (needs the `postgres` package, which the standalone build ships)
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/grant-admin.mjs ./scripts/grant-admin.mjs
 # the companion's study skills (loaded by the Agent SDK as a local plugin)
 COPY --from=builder --chown=nextjs:nodejs /app/agent-plugin ./agent-plugin
 

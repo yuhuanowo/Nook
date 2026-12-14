@@ -6,7 +6,8 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import type { SyncPull, SyncPush, SyncTable } from "./types";
 import { lwwMerge } from "./sync-core";
-import { forgetStateSync, syncState, watchState } from "./state-sync";
+import { dirtyStateCount, forgetStateSync, syncState, watchState } from "./state-sync";
+import { adoptAccount, getOwner, setOwner } from "./owner";
 
 const CURSOR_KEY = "nook.sync.cursor";
 const CLAIMED_KEY = "nook.sync.claimed";
@@ -21,16 +22,18 @@ type AnyTable = {
   toCollection(): { modify(fn: (r: Row) => void): Promise<number> };
 };
 
-const readCursor = () => {
+/** The cursor belongs to the account it was fetched for: another owner's position is worthless (and unsafe). */
+const readCursor = (owner: string) => {
   try {
-    return Number(localStorage.getItem(CURSOR_KEY)) || 0;
+    const c = JSON.parse(localStorage.getItem(CURSOR_KEY) ?? "null") as { o?: string; n?: number } | null;
+    return c?.o === owner ? Number(c.n) || 0 : 0;
   } catch {
     return 0;
   }
 };
-const writeCursor = (n: number) => {
+const writeCursor = (owner: string, n: number) => {
   try {
-    localStorage.setItem(CURSOR_KEY, String(n));
+    localStorage.setItem(CURSOR_KEY, JSON.stringify({ o: owner, n }));
   } catch {}
 };
 
@@ -48,7 +51,8 @@ export async function claimLocalRows(userId: string) {
     const table = db[name] as unknown as AnyTable;
     const ids: string[] = [];
     await table.toCollection().modify((r) => {
-      if (r.userId == null) {
+      // signed-out rows, and rows left by an account that was deleted here
+      if (r.userId !== userId) {
         r.userId = userId;
         r.updatedAt = Math.max(r.updatedAt, now);
         ids.push(r.id);
@@ -82,6 +86,8 @@ export function syncNow(userId: string): Promise<void> {
 }
 
 async function run(userId: string) {
+  // never upload one owner's rows or room under another account
+  if (getOwner() !== userId) throw new Error("this device's data belongs to someone else");
   const { getDb } = await import("./local");
   const db = getDb();
   await claimLocalRows(userId);
@@ -95,7 +101,7 @@ async function run(userId: string) {
       const rows = (await (db[name] as unknown as AnyTable).bulkGet(ids)).filter(Boolean);
       if (rows.length) (changes as Record<string, unknown>)[name] = rows;
     }
-    const since = readCursor();
+    const since = readCursor(userId);
     const res = await fetch("/api/sync", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -122,7 +128,7 @@ async function run(userId: string) {
         .where("id")
         .belowOrEqual(entries[entries.length - 1].id!)
         .delete();
-    writeCursor(pull.cursor);
+    writeCursor(userId, pull.cursor);
 
     const more = entries.length === BATCH || countRows(pull) >= 5000;
     if (!more) break;
@@ -135,45 +141,66 @@ function countRows(p: SyncPull) {
   return Object.values(p.changes).reduce((n, r) => n + (r?.length ?? 0), 0);
 }
 
+/** Changes made here that the account does not have yet: queued rows plus rooms stores waiting to go up. */
+export async function pendingChanges(): Promise<number> {
+  const { getDb } = await import("./local");
+  return (await getDb().outbox.count()) + dirtyStateCount();
+}
+
 /** Run sync on sign-in, ~2 s after any local edit, every 60 s, on `online` and on tab becoming visible. */
 export function useSync(userId: string | null | undefined) {
   useEffect(() => {
     if (!userId) return;
-    const go = () => {
-      if (typeof navigator !== "undefined" && !navigator.onLine) return;
-      syncNow(userId).catch(() => {});
-    };
-    // every local write queues an outbox entry; push shortly after, coalescing bursts
-    let soon = 0;
-    const onWrite = () => {
-      window.clearTimeout(soon);
-      soon = window.setTimeout(go, 2000);
-    };
-    let offHook = () => {};
-    // a change to the room's own state (widgets, look…) also goes up shortly after; the first
-    // round waits until the stores are watched so it can pull and push them too
-    void watchState(onWrite).then(go);
-    void import("./local").then(({ getDb }) => {
-      const outbox = getDb().outbox;
-      outbox.hook("creating", onWrite);
-      offHook = () => outbox.hook("creating").unsubscribe(onWrite);
+    let cancelled = false;
+    let stop = () => {};
+    // another person's data on this device is wiped (and the page reloaded) before anything syncs
+    void adoptAccount(userId).then((r) => {
+      if (r === "reload") return location.reload();
+      if (!cancelled) stop = start(userId);
     });
-    const onVis = () => document.visibilityState === "visible" && go();
-    const t = setInterval(go, 60_000);
-    window.addEventListener("online", go);
-    document.addEventListener("visibilitychange", onVis);
     return () => {
-      offHook();
-      window.clearTimeout(soon);
-      clearInterval(t);
-      window.removeEventListener("online", go);
-      document.removeEventListener("visibilitychange", onVis);
+      cancelled = true;
+      stop();
     };
   }, [userId]);
 }
 
-/** Signed out or account deleted: the next account to sign in here starts a fresh claim and cursor. */
+function start(userId: string) {
+  const go = () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    syncNow(userId).catch(() => {});
+  };
+  // every local write queues an outbox entry; push shortly after, coalescing bursts
+  let soon = 0;
+  const onWrite = () => {
+    window.clearTimeout(soon);
+    soon = window.setTimeout(go, 2000);
+  };
+  let offHook = () => {};
+  // a change to the room's own state (widgets, look…) also goes up shortly after; the first
+  // round waits until the stores are watched so it can pull and push them too
+  void watchState(onWrite).then(go);
+  void import("./local").then(({ getDb }) => {
+    const outbox = getDb().outbox;
+    outbox.hook("creating", onWrite);
+    offHook = () => outbox.hook("creating").unsubscribe(onWrite);
+  });
+  const onVis = () => document.visibilityState === "visible" && go();
+  const t = setInterval(go, 60_000);
+  window.addEventListener("online", go);
+  document.addEventListener("visibilitychange", onVis);
+  return () => {
+    offHook();
+    window.clearTimeout(soon);
+    clearInterval(t);
+    window.removeEventListener("online", go);
+    document.removeEventListener("visibilitychange", onVis);
+  };
+}
+
+/** Account deleted: this device keeps its copy as its own again; the next account starts a fresh claim and cursor. */
 export function forgetSyncState() {
+  setOwner(null);
   try {
     localStorage.removeItem(CURSOR_KEY);
     localStorage.removeItem(CLAIMED_KEY);

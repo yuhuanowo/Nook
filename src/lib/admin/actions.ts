@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getServerDb } from "@/lib/db/server";
 import * as s from "@/lib/db/schema";
 import { closeRoom } from "@/lib/rooms/hub";
+import { purgeUserTranscripts } from "@/lib/agent/disk";
 import { deleteFile, retryFile } from "@/lib/study/library";
 import { audit } from "./audit";
 import type { AdminUser } from "@/app/admin/_auth";
@@ -74,6 +75,7 @@ export async function userAction(actor: AdminUser, userId: string, a: z.infer<ty
     case "delete": {
       if (self) return fail("admin.cantDeleteSelf");
       if (a.confirm.trim().toLowerCase() !== u.email.toLowerCase()) return fail("admin.confirmMismatch");
+      await purgeUserTranscripts(u.id).catch(() => {});
       await db.delete(s.user).where(eq(s.user.id, u.id));
       await audit(actor, { action: "user.delete", ...target, detail: { name: u.name } });
       return { ok: true };

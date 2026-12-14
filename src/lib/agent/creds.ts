@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { open } from "@/lib/calendar/secret";
+import { checkPublicUrl } from "@/lib/net/safe-url";
 import { getServerDb } from "@/lib/db/server";
 import { userAiSettings } from "@/lib/db/schema";
 
@@ -68,6 +69,9 @@ export function credsEnv(c = creds()): Record<string, string | undefined> {
 
 /* ------------------------------ a person's own key ------------------------------ */
 
+/** where a run goes when its saved gateway address fails the check: nothing resolves here */
+const REFUSED_BASE = "https://gateway-refused.invalid";
+
 type Cached = { at: number; c: Creds };
 const g = globalThis as { __nookCreds?: Map<string, Cached> };
 const cache = (g.__nookCreds ??= new Map());
@@ -92,7 +96,16 @@ export async function credsFor(userId: string | null): Promise<Creds> {
       } catch {
         // sealed under another BETTER_AUTH_SECRET: their key, unreadable — calls fail and say so (never Nook's quietly)
       }
-      c = ownCreds(userId, row.ownBase, key);
+      // the saved address is checked again on every load (DNS may have changed since it was saved); a refused one
+      // never receives the key, and the run fails against a name that doesn't resolve rather than falling back to Nook's
+      const base = await checkPublicUrl(row.ownBase, "gateway").then(
+        (u) => u.replace(/\/+$/, ""),
+        () => {
+          console.warn("[nook] a saved BYOK gateway address is no longer a public https address; calls to it are refused");
+          return REFUSED_BASE;
+        },
+      );
+      c = ownCreds(userId, base, base === REFUSED_BASE ? "" : key);
     }
   } catch {
     /* no table yet: Nook's */

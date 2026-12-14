@@ -2,6 +2,7 @@ import { studyUser } from "../../_auth";
 import { deleteItem, getItem, lastAttempt, saveDoc } from "@/lib/study/items";
 import { requestLang } from "@/i18n/server";
 import { apiMessage } from "@/i18n/errors";
+import { jsonOr } from "@/lib/http/body";
 
 /** One note, pack or quiz. A quiz comes without its answers until it has been answered once. */
 export async function GET(req: Request, { params }: RouteContext<"/api/study/items/[id]">) {
@@ -22,7 +23,7 @@ export async function PATCH(req: Request, { params }: RouteContext<"/api/study/i
   if (user instanceof Response) return user;
   const it = await getItem(user.id, (await params).id);
   if (!it || it.kind === "quiz") return Response.json({ error: apiMessage(await requestLang(req), "study.notFound") }, { status: 404 });
-  const b = (await req.json().catch(() => ({}))) as { title?: string; body?: string };
+  const b = (await jsonOr(req, {}, 1024 * 1024)) as { title?: string; body?: string };
   return Response.json({
     item: await saveDoc(user.id, { id: it.id, kind: it.kind, title: b.title?.trim() || it.title, body: b.body ?? it.body, subjectId: it.subjectId, sources: it.sources, threadId: it.threadId }),
   });

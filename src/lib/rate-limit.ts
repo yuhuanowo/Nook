@@ -9,8 +9,14 @@ export function rateLimit(max: number, windowMs: number) {
     const ok = recent.length < max;
     if (ok) recent.push(now);
     hits.set(key, recent);
-    // keys that went quiet are dropped now and then, so the map can't grow without end
-    if (hits.size > 5000) for (const [k, v] of hits) if (now - (v.at(-1) ?? 0) >= windowMs) hits.delete(k);
+    // keys that went quiet are dropped now and then, so the map can't grow without end; past the hard cap the oldest go
+    if (hits.size > 5000) {
+      for (const [k, v] of hits) if (now - (v.at(-1) ?? 0) >= windowMs) hits.delete(k);
+      for (const k of hits.keys()) {
+        if (hits.size <= 5000) break;
+        hits.delete(k);
+      }
+    }
     return ok;
   };
 }

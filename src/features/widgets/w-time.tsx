@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { AlarmClock, CalendarDays, Clock3, Globe, Pause, Play, Plus, RotateCcw, SkipForward, Timer, X } from "lucide-react";
+import { AlarmClock, Clock3, Globe, Pause, Play, Plus, RotateCcw, SkipForward, Timer, X } from "lucide-react";
 import { Badge, Button, Calendar, IconButton, Input, Switch, Toolbar, ToolbarItem, calendarDay, cn } from "@yuhuanowo/yunui";
 import { formatMs, useRemainingMs, useTimer } from "@/features/timer/store";
 import { timer } from "@/features/rooms/timer";
@@ -656,7 +656,7 @@ export function CalendarBody({ size, opts }: BodyProps) {
     const items = of(day);
     const rest = day === today ? upcoming.filter((x) => x.day > today) : [];
     return (
-      <div className="min-h-0 flex-1 overflow-hidden">
+      <div className="min-h-0 shrink overflow-hidden">
         <p className="mb-1 flex items-baseline gap-1.5 text-xs">
           <span className="font-semibold">{dayName(tt, day, today)}</span>
           <span className="text-muted-foreground">{items.length ? tt("calendar.events", { n: items.length }) : rest.length ? tt("calendar.freeNext") : tt("calendar.free")}</span>
@@ -692,8 +692,10 @@ export function CalendarBody({ size, opts }: BodyProps) {
     );
   };
 
+  // the grid takes whatever height the list leaves, spreading its rows, so a quiet day leaves no gap
   const calendar = (v: "month" | "week") => (
     <Calendar
+      className={cn("flex shrink-0 grow flex-col [&>[role=grid]]:grow", v === "month" ? "[&>[role=grid]]:content-between" : "[&>[role=grid]]:content-evenly")}
       view={v}
       month={view}
       onMonthChange={(d) => {
@@ -701,7 +703,7 @@ export function CalendarBody({ size, opts }: BodyProps) {
         setView(d);
         setPicked(d);
       }}
-      size="sm"
+      size={v === "week" ? "md" : "sm"}
       selected={picked}
       onSelect={(d) => {
         setPicked(d);
@@ -726,7 +728,7 @@ export function CalendarBody({ size, opts }: BodyProps) {
   return (
     <div className="flex h-full flex-col gap-2">
       {calendar("month")}
-      <div className="flex min-h-0 flex-1 flex-col border-t border-border/60 pt-2">{list(picked, 3)}</div>
+      <div className="flex min-h-0 shrink flex-col border-t border-border/60 pt-2">{list(picked, 3)}</div>
     </div>
   );
 }

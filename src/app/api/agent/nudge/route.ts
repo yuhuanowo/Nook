@@ -9,10 +9,15 @@ import { finishFollowup, readMemory, recentEpisodes } from "@/lib/agent/memory";
 import { MOMENT_KINDS, NowBlock, type NudgeAction } from "@/lib/agent/protocol";
 import { findSession } from "@/lib/agent/session";
 import { addMessage, ensureThread } from "@/lib/agent/threads";
-import { NUDGE_LIMIT, addCost, agentEnabled, usage } from "@/lib/agent/usage";
+import { NUDGE_LIMIT, REQUIRE_LOGIN, addCost, agentEnabled, usage } from "@/lib/agent/usage";
 import { getUser } from "@/lib/auth/session";
+import { guestBudget } from "@/lib/agent/guest-budget";
+import { clientIp } from "@/lib/http/client-ip";
+import { requestLang } from "@/i18n/server";
+import { apiMessage } from "@/i18n/errors";
 import { getServerDb } from "@/lib/db/server";
 import { companionMessages } from "@/lib/db/schema";
+import { jsonOr } from "@/lib/http/body";
 
 const Body = z.object({
   moment: z.object({ kind: z.enum(MOMENT_KINDS), label: z.string().max(80), detail: z.string().max(400).optional(), followupId: z.string().max(64).optional() }),
@@ -53,10 +58,15 @@ function SYSTEM(lang?: Lang) {
 /** Should the companion speak up now? Rules first, then the fast model writes a line (or stays silent). */
 async function handlePOST(req: Request) {
   if (!agentEnabled()) return Response.json({ say: null, reason: "off" });
-  const body = Body.safeParse(await req.json().catch(() => null));
+  const body = Body.safeParse(await jsonOr(req, null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
   const b = body.data;
   const user = process.env.DATABASE_URL ? await getUser().catch(() => null) : null;
+  // a model call on the operator's key: the same door as the chat
+  if (!user) {
+    if (process.env.DATABASE_URL && REQUIRE_LOGIN) return Response.json({ error: apiMessage(await requestLang(req), "agent.loginRequired") }, { status: 401 });
+    if (!guestBudget(clientIp(req))) return Response.json({ say: null, reason: "budget" });
+  }
 
   let lastAt = b.lastAt ?? null;
   let today = b.today ?? 0;

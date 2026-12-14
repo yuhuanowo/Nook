@@ -62,3 +62,38 @@ describe("room hub", () => {
     off();
   });
 });
+
+describe("what other members can see", () => {
+  it("shows handles, never the client ids that act for a member", () => {
+    const c = code();
+    const seen: RoomEvent[] = [];
+    subscribe(c, (e) => seen.push(e));
+    const joined = apply(c, { type: "join", id: A, name: "甲" });
+    apply(c, { type: "join", id: B, name: "乙" });
+    const last = seen.filter((e) => e.type === "snapshot").at(-1) as Extract<RoomEvent, { type: "snapshot" }>;
+    const text = JSON.stringify(seen);
+    expect(text).not.toContain(A);
+    expect(text).not.toContain(B);
+    expect(joined).toMatchObject({ ok: true, handle: expect.any(String) });
+    // the handle the join returned is how the member finds themselves, and the host
+    expect(last.room.members.map((m) => m.id)).toContain((joined as { handle: string }).handle);
+    expect(last.room.hostId).toBe((joined as { handle: string }).handle);
+  });
+
+  it("can't be acted on with a handle", () => {
+    const c = code();
+    const joined = apply(c, { type: "join", id: A, name: "甲" }) as { handle: string };
+    apply(c, { type: "join", id: B, name: "乙" });
+    expect(joined.handle).not.toBe(A);
+    expect(apply(c, { type: "scene", id: joined.handle, sceneId: "sakura-river" })).toEqual({ ok: false, error: "not-member" });
+  });
+
+  it("caps the streams on a room", () => {
+    const c = code();
+    const offs: (() => void)[] = [];
+    for (let i = 0; i < 120; i++) offs.push(subscribe(c, () => {}));
+    expect(() => subscribe(c, () => {})).toThrow("rooms-full");
+    offs.forEach((o) => o());
+    expect(() => subscribe(c, () => {})()).not.toThrow();
+  });
+});

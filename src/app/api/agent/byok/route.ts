@@ -3,6 +3,7 @@ import { keyState, removeKey, saveKey, setUseOwn } from "@/lib/agent/byok";
 import { getUser } from "@/lib/auth/session";
 import { requestLang } from "@/i18n/server";
 import { apiMessage } from "@/i18n/errors";
+import { jsonOr } from "@/lib/http/body";
 
 async function me() {
   await connection();
@@ -23,7 +24,7 @@ export async function GET() {
 export async function PUT(req: Request) {
   const user = await me();
   if (!user) return unauthorized();
-  const b = (await req.json().catch(() => ({}))) as { base?: string; key?: string };
+  const b = (await jsonOr(req, {})) as { base?: string; key?: string };
   const lang = await requestLang(req);
   if (!b.base?.trim()) return Response.json({ error: apiMessage(lang, "agent.byok.needBase") }, { status: 400 });
   const r = await saveKey(user.id, b.base.trim(), b.key, lang);
@@ -34,7 +35,7 @@ export async function PUT(req: Request) {
 export async function PATCH(req: Request) {
   const user = await me();
   if (!user) return unauthorized();
-  const b = (await req.json().catch(() => ({}))) as { useOwn?: boolean };
+  const b = (await jsonOr(req, {})) as { useOwn?: boolean };
   return Response.json(await setUseOwn(user.id, !!b.useOwn));
 }
 

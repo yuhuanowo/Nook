@@ -1,3 +1,4 @@
+import { guardedFetchFor } from "@/lib/net/guarded-fetch";
 import { DAVClient, type DAVCalendar } from "tsdav";
 import { parseICS, toICS } from "./ical";
 import { CalendarAuthError, CalendarError, type Adapter } from "./adapter";
@@ -24,6 +25,8 @@ async function client(cfg: CalDavConfig) {
       credentials: { username: cfg.username, password: cfg.password },
       authMethod: "Basic",
       defaultAccountType: "caldav",
+      // every request, redirects included, goes to a checked public address
+      fetch: guardedFetchFor({ what: "calendar", maxBytes: 20 * 1024 * 1024 }),
     });
     await c.login();
     return c;

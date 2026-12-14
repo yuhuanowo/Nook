@@ -85,9 +85,6 @@ const ALLOW: string[] = [
   // the companion's prompts are written in Chinese and carry a per-language line instead (C5, companion pass)
   "src/lib/agent/",
   // ---- not yet extracted (C5 passes still to come) ----
-  "src/instrumentation.ts",
-  "src/lib/auth/server.ts",
-  "src/lib/db/migrate.ts",
   "src/lib/db/sync-client.ts",
   "src/lib/study/agent-job.ts",
   "src/lib/study/extract.ts",

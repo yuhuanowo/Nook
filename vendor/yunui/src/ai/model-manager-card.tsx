@@ -66,7 +66,7 @@ export function ModelManagerCard({
 }: ModelManagerCardProps) {
     if (variant === "row") {
         return (
-            <div data-yunui="model-manager-row" data-selected={selected || undefined} className={cn("flex items-center gap-3 py-2", className)}>
+            <div data-yunui="model-manager-row" data-selected={selected || undefined} className={cn("flex items-center gap-3 py-2 max-sm:flex-wrap", className)}>
                 {icon && <div className="shrink-0">{icon}</div>}
                 <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -77,7 +77,7 @@ export function ModelManagerCard({
                     {ids && <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground">{ids}</div>}
                 </div>
                 {(selectSlot || actions) && (
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5 max-sm:basis-full max-sm:justify-end">
                         {actions && <div className="flex items-center gap-0.5 text-muted-foreground">{actions}</div>}
                         {selectSlot}
                     </div>

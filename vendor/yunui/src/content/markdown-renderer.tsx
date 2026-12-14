@@ -34,6 +34,13 @@ export interface MarkdownRendererProps {
    */
   linkOrigin?: string;
   /**
+   * For text a model wrote or that came from a web page: a remote image URL can carry private
+   * data in its query string and the browser would fetch it unasked. When true, only same-origin
+   * (relative, or `linkOrigin` / the page's origin), `data:` and `blob:` images load; any other
+   * becomes a plain link showing its host. Default false.
+   */
+  blockRemoteImages?: boolean;
+  /**
    * When provided, code blocks show an "Edit" button that calls this with the
    * code payload (e.g. open it in an editor). Hidden if unset.
    */
@@ -61,6 +68,7 @@ export function MarkdownRenderer({
   className,
   urlTransform,
   linkOrigin,
+  blockRemoteImages = false,
   onCodeEdit,
   renderLink,
 }: MarkdownRendererProps) {
@@ -165,7 +173,13 @@ export function MarkdownRenderer({
       pre: ({ children }) => <>{children}</>,
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      img: ({ node, ...props }: any) => <ContentImage {...props} />,
+      img: ({ node, ...props }: any) => {
+        if (blockRemoteImages && !isLocalImage(props.src, linkOrigin)) {
+          return <RemoteImageLink src={props.src} alt={props.alt} />;
+        }
+        // srcset could name a remote file the src check never saw
+        return <ContentImage {...props} srcSet={blockRemoteImages ? undefined : props.srcSet} />;
+      },
 
       a: ({ href, children, node: _node, ...props }) => {
         let isExternal = Boolean(href && /^(https?:)?\/\//i.test(href));
@@ -342,7 +356,7 @@ export function MarkdownRenderer({
         <del className="text-(--text-tertiary) line-through">{children}</del>
       ),
     }),
-    [onCodeEdit, renderLink, linkOrigin],
+    [onCodeEdit, renderLink, linkOrigin, blockRemoteImages],
   );
 
   return (
@@ -368,6 +382,43 @@ export function MarkdownRenderer({
         {content}
       </ReactMarkdown>
     </div>
+  );
+}
+
+/** Same-origin, data: and blob: images are the only ones that may load when remote images are blocked. */
+function isLocalImage(src: unknown, linkOrigin?: string): boolean {
+  if (typeof src !== "string" || !src) return true;
+  if (/^(data|blob):/i.test(src)) return true;
+  // protocol-relative (//host/x) is remote; so is anything with a scheme other than the page's own origin
+  if (src.startsWith("//")) return false;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(src)) return true;
+  const origin = linkOrigin ?? (typeof window === "undefined" ? undefined : window.location.origin);
+  try {
+    return origin !== undefined && new URL(src).origin === new URL(origin).origin;
+  } catch {
+    return false;
+  }
+}
+
+function RemoteImageLink({ src, alt }: { src: unknown; alt?: string }) {
+  const href = typeof src === "string" ? src : "";
+  let host = href;
+  try {
+    host = new URL(href, "http://invalid.invalid").host || href;
+  } catch {
+    /* keep the raw text */
+  }
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      data-remote-image="blocked"
+      className="text-(--text-primary) underline decoration-(--border-default) underline-offset-2 hover:decoration-(--text-primary) inline-flex items-center gap-0.5"
+    >
+      {alt ? `${alt} (${host})` : host}
+      <ExternalLink className="w-3 h-3 inline-block ml-0.5" />
+    </a>
   );
 }
 
