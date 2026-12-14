@@ -18,6 +18,7 @@ import {
   PieChart,
   Plus,
   Repeat,
+  Search,
   Sunrise,
   Sunset,
   Trophy,
@@ -548,6 +549,24 @@ export function CardsBody({ size, wkey }: BodyProps) {
   const signedIn = useSessionUser((s) => !!s.user);
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
+  const [looking, setLooking] = useState(false);
+  const [lookFail, setLookFail] = useState(false);
+  const lookUp = async () => {
+    const word = front.trim();
+    if (!word) return;
+    setLooking(true);
+    setLookFail(false);
+    try {
+      const r = await fetch(`/api/dictionary?word=${encodeURIComponent(word)}`);
+      if (!r.ok) throw new Error(String(r.status));
+      const d = (await r.json()) as { phonetic: string; meanings: { pos: string; def: string }[] };
+      setBack([d.phonetic, ...d.meanings.map((m) => `${m.pos}. ${m.def}`)].filter(Boolean).join(" ").slice(0, 200));
+    } catch {
+      setLookFail(true);
+    } finally {
+      setLooking(false);
+    }
+  };
   const left = cards.filter((c) => !c.known);
   const deck = left.length ? left : cards;
   const card = deck.length ? deck[i % deck.length] : null;
@@ -580,7 +599,29 @@ export function CardsBody({ size, wkey }: BodyProps) {
             </Button>
           )}
         </div>
-        <Input value={front} onChange={(e) => setFront(e.target.value)} placeholder={tt("cards.front")} aria-label={tt("cards.frontLabel")} className="h-8 text-sm" />
+        <div className="flex gap-1.5">
+          <Input
+            value={front}
+            onChange={(e) => {
+              setFront(e.target.value);
+              setLookFail(false);
+            }}
+            placeholder={tt("cards.front")}
+            aria-label={tt("cards.frontLabel")}
+            className="h-8 text-sm"
+          />
+          {size !== "s" && (
+            <IconButton
+              type="button"
+              label={tt("cards.lookup")}
+              icon={<Search />}
+              onClick={() => void lookUp()}
+              disabled={!front.trim() || looking}
+              className="size-8 shrink-0"
+            />
+          )}
+        </div>
+        {lookFail && <p className="text-[11px] text-muted-foreground">{tt("cards.lookupFail")}</p>}
         {size !== "s" || front ? <Input value={back} onChange={(e) => setBack(e.target.value)} placeholder={tt("cards.back")} aria-label={tt("cards.backLabel")} className="h-8 text-sm" /> : null}
         <Button type="submit" size="sm" variant="secondary" className="mt-auto self-start" disabled={!front.trim() || !back.trim()}>
           <Plus className="size-4" />
