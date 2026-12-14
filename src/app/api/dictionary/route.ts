@@ -1,34 +1,37 @@
-import { z } from "zod";
+import { agentEnabled, canTakeTurn } from "@/lib/agent/usage";
+import { withUserCreds } from "@/lib/agent/with-user";
+import { getUser } from "@/lib/auth/session";
+import { defineWithModel } from "@/lib/dictionary/model";
+import { lookUp, Term, type Definition } from "@/lib/dictionary/lookup";
+import { rateLimit } from "@/lib/rate-limit";
+import type { Lang } from "@/i18n/lang";
+import { requestLang } from "@/i18n/server";
 
-const query = z.string().trim().min(1).max(48).regex(/^[A-Za-z][A-Za-z' -]*$/);
+const modelLookups = rateLimit(60, 60 * 60_000);
 
-interface Entry {
-  word: string;
-  phonetic?: string;
-  phonetics?: { text?: string }[];
-  meanings?: { partOfSpeech: string; definitions: { definition: string }[] }[];
-}
+/**
+ * A word's reading and first meanings, for the flashcard widget: English from the Free Dictionary API, Chinese from
+ * the Ministry of Education's dictionary (教育部《重編國語辭典修訂本》, served by moedict.tw), and what neither has
+ * from the companion's fast model when someone is signed in. Asked from the server, so a dictionary sees the word
+ * but never who looked it up.
+ * 400 not a word · 404 nobody knows it · 502 the dictionary can't be reached.
+ */
+export const GET = withUserCreds(async (request: Request) => {
+  const term = Term.safeParse(new URL(request.url).searchParams.get("word") ?? "");
+  if (!term.success) return Response.json({ error: "invalid_word" }, { status: 400 });
+  let unreachable = false;
+  const listed = await lookUp(term.data).catch(() => {
+    unreachable = true;
+    return null;
+  });
+  if (listed) return Response.json(listed, { headers: { "Cache-Control": "public, max-age=86400" } });
+  const defined = await askModel(term.data, await requestLang(request)).catch(() => null);
+  if (defined) return Response.json(defined, { headers: { "Cache-Control": "private, max-age=86400" } });
+  return unreachable ? Response.json({ error: "unavailable" }, { status: 502 }) : Response.json({ error: "not_found" }, { status: 404 });
+});
 
-/** An English word's phonetic and first meanings, for the 單字卡 widget's 查字典. Data: Free Dictionary API (dictionaryapi.dev). */
-export async function GET(request: Request) {
-  const q = query.safeParse(new URL(request.url).searchParams.get("word") ?? "");
-  if (!q.success) return Response.json({ error: "invalid word" }, { status: 400 });
-  let res: Response;
-  try {
-    res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(q.data.toLowerCase())}`, {
-      signal: AbortSignal.timeout(6000),
-    });
-  } catch {
-    return Response.json({ error: "dictionary unreachable" }, { status: 502 });
-  }
-  if (res.status === 404) return Response.json({ error: "not found" }, { status: 404 });
-  if (!res.ok) return Response.json({ error: "dictionary error" }, { status: 502 });
-  const e = ((await res.json()) as Entry[])[0];
-  const phonetic = e?.phonetic ?? e?.phonetics?.find((p) => p.text)?.text ?? "";
-  const meanings = (e?.meanings ?? [])
-    .slice(0, 2)
-    .map((m) => ({ pos: m.partOfSpeech, def: m.definitions[0]?.definition ?? "" }))
-    .filter((m) => m.def);
-  if (!e || !meanings.length) return Response.json({ error: "not found" }, { status: 404 });
-  return Response.json({ word: e.word, phonetic, meanings }, { headers: { "Cache-Control": "public, max-age=86400" } });
+async function askModel(term: string, lang: Lang): Promise<Definition | null> {
+  const user = process.env.DATABASE_URL ? await getUser().catch(() => null) : null;
+  if (!user || !agentEnabled() || !modelLookups(user.id) || !(await canTakeTurn(user.id)).ok) return null;
+  return defineWithModel(term, lang);
 }

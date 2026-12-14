@@ -1231,7 +1231,8 @@
       "sampleBackA": "short-lived",
       "sampleBackB": "derivative",
       "lookup": "Look up",
-      "lookupFail": "Couldn't find that word (English words only)"
+      "lookupFail": "Nothing found for “{word}”",
+      "lookupDown": "The dictionary can't be reached right now"
     },
     "done": {
       "title": "What you finished",
