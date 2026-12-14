@@ -26,13 +26,14 @@ const gitSha = (() => {
 const dev = process.env.NODE_ENV !== "production";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""} https://sdk.scdn.co https://open.spotify.com https://*.spotifycdn.com https://www.youtube.com https://w.soundcloud.com`,
+  // cloudflareinsights: a site behind Cloudflare can have its Web Analytics beacon injected
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""} https://sdk.scdn.co https://open.spotify.com https://*.spotifycdn.com https://www.youtube.com https://w.soundcloud.com https://static.cloudflareinsights.com`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' https: data: blob:",
   "media-src 'self' blob: https:",
   "frame-src https://open.spotify.com https://sdk.scdn.co https://www.youtube.com https://www.youtube-nocookie.com https://w.soundcloud.com https://embed.music.apple.com https://music.163.com",
-  `connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://open.spotify.com https://*.spotify.com wss://*.spotify.com https://*.scdn.co https://*.spotifycdn.com https://geocoding-api.open-meteo.com${dev ? " ws: wss:" : ""}`,
+  `connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://open.spotify.com https://*.spotify.com wss://*.spotify.com https://*.scdn.co https://*.spotifycdn.com https://geocoding-api.open-meteo.com https://cloudflareinsights.com${dev ? " ws: wss:" : ""}`,
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

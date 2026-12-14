@@ -141,10 +141,11 @@ function countRows(p: SyncPull) {
   return Object.values(p.changes).reduce((n, r) => n + (r?.length ?? 0), 0);
 }
 
-/** Changes made here that the account does not have yet: queued rows plus rooms stores waiting to go up. */
-export async function pendingChanges(): Promise<number> {
+/** What the account does not have yet: queued rows and room stores waiting to go up, and custom scenes. */
+export async function pendingChanges(): Promise<{ changes: number; scenes: number }> {
   const { getDb } = await import("./local");
-  return (await getDb().outbox.count()) + dirtyStateCount();
+  const { pendingScenes } = await import("@/lib/scenes/sync");
+  return { changes: (await getDb().outbox.count()) + dirtyStateCount(), scenes: await pendingScenes() };
 }
 
 /** Run sync on sign-in, ~2 s after any local edit, every 60 s, on `online` and on tab becoming visible. */

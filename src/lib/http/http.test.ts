@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readJson, declaredTooLarge } from "./body";
-import { clientIp } from "./client-ip";
+import { clientBucket, clientIp, SHARED_SCALE } from "./client-ip";
+import { rateLimit } from "@/lib/rate-limit";
 import { isCrossSite } from "./origin";
 
 const req = (h: Record<string, string>, extra: RequestInit = {}) => new Request("http://x/", { headers: h, ...extra });
@@ -22,6 +23,50 @@ describe("clientIp", () => {
     expect(clientIp(req({ "x-forwarded-for": "[2001:db8:1:2:aaaa::1]:80" }), {})).toBe(clientIp(req({ "x-forwarded-for": "2001:db8:1:2:bbbb::2" }), {}));
     expect(clientIp(req({ "x-forwarded-for": "not-an-ip" }), {})).toBe("unknown");
     expect(clientIp(req({}), {})).toBe("unknown");
+  });
+});
+
+describe("clientBucket", () => {
+  it("NOOK_CLIENT_IP_HEADER: the address comes from that one header, alone", () => {
+    const env = { NOOK_CLIENT_IP_HEADER: "CF-Connecting-IP" };
+    const r = req({ "cf-connecting-ip": "8.8.4.4", "x-forwarded-for": "9.9.9.9, 162.158.1.1" });
+    expect(clientBucket(r, env)).toEqual({ key: "8.8.4.4", scale: 1 });
+    // the edge address in X-Forwarded-For is not used, and a missing or junk header is "unknown"
+    expect(clientBucket(req({ "x-forwarded-for": "8.8.4.4" }), env).key).toBe("unknown");
+    expect(clientBucket(req({ "cf-connecting-ip": "nope" }), env).key).toBe("unknown");
+    expect(clientBucket(req({ "x-real-ip": "2001:4860:4860:1:2:3:4:5" }), { NOOK_CLIENT_IP_HEADER: "x-real-ip" }).key).toBe(clientBucket(req({ "x-real-ip": "2001:4860:4860:1::9" }), { NOOK_CLIENT_IP_HEADER: "x-real-ip" }).key);
+    expect(clientBucket(req({ "cf-connecting-ip": "8.8.4.4, 1.1.1.1" }), env).key).toBe("8.8.4.4");
+  });
+
+  it("an unknown address, or a Cloudflare or private one with no header configured, gets the high ceiling", () => {
+    expect(clientBucket(req({}), {}).scale).toBe(SHARED_SCALE);
+    expect(clientBucket(req({ "x-forwarded-for": "162.158.10.20" }), {}).scale).toBe(SHARED_SCALE); // a Cloudflare edge
+    expect(clientBucket(req({ "x-forwarded-for": "2606:4700:10::1" }), {}).scale).toBe(SHARED_SCALE);
+    expect(clientBucket(req({ "x-forwarded-for": "172.18.0.4" }), {}).scale).toBe(SHARED_SCALE); // the proxy's own network
+    expect(clientBucket(req({ "x-forwarded-for": "8.8.4.4" }), {}).scale).toBe(1);
+    expect(clientBucket(req({ "x-forwarded-for": "8.8.4.4" }), { NOOK_TRUSTED_PROXY: "0" }).scale).toBe(SHARED_SCALE);
+  });
+
+  it("one shared bucket doesn't lock everybody out the way a person's does", () => {
+    const limit = rateLimit(3, 60_000);
+    const person = clientBucket(req({ "x-forwarded-for": "8.8.4.4" }), {});
+    const edgeBucket = clientBucket(req({ "x-forwarded-for": "162.158.10.20" }), {});
+    const hits = (b: { key: string; scale: number }, n: number) => Array.from({ length: n }, () => limit(b.key, 1000, b.scale)).filter(Boolean).length;
+    expect(hits(person, 10)).toBe(3);
+    expect(hits(edgeBucket, 400)).toBe(3 * SHARED_SCALE);
+  });
+
+  it("warns once, in English, when Cloudflare's header is present and the setting is not", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    (globalThis as { __nookIpWarned?: boolean }).__nookIpWarned = false;
+    clientBucket(req({ "cf-connecting-ip": "8.8.4.4", "x-forwarded-for": "162.158.1.1" }), {});
+    clientBucket(req({ "cf-connecting-ip": "8.8.4.4" }), {});
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain("NOOK_CLIENT_IP_HEADER");
+    (globalThis as { __nookIpWarned?: boolean }).__nookIpWarned = false;
+    clientBucket(req({ "cf-connecting-ip": "8.8.4.4" }), { NOOK_CLIENT_IP_HEADER: "cf-connecting-ip" });
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });
 

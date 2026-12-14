@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage, Button, Dialog, DialogContent, Dia
 import { deleteUser, linkSocial, listAccounts, listSessions, revokeOtherSessions, signOut, unlinkAccount, updateUser, useSession } from "@/lib/auth/client";
 import { forgetSyncState, pendingChanges, syncNow, useSyncStatus } from "@/lib/db/sync-client";
 import { getOwner, wipeDevice } from "@/lib/db/owner";
+import { useScenes } from "@/lib/scenes/store";
 import { useRoomPrefs } from "./store";
 import type { ProviderInfo } from "@/lib/auth/providers";
 import { useAuthStatus } from "@/features/account/SignInForm";
@@ -298,7 +299,7 @@ function Profile({ user, onSaved, userId }: { user: SignedIn; onSaved: () => Pro
         <DialogContent closeLabel={t("login.close")}>
           <DialogHeader>
             <DialogTitle>{t("pane.signOutUnsavedTitle")}</DialogTitle>
-            <DialogDescription>{t("pane.signOutUnsaved", { n: out.unsaved ?? 0 })}</DialogDescription>
+            <DialogDescription>{out.unsaved ? (out.unsaved.scenes && out.unsaved.changes ? t("pane.signOutUnsavedBoth", out.unsaved) : out.unsaved.scenes ? t("pane.signOutUnsavedScenes", { scenes: out.unsaved.scenes }) : t("pane.signOutUnsaved", { n: out.unsaved.changes })) : null}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="secondary" onClick={out.cancel}>
@@ -321,7 +322,7 @@ function Profile({ user, onSaved, userId }: { user: SignedIn; onSaved: () => Pro
 function useSignOut(userId: string) {
   const t = useTranslations("account");
   const [busy, setBusy] = useState(false);
-  const [unsaved, setUnsaved] = useState<number | null>(null);
+  const [unsaved, setUnsaved] = useState<{ changes: number; scenes: number } | null>(null);
   const finish = async () => {
     setBusy(true);
     const r = await signOut().catch((e: Error) => ({ error: e }));
@@ -340,11 +341,17 @@ function useSignOut(userId: string) {
     finish,
     start: async () => {
       setBusy(true);
-      await syncNow(userId).catch(() => {});
-      const n = await pendingChanges().catch(() => 0);
-      if (n > 0) {
-        setBusy(false);
-        return setUnsaved(n);
+      // a picture or a video can take a while to go up: say so
+      const saving = toast.loading(t("pane.signOutSaving"));
+      try {
+        await Promise.all([syncNow(userId).catch(() => {}), useScenes.getState().sync()]);
+        const left = await pendingChanges().catch(() => ({ changes: 0, scenes: 0 }));
+        if (left.changes + left.scenes > 0) {
+          setBusy(false);
+          return setUnsaved(left);
+        }
+      } finally {
+        toast.dismiss(saving);
       }
       await finish();
     },

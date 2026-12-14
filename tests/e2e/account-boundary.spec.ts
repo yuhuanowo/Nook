@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Server } from "node:http";
+import { createServer as netServer } from "node:net";
 import { openRoom, signUp } from "./helpers";
 import { startScriptedModel } from "./scripted-model";
 
@@ -11,7 +12,16 @@ import { startScriptedModel } from "./scripted-model";
 
 const PORT = 3199;
 let model: Server;
+const portFree = (port: number) =>
+  new Promise<boolean>((resolve) => {
+    const s = netServer();
+    s.once("error", () => resolve(false));
+    s.listen(port, "127.0.0.1", () => s.close(() => resolve(true)));
+  });
 test.beforeAll(async () => {
+  test.setTimeout(240_000);
+  // another suite may hold the port for a while: wait for it rather than fail
+  for (let i = 0; i < 60 && !(await portFree(PORT)); i++) await new Promise((r) => setTimeout(r, 3000));
   model = await startScriptedModel(PORT, () => [{ type: "text", text: "你好，我在。" }]);
 });
 test.afterAll(async () => {
@@ -195,4 +205,69 @@ test("offline sign-out says how many changes are not saved, and keeps them if yo
   expect(await everything(page)).not.toContain("離線寫的");
   await signIn(page, a!);
   await expect.poll(() => page.evaluate(async () => (await (window as unknown as N).__nook.db.getDb().tasks.toArray()).map((t) => t.title).sort()), { timeout: 20_000 }).toEqual(["離線寫的一", "離線寫的二"]);
+});
+
+test("a custom scene that has not gone up is warned about at sign-out, and is there after signing in again", async ({ page }) => {
+  test.setTimeout(150_000);
+  await openRoom(page);
+  const a = await signUp(page, "己同學");
+  test.skip(!a, "needs DATABASE_URL and email sign-in");
+  await openRoom(page);
+  await page.waitForFunction(() => !!(window as unknown as { __nook?: { ui?: unknown } }).__nook?.ui);
+  await page.waitForTimeout(2000);
+
+  // the upload is refused (the pictures themselves stay on this device)
+  let blocked = true;
+  await page.route("**/api/scenes", (r) => (blocked && r.request().method() === "POST" ? r.abort() : r.continue()));
+  const png = Buffer.from(
+    await page.evaluate(async () => {
+      const c = document.createElement("canvas");
+      c.width = 640;
+      c.height = 360;
+      const g = c.getContext("2d")!;
+      g.fillStyle = "#b04a7a";
+      g.fillRect(0, 0, 640, 360);
+      const blob: Blob = await new Promise((r) => c.toBlob((x) => r(x!), "image/png"));
+      let s = "";
+      for (const b of new Uint8Array(await blob.arrayBuffer())) s += String.fromCharCode(b);
+      return btoa(s);
+    }),
+    "base64",
+  );
+  await page.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { openPanel: (p: string) => void } } } }).__nook.ui.getState().openPanel("scenes"));
+  await expect(page.getByRole("heading", { name: "我的場景" })).toBeVisible();
+  await page.locator("section[aria-labelledby=mine-title] input[type=file]").setInputFiles({ name: "boundary-scene.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByRole("button", { name: "boundary scene", exact: false }).first()).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await openAccount(page);
+  await page.getByRole("dialog").getByRole("button", { name: "登出", exact: true }).click();
+  const d = page.getByRole("dialog").last();
+  await expect(d.getByText(/1 個場景還沒存到你的帳號/)).toBeVisible({ timeout: 30_000 });
+  await d.getByRole("button", { name: "先不要登出" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("nook.owner"))).toBeTruthy();
+
+  // the upload may go: sign out now sends it first, then wipes
+  blocked = false;
+  await page.getByRole("dialog").getByRole("button", { name: "登出", exact: true }).click();
+  await page.waitForFunction(() => !localStorage.getItem("nook.owner"), undefined, { timeout: 60_000 });
+  await openRoom(page);
+  expect(await everything(page)).not.toContain("boundary scene");
+
+  await signIn(page, a!);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const req = indexedDB.open("nook-scenes");
+          const db: IDBDatabase = await new Promise((r) => (req.onsuccess = () => r(req.result)));
+          if (!db.objectStoreNames.contains("meta")) return [];
+          const q = db.transaction("meta").objectStore("meta").getAll();
+          const all = await new Promise<{ name: string; deleted: boolean }[]>((r) => (q.onsuccess = () => r(q.result)));
+          db.close();
+          return all.filter((m) => !m.deleted).map((m) => m.name);
+        }),
+      { timeout: 30_000 },
+    )
+    .toContain("boundary scene");
 });

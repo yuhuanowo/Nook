@@ -6,6 +6,10 @@ import { openRoom, signUp } from "./helpers";
  * The person's own scenes: add (choose / drop / paste), edit, delete; kept on the device when signed
  * out, on the account (and a second device) when signed in. Pictures are drawn here, not committed.
  */
+
+/** the page's dev handle is there: after a reload the first evaluate can come before the room has mounted */
+const ready = (page: Page) => page.waitForFunction(() => !!(window as unknown as { __nook?: { ui?: unknown } }).__nook?.ui);
+
 const SHOTS = process.env.SCENE_SHOTS;
 const shot = async (page: Page, name: string) => {
   if (!SHOTS) return;
@@ -89,6 +93,7 @@ test("signed out: add, it stays after a reload, edit it, delete it", async ({ pa
   expect(stored.find((x) => x.part === "full")?.type).toBe("image/webp");
 
   await page.reload();
+  await ready(page);
   await expect(page.locator(".nook-stage [role=timer], .nook-stage svg[role=img]").first()).toBeVisible();
   await expect(stage(page)).toHaveAttribute("aria-label", "場景：海邊 日落 01");
   await openScenes(page);
@@ -110,6 +115,7 @@ test("signed out: add, it stays after a reload, edit it, delete it", async ({ pa
   await page.keyboard.press("Escape");
   await page.waitForTimeout(700);
   await page.reload();
+  await ready(page);
   await openScenes(page);
   await expect(page.getByText("夕陽").first()).toBeVisible();
 
@@ -121,6 +127,7 @@ test("signed out: add, it stays after a reload, edit it, delete it", async ({ pa
   // the default stands in again
   await expect(page.getByRole("img", { name: /^場景：(?!夕陽)/ }).first()).toBeVisible();
   await page.reload();
+  await ready(page);
   await openScenes(page);
   await expect(page.getByText("夕陽")).toHaveCount(0);
 });

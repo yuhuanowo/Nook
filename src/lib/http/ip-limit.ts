@@ -1,5 +1,5 @@
 import { rateLimit } from "@/lib/rate-limit";
-import { clientIp } from "./client-ip";
+import { clientBucket } from "./client-ip";
 import { tooMany } from "./body";
 import { requestLang } from "@/i18n/server";
 
@@ -9,5 +9,8 @@ import { requestLang } from "@/i18n/server";
  */
 export function ipLimit(max: number, windowMs: number) {
   const ok = rateLimit(max, windowMs);
-  return async (req: Request): Promise<Response | null> => (ok(clientIp(req)) ? null : tooMany(await requestLang(req)));
+  return async (req: Request): Promise<Response | null> => {
+    const b = clientBucket(req);
+    return ok(b.key, Date.now(), b.scale) ? null : tooMany(await requestLang(req));
+  };
 }

@@ -12,7 +12,6 @@ import { addMessage, ensureThread } from "@/lib/agent/threads";
 import { NUDGE_LIMIT, REQUIRE_LOGIN, addCost, agentEnabled, usage } from "@/lib/agent/usage";
 import { getUser } from "@/lib/auth/session";
 import { guestBudget } from "@/lib/agent/guest-budget";
-import { clientIp } from "@/lib/http/client-ip";
 import { requestLang } from "@/i18n/server";
 import { apiMessage } from "@/i18n/errors";
 import { getServerDb } from "@/lib/db/server";
@@ -65,7 +64,7 @@ async function handlePOST(req: Request) {
   // a model call on the operator's key: the same door as the chat
   if (!user) {
     if (process.env.DATABASE_URL && REQUIRE_LOGIN) return Response.json({ error: apiMessage(await requestLang(req), "agent.loginRequired") }, { status: 401 });
-    if (!guestBudget(clientIp(req))) return Response.json({ say: null, reason: "budget" });
+    if (!guestBudget(req)) return Response.json({ say: null, reason: "budget" });
   }
 
   let lastAt = b.lastAt ?? null;

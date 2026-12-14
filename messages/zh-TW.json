@@ -104,7 +104,10 @@
       "signOutKeep": "先不要登出",
       "signOutFailed": "沒登出成功",
       "signOutFailedDesc": "請連上網路後再試一次。",
-      "signOutHint": "登出會清掉這台裝置上的個人資料；語言和網站提示會保留。"
+      "signOutHint": "登出會清掉這台裝置上的個人資料；語言和網站提示會保留。",
+      "signOutSaving": "正在把變更存到帳號…",
+      "signOutUnsavedBoth": "有 {changes} 項變更和 {scenes} 個場景還沒存到你的帳號（目前連不上伺服器）。現在登出，這些會被丟掉。",
+      "signOutUnsavedScenes": "有 {scenes} 個場景還沒存到你的帳號（目前連不上伺服器，或檔案還沒傳完）。現在登出，這些場景會被丟掉。"
     }
   },
   "palette": {
@@ -4131,7 +4134,11 @@
         "fileDelete": "刪除檔案",
         "settingsUpdate": "改網站設定",
         "companionSettings": "改夥伴設定",
-        "companionLimits": "改個人夥伴額度"
+        "companionLimits": "改個人夥伴額度",
+        "siteSceneImport": "匯入場景包",
+        "siteSceneEnable": "顯示或隱藏網站場景",
+        "siteSceneReorder": "調整網站場景順序",
+        "siteSceneDelete": "刪除網站場景"
       },
       "settingNames": {
         "registrationOpen": "開放註冊",
@@ -4225,6 +4232,56 @@
         "publish": "發布",
         "removed": "已撤下維護通知",
         "published": "已發布維護通知"
+      }
+    },
+    "siteScenes": {
+      "title": "網站場景",
+      "description": "這個網站從場景包加入的動態場景，會排在內建場景後面，出現在每個人的場景面板。",
+      "drop": "把場景包拖到這裡，或點一下選擇 .zip",
+      "dropHint": "場景包內有 pack.json 與圖片（見 docs/scene-packs_zhtw.md），最大 {size}。id 相同的場景會被更新。",
+      "importing": "匯入中…",
+      "imported": "新增 {added} 個場景，更新 {updated} 個",
+      "empty": "還沒有場景包。沒有它們 Nook 一樣能用：房間有五個內建像素場景和生成的背景。",
+      "off": "已隱藏",
+      "show": "在場景面板顯示「{name}」",
+      "shown": "已顯示場景",
+      "hidden": "已隱藏場景",
+      "up": "把「{name}」往上移",
+      "down": "把「{name}」往下移",
+      "reordered": "已儲存順序",
+      "delete": "刪除「{name}」",
+      "deleted": "已刪除場景",
+      "confirmTitle": "刪除「{name}」？",
+      "confirmBody": "它的圖片會從網站移除。選了它的人會先看到預設場景，直到重新匯入。",
+      "confirmDelete": "刪除",
+      "cancel": "取消",
+      "errors": {
+        "noFile": "沒有收到檔案，請選一個 .zip。",
+        "zipTooBig": "zip 太大。{detail}",
+        "notZip": "這不是 zip 檔。{detail}",
+        "tooManyFiles": "zip 內的檔案太多。{detail}",
+        "fileTooBig": "場景包內有檔案太大。{detail}",
+        "totalTooBig": "場景包解壓後太大。{detail}",
+        "unsafePath": "zip 內有不允許的檔名（必須待在場景包資料夾內）。{detail}",
+        "encrypted": "zip 有密碼保護，不支援。{detail}",
+        "unsupported": "zip 用了不支援的功能。{detail}",
+        "corrupt": "zip 已損毀。{detail}",
+        "bomb": "zip 內有檔案解壓後遠超過它宣告的大小，已拒絕。{detail}",
+        "duplicate": "場景包內有重複的名稱或場景 id。{detail}",
+        "noManifest": "zip 最上層沒有 pack.json。{detail}",
+        "invalid": "pack.json 不符合格式。{detail}",
+        "missingFile": "場景包提到的檔案不在 zip 內。{detail}",
+        "notAPicture": "有檔案不是靜態的 PNG 或 WebP 圖片。{detail}",
+        "svg": "不接受 SVG 檔。{detail}",
+        "wrongSize": "有圖片的尺寸跟場景設定不符。{detail}",
+        "reservedId": "有場景 id 屬於內建場景。{detail}",
+        "unknownSound": "有熱點播放 Nook 沒有的聲音。{detail}",
+        "unusedFile": "zip 內有沒有場景使用的檔案。{detail}",
+        "tooBigImage": "有圖片超過允許的大小。{detail}",
+        "limit": "這個網站能放的場景數有上限。{detail}",
+        "stale": "清單剛剛變了，請重新整理再試一次。",
+        "notFound": "這個場景已經不存在。",
+        "bad": "請求不合法。"
       }
     }
   }

@@ -48,8 +48,10 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # the server applies these on start (src/instrumentation.ts), so a deploy needs no migration step
 COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
-# `node scripts/grant-admin.mjs <email>` in the container (needs the `postgres` package, which the standalone build ships)
+# `node scripts/grant-admin.mjs <email>` in the container. The server bundles its database driver, so the script's own copy
+# of `postgres` (pure JS, no dependencies) is added next to it.
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/grant-admin.mjs ./scripts/grant-admin.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.pnpm/postgres@*/node_modules/postgres ./node_modules/postgres
 # the companion's study skills (loaded by the Agent SDK as a local plugin)
 COPY --from=builder --chown=nextjs:nodejs /app/agent-plugin ./agent-plugin
 

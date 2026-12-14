@@ -8,7 +8,6 @@ import { addMessage, ensureThread, getMessages, getThread, setSessionId, setTitl
 import { REQUIRE_LOGIN, agentEnabled, canTakeTurn, takeTurn } from "@/lib/agent/usage";
 import { getUser } from "@/lib/auth/session";
 import { readJson, tooLarge } from "@/lib/http/body";
-import { clientIp } from "@/lib/http/client-ip";
 import { guestBudget } from "@/lib/agent/guest-budget";
 import { requestLang } from "@/i18n/server";
 import { apiMessage } from "@/i18n/errors";
@@ -54,7 +53,7 @@ async function handlePOST(req: Request) {
     if (!ok.ok) return Response.json({ error: apiMessage(lang, ok.key, ok.values) }, { status: 429 });
   } else {
     if (process.env.DATABASE_URL && REQUIRE_LOGIN) return Response.json({ error: apiMessage(lang, "agent.loginRequired") }, { status: 401 });
-    if (!guestBudget(clientIp(req))) return Response.json({ error: apiMessage(lang, "agent.rateLimited") }, { status: 429 });
+    if (!guestBudget(req)) return Response.json({ error: apiMessage(lang, "agent.rateLimited") }, { status: 429 });
   }
 
   const thread = user ? (await ensureThread(user.id, r.threadId), await getThread(user.id, r.threadId)) : null;

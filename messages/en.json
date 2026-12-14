@@ -104,7 +104,10 @@
       "signOutKeep": "Stay signed in",
       "signOutFailed": "Couldn't sign out",
       "signOutFailedDesc": "Connect to the internet and try again.",
-      "signOutHint": "Signing out clears personal data from this device. Language and site notices are kept."
+      "signOutHint": "Signing out clears personal data from this device. Language and site notices are kept.",
+      "signOutSaving": "Saving your changes to the account…",
+      "signOutUnsavedBoth": "{changes, plural, one {# change} other {# changes}} and {scenes, plural, one {# scene} other {# scenes}} aren't saved to your account yet (the server can't be reached). Signing out now discards them.",
+      "signOutUnsavedScenes": "{scenes, plural, one {# scene isn't} other {# scenes aren't}} saved to your account yet (the server can't be reached, or the upload hasn't finished). Signing out now discards them."
     }
   },
   "palette": {
@@ -4131,7 +4134,11 @@
         "fileDelete": "Deleted file",
         "settingsUpdate": "Changed site settings",
         "companionSettings": "Changed companion settings",
-        "companionLimits": "Changed companion limits"
+        "companionLimits": "Changed companion limits",
+        "siteSceneImport": "Imported a scene pack",
+        "siteSceneEnable": "Showed or hid a site scene",
+        "siteSceneReorder": "Reordered site scenes",
+        "siteSceneDelete": "Deleted a site scene"
       },
       "settingNames": {
         "registrationOpen": "Open sign-ups",
@@ -4225,6 +4232,56 @@
         "publish": "Publish",
         "removed": "Maintenance notice removed",
         "published": "Maintenance notice published"
+      }
+    },
+    "siteScenes": {
+      "title": "Site scenes",
+      "description": "Animated scenes this site adds from a scene pack. They appear in everyone's Scenes panel after the built-in ones.",
+      "drop": "Drop a scene pack here, or click to choose a .zip",
+      "dropHint": "A pack holds pack.json and the pictures (see docs/scene-packs.md). Up to {size}. A scene with the same id is updated.",
+      "importing": "Importing…",
+      "imported": "Added {added, plural, one {# scene} other {# scenes}}, updated {updated}",
+      "empty": "No scene packs yet. Nook works without them: the room has its five built-in pixel scenes and the generated backdrops.",
+      "off": "Hidden",
+      "show": "Show “{name}” in the Scenes panel",
+      "shown": "Scene shown",
+      "hidden": "Scene hidden",
+      "up": "Move “{name}” up",
+      "down": "Move “{name}” down",
+      "reordered": "Order saved",
+      "delete": "Delete “{name}”",
+      "deleted": "Scene deleted",
+      "confirmTitle": "Delete “{name}”?",
+      "confirmBody": "Its pictures are removed from the site. People who had it chosen see the default scene again until it is imported.",
+      "confirmDelete": "Delete",
+      "cancel": "Cancel",
+      "errors": {
+        "noFile": "No file was sent. Choose a .zip.",
+        "zipTooBig": "The zip is too big. {detail}",
+        "notZip": "This is not a zip file. {detail}",
+        "tooManyFiles": "The zip holds too many files. {detail}",
+        "fileTooBig": "A file in the pack is too big. {detail}",
+        "totalTooBig": "The pack is too big once unpacked. {detail}",
+        "unsafePath": "A file name in the zip is not allowed (it must stay inside the pack). {detail}",
+        "encrypted": "The zip is password protected, which isn't supported. {detail}",
+        "unsupported": "The zip uses a feature that isn't supported. {detail}",
+        "corrupt": "The zip is damaged. {detail}",
+        "bomb": "A file in the zip expands far beyond its size, so the pack was refused. {detail}",
+        "duplicate": "The pack repeats a name or a scene id. {detail}",
+        "noManifest": "pack.json is missing from the top level of the zip. {detail}",
+        "invalid": "pack.json doesn't match the format. {detail}",
+        "missingFile": "A file the pack refers to isn't in the zip. {detail}",
+        "notAPicture": "A file isn't a still PNG or WebP picture. {detail}",
+        "svg": "SVG files are not accepted. {detail}",
+        "wrongSize": "A picture doesn't have the size its scene calls for. {detail}",
+        "reservedId": "A scene id belongs to a built-in scene. {detail}",
+        "unknownSound": "A hotspot plays a sound Nook doesn't have. {detail}",
+        "unusedFile": "The zip holds a file no scene uses. {detail}",
+        "tooBigImage": "A picture is larger than allowed. {detail}",
+        "limit": "This site can hold only so many scenes. {detail}",
+        "stale": "The list changed meanwhile. Reload and try again.",
+        "notFound": "That scene no longer exists.",
+        "bad": "The request isn't valid."
       }
     }
   }

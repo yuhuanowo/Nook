@@ -4,9 +4,10 @@
  */
 export function rateLimit(max: number, windowMs: number) {
   const hits = new Map<string, number[]>();
-  return (key: string, now = Date.now()): boolean => {
+  /** `scale` raises the ceiling for a key that stands for many people at once (see http/client-ip.ts) */
+  return (key: string, now = Date.now(), scale = 1): boolean => {
     const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-    const ok = recent.length < max;
+    const ok = recent.length < max * scale;
     if (ok) recent.push(now);
     hits.set(key, recent);
     // keys that went quiet are dropped now and then, so the map can't grow without end; past the hard cap the oldest go
