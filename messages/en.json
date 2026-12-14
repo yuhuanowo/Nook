@@ -1229,7 +1229,9 @@
       "unknown": "Still learning",
       "known": "Got it",
       "sampleBackA": "short-lived",
-      "sampleBackB": "derivative"
+      "sampleBackB": "derivative",
+      "lookup": "Look up",
+      "lookupFail": "Couldn't find that word (English words only)"
     },
     "done": {
       "title": "What you finished",
