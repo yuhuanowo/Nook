@@ -1,7 +1,7 @@
 "use client";
 
 /** More widgets: to-dos, subjects, scenes, sun & moon, a day to count to, habits, flash cards, what you finished, friends. */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import * as SunCalc from "suncalc";
 import {
@@ -18,6 +18,7 @@ import {
   PieChart,
   Plus,
   Repeat,
+  Search,
   Sunrise,
   Sunset,
   Trophy,
@@ -39,6 +40,7 @@ import { bySubject } from "@/features/stats/aggregate";
 import { useSocial } from "@/features/rooms/socialStore";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { createTask, getDb, setTaskCompleted } from "@/lib/db/local";
+import { cardBack, type Definition } from "@/lib/dictionary/lookup";
 import { dayKey } from "@/lib/db/types";
 import { useNow } from "@/lib/useNow";
 import { Caption, WEEK_KEYS, durationText, type BodyProps, type WT } from "./parts";
@@ -548,9 +550,29 @@ export function CardsBody({ size, wkey }: BodyProps) {
   const signedIn = useSessionUser((s) => !!s.user);
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
+  const [looking, setLooking] = useState(false);
+  const [lookupError, setLookupError] = useState<"lookupFail" | "lookupDown" | null>(null);
+  // the word being looked up: an answer for a word that has since been edited is dropped
+  const asked = useRef<string | null>(null);
+  const lookUp = async () => {
+    const word = front.trim();
+    if (!word) return;
+    asked.current = word;
+    setLooking(true);
+    setLookupError(null);
+    const r = await fetch(`/api/dictionary?word=${encodeURIComponent(word)}`).catch(() => null);
+    const found = r?.ok ? ((await r.json().catch(() => null)) as Definition | null) : null;
+    if (asked.current !== word) return;
+    asked.current = null;
+    setLooking(false);
+    if (found) setBack(cardBack(found));
+    else setLookupError(r?.status === 400 || r?.status === 404 ? "lookupFail" : "lookupDown");
+  };
   const left = cards.filter((c) => !c.known);
   const deck = left.length ? left : cards;
   const card = deck.length ? deck[i % deck.length] : null;
+  const face = card ? (flip ? card.back : card.front) : "";
+  const long = face.length > 48;
   const next = (d: number) => {
     setFlip(false);
     setI((n) => (n + d + deck.length) % Math.max(1, deck.length));
@@ -580,7 +602,26 @@ export function CardsBody({ size, wkey }: BodyProps) {
             </Button>
           )}
         </div>
-        <Input value={front} onChange={(e) => setFront(e.target.value)} placeholder={tt("cards.front")} aria-label={tt("cards.frontLabel")} className="h-8 text-sm" />
+        <div className="flex gap-1.5">
+          <Input
+            value={front}
+            onChange={(e) => {
+              setFront(e.target.value);
+              asked.current = null;
+              setLooking(false);
+              setLookupError(null);
+            }}
+            placeholder={tt("cards.front")}
+            aria-label={tt("cards.frontLabel")}
+            className="h-8 text-sm"
+          />
+          {size !== "s" && <IconButton type="button" label={tt("cards.lookup")} icon={<Search />} onClick={() => void lookUp()} disabled={!front.trim() || looking} className="size-8 shrink-0" />}
+        </div>
+        {lookupError && (
+          <p role="status" className="text-[11px] text-muted-foreground">
+            {tt(`cards.${lookupError}`, { word: front.trim() })}
+          </p>
+        )}
         {size !== "s" || front ? <Input value={back} onChange={(e) => setBack(e.target.value)} placeholder={tt("cards.back")} aria-label={tt("cards.backLabel")} className="h-8 text-sm" /> : null}
         <Button type="submit" size="sm" variant="secondary" className="mt-auto self-start" disabled={!front.trim() || !back.trim()}>
           <Plus className="size-4" />
@@ -599,16 +640,26 @@ export function CardsBody({ size, wkey }: BodyProps) {
       <Button
         variant="secondary"
         onClick={() => setFlip(!flip)}
-        aria-label={flip ? tt("cards.backText", { text: card!.back }) : tt("cards.frontText", { text: card!.front })}
-        className="h-auto min-h-0 w-full flex-1 flex-col gap-1 rounded-xl px-3 py-2 text-center font-normal whitespace-normal"
+        aria-label={flip ? tt("cards.backText", { text: face }) : tt("cards.frontText", { text: face })}
+        title={long ? face : undefined}
+        className={cn("h-auto min-h-0 w-full flex-1 flex-col gap-1 overflow-hidden rounded-xl py-2 text-center font-normal whitespace-normal", long ? "px-9" : "px-3")}
       >
-        <span className={cn("font-semibold break-words", size === "s" ? "text-base" : "text-xl")}>{flip ? card!.back : card!.front}</span>
-        <span className="text-[10px] text-muted-foreground">{flip ? tt("cards.flipBack") : tt("cards.tapFlip")}</span>
+        {/* a definition is a sentence or two: smaller, and cut at what the card can show (the title has all of it) */}
+        <span
+          className={cn(
+            "break-words",
+            long ? "text-xs leading-snug" : cn("font-semibold", size === "s" || face.length > 24 ? "text-base" : "text-xl"),
+            long && (size === "l" ? "line-clamp-[10]" : size === "m" ? "line-clamp-3" : "line-clamp-2"),
+          )}
+        >
+          {face}
+        </span>
+        {!long && <span className="text-[10px] text-muted-foreground">{flip ? tt("cards.flipBack") : tt("cards.tapFlip")}</span>}
       </Button>
       <IconButton
-        label={tt("cards.speak", { text: flip ? card!.back : card!.front })}
+        label={tt("cards.speak", { text: face })}
         icon={<Volume2 />}
-        onClick={() => void speak(flip ? card!.back : card!.front, { signedIn })}
+        onClick={() => void speak(face, { signedIn })}
         className="nook-widget-ctl absolute top-9 right-1 size-7 [&_svg]:size-4"
       />
       <div className="nook-widget-ctl flex items-center justify-between">

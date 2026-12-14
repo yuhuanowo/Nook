@@ -1229,7 +1229,10 @@
       "unknown": "還不熟",
       "known": "記住了",
       "sampleBackA": "短暫的",
-      "sampleBackB": "導數"
+      "sampleBackB": "導數",
+      "lookup": "查字典",
+      "lookupFail": "查不到「{word}」",
+      "lookupDown": "字典現在連不上，等一下再試"
     },
     "done": {
       "title": "完成了什麼",

@@ -7,7 +7,7 @@ export const isLang = (v: unknown): v is Lang => v === "zh-TW" || v === "en";
 
 /** A fresh device's first guess: Chinese if the browser asks for any Chinese, English otherwise. */
 export function guessLang(accept?: string | readonly string[] | null): Lang {
-  const list = typeof accept === "string" ? accept.split(",") : (accept ?? (typeof navigator !== "undefined" ? (navigator.languages ?? [navigator.language]) : []));
+  const list = typeof accept === "string" ? accept.split(",") : (accept ?? (typeof window !== "undefined" ? (navigator.languages ?? [navigator.language]) : []));
   const first = list.map((x) => x.trim().toLowerCase()).find(Boolean);
   // no hint at all: Chinese, as Nook always was; otherwise the first language the browser names decides
   if (!first) return "zh-TW";
