@@ -94,7 +94,13 @@ const openAccount = async (page: Page) => {
 };
 async function signOutFromPane(page: Page) {
   await openAccount(page);
+  await signOutAndReload(page);
+}
+/** Signing out wipes the device and then reloads the page: wait for that reload so the next navigation isn't cut short by it. */
+async function signOutAndReload(page: Page) {
+  const reloaded = page.waitForEvent("load");
   await page.getByRole("dialog").getByRole("button", { name: "登出", exact: true }).click();
+  await reloaded;
 }
 
 test("A signs out and the room is clean; B sees nothing of A, nor does the server; A comes back to everything", async ({ page }) => {
@@ -202,7 +208,7 @@ test("offline sign-out says how many changes are not saved, and keeps them if yo
 
   // back online: the changes go up first, then it signs out without asking
   await context.setOffline(false);
-  await page.getByRole("dialog").getByRole("button", { name: "登出", exact: true }).click();
+  await signOutAndReload(page);
   await page.waitForFunction(() => !localStorage.getItem("nook.owner"), undefined, { timeout: 30_000 });
   await openRoom(page);
   expect(await everything(page)).not.toContain("離線寫的");
