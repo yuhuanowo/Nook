@@ -23,6 +23,8 @@ env:
   NOOK_ADMIN_EMAILS: e2e-admin@example.com,admin@nook.test
   NOOK_ADMIN_TZ: Asia/Taipei
   ANTHROPIC_API_KEY: ci-scripted-model
+  # Nook's own gateway: nothing listens here except while byok-admin.spec serves a model list on it
+  ANTHROPIC_BASE_URL: http://127.0.0.1:3197
   NOOK_AGENT_TEST_BASE_URL: http://127.0.0.1:3199
   NOOK_CALDAV_ALLOW_PRIVATE: "1"
 
@@ -125,6 +127,10 @@ jobs:
       PW_SERVER: pnpm start
       # the recovery suite: a server with mail, sent to the sink the tests start (tests/e2e/mail-sink.ts)
       NOOK_SMTP_URL: ${{ matrix.mail && 'smtp://127.0.0.1:2526' || '' }}
+      # two-way calendar sync against a real CalDAV server (Radicale, started below for the desktop shards)
+      CALDAV_TEST_URL: ${{ matrix.project == 'desktop' && !matrix.spec && 'http://localhost:5232' || '' }}
+      CALDAV_TEST_USER: nook
+      CALDAV_TEST_PASS: nook-ci
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -137,6 +143,14 @@ jobs:
         with:
           name: e2e-build
           path: .next/
+      - name: CalDAV server
+        if: matrix.project == 'desktop' && !matrix.spec
+        run: |
+          mkdir -p "$RUNNER_TEMP/radicale"
+          printf '[server]\nhosts = 0.0.0.0:5232\n[auth]\ntype = htpasswd\nhtpasswd_filename = /config/users\nhtpasswd_encryption = plain\n[storage]\nfilesystem_folder = /data/collections\n' > "$RUNNER_TEMP/radicale/config"
+          echo "nook:nook-ci" > "$RUNNER_TEMP/radicale/users"
+          docker run -d --name radicale -p 5232:5232 -v "$RUNNER_TEMP/radicale:/config:ro" tomsquest/docker-radicale@sha256:e94e2fb715e01455c0cde86efa3fb7d755251bcc515c9bef081579863aee6058
+          for i in $(seq 30); do curl -s -o /dev/null -u nook:nook-ci http://localhost:5232/ && exit 0; sleep 1; done; docker logs radicale; exit 1
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Browser tests

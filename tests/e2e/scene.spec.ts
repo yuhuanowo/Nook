@@ -103,25 +103,49 @@ async function dusk(page: import("@playwright/test").Page, name: string) {
     });
   const noon = await sample();
   expect(noon.ink).toBe("dark");
+  // every frame from here on, in the page: a slow machine stalls the clock between two samples taken
+  // from outside (one half-second sample once caught most of the change), never the frames themselves
+  await page.evaluate(() => {
+    const w = window as unknown as { __dusk: { bright: number; ink: string }[] };
+    w.__dusk = [];
+    const c = document.querySelector("canvas")!;
+    const g = c.getContext("2d")!;
+    const tick = () => {
+      const d = g.getImageData(c.width / 2 - 200, c.height / 4, 400, 100).data;
+      let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+      w.__dusk.push({ bright: sum / (d.length / 4) / 3, ink: document.documentElement.dataset.ink ?? "white" });
+      if (w.__dusk.length < 2000) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
   await page.keyboard.press(",");
   await page.getByRole("dialog").getByText("場景與天氣", { exact: true }).first().click();
   await page.getByRole("slider", { name: "場景時間" }).focus();
   await page.keyboard.press("End");
   await page.keyboard.press("Escape");
-  const steps: { bright: number; ink: string }[] = [];
-  for (let i = 0; i < 8; i++) {
-    await page.waitForTimeout(500); // time under test: the scene darkens gradually, sampled every half second
-    steps.push(await sample());
-  }
-  // it darkens over several samples (no single jump does most of the change)
-  const total = noon.bright - steps[steps.length - 1].bright;
+  // well into the night: the type has been white for two seconds of frames (the dusk goes on slowly after)
+  await page.waitForFunction(() => {
+    const f = (window as unknown as { __dusk: { ink: string }[] }).__dusk;
+    return f.length > 120 && f.slice(-120).every((x) => x.ink === "white");
+  });
+  const raw = await page.evaluate(() => (window as unknown as { __dusk: { bright: number; ink: string }[] }).__dusk);
+  // the scene itself moves (rain, a flicker): a 15-frame average takes that out
+  const frames = raw.map((f, i) => {
+    const near = raw.slice(Math.max(0, i - 7), i + 8);
+    return { ink: f.ink, bright: near.reduce((n, x) => n + x.bright, 0) / near.length };
+  });
+  const night = frames.slice(-30).reduce((n, f) => n + f.bright, 0) / 30;
+  const total = noon.bright - night;
   expect(total).toBeGreaterThan(30);
-  let prev = noon.bright;
-  for (const s of steps) {
-    expect(prev - s.bright).toBeLessThan(total * 0.5);
-    prev = s.bright;
-  }
-  // the type is still dark half a second in, and white by the end
-  expect(steps[0].ink).toBe("dark");
-  expect(steps[steps.length - 1].ink).toBe("white");
+  // not a cut: frames land in the middle of the change. Counted on the raw frames (the average would
+  // make in-between values out of a cut too); the scene's own flicker is a few % of the change, and the
+  // dusk lasts seconds, so even a busy machine's few frames a second put many there
+  const progress = (b: number) => (noon.bright - b) / total;
+  expect(raw.filter((f) => progress(f.bright) > 0.2 && progress(f.bright) < 0.8).length).toBeGreaterThan(5);
+  // and the type changes with it: dark while the picture is still mostly day, white from then on to night
+  expect(frames.filter((f) => progress(f.bright) < 0.15).every((f) => f.ink === "dark")).toBe(true);
+  const flip = frames.findIndex((f) => f.ink === "white");
+  expect(progress(frames[flip].bright)).toBeGreaterThan(0.2);
+  expect(frames.slice(flip).every((f) => f.ink === "white")).toBe(true);
 }

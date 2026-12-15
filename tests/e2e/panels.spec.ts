@@ -39,11 +39,12 @@ test.describe("tool panels", () => {
     await openRoom(page);
     await page.keyboard.press("t");
     await settled(page);
-    const b1 = await page.locator(".nook-panel").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
+    const b1 = await page.locator(".nook-panel").evaluate((e) => e.getBoundingClientRect().bottom);
     await page.keyboard.press("g");
     await settled(page);
-    const b2 = await page.locator(".nook-panel").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
-    expect(b2).toBe(b1);
+    const b2 = await page.locator(".nook-panel").evaluate((e) => e.getBoundingClientRect().bottom);
+    // the same edge, give or take the sub-pixel a different card height lands on
+    expect(Math.abs(b2 - b1)).toBeLessThan(1);
     // 時鐘 has widgets: the clock clears the panel with a smaller step (and shrinks), so it doesn't land on them
     const shift = () => page.locator(".nook-stage").evaluate((e) => parseFloat(getComputedStyle(e).translate) || 0);
     const withWidgets = await shift();

@@ -14,8 +14,6 @@ const panel = (p: Page) => p.locator(".nook-panel");
 
 test.describe("together, with two people", () => {
   test("friends by code, a group by invite, a room with a cheer", async ({ browser }) => {
-    // two sign-ups, friends, a group and a room: long on a dev server that compiles each route on first use
-    test.setTimeout(180_000);
     const a = await person(browser, "e2e 甲");
     test.skip(!a.email, "needs DATABASE_URL and email sign-in");
     const b = await person(browser, "e2e 乙");
@@ -57,7 +55,7 @@ test.describe("together, with two people", () => {
     await panel(a.page)
       .getByRole("button", { name: /開一間房間/ })
       .click();
-    await expect(a.page.getByText(/1 人在房間/).first()).toBeVisible({ timeout: 20_000 });
+    await expect(a.page.getByText(/1 人在房間/).first()).toBeVisible();
     const link = (await panel(a.page).locator("code, .font-mono").filter({ hasText: "/r/" }).first().innerText()).trim();
     await b.page.goto(link.startsWith("http") ? link : `http://${link}`);
     await openRoom(b.page, new URL(b.page.url()).pathname);

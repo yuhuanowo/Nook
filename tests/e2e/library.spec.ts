@@ -92,16 +92,20 @@ for (const tag of ["", " @phone"])
         .click();
       if (SHOT) await panel.screenshot({ path: shot("lib-ocr-done.png") });
 
-      const files = (await page.evaluate(() => fetch("/api/study/files").then((r) => r.json()))).files as { id: string; name: string }[];
+      const files = (await page.evaluate(() => fetch("/api/study/files").then((r) => r.json()))).files as { id: string; name: string; pageInfo: { engine?: "model" | "local" }[] }[];
+      // a vision model can miss a page (slow gateway, rate limit) and the local engine reads it instead;
+      // the row says which, and what the text should look like follows the engine that actually read it
+      const engine = (name: string) => files.find((f) => f.name === name)!.pageInfo[0].engine;
+      if (lib.can.ocr === "local") expect([engine("scanned-page.pdf"), engine("handwritten.jpg")]).toEqual(["local", "local"]);
       const scan = await page.evaluate((id) => fetch(`/api/study/files/${id}?from=1&to=1`).then((r) => r.json()), files.find((f) => f.name === "scanned-page.pdf")!.id);
       expect(scan.text).toContain("導數的應用");
       // a vision model keeps the layout (table, LaTeX); the local engine gives plain text
-      if (lib.can.ocr === "model") {
+      if (engine("scanned-page.pdf") === "model") {
         expect(scan.text).toMatch(/\|\s*函[數数]\s*\|\s*導[數数]\s*\|/); // qwen slips into simplified forms now and then
         expect(scan.text).toMatch(/\\lim/);
       }
       const hand = await page.evaluate((id) => fetch(`/api/study/files/${id}?from=1&to=1`).then((r) => r.json()), files.find((f) => f.name === "handwritten.jpg")!.id);
-      expect(hand.text).toContain(lib.can.ocr === "model" ? "連鎖律一定會考" : "連鎖律");
+      expect(hand.text).toContain(engine("handwritten.jpg") === "model" ? "連鎖律一定會考" : "連鎖律");
 
       // meaning search: "微分" finds the 導數 table even without the word
       await panel.getByRole("textbox", { name: "搜尋資料" }).fill("三角函數微分公式");

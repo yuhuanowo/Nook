@@ -32,6 +32,12 @@ const BASE = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 
 const CI = !!process.env.CI;
 
+/** The browsers run in Taipei time; so do the tests themselves, so a date or hour a test works out
+ *  (today's date, an alarm a minute from now) is the page's. CI's machines are on UTC: from 16:00 UTC
+ *  on, the two disagreed about what day it is. Set here, before any test file loads, for every worker. */
+const ZONE = "Asia/Taipei";
+process.env.TZ = ZONE;
+
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
@@ -45,10 +51,10 @@ export default defineConfig({
   reporter: CI ? [["github"], ["list"], ["html", { open: "never" }]] : [["list"]],
   // the room guesses its language from the browser: the suites speak Chinese unless a test switches (i18n-en.spec.ts)
   // and they live in Taipei time, whatever the machine's zone (CI runs in UTC); other zones are unit-tested (derive.test.ts)
-  use: { baseURL: BASE, locale: "zh-TW", timezoneId: "Asia/Taipei", trace: "retain-on-failure", screenshot: "only-on-failure" },
+  use: { baseURL: BASE, locale: "zh-TW", timezoneId: ZONE, trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 }, launchOptions }, grepInvert: /@phone/ },
-    { name: "phone", use: { ...devices["iPhone 13"], locale: "zh-TW", timezoneId: "Asia/Taipei", browserName: "chromium", launchOptions }, grep: /@phone/ },
+    { name: "phone", use: { ...devices["iPhone 13"], locale: "zh-TW", timezoneId: ZONE, browserName: "chromium", launchOptions }, grep: /@phone/ },
   ],
   // the dev server, here and on CI (PW_SERVER can point elsewhere)
   webServer: { command: process.env.PW_SERVER ?? "pnpm dev", url: BASE, reuseExistingServer: !CI, timeout: 180_000 },

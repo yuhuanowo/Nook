@@ -43,7 +43,9 @@ for (const tag of ["", " @phone"]) {
       await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
       await expect(page.locator(".nook-panel")).toBeVisible();
       await settled(page);
-      expect(await clipped(page), `${name} panel`).toEqual([]);
+      // the panel's content sizes itself by script after it arrives (a lazy part, a font): what counts is
+      // that it ends with nothing cut, so a frame mid-way is waited out, a lasting cut still fails
+      await expect.poll(() => clipped(page), { message: `${name} panel` }).toEqual([]);
       await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
       await expect(page.locator(".nook-panel")).toHaveCount(0);
     }
