@@ -270,7 +270,7 @@ test("English companion, folder tabs and companion settings show no Chinese chro
 test.describe("study library in English", () => {
   test.use({ locale: "en-US" });
   const PORT = 3199;
-  const SHOTS = "/private/tmp/claude-501/s/663269954552/scratchpad/i18n-study";
+  const SHOTS = process.env.NOOK_SHOTS;
   let model: Server;
   const text = (m: { content: unknown }) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content));
   const isWorker = (messages: { role: string; content: unknown }[]) => messages.some((m) => text(m).includes("要整理的檔案"));
@@ -333,13 +333,13 @@ test.describe("study library in English", () => {
       await (await chooser).setFiles(["tests/fixtures/study/text-notes.pdf", "tests/fixtures/study/scanned-page.pdf"]);
       const scan = panel.locator("li").filter({ hasText: "scanned-page.pdf" }).first();
       await expect(scan).toBeVisible({ timeout: 30_000 });
-      await page.screenshot({ path: `${SHOTS}/${p}folder-reading.png` });
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${p}folder-reading.png` });
       await expect(scan).not.toContainText("Getting ready", { timeout: 90_000 });
       await expect(scan.locator('[aria-label="Reading"]')).toHaveCount(0, { timeout: 120_000 });
       await expect(panel.locator("li").filter({ hasText: "text-notes.pdf" }).first()).toContainText("PDF", { timeout: 60_000 });
       // expand the step list if the file row offers it
       await scan.click().catch(() => {});
-      await page.screenshot({ path: `${SHOTS}/${p}folder-files.png` });
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${p}folder-files.png` });
       const list = await panel.locator("ul").first().innerText();
       expect(list).not.toMatch(HAN);
       // the API itself hands the page English text for the steps and the title
@@ -360,10 +360,10 @@ test.describe("study library in English", () => {
       await expect(card).toBeVisible({ timeout: 60_000 });
       await expect(card).toContainText("Read", { timeout: 30_000 });
       await card.scrollIntoViewIfNeeded();
-      await sheet.screenshot({ path: `${SHOTS}/${p}job-running.png` });
+      if (SHOTS) await sheet.screenshot({ path: `${SHOTS}/${p}job-running.png` });
       expect(await card.innerText()).not.toMatch(HAN);
       await expect(card).toHaveAttribute("data-status", "done", { timeout: 120_000 });
-      await sheet.screenshot({ path: `${SHOTS}/${p}job-done.png` });
+      if (SHOTS) await sheet.screenshot({ path: `${SHOTS}/${p}job-done.png` });
       expect(await card.innerText()).not.toMatch(HAN);
       await expect(sheet.getByText(/Background job done: turned 2 files into the review pack "Midterm pack"/)).toBeVisible({ timeout: 20_000 });
     });
