@@ -56,9 +56,11 @@ test("a YouTube station loads its player without a violation", async ({ page }) 
   // pressing play starts the provider's player (script from www.youtube.com, then its iframe)
   await panel.getByRole("button", { name: /lofi hip hop radio/ }).click({ timeout: 10_000 });
   await expect.poll(() => w.requested.some((u) => u.startsWith("https://www.youtube.com/")), { timeout: 20_000 }).toBe(true);
-  await page.waitForLoadState("networkidle"); // and the player has had its say
+  // the player's iframe has loaded: our page's policy has had its say on the script and the frame (a
+  // live player never goes network-idle, so waiting for that hung on CI)
+  const frame = await page.locator('iframe[src*="youtube.com/embed"], iframe[src*="youtube-nocookie.com/embed"]').first().elementHandle({ timeout: 20_000 });
+  await (await frame!.contentFrame())!.waitForLoadState("load");
   expect(await w.violations()).toEqual([]);
-  expect(w.requested.some((u) => u.startsWith("https://www.youtube.com/"))).toBe(true);
 });
 
 test("a Spotify embed loads without a violation", async ({ page }) => {

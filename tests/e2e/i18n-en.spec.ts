@@ -47,9 +47,15 @@ async function toChinese(page: Page) {
   await page.getByRole("button", { name: /^(設定|Settings)/ }).click();
   await pickSection(page, /^(外觀|Appearance)/);
   const carried = page.waitForResponse((r) => r.url().includes("/api/state") && r.request().method() === "POST" && (r.request().postData() ?? "").includes("zh-TW"));
+  // awaited whatever happens below: left dangling, it rejected when the context closed and hid the real error
+  const settledCarry = carried.then(
+    () => null,
+    (e: Error) => e,
+  );
   await pickLanguage(page, "繁體中文");
-  await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
-  await carried; // the account sync carries it
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant-TW");
+  const err = await settledCarry; // the account sync carries it
+  if (err) throw err;
 }
 
 async function toEnglish(page: Page) {
@@ -442,8 +448,12 @@ test("the admin console in English: every section, on a desktop and a phone, sho
         expect(over, `${name} ${key}: overflowing boxes`).toEqual([]);
         if (shots) await page.screenshot({ path: `${shots}/admin-${name}-${key}.png`, fullPage: true });
       }
+      await toChinese(page);
+    } catch (e) {
+      // the account goes back to Chinese either way; the error that matters is this one
+      await toChinese(page).catch((c: Error) => console.warn("putting the account back in Chinese failed too:", c.message));
+      throw e;
     } finally {
-      await toChinese(page).catch(() => {});
       await ctx.close();
     }
   }

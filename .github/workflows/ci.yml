@@ -89,14 +89,14 @@ jobs:
         run: pnpm build
         env:
           NOOK_E2E: "1"
+      # a tarball, not the folder: .next/node_modules holds symlinks into pnpm's store (shiki, unpdf,
+      # tesseract.js), which an artifact upload turns into copies that can't find their own dependencies
+      - name: Pack the build
+        run: tar --exclude=.next/cache --exclude=.next/standalone -czf e2e-build.tgz .next
       - uses: actions/upload-artifact@v4
         with:
           name: e2e-build
-          path: |
-            .next/
-            !.next/cache/
-            !.next/standalone/
-          include-hidden-files: true
+          path: e2e-build.tgz
           retention-days: 1
 
   e2e:
@@ -142,7 +142,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: e2e-build
-          path: .next/
+      - name: Unpack the build
+        run: tar -xzf e2e-build.tgz && rm e2e-build.tgz && test -e .next/BUILD_ID
       - name: CalDAV server
         if: matrix.project == 'desktop' && !matrix.spec
         run: |

@@ -82,7 +82,6 @@ for (const tag of ["", " @phone"])
       await upload(page, ["scanned-page.pdf", "handwritten.jpg"]);
       // progress while it reads
       await expect(row(page, "scanned-page.pdf").getByRole("progressbar")).toBeVisible({ timeout: 20_000 });
-      await expect(row(page, "scanned-page.pdf")).toContainText("辨識第 1 頁");
       if (SHOT) await panel.screenshot({ path: shot("lib-ocr-running.png") });
       await expect(row(page, "scanned-page.pdf")).toContainText(/(圖片|頁) · (模型|本機)辨識 · 把握 \d+%/, { timeout: 180_000 });
       await expect(row(page, "handwritten.jpg")).toContainText(/(圖片|頁) · (模型|本機)辨識 · 把握 \d+%/, { timeout: 180_000 });

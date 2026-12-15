@@ -7,7 +7,21 @@ import { expect, type Locator, type Page } from "@playwright/test";
 export async function settled(page: Page) {
   // two frames first: an animation the last action just caused starts on the next style pass, not instantly
   await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.effect?.getComputedTiming().iterations === Infinity || a.playState === "finished" || a.playState === "idle"));
+  // what is still moving: endless loops (a spinner, a pulse) and paused ones (a marquee held while hidden)
+  // never end, so only finite running ones count
+  const moving = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => {
+          const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
+          const name = "animationName" in a ? (a as CSSAnimation).animationName : "transitionProperty" in a ? `transition:${(a as CSSTransition).transitionProperty}` : "script";
+          return `${name} on ${el?.tagName.toLowerCase() ?? "?"}.${String(el?.className ?? "").split(" ")[0]} (${Math.round(Number(a.effect?.getComputedTiming().endTime ?? 0))} ms)`;
+        }),
+    );
+  // named on failure: a wait that never ends says what kept it waiting
+  await expect.poll(moving, { message: "animations still running", timeout: 15_000, intervals: [50, 100, 250] }).toEqual([]);
 }
 
 /**
