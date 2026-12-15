@@ -7,9 +7,9 @@ import { createServer, type Server } from "node:http";
  * when NOOK_AGENT_TEST_BASE_URL points here and the turn asks for model "nook-scripted".
  */
 
-export type Block = { type: "text"; text: string } | { type: "tool_use"; name: string; input: unknown };
+type Block = { type: "text"; text: string } | { type: "tool_use"; name: string; input: unknown };
 /** Decide the reply from the request (its messages, including tool results). */
-export type Script = (req: { messages: { role: string; content: unknown }[]; system?: unknown; tools?: { name: string }[] }) => Block[];
+type Script = (req: { messages: { role: string; content: unknown }[]; system?: unknown; tools?: { name: string }[] }) => Block[];
 
 let seq = 0;
 function sse(blocks: Block[], model: string) {
@@ -58,7 +58,7 @@ export function lastToolResult(messages: { role: string; content: unknown }[]) {
 }
 
 /** Optional: a model list for GET /v1/models, and a key every request must carry (a stand-in for someone's own gateway). */
-export interface GatewayOpts {
+interface GatewayOpts {
   models?: { id: string; display_name?: string }[];
   key?: string;
   /** every request seen (method, path, the key it carried) */

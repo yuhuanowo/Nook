@@ -34,7 +34,10 @@ describe("clock", () => {
 
   it("clockNow applies the measured offset to the device clock", async () => {
     vi.spyOn(Date, "now").mockReturnValue(2_000_000);
-    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ now: 2_000_500 }) })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ json: async () => ({ now: 2_000_500 }) })),
+    );
     // the midpoint equals the device time here, so the offset is exactly +500
     await syncNetworkTime();
     expect(clockNow()).toBe(2_000_000 + 500);
@@ -42,24 +45,40 @@ describe("clock", () => {
 
   it("a failing fetch returns null and keeps the previous offset", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_000);
-    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ now: 1_300 }) })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ json: async () => ({ now: 1_300 }) })),
+    );
     expect(await syncNetworkTime()).toBe(300);
 
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("offline"))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new Error("offline"))),
+    );
     expect(await syncNetworkTime()).toBeNull();
     expect(clockOffset()).toBe(300);
   });
 
   it("a malformed response also returns null and keeps the offset", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_000);
-    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => { throw new SyntaxError("bad json"); } })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        json: async () => {
+          throw new SyntaxError("bad json");
+        },
+      })),
+    );
     expect(await syncNetworkTime()).toBeNull();
     expect(clockOffset()).toBe(0);
   });
 
   it("resetNetworkTime returns the offset to 0", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_000);
-    vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ now: 5_000 }) })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ json: async () => ({ now: 5_000 }) })),
+    );
     await syncNetworkTime();
     expect(clockOffset()).not.toBe(0);
     resetNetworkTime();

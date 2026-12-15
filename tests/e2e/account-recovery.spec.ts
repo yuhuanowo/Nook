@@ -4,7 +4,7 @@ import { join } from "node:path";
 import JSZip from "jszip";
 import postgres from "postgres";
 import { ensureAdmin } from "./admin-grant";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 import { linkTo, startMailSink, type Captured } from "./mail-sink";
 
 /*
@@ -51,7 +51,12 @@ const openAccount = async (page: Page) => {
   await page.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { setSettings: (o: boolean, t?: string) => void } } } }).__nook.ui.getState().setSettings(true, "account"));
   await expect(page.getByRole("dialog").getByText("連結的服務")).toBeVisible({ timeout: 15_000 });
 };
-const dbUrl = () => process.env.DATABASE_URL ?? /^DATABASE_URL=(.*)$/m.exec(readFileSync(join(process.cwd(), ".env.local"), "utf8"))![1].trim().replace(/^["']|["']$/g, "");
+const dbUrl = () =>
+  process.env.DATABASE_URL ??
+  /^DATABASE_URL=(.*)$/m
+    .exec(readFileSync(join(process.cwd(), ".env.local"), "utf8"))![1]
+    .trim()
+    .replace(/^["']|["']$/g, "");
 
 test.describe("password recovery", () => {
   test.setTimeout(120_000);
@@ -113,7 +118,7 @@ test.describe("password recovery", () => {
     await d.getByLabel("信箱").fill("nobody-" + email);
     await d.getByRole("button", { name: "寄送連結" }).click();
     const said = await d.getByRole("status").innerText();
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(1200); // time under test: no mail may turn up for an address without an account
     expect(mails.length, "no mail for an address without an account").toBe(before);
 
     await d.getByRole("button", { name: "回到登入" }).first().click();
@@ -193,7 +198,7 @@ test.describe("password recovery", () => {
     await page.getByRole("searchbox").or(page.getByLabel("找使用者")).first().fill(victim);
     await page.locator(`[data-user="${victim}"]`).click();
     await expect(page.locator(`[data-user-detail="${victim}"]`)).toBeVisible();
-    await page.waitForTimeout(500);
+    await settled(page);
     if (OUT) await page.screenshot({ path: `${OUT}/desktop-admin-drawer.png` });
     await page.getByRole("button", { name: "產生連結" }).click();
     const box = page.getByRole("dialog").last();
@@ -262,7 +267,9 @@ test.describe("download my data", () => {
     expect(download.suggestedFilename()).toMatch(/^nook-data-\d{4}-\d{2}-\d{2}\.zip$/);
     const path = await download.path();
     const zip = await JSZip.loadAsync(readFileSync(path));
-    const names = Object.keys(zip.files).filter((n) => !zip.files[n].dir).sort();
+    const names = Object.keys(zip.files)
+      .filter((n) => !zip.files[n].dir)
+      .sort();
     expect(names).toEqual(["README.md", "data.json", "files/微積分/講義.txt", "files/未分類/講義.txt", "notes/極限筆記.md", "quizzes/極限小考.md"]);
     expect(await zip.file("files/微積分/講義.txt")!.async("string")).toBe("第一份講義的內容");
     expect(await zip.file("notes/極限筆記.md")!.async("string")).toContain("ε-δ 定義");
@@ -306,7 +313,8 @@ test.describe("download my data", () => {
   test("signed out: what is on the device, as JSON (database tables and the persisted stores)", async ({ page }) => {
     await openRoom(page);
     await page.evaluate(async () => {
-      const n = (window as unknown as { __nook: { db: { createTask: (i: { title: string; day: string | null }) => Promise<unknown> }; alarms: { getState: () => { addPin: (t: string) => void } } } }).__nook;
+      const n = (window as unknown as { __nook: { db: { createTask: (i: { title: string; day: string | null }) => Promise<unknown> }; alarms: { getState: () => { addPin: (t: string) => void } } } })
+        .__nook;
       await n.db.createTask({ title: "裝置上的任務", day: null });
       n.alarms.getState().addPin("裝置上的便條");
       localStorage.setItem("nook.spotify.tokens", JSON.stringify({ access: "SECRET-TOKEN" }));
@@ -332,15 +340,15 @@ test("screenshots: login with the link, reset page, account rows, admin drawer (
   const p = await phone(browser);
   await openRoom(p);
   await p.getByRole("button", { name: /登入，跨裝置同步/ }).click();
-  await p.waitForTimeout(500);
+  await settled(p);
   await p.screenshot({ path: `${OUT}/phone-login.png` });
   await p.getByRole("dialog").getByRole("button", { name: "忘記密碼？" }).click();
-  await p.waitForTimeout(300);
+  await settled(p);
   await p.screenshot({ path: `${OUT}/phone-forgot.png` });
   const d = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "zh-TW" })).newPage();
   await openRoom(d);
   await d.getByRole("button", { name: /登入，跨裝置同步/ }).click();
-  await d.waitForTimeout(500);
+  await settled(d);
   await d.screenshot({ path: `${OUT}/desktop-login.png` });
 
   const email = fresh("shot");
@@ -365,14 +373,14 @@ test("screenshots: login with the link, reset page, account rows, admin drawer (
   await openRoom(p);
   await openAccount(p);
   await p.getByRole("dialog").getByText("電子郵件", { exact: true }).scrollIntoViewIfNeeded();
-  await p.waitForTimeout(400);
+  await settled(p);
   await p.screenshot({ path: `${OUT}/phone-account-rows.png` });
   await p.getByRole("dialog").getByText("你的資料").scrollIntoViewIfNeeded();
-  await p.waitForTimeout(300);
+  await settled(p);
   await p.screenshot({ path: `${OUT}/phone-export-row.png` });
   await p.getByRole("dialog").getByRole("button", { name: "變更", exact: true }).scrollIntoViewIfNeeded();
   await p.getByRole("dialog").getByRole("button", { name: "變更", exact: true }).click();
-  await p.waitForTimeout(400);
+  await settled(p);
   await p.screenshot({ path: `${OUT}/phone-change-password.png` });
 
   // admin drawer on the phone
@@ -385,10 +393,10 @@ test("screenshots: login with the link, reset page, account rows, admin drawer (
   await a.getByRole("searchbox").or(a.getByLabel("找使用者")).first().fill(email);
   await a.locator(`[data-user="${email}"]`).click();
   await expect(a.locator(`[data-user-detail="${email}"]`)).toBeVisible();
-  await a.waitForTimeout(600);
+  await settled(a);
   await a.getByRole("button", { name: "產生連結" }).scrollIntoViewIfNeeded();
   await a.screenshot({ path: `${OUT}/phone-admin-drawer.png` });
   await a.getByRole("button", { name: "產生連結" }).click();
-  await a.waitForTimeout(500);
+  await settled(a);
   await a.screenshot({ path: `${OUT}/phone-admin-link.png` });
 });

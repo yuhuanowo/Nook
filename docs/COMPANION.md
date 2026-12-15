@@ -89,7 +89,7 @@ Every act tool returns what really happened (ids, the new state, or why it faile
 - **Local:** obvious commands are handled in the browser with no model call: "開始專注", "暫停", "換雨聲", "下一首". The thread records them.
 - **Fast model:** nudges, distillation, titles.
 - **Main model:** conversation. 深入想 switches thinking on.
-- Models are discovered from the gateway's `/v1/models` (cached an hour); `NOOK_AGENT_MODEL` is the default and `NOOK_AGENT_MODELS` an optional allow/deny filter. Daily limits count main-model turns; nudges have their own small budget.
+- Models are discovered from the gateway's `/v1/models` (cached an hour; the reload button in /admin → 讀書夥伴 asks again at once); `NOOK_AGENT_MODEL` is the default and `NOOK_AGENT_MODELS` an optional allow/deny filter. Daily limits count main-model turns; nudges have their own small budget.
 
 ### 5a. Model roles
 

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useLiveQuery } from "dexie-react-hooks";
 import { SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { Clock, Flame, ImageDown, Timer } from "lucide-react";
-import { BarChart, Button, DonutChart, Heatmap, Label, SegmentedSelect, cn } from "@yuhuanowo/yunui";
+import { BarChart, Button, DonutChart, Heatmap, SegmentedSelect, cn } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import { SPRITE_SCENES } from "@/engines/scene/sprite/scenes";
 import { StatCard } from "@yuhuanowo/yunui/patterns";

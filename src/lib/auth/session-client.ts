@@ -12,7 +12,7 @@ import { clearCache, readCache, writeCache } from "../cache";
  * (no "signed out" flash); signing out or switching accounts drops every cached
  * value of the previous account.
  */
-export interface SessionUser {
+interface SessionUser {
   id: string;
   name?: string | null;
   email?: string | null;

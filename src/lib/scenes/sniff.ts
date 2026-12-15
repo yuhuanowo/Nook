@@ -1,12 +1,12 @@
 /** Find out what a file really is from its first bytes; the name and the claimed type are ignored. */
-export interface Sniffed {
+interface Sniffed {
   kind: "image" | "video";
   mime: string;
   ext: string;
   /** more than one frame (GIF, APNG, animated WebP/AVIF); video is not "animated", it is video */
   animated: boolean;
 }
-export type SniffResult = ({ ok: true } & Sniffed) | { ok: false; reason: "svg" | "type" };
+type SniffResult = ({ ok: true } & Sniffed) | { ok: false; reason: "svg" | "type" };
 
 const ascii = (b: Uint8Array, at: number, s: string) => {
   if (at + s.length > b.length) return false;
@@ -20,7 +20,10 @@ const MP4_BRANDS = ["isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "mp7
 function looksLikeSvg(b: Uint8Array): boolean {
   let head = "";
   for (let i = 0; i < Math.min(b.length, 2048); i++) head += String.fromCharCode(b[i]);
-  const s = head.replace(/^﻿|^\xEF\xBB\xBF/, "").trimStart().toLowerCase();
+  const s = head
+    .replace(/^﻿|^\xEF\xBB\xBF/, "")
+    .trimStart()
+    .toLowerCase();
   return s.startsWith("<svg") || ((s.startsWith("<?xml") || s.startsWith("<!doctype svg") || s.startsWith("<!--")) && s.includes("<svg"));
 }
 

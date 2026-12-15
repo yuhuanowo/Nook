@@ -25,8 +25,32 @@ interface Payload {
 }
 
 const ERRORS = [
-  "noFile", "zipTooBig", "notZip", "tooManyFiles", "fileTooBig", "totalTooBig", "unsafePath", "encrypted", "unsupported", "corrupt", "bomb", "duplicate", "noManifest",
-  "invalid", "missingFile", "notAPicture", "svg", "wrongSize", "reservedId", "unknownSound", "unusedFile", "tooBigImage", "limit", "stale", "notFound", "bad",
+  "noFile",
+  "zipTooBig",
+  "notZip",
+  "tooManyFiles",
+  "fileTooBig",
+  "totalTooBig",
+  "unsafePath",
+  "encrypted",
+  "unsupported",
+  "corrupt",
+  "bomb",
+  "duplicate",
+  "noManifest",
+  "invalid",
+  "missingFile",
+  "notAPicture",
+  "svg",
+  "wrongSize",
+  "reservedId",
+  "unknownSound",
+  "unusedFile",
+  "tooBigImage",
+  "limit",
+  "stale",
+  "notFound",
+  "bad",
 ] as const;
 type ErrorKey = (typeof ERRORS)[number];
 const known = (c: string): c is ErrorKey => (ERRORS as readonly string[]).includes(c);
@@ -135,7 +159,12 @@ export function SiteScenesPanel() {
                 </div>
                 {!r.enabled && <Badge variant="outline">{t("siteScenes.off")}</Badge>}
                 <div className="ml-auto flex items-center gap-1">
-                  <Switch size="sm" checked={r.enabled} label={t("siteScenes.show", { name })} onCheckedChange={(v) => void patch({ action: "enable", id: r.id, enabled: v }, v ? t("siteScenes.shown") : t("siteScenes.hidden"))} />
+                  <Switch
+                    size="sm"
+                    checked={r.enabled}
+                    label={t("siteScenes.show", { name })}
+                    onCheckedChange={(v) => void patch({ action: "enable", id: r.id, enabled: v }, v ? t("siteScenes.shown") : t("siteScenes.hidden"))}
+                  />
                   <IconButton label={t("siteScenes.up", { name })} icon={<ArrowUp className="size-4" />} disabled={i === 0} onClick={() => move(i, -1)} />
                   <IconButton label={t("siteScenes.down", { name })} icon={<ArrowDown className="size-4" />} disabled={i === rows.length - 1} onClick={() => move(i, 1)} />
                   <IconButton label={t("siteScenes.delete", { name })} icon={<Trash2 className="size-4" />} onClick={() => setAsking(r)} />

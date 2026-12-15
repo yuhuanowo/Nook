@@ -25,8 +25,7 @@ export function builtinProviders(): Record<"google" | "github" | "discord", Cred
 
 export function oidcProvider() {
   const e = process.env;
-  const discoveryUrl =
-    e.OIDC_DISCOVERY_URL || (e.OIDC_ISSUER ? `${e.OIDC_ISSUER.replace(/\/$/, "")}/.well-known/openid-configuration` : "");
+  const discoveryUrl = e.OIDC_DISCOVERY_URL || (e.OIDC_ISSUER ? `${e.OIDC_ISSUER.replace(/\/$/, "")}/.well-known/openid-configuration` : "");
   if (!discoveryUrl || !e.OIDC_CLIENT_ID || !e.OIDC_CLIENT_SECRET) return null;
   return {
     providerId: e.OIDC_PROVIDER_ID || "oidc",
@@ -43,8 +42,7 @@ const NAMES = { google: "Google", github: "GitHub", discord: "Discord" } as cons
 
 export function listProviders(): ProviderInfo[] {
   const out: ProviderInfo[] = [];
-  for (const [id, creds] of Object.entries(builtinProviders()))
-    if (creds) out.push({ id, name: NAMES[id as keyof typeof NAMES], kind: id as ProviderInfo["kind"] });
+  for (const [id, creds] of Object.entries(builtinProviders())) if (creds) out.push({ id, name: NAMES[id as keyof typeof NAMES], kind: id as ProviderInfo["kind"] });
   const o = oidcProvider();
   if (o) out.push({ id: o.providerId, name: o.name, kind: "oidc" });
   return out;

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { openRoom } from "./helpers";
-import { adminPage, buildPack, importPack, removeScenes, seedScene, type TestScene } from "./scene-pack-kit";
+import { openRoom, settled } from "./helpers";
+import { adminPage, buildPack, importPack, removeLeftovers, removeScenes, seedScene, type TestScene } from "./scene-pack-kit";
 
 /**
  * Scene packs: an admin imports a zip, the scenes appear in everyone's room with the same engine, hotspots and
@@ -15,8 +15,9 @@ const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
 const tag = `e2e${Math.random().toString(36).slice(2, 6)}`;
-const A: TestScene = { id: `${tag}-harbour`, en: "Harbour test", zh: "測試港口", author: "Pack Artist" };
-const B: TestScene = { id: `${tag}-paper`, en: "Paper test", zh: "測試紙張", pale: true, author: "Pale Artist" };
+// names carry the run's tag too: a run that stopped halfway can't leave a scene that looks like this run's
+const A: TestScene = { id: `${tag}-harbour`, en: `Harbour test ${tag}`, zh: `測試港口 ${tag}`, author: "Pack Artist" };
+const B: TestScene = { id: `${tag}-paper`, en: `Paper test ${tag}`, zh: `測試紙張 ${tag}`, pale: true, author: "Pale Artist" };
 const mine = [A.id, B.id];
 
 test.describe.configure({ mode: "serial" });
@@ -24,9 +25,14 @@ test.describe.configure({ mode: "serial" });
 const openScenes = async (p: Page) => {
   await p.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { openPanel: (n: string) => void } } } }).__nook.ui.getState().openPanel("scenes"));
   await expect(p.getByRole("heading", { name: /^(場景|Scenes)$/ })).toBeVisible();
-  await p.waitForTimeout(600);
+  await settled(p);
 };
 const savedScene = (p: Page) => p.evaluate(() => JSON.parse(localStorage.getItem("nook-bridge") || "{}").state?.sceneId as string);
+
+test.beforeAll(async ({ browser }) => {
+  const admin = await adminPage(browser);
+  if (admin) await removeLeftovers(admin);
+});
 
 test.afterAll(async ({ browser }) => {
   const admin = await adminPage(browser);
@@ -83,7 +89,7 @@ test("import in the console, then the room shows it, with hotspots, lighting and
   await expect(v.locator("canvas[role=img]").first()).toHaveAttribute("aria-label", `場景：${B.zh}`);
   await expect(v.locator("html")).toHaveAttribute("data-ink", "dark");
   await v.keyboard.press("Escape");
-  await v.waitForTimeout(1500);
+  await settled(v);
   await shot(v, "backdrop-site-scene-zh");
 
   // credits in 設定 → 關於, in the room's language
@@ -132,7 +138,7 @@ test("the console: import, hide, reorder, delete — and say plainly what is wro
   const C: TestScene = { id: `${tag}-cove`, en: "Cove test", zh: "測試海灣" };
   await admin!.goto("/admin?s=storage");
   await expect(admin!.getByRole("heading", { name: "網站場景" })).toBeVisible({ timeout: 20_000 });
-  await admin!.waitForTimeout(500);
+  await settled(admin!);
   await admin!.getByRole("heading", { name: "網站場景" }).scrollIntoViewIfNeeded();
   await shot(admin!, "admin-site-scenes-zh");
 
@@ -187,9 +193,11 @@ test("the console works in English and on a phone", async ({ browser }) => {
   await admin!.goto("/admin?s=storage");
   await expect(admin!.getByRole("heading", { name: "網站場景" })).toBeVisible({ timeout: 20_000 });
   await admin!.getByRole("heading", { name: "網站場景" }).scrollIntoViewIfNeeded();
-  await admin!.waitForTimeout(500);
+  await settled(admin!);
   // nothing sticks out sideways
-  const over = await admin!.evaluate(() => [...document.querySelectorAll<HTMLElement>("main, main .card")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => (e.textContent ?? "").slice(0, 30)));
+  const over = await admin!.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("main, main .card")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => (e.textContent ?? "").slice(0, 30)),
+  );
   expect(over).toEqual([]);
   await shot(admin!, "admin-site-scenes-phone-zh");
 });

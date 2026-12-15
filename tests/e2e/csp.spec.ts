@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 
 /*
  * The site's Content-Security-Policy (next.config.ts) must not get in the way of anything the app does:
@@ -16,13 +16,14 @@ async function watch(page: Page) {
       (window as unknown as { __csp: string[] }).__csp.push(`${e.effectiveDirective} blocked ${e.blockedURI || "inline"} (${e.sourceFile || "page"})`);
     });
   });
-  page.on("console", (m) => /content security policy|refused to (load|connect|frame|execute|apply)/i.test(m.text()) && seen.push(m.text()));
+  // the browser's own reports (the app's "[nook] …" lines may mention the policy when they handle a block)
+  page.on("console", (m) => !m.text().startsWith("[nook]") && /content security policy|refused to (load|connect|frame|execute|apply)/i.test(m.text()) && seen.push(m.text()));
   page.on("request", (r) => requested.push(r.url()));
   const dom = () => page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []).catch(() => [] as string[]);
   return { violations: async () => [...seen, ...(await dom())], requested };
 }
 
-test("the room loads without a policy violation, and the response carries the policy", async ({ page }) => {
+test("the room loads without a policy violation, and the response carries the policy", { tag: "@smoke" }, async ({ page }) => {
   const w = await watch(page);
   const res = await page.goto("/");
   const h = res!.headers();
@@ -40,7 +41,8 @@ test("the companion opens without a violation", async ({ page }) => {
   await openRoom(page);
   await page.keyboard.press("a");
   await expect(page.locator("#nook-companion")).toBeVisible({ timeout: 20_000 });
-  await page.waitForTimeout(800);
+  await settled(page);
+  await page.waitForLoadState("networkidle"); // whatever the sheet pulls in has arrived
   expect(await w.violations()).toEqual([]);
 });
 
@@ -53,9 +55,12 @@ test("a YouTube station loads its player without a violation", async ({ page }) 
   await expect(panel).toBeVisible();
   // pressing play starts the provider's player (script from www.youtube.com, then its iframe)
   await panel.getByRole("button", { name: /lofi hip hop radio/ }).click({ timeout: 10_000 });
-  await page.waitForTimeout(4000);
+  await expect.poll(() => w.requested.some((u) => u.startsWith("https://www.youtube.com/")), { timeout: 20_000 }).toBe(true);
+  // the player's iframe has loaded: our page's policy has had its say on the script and the frame (a
+  // live player never goes network-idle, so waiting for that hung on CI)
+  const frame = await page.locator('iframe[src*="youtube.com/embed"], iframe[src*="youtube-nocookie.com/embed"]').first().elementHandle({ timeout: 20_000 });
+  await (await frame!.contentFrame())!.waitForLoadState("load");
   expect(await w.violations()).toEqual([]);
-  expect(w.requested.some((u) => u.startsWith("https://www.youtube.com/"))).toBe(true);
 });
 
 test("a Spotify embed loads without a violation", async ({ page }) => {
@@ -66,8 +71,11 @@ test("a Spotify embed loads without a violation", async ({ page }) => {
   await openRoom(page);
   await page.keyboard.press("m");
   await expect(page.locator("#nook-panel")).toBeVisible();
-  await page.waitForTimeout(3500);
-  expect(await w.violations()).toEqual([]);
+  // Spotify's controller script runs every module through eval() (a development build of theirs): the policy blocks it,
+  // and the player falls back on Spotify's own embed, which plays inside its frame. That one report is expected.
+  await expect(page.locator('iframe[src^="https://open.spotify.com/embed/"]')).toBeAttached({ timeout: 15_000 });
+  const ours = (await w.violations()).filter((v) => !/spotifycdn\.com|open\.spotify\.com/.test(v));
+  expect(ours).toEqual([]);
   // the embed was really asked for (a blocked one never leaves the browser)
   expect(w.requested.some((u) => u.startsWith("https://open.spotify.com/"))).toBe(true);
 });

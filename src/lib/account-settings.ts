@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-export interface AccountSettings {
+interface AccountSettings {
   spotifyClientId?: string;
 }
 

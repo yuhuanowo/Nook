@@ -1,6 +1,5 @@
 export type SourceId = "generative" | "library" | "youtube" | "spotify" | "link";
 export type Mood = "chill" | "jazzy" | "sleepy" | "piano" | "ambient" | "bossa" | "chiptune";
-export const MOODS: readonly Mood[] = ["chill", "jazzy", "sleepy", "piano", "ambient", "bossa", "chiptune"];
 
 export interface Track {
   title: string;

@@ -17,19 +17,36 @@ const code = (fn: () => unknown): ZipFailure | "no error" => {
 
 describe("readZip", () => {
   it("reads stored and deflated files", () => {
-    const m = readZip(rawZip([{ name: "a.txt", data: new TextEncoder().encode("hello"), method: 0 }, { name: "d/b.txt", data: data(500, 9) }]), limits);
+    const m = readZip(
+      rawZip([
+        { name: "a.txt", data: new TextEncoder().encode("hello"), method: 0 },
+        { name: "d/b.txt", data: data(500, 9) },
+      ]),
+      limits,
+    );
     expect(new TextDecoder().decode(m.get("a.txt"))).toBe("hello");
     expect(m.get("d/b.txt")).toEqual(data(500, 9));
   });
 
   it("skips folders and the junk a Mac adds", () => {
-    const m = readZip(rawZip([{ name: "d/", data: data(0), method: 0 }, { name: "__MACOSX/._a", data: data(4) }, { name: ".DS_Store", data: data(4) }, { name: "a", data: data(4) }]), limits);
+    const m = readZip(
+      rawZip([
+        { name: "d/", data: data(0), method: 0 },
+        { name: "__MACOSX/._a", data: data(4) },
+        { name: ".DS_Store", data: data(4) },
+        { name: "a", data: data(4) },
+      ]),
+      limits,
+    );
     expect([...m.keys()]).toEqual(["a"]);
   });
 
   it("refuses paths that leave the pack", () => {
     for (const name of ["../evil.png", "a/../../evil.png", "/etc/passwd", "C:/x.png", "a\\b.png", "a/./b", "a\u0000b"]) {
-      expect(code(() => readZip(rawZip([{ name, data: data(4) }]), limits)), name).toBe("unsafePath");
+      expect(
+        code(() => readZip(rawZip([{ name, data: data(4) }]), limits)),
+        name,
+      ).toBe("unsafePath");
     }
     expect(safePath("scenes/a-b_c.png")).toBe(true);
     expect(safePath("")).toBe(false);
@@ -62,6 +79,16 @@ describe("readZip", () => {
     expect(code(() => readZip(rawZip([{ name: "a", data: data(4), crc: 123 }]), limits))).toBe("corrupt");
     expect(code(() => readZip(Uint8Array.from([1, 2, 3]), limits))).toBe("notZip");
     expect(code(() => readZip(new TextEncoder().encode("not a zip, just a long enough line of text"), limits))).toBe("notZip");
-    expect(code(() => readZip(rawZip([{ name: "a", data: data(4), method: 0 }, { name: "a", data: data(4), method: 0 }]), limits))).toBe("duplicate");
+    expect(
+      code(() =>
+        readZip(
+          rawZip([
+            { name: "a", data: data(4), method: 0 },
+            { name: "a", data: data(4), method: 0 },
+          ]),
+          limits,
+        ),
+      ),
+    ).toBe("duplicate");
   });
 });

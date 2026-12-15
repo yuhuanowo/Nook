@@ -1,7 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Server } from "node:http";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, settled } from "./helpers";
 import { lastToolResult, lastUserText, startScriptedModel } from "./scripted-model";
+
+/** Ask the reminder watcher to look now, and wait for the server's answer to come back (a quiet answer shows nothing). */
+async function checkReminders(page: import("@playwright/test").Page) {
+  const answered = page.waitForResponse((r) => r.url().includes("/api/study/schedules/inbox"));
+  await page.evaluate(() => window.dispatchEvent(new Event("nook:reminders-check")));
+  await answered;
+}
 
 /*
  * Scheduled reminders (B4): off until turned on in 設定 → 帳號 → 定時提醒; a review reminder for
@@ -82,8 +89,7 @@ for (const tag of ["", " @phone"])
 
     // nothing due, no cards: a review reminder stays quiet
     expect(await run(page, "review_due")).toBe(200);
-    await page.evaluate(() => window.dispatchEvent(new Event("nook:reminders-check")));
-    await page.waitForTimeout(1500);
+    await checkReminders(page);
     await expect(page.locator("[data-nudge]")).toHaveCount(0);
 
     // answer a quiz question wrong → a mistake, due tomorrow
@@ -100,8 +106,7 @@ for (const tag of ["", " @phone"])
 
     // not due today …
     await run(page, "review_due");
-    await page.evaluate(() => window.dispatchEvent(new Event("nook:reminders-check")));
-    await page.waitForTimeout(1500);
+    await checkReminders(page);
     await expect(page.locator("[data-nudge]")).toHaveCount(0);
     // … but two days later it is
     await run(page, "review_due", 2);
@@ -110,7 +115,7 @@ for (const tag of ["", " @phone"])
     await expect(bubble).toContainText("有 1 題錯題到了該複習的時候", { timeout: 20_000 });
     await expect(bubble).toContainText("複習提醒");
     if (SHOT) {
-      await page.waitForTimeout(700); // the bubble's entrance
+      await settled(page); // the bubble's entrance
       await page.screenshot({ path: `${SHOT}/${p}reminder-bubble.png` });
     }
     // one tap: a review quiz with that question
@@ -141,7 +146,7 @@ test("the daily review: one plain line on an empty day (no model), the model's w
   await expect(bubble).not.toContainText("0 分鐘");
   expect(await used()).toBe(before);
   if (SHOT) {
-    await page.waitForTimeout(700);
+    await settled(page);
     await page.screenshot({ path: `${SHOT}/daily-review-empty.png` });
   }
   await bubble.getByRole("button", { name: "收起" }).click();
@@ -171,7 +176,7 @@ test("the daily review: one plain line on an empty day (no model), the model's w
   await expect(bubble).not.toContainText("今天沒有專注紀錄");
   expect(await used()).toBe(before + 1);
   if (SHOT) {
-    await page.waitForTimeout(700);
+    await settled(page);
     await page.screenshot({ path: `${SHOT}/daily-review-bubble.png` });
   }
 });

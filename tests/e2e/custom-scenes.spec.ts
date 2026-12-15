@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, settled } from "./helpers";
 
 /**
  * The person's own scenes: add (choose / drop / paste), edit, delete; kept on the device when signed
@@ -50,7 +50,11 @@ async function draw(page: Page, kind: Kind, type = "image/png", w = 1600, h = 90
         g.fillStyle = gr;
         g.fillRect(0, 0, cw, ch);
       } else {
-        for (let y = 0; y < ch; y += 4) for (let x = 0; x < cw; x += 4) { g.fillStyle = (x + y) % 8 ? "#46c" : "#fc4"; g.fillRect(x, y, 4, 4); }
+        for (let y = 0; y < ch; y += 4)
+          for (let x = 0; x < cw; x += 4) {
+            g.fillStyle = (x + y) % 8 ? "#46c" : "#fc4";
+            g.fillRect(x, y, 4, 4);
+          }
       }
       const blob: Blob = await new Promise((r) => c.toBlob((x) => r(x!), type, 0.92));
       const buf = new Uint8Array(await blob.arrayBuffer());
@@ -68,7 +72,7 @@ const openScenes = async (page: Page) => {
   await page.waitForFunction(() => !!(window as unknown as { __nook?: unknown }).__nook);
   await page.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { openPanel: (p: string) => void } } } }).__nook.ui.getState().openPanel("scenes"));
   await expect(page.getByRole("heading", { name: /^(我的場景|Your scenes)$/ })).toBeVisible();
-  await page.waitForTimeout(600);
+  await settled(page);
 };
 const input = (page: Page) => page.locator("section[aria-labelledby=mine-title] input[type=file]");
 const add = async (page: Page, name: string, buffer: Buffer, mimeType = "image/png") => input(page).setInputFiles({ name, mimeType, buffer });
@@ -115,7 +119,7 @@ test("signed out: add, it stays after a reload, edit it, delete it", async ({ pa
   await page.getByRole("slider", { name: "壓暗" }).press("End");
   await shot(page, "03-editor-zh");
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(700);
+  await settled(page);
   await page.reload();
   await ready(page);
   await openScenes(page);
@@ -169,13 +173,16 @@ test("a pale picture keeps the clock readable", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-ink", "dark");
   await page.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { openPanel: (p: string | null) => void } } } }).__nook.ui.getState().openPanel(null as never));
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(2200);
+  await settled(page);
   await shot(page, "05-backdrop-pale-zh");
   // contrast of the clock's colour against what is behind it
   const ratio = await page.evaluate(async () => {
     const face = [...document.querySelectorAll<HTMLElement>(".nook-stage [role=timer]")].find((e) => e.getBoundingClientRect().right > 0)!;
-    const col = getComputedStyle(face).color.match(/[\d.]+/g)!.map(Number);
-    const lum = (r: number, g: number, b: number) => [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const col = getComputedStyle(face)
+      .color.match(/[\d.]+/g)!
+      .map(Number);
+    const lum = (r: number, g: number, b: number) =>
+      [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
     return { ink: lum(col[0], col[1], col[2]), color: getComputedStyle(face).color };
   });
   // behind it: the screenshot's pixels with the digits hidden
@@ -193,7 +200,8 @@ test("a pale picture keeps the clock readable", async ({ page }) => {
     g.drawImage(img, 0, 0);
     const d = g.getImageData(0, 0, c.width, c.height).data;
     let s = 0;
-    for (let i = 0; i < d.length; i += 4) s += [d[i], d[i + 1], d[i + 2]].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, j) => a + v * [0.2126, 0.7152, 0.0722][j], 0);
+    for (let i = 0; i < d.length; i += 4)
+      s += [d[i], d[i + 1], d[i + 2]].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, j) => a + v * [0.2126, 0.7152, 0.0722][j], 0);
     return s / (d.length / 4);
   }, png.toString("base64"));
   const [hi, lo] = ratio.ink > bg ? [ratio.ink, bg] : [bg, ratio.ink];
@@ -206,7 +214,7 @@ test("a dark picture as the backdrop keeps white type", async ({ page }) => {
   await add(page, "night.png", await draw(page, "dark"));
   await expect(page.locator("html")).not.toHaveAttribute("data-ink", "dark");
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(2200);
+  await settled(page);
   await shot(page, "06-backdrop-dark-zh");
 });
 
@@ -230,12 +238,18 @@ test("signed in: the account owns it, a second device gets it, a delete reaches 
 
   const b = await (await browser.newContext()).newPage();
   await openRoom(b);
-  const st = await b.evaluate(async ({ email }) => (await fetch("/api/auth/sign-in/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: "password123" }) })).status, { email });
+  const st = await b.evaluate(
+    async ({ email }) => (await fetch("/api/auth/sign-in/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: "password123" }) })).status,
+    { email },
+  );
   expect(st).toBe(200);
   await openRoom(b);
   await openScenes(b);
   await expect(b.getByText("my lake")).toBeVisible({ timeout: 15_000 });
-  await b.getByRole("button", { name: /my lake/ }).first().click();
+  await b
+    .getByRole("button", { name: /my lake/ })
+    .first()
+    .click();
   await expect(stage(b)).toHaveAttribute("aria-label", "場景：my lake");
   await expect(b.locator("div[role=img] img").first()).toHaveJSProperty("complete", true, { timeout: 15_000 });
 
@@ -254,7 +268,13 @@ test("the device's database can vanish and the room reopens it cleanly", async (
   await openScenes(page);
   await add(page, "x.png", await draw(page, "sunset"));
   await expect(page.getByText("x", { exact: true }).first()).toBeVisible();
-  await page.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase("nook-scenes"); q.onsuccess = q.onerror = q.onblocked = r; }));
+  await page.evaluate(
+    () =>
+      new Promise((r) => {
+        const q = indexedDB.deleteDatabase("nook-scenes");
+        q.onsuccess = q.onerror = q.onblocked = r;
+      }),
+  );
   await expect(page.getByText("x", { exact: true })).toHaveCount(0, { timeout: 5000 });
   await add(page, "y.png", await draw(page, "dark"));
   await expect(page.getByText("y", { exact: true }).first()).toBeVisible();
@@ -267,18 +287,22 @@ test("three scenes, edit popover and an English room (screenshots)", async ({ br
   await openRoom(page);
   await openScenes(page);
   await shot(page, "01-empty-en");
-  for (const [n, k] of [["Harbour dusk.png", "sunset"], ["night sky.png", "dark"], ["paper.png", "pale"]] as const) {
+  for (const [n, k] of [
+    ["Harbour dusk.png", "sunset"],
+    ["night sky.png", "dark"],
+    ["paper.png", "pale"],
+  ] as const) {
     await add(page, n, await draw(page, k));
-    await page.waitForTimeout(500);
+    await settled(page);
   }
-  await page.waitForTimeout(1500);
+  await settled(page);
   await shot(page, "02-three-en");
   await page.getByRole("button", { name: "Edit “night sky”" }).click();
-  await page.waitForTimeout(500);
+  await settled(page);
   await shot(page, "03-editor-en");
   await page.keyboard.press("Escape");
   await add(page, "huge.mp4", Buffer.alloc(31 * 1024 * 1024, 1), "video/mp4");
-  await page.waitForTimeout(500);
+  await settled(page);
   await shot(page, "09-error-en");
   await ctx.close();
 });
@@ -296,12 +320,12 @@ test.describe("phone @phone", () => {
     const box = await page.getByLabel("名稱").boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(390);
-    await page.waitForTimeout(700);
+    await settled(page);
     await shot(page, "03-editor-phone-zh");
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(500);
+    await settled(page);
     await page.getByRole("button", { name: /^場景/ }).click();
-    await page.waitForTimeout(800);
+    await settled(page);
     await shot(page, "07-backdrop-phone-zh");
   });
 });

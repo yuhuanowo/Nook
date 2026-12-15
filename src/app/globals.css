@@ -247,7 +247,7 @@ body {
     html[data-page-widgets="true"]:is([data-panel="open"], [data-player="open"]) .nook-stage {
       translate: calc((min(420px, 100vw - 32px) + var(--edge)) / 4) 0;
       scale: 0.85;
-    }    /* the companion is the widest panel (520px): the same step, measured from it */
+    } /* the companion is the widest panel (520px): the same step, measured from it */
     html:not([data-page-widgets="true"])[data-sheet="open"] .nook-stage {
       translate: calc((min(520px, 100vw - 32px) + var(--edge)) / 2) 0;
       scale: 0.85;

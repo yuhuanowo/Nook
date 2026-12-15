@@ -26,7 +26,15 @@ test.describe("alarms and countdown", () => {
       const time = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
       localStorage.setItem(
         "nook-alarms",
-        JSON.stringify({ state: { alarms: [{ id: "a", kind: "alarm", label: "e2e 起床", time, days: [], on: true, armedAt: Date.now() - 3 * 3600_000 }], pins: [], countdown: null, checkedAt: Date.now() - 2 * 3600_000 }, version: 1 }),
+        JSON.stringify({
+          state: {
+            alarms: [{ id: "a", kind: "alarm", label: "e2e 起床", time, days: [], on: true, armedAt: Date.now() - 3 * 3600_000 }],
+            pins: [],
+            countdown: null,
+            checkedAt: Date.now() - 2 * 3600_000,
+          },
+          version: 1,
+        }),
       );
     });
     await openRoom(page);

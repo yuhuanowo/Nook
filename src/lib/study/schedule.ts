@@ -23,7 +23,7 @@ import { focusSessions, studyDeliveries, studyMistakes, studySchedules, subjects
  */
 
 export type ScheduleKind = "daily_review" | "weekly_plan" | "review_due";
-export const KINDS: ScheduleKind[] = ["daily_review", "weekly_plan", "review_due"];
+const KINDS: ScheduleKind[] = ["daily_review", "weekly_plan", "review_due"];
 export const USES_MODEL: Record<ScheduleKind, boolean> = { daily_review: true, weekly_plan: true, review_due: false };
 const DEFAULTS: Record<ScheduleKind, { time: string; weekday: number }> = {
   daily_review: { time: "21:30", weekday: 0 },
@@ -31,7 +31,7 @@ const DEFAULTS: Record<ScheduleKind, { time: string; weekday: number }> = {
   review_due: { time: "19:00", weekday: 0 },
 };
 
-export interface Schedule {
+interface Schedule {
   kind: ScheduleKind;
   enabled: boolean;
   time: string;
@@ -40,10 +40,10 @@ export interface Schedule {
   lastDay: string | null;
 }
 
-export const DEFAULT_ZONE = "Asia/Taipei";
+const DEFAULT_ZONE = "Asia/Taipei";
 
 /** A real IANA zone, or the default. */
-export function validZone(z: string | null | undefined): string {
+function validZone(z: string | null | undefined): string {
   if (!z) return DEFAULT_ZONE;
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: z });

@@ -6,7 +6,7 @@ import { ensureAdmin } from "./admin-grant";
  * Scene packs for tests: the pictures are drawn in the browser and zipped here, so no art is committed.
  * Everything goes through the real admin API with a real admin session.
  */
-export const ADMIN = "admin@nook.test";
+const ADMIN = "admin@nook.test";
 
 export interface TestScene {
   id: string;
@@ -45,7 +45,7 @@ async function draw(page: Page, w: number, h: number, frames: number, hue: numbe
   return Buffer.from(b64, "base64");
 }
 
-export function manifestScene(s: TestScene, over: Record<string, unknown> = {}) {
+function manifestScene(s: TestScene, over: Record<string, unknown> = {}) {
   return {
     id: s.id,
     names: { "zh-TW": s.zh, en: s.en },
@@ -93,20 +93,24 @@ export async function removeScenes(page: Page, ids: string[]) {
   for (const id of ids) await page.request.delete(`/api/admin/site-scenes/${encodeURIComponent(id)}`);
 }
 
+/** Scenes an earlier run imported and never removed (it stopped halfway): tests start from a site without them. */
+export async function removeLeftovers(page: Page, keep: string[] = []) {
+  const r = await page.request.get("/api/site-scenes");
+  const ids = ((await r.json()) as { scenes: { id: string }[] }).scenes.map((s) => s.id).filter((id) => /^e2e[a-z0-9]{4}-/.test(id) && !keep.includes(id));
+  await removeScenes(page, ids);
+}
+
 /** A browser signed in as the test admin (null when there is no database). */
 export async function adminPage(browser: Browser, viewport = { width: 1440, height: 900 }, phone = false): Promise<Page | null> {
   const ctx = await browser.newContext(phone ? { viewport, isMobile: true, hasTouch: true, locale: "zh-TW" } : { viewport, locale: "zh-TW" });
   const page = await ctx.newPage();
   await page.goto("/");
   if (!(await ensureAdmin(page, ADMIN, "管理員"))) return null;
-  const status = await page.evaluate(
-    async (email) => {
-      const body = (x: object) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(x) });
-      const up = await fetch("/api/auth/sign-up/email", body({ email, password: "password123", name: "管理員" }));
-      return up.ok ? up.status : (await fetch("/api/auth/sign-in/email", body({ email, password: "password123" }))).status;
-    },
-    ADMIN,
-  );
+  const status = await page.evaluate(async (email) => {
+    const body = (x: object) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(x) });
+    const up = await fetch("/api/auth/sign-up/email", body({ email, password: "password123", name: "管理員" }));
+    return up.ok ? up.status : (await fetch("/api/auth/sign-in/email", body({ email, password: "password123" }))).status;
+  }, ADMIN);
   expect(status).toBe(200);
   return page;
 }
@@ -119,7 +123,25 @@ export async function seedScene(page: Page, sceneId: string, hour = 12) {
       sessionStorage.setItem("seeded", "1");
       localStorage.setItem(
         "nook-bridge",
-        JSON.stringify({ state: { sceneId, syncMode: "locked", locked: { hour, precip: { kind: "none", intensity: 0 }, cloud: 0.2 }, mix: {}, soundOn: false, masterVolume: 0.8, windowOpen: true, lampOn: true, followWeatherSound: true, location: null, weather: null, style: "pixel", quality: "auto", timeOffsetMs: 0 }, version: 1 }),
+        JSON.stringify({
+          state: {
+            sceneId,
+            syncMode: "locked",
+            locked: { hour, precip: { kind: "none", intensity: 0 }, cloud: 0.2 },
+            mix: {},
+            soundOn: false,
+            masterVolume: 0.8,
+            windowOpen: true,
+            lampOn: true,
+            followWeatherSound: true,
+            location: null,
+            weather: null,
+            style: "pixel",
+            quality: "auto",
+            timeOffsetMs: 0,
+          },
+          version: 1,
+        }),
       );
     },
     { sceneId, hour },

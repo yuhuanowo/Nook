@@ -7,7 +7,15 @@ export const png = (w: number, h: number, pad = 0) =>
 /** a lossless WebP header with the given size */
 export const webp = (w: number, h: number) => {
   const bits = (w - 1) | ((h - 1) << 14);
-  return Uint8Array.from([..."RIFF"].map((c) => c.charCodeAt(0)).concat([30, 0, 0, 0], [..."WEBPVP8L"].map((c) => c.charCodeAt(0)), [10, 0, 0, 0, 0x2f, bits & 255, (bits >> 8) & 255, (bits >> 16) & 255, (bits >>> 24) & 255, 0, 0, 0, 0, 0]));
+  return Uint8Array.from(
+    [..."RIFF"]
+      .map((c) => c.charCodeAt(0))
+      .concat(
+        [30, 0, 0, 0],
+        [..."WEBPVP8L"].map((c) => c.charCodeAt(0)),
+        [10, 0, 0, 0, 0x2f, bits & 255, (bits >> 8) & 255, (bits >> 16) & 255, (bits >>> 24) & 255, 0, 0, 0, 0, 0],
+      ),
+  );
 };
 export const svg = () => new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
 
@@ -46,7 +54,7 @@ export function packFiles(ids = ["test-hill"], over: (id: string) => Record<stri
   return files;
 }
 
-export interface RawEntry {
+interface RawEntry {
   name: string;
   data: Uint8Array;
   method?: 0 | 8;
@@ -70,8 +78,39 @@ export function rawZip(entries: RawEntry[], opts: { zip64?: boolean } = {}): Uin
     const csize = e.csize ?? body.length;
     const usize = e.usize ?? e.data.length;
     const at = out.length;
-    out.push(...le(0x04034b50, 4), ...le(20, 2), ...le(e.flags ?? 0, 2), ...le(method, 2), ...le(0, 4), ...le(crc, 4), ...le(csize, 4), ...le(usize, 4), ...le(name.length, 2), ...le(0, 2), ...name, ...body);
-    dir.push(...le(0x02014b50, 4), ...le(20, 2), ...le(20, 2), ...le(e.flags ?? 0, 2), ...le(method, 2), ...le(0, 4), ...le(crc, 4), ...le(csize, 4), ...le(usize, 4), ...le(name.length, 2), ...le(0, 2), ...le(0, 2), ...le(0, 2), ...le(0, 2), ...le(0, 4), ...le(at, 4), ...name);
+    out.push(
+      ...le(0x04034b50, 4),
+      ...le(20, 2),
+      ...le(e.flags ?? 0, 2),
+      ...le(method, 2),
+      ...le(0, 4),
+      ...le(crc, 4),
+      ...le(csize, 4),
+      ...le(usize, 4),
+      ...le(name.length, 2),
+      ...le(0, 2),
+      ...name,
+      ...body,
+    );
+    dir.push(
+      ...le(0x02014b50, 4),
+      ...le(20, 2),
+      ...le(20, 2),
+      ...le(e.flags ?? 0, 2),
+      ...le(method, 2),
+      ...le(0, 4),
+      ...le(crc, 4),
+      ...le(csize, 4),
+      ...le(usize, 4),
+      ...le(name.length, 2),
+      ...le(0, 2),
+      ...le(0, 2),
+      ...le(0, 2),
+      ...le(0, 2),
+      ...le(0, 4),
+      ...le(at, 4),
+      ...name,
+    );
   }
   const start = out.length;
   const n = opts.zip64 ? 0xffff : entries.length;

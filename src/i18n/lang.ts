@@ -1,6 +1,5 @@
 /** The two languages Nook speaks. zh-TW is the source of every string; en mirrors it key for key. */
 export type Lang = "zh-TW" | "en";
-export const LANGS: readonly Lang[] = ["zh-TW", "en"];
 export const LANG_COOKIE = "nook-lang";
 
 export const isLang = (v: unknown): v is Lang => v === "zh-TW" || v === "en";

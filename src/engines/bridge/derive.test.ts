@@ -38,6 +38,12 @@ describe("default location from the time zone", () => {
       expect(m.city).toBeNull();
       expect(m.zone).toBe("Madrid");
       expect(Number.isFinite(m.lon)).toBe(true);
+      // UTC is a zone like any other: the sun on its meridian, not some author's home town
+      Intl.DateTimeFormat = fake("UTC");
+      const u = defaultLocation();
+      expect(u.zone).toBe("UTC");
+      expect(u.city).toBeNull();
+      expect(u.lon).toBeCloseTo((-new Date().getTimezoneOffset() / 60) * 15);
     } finally {
       Intl.DateTimeFormat = real;
     }

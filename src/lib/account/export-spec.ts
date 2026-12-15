@@ -37,8 +37,6 @@ export const SECTIONS: readonly Section[] = [
   { key: "friendships", table: s.friendships },
   { key: "ownedGroups", table: s.groups, owner: "ownerId" },
   { key: "groupMemberships", table: s.groupMembers },
-  { key: "ownedRooms", table: s.rooms, owner: "ownerId" },
-  { key: "roomMemberships", table: s.roomMembers },
   { key: "companionMemory", table: s.agentMemory },
   { key: "companionDailyUse", table: s.agentUsage },
   { key: "companionThreads", table: s.companionThreads },

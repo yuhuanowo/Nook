@@ -11,7 +11,7 @@ import { anthropicHeaders, creds } from "./creds";
  *     or NOOK_SEARCH_URL (searxng). Every model can use it.
  */
 
-export interface SearchHit {
+interface SearchHit {
   title: string;
   url: string;
   snippet: string;

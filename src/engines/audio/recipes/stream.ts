@@ -24,23 +24,27 @@ export function stream(g: AudioGraph): Recipe {
   bubbles.connect(bg).connect(output);
   const buses = stereoBuses(ctx, bag, bubbles);
   const st: PoissonState = { next: 0, rate: 0 };
-  createTicker(ctx, (now, to) => {
-    advancePoisson(st, now, to, 8 + 45 * v, (t) => {
-      const f = rand(500, 1800);
-      const o = ctx.createOscillator();
-      const e = ctx.createGain();
-      const d = rand(0.025, 0.06);
-      o.frequency.setValueAtTime(f, t);
-      o.frequency.exponentialRampToValueAtTime(f * rand(1.5, 2.2), t + d);
-      e.gain.setValueAtTime(0.0001, t);
-      e.gain.linearRampToValueAtTime(rand(0.02, 0.07), t + 0.006);
-      e.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(e).connect(pick(buses));
-      o.start(t);
-      o.stop(t + d + 0.02);
-      if (Math.random() < 0.1) ping(ctx, t, rand(2000, 3200), 0.04, 0.015, pick(buses));
-    });
-  }, bag);
+  createTicker(
+    ctx,
+    (now, to) => {
+      advancePoisson(st, now, to, 8 + 45 * v, (t) => {
+        const f = rand(500, 1800);
+        const o = ctx.createOscillator();
+        const e = ctx.createGain();
+        const d = rand(0.025, 0.06);
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.exponentialRampToValueAtTime(f * rand(1.5, 2.2), t + d);
+        e.gain.setValueAtTime(0.0001, t);
+        e.gain.linearRampToValueAtTime(rand(0.02, 0.07), t + 0.006);
+        e.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(e).connect(pick(buses));
+        o.start(t);
+        o.stop(t + d + 0.02);
+        if (Math.random() < 0.1) ping(ctx, t, rand(2000, 3200), 0.04, 0.015, pick(buses));
+      });
+    },
+    bag,
+  );
 
   return {
     output,

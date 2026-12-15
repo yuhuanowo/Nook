@@ -21,7 +21,7 @@ interface Room {
   code: string;
   sceneId: string;
   hostId: string;
-  members: Map<string, RoomMember & { lastSeen: number }>;
+  members: Map<string, RoomMember & { lastSeen: number; session: string }>;
   timer: RoomTimer;
   listeners: Set<Listener>;
   emptySince: number | null;
@@ -51,7 +51,7 @@ function snapshot(r: Room): RoomSnapshot {
     code: r.code,
     sceneId: r.sceneId,
     hostId: r.hostId ? handleOf(r.code, r.hostId) : "",
-    members: [...r.members.values()].map(({ lastSeen: _l, id, ...m }) => ({ ...m, id: handleOf(r.code, id) })),
+    members: [...r.members.values()].map(({ lastSeen: _l, session: _s, id, ...m }) => ({ ...m, id: handleOf(r.code, id) })),
     timer: r.timer,
     serverNow: Date.now(),
   };
@@ -126,7 +126,7 @@ export function apply(code: string, a: RoomAction): { ok: true; handle?: string 
   switch (a.type) {
     case "join": {
       if (!me && r.members.size >= MAX_MEMBERS) return { ok: false, error: "room-full" };
-      r.members.set(a.id, { id: a.id, name: a.name, state: me?.state ?? "idle", focusedMs: me?.focusedMs ?? 0, joinedAt: me?.joinedAt ?? now, lastSeen: now });
+      r.members.set(a.id, { id: a.id, session: a.session, name: a.name, state: me?.state ?? "idle", focusedMs: me?.focusedMs ?? 0, joinedAt: me?.joinedAt ?? now, lastSeen: now });
       if (!r.hostId || !r.members.has(r.hostId)) r.hostId = a.id;
       // an empty room that hasn't started takes the lengths of whoever opens it
       if (r.members.size === 1 && a.minutes && r.timer.status === "idle" && r.timer.round === 0) r.timer = freshTimer(r.timer.phase, a.minutes, 0);
@@ -142,7 +142,8 @@ export function apply(code: string, a: RoomAction): { ok: true; handle?: string 
       me.focusedMs = a.focusedMs;
       break;
     case "leave":
-      if (!me) return { ok: true };
+      // a leave from an older connection of this browser (sent on unmount, delivered after the re-join) is stale
+      if (!me || me.session !== a.session) return { ok: true };
       r.members.delete(a.id);
       onMemberGone(r, a.id, now);
       break;
@@ -178,7 +179,7 @@ export function apply(code: string, a: RoomAction): { ok: true; handle?: string 
       break;
     }
   }
-  me && (me.lastSeen = now);
+  if (me) me.lastSeen = now;
   broadcast(r);
   return { ok: true };
 }

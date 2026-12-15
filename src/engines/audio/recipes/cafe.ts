@@ -32,16 +32,20 @@ export function cafe(g: AudioGraph): Recipe {
   clinkBus.connect(clp).connect(output);
   let v = 0;
   const st: PoissonState = { next: 0, rate: 0 };
-  createTicker(ctx, (now, to) => {
-    advancePoisson(st, now, to, clinkRate(v), (t) => {
-      const f = rand(2600, 4300);
-      const a = rand(0.02, 0.05) * lerp(0.6, 1, v);
-      ping(ctx, t, f, rand(0.15, 0.4), a, clinkBus);
-      ping(ctx, t, f * 2.32, rand(0.08, 0.2), a * 0.5, clinkBus);
-      ping(ctx, t, f * 3.67, rand(0.04, 0.1), a * 0.25, clinkBus);
-      if (Math.random() < 0.25) ping(ctx, t + 0.12, f * 0.97, rand(0.1, 0.25), a * 0.6, clinkBus);
-    });
-  }, bag);
+  createTicker(
+    ctx,
+    (now, to) => {
+      advancePoisson(st, now, to, clinkRate(v), (t) => {
+        const f = rand(2600, 4300);
+        const a = rand(0.02, 0.05) * lerp(0.6, 1, v);
+        ping(ctx, t, f, rand(0.15, 0.4), a, clinkBus);
+        ping(ctx, t, f * 2.32, rand(0.08, 0.2), a * 0.5, clinkBus);
+        ping(ctx, t, f * 3.67, rand(0.04, 0.1), a * 0.25, clinkBus);
+        if (Math.random() < 0.25) ping(ctx, t + 0.12, f * 0.97, rand(0.1, 0.25), a * 0.6, clinkBus);
+      });
+    },
+    bag,
+  );
 
   return {
     output,

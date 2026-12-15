@@ -1,5 +1,4 @@
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { agentDirs } from "@/lib/agent/env";
 import type { OcrResult } from "./ocr";
@@ -17,16 +16,25 @@ const IDLE = 5 * 60_000;
 type Worker = Awaited<ReturnType<(typeof import("tesseract.js"))["createWorker"]>>;
 const g = globalThis as { __nookTess?: { worker: Promise<Worker>; timer?: ReturnType<typeof setTimeout>; queue: Promise<unknown> } };
 
+/**
+ * Where a language's model ships. Looked up on disk from the app's folder (node_modules in dev, the traced copy in
+ * the standalone build): a bundler-resolved require path can be a virtual one ("[project]/node_modules/…") that
+ * isn't a file at all.
+ */
+function modelFile(lang: string) {
+  const rel = path.join("node_modules", "@tesseract.js-data", lang, "4.0.0_best_int", `${lang}.traineddata.gz`);
+  const found = [process.cwd(), path.join(process.cwd(), ".next", "standalone")].map((root) => path.join(root, rel)).find((f) => existsSync(f));
+  if (!found) throw new Error(`the ${lang} OCR model is missing: expected ${rel} under ${process.cwd()}`);
+  return found;
+}
+
 /** The traineddata files, gathered into one folder under the agent dir (tesseract.js reads `${langPath}/${lang}.traineddata.gz`). */
 function langPath() {
   const dir = path.join(agentDirs().root, "tessdata");
   mkdirSync(dir, { recursive: true });
-  const req = createRequire(import.meta.url);
   for (const lang of LANGS) {
     const dest = path.join(dir, `${lang}.traineddata.gz`);
-    if (existsSync(dest)) continue;
-    const pkg = path.dirname(req.resolve(`@tesseract.js-data/${lang}/package.json`));
-    copyFileSync(path.join(pkg, "4.0.0_best_int", `${lang}.traineddata.gz`), dest);
+    if (!existsSync(dest)) copyFileSync(modelFile(lang), dest);
   }
   return dir;
 }
@@ -35,9 +43,16 @@ function worker(): Promise<Worker> {
   if (!g.__nookTess) {
     const dir = langPath();
     g.__nookTess = {
-      worker: import("tesseract.js").then(({ createWorker, OEM }) => createWorker(LANGS, OEM.LSTM_ONLY, { langPath: dir, cachePath: dir, gzip: true, logger: () => {}, errorHandler: () => {} })),
+      worker: import("tesseract.js").then(({ createWorker, OEM }) =>
+        createWorker(LANGS, OEM.LSTM_ONLY, { langPath: dir, cachePath: dir, gzip: true, logger: () => {}, errorHandler: (e: unknown) => console.error("[nook] tesseract:", e) }),
+      ),
       queue: Promise.resolve(),
     };
+    // a worker that failed to start is not kept: the next page tries again instead of failing until a restart
+    const mine = g.__nookTess;
+    mine.worker.catch(() => {
+      if (g.__nookTess === mine) g.__nookTess = undefined;
+    });
   }
   const t = g.__nookTess;
   if (t.timer) clearTimeout(t.timer);

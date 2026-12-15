@@ -16,7 +16,8 @@ export function renderMail(kind: MailKind, lang: Lang, o: { to: string; name?: s
   const link = t(`${kind}.link`);
   const ignore = t(`${kind}.ignore`);
   const text = `${hello}\n\n${intro}\n\n${link}:\n${o.url}\n\n${ignore}\n`;
-  const html = `<!doctype html><html lang="${lang}"><body style="font:16px/1.5 system-ui,sans-serif;color:#222;max-width:34em">` +
+  const html =
+    `<!doctype html><html lang="${lang}"><body style="font:16px/1.5 system-ui,sans-serif;color:#222;max-width:34em">` +
     `<p>${esc(hello)}</p><p>${esc(intro)}</p><p><a href="${esc(o.url)}">${esc(link)}</a></p>` +
     `<p style="color:#666;font-size:14px">${esc(ignore)}</p></body></html>`;
   return { to: o.to, subject: t(`${kind}.subject`), text, html };

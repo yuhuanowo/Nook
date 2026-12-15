@@ -11,7 +11,7 @@ import type { PageResult } from "./tool-specs";
  * read and talk about, instead of hanging the turn.
  */
 
-export const TOOL_TIMEOUT_MS = 15_000;
+const TOOL_TIMEOUT_MS = 15_000;
 
 interface Pending {
   resolve: (r: PageResult) => void;
@@ -19,7 +19,7 @@ interface Pending {
 }
 
 /** The student's answer to a question or an approval request. */
-export type Decision = { kind: "answer"; answers: Record<string, string> } | { kind: "approve"; scope: "once" | "always" } | { kind: "deny"; reason?: string };
+type Decision = { kind: "answer"; answers: Record<string, string> } | { kind: "approve"; scope: "once" | "always" } | { kind: "deny"; reason?: string };
 
 interface Waiting {
   resolve: (d: Decision) => void;
@@ -65,7 +65,7 @@ export function closeRun(runId: string, reason = "頁面已經關掉或停止了
   runs.delete(runId);
 }
 
-export const DECISION_TIMEOUT_MS = 10 * 60_000;
+const DECISION_TIMEOUT_MS = 10 * 60_000;
 
 /**
  * Wait for the student to answer a question or approve an action (the event that asks was already

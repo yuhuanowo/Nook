@@ -254,7 +254,12 @@ const TOOLS: Record<keyof typeof PAGE_TOOLS, Run> = {
     const site = own ? undefined : getSiteScenes().find((s) => s.id === input.sceneId || Object.values(s.names ?? {}).some((n) => n.toLowerCase() === want));
     const id = own ? customSceneId(own.id) : (site?.id ?? input.sceneId);
     useBridge.getState().setScene(id);
-    return { ok: true, result: { sceneId: id }, summary: pt("page.sceneChanged", { name: own ? own.name : site ? spriteName(site) : getSpriteScene(id).name }), undo: { kind: "scene", sceneId: before } };
+    return {
+      ok: true,
+      result: { sceneId: id },
+      summary: pt("page.sceneChanged", { name: own ? own.name : site ? spriteName(site) : getSpriteScene(id).name }),
+      undo: { kind: "scene", sceneId: before },
+    };
   },
   async add_exam(input: { name: string; day: string; time?: string; subject?: string }) {
     const at = new Date(`${input.day}T${input.time ?? "09:00"}:00`).getTime();

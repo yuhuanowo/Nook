@@ -42,15 +42,14 @@ export type SizeKey = "s" | "m" | "l";
 export type WidgetKey = string;
 export const typeOf = (key: WidgetKey) => key.split("~")[0] as WidgetId;
 /** a grid cell (see grid.ts) */
-export type WidgetPos = Cell;
+type WidgetPos = Cell;
 /** each mode is a page of widgets, like home screen pages */
 export type Page = "home" | "focus" | "ambient" | "desk";
-export const PAGES: Page[] = ["home", "focus", "ambient", "desk"];
 
 /** a widget's own settings (iOS "Edit Widget"): option key → chosen value */
 export type WidgetOpts = Record<string, string>;
 
-export interface Board {
+interface Board {
   /** the widgets on this page (instance keys), in the order they were added */
   ids: WidgetKey[];
   /** where each sits (missing = the first free spot) */
@@ -64,7 +63,7 @@ export interface Board {
  * timer; a couple of glances sit beside it. 氛圍 is just the scene. 主畫面 is the
  * desktop for as many widgets as you like.
  */
-export const DEFAULT_BOARDS: Record<Page, Board> = {
+const DEFAULT_BOARDS: Record<Page, Board> = {
   home: { ids: ["today", "weather"], pos: {}, size: {} },
   focus: { ids: ["task", "today"], pos: {}, size: {} },
   ambient: { ids: [], pos: {}, size: {} },
@@ -127,8 +126,8 @@ export const useWidgets = create<WidgetState>()(
       remove: (page, key) =>
         set((s) =>
           edit(s, page, (b) => {
-            const { [key]: _p, ...pos } = b.pos; // eslint-disable-line @typescript-eslint/no-unused-vars
-            const { [key]: _s, ...size } = b.size; // eslint-disable-line @typescript-eslint/no-unused-vars
+            const { [key]: _p, ...pos } = b.pos;
+            const { [key]: _s, ...size } = b.size;
             return { ids: b.ids.filter((x) => x !== key), pos, size };
           }),
         ),
@@ -137,7 +136,7 @@ export const useWidgets = create<WidgetState>()(
           if (from === to) return s;
           const src = s.boards[from];
           const dst = s.boards[to];
-          const { [key]: _p, ...pos } = src.pos; // eslint-disable-line @typescript-eslint/no-unused-vars
+          const { [key]: _p, ...pos } = src.pos;
           const { [key]: sz, ...size } = src.size;
           return {
             boards: {
@@ -151,7 +150,7 @@ export const useWidgets = create<WidgetState>()(
       place: (page, id, p) =>
         set((s) =>
           edit(s, page, (b) => {
-            const { [id]: _, ...rest } = b.pos; // eslint-disable-line @typescript-eslint/no-unused-vars
+            const { [id]: _, ...rest } = b.pos;
             return { ...b, pos: p ? { ...rest, [id]: p } : rest };
           }),
         ),

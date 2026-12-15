@@ -30,7 +30,7 @@ import { useTranslations } from "next-intl";
 import { useIsAdmin } from "./useIsAdmin";
 import { tr } from "@/i18n/translator";
 
-export const GOOGLE_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
+const GOOGLE_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
 
 interface LinkInfo {
   id: string;

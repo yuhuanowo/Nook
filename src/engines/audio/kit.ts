@@ -58,7 +58,7 @@ export function createBag() {
     },
   };
 }
-export type Bag = ReturnType<typeof createBag>;
+type Bag = ReturnType<typeof createBag>;
 
 const LOOKAHEAD = 1.2;
 /** Lookahead pump: the interval only wakes us up, event times come from the audio clock. */
@@ -86,10 +86,6 @@ export function rampTo(p: AudioParam, v: number, ctx: BaseAudioContext, dur = 0.
     p.setValueAtTime(cur, t);
   }
   p.linearRampToValueAtTime(v, t + dur);
-}
-
-export function node<T extends AudioNode>(bag: Bag, n: T): T {
-  return bag.track(n);
 }
 
 export function biquad(ctx: AudioContext, bag: Bag, type: BiquadFilterType, freq: number, q = 0.707) {
@@ -134,7 +130,7 @@ export function stereoBuses(ctx: AudioContext, bag: Bag, dest: AudioNode) {
 export function noiseLfo(g: AudioGraph, bag: Bag, fc: number, depth: number, target: AudioParam) {
   const ctx = g.ctx;
   const lp = biquad(ctx, bag, "lowpass", fc, 0);
-  const sigma = HUB_RMS * Math.sqrt((Math.PI / 2) * fc / (ctx.sampleRate / 2));
+  const sigma = HUB_RMS * Math.sqrt(((Math.PI / 2) * fc) / (ctx.sampleRate / 2));
   const amp = gain(ctx, bag, depth / sigma);
   g.noise.white.connect(lp).connect(amp).connect(target);
   bag.onDispose(() => g.noise.white.disconnect(lp));
@@ -162,17 +158,10 @@ export function makeBuffer(ctx: BaseAudioContext, seconds: number, fn: (t: numbe
   for (let i = 0; i < n; i++) d[i] = fn(i / ctx.sampleRate, i);
   return buf;
 }
-export const whiteNoiseBuffer = (ctx: BaseAudioContext) =>
-  cachedBuffer(ctx, "white4s", () => makeBuffer(ctx, 4, () => Math.random() - 0.5));
+export const whiteNoiseBuffer = (ctx: BaseAudioContext) => cachedBuffer(ctx, "white4s", () => makeBuffer(ctx, 4, () => Math.random() - 0.5));
 
 /** Fire-and-forget buffer voice. */
-export function playBuffer(
-  ctx: AudioContext,
-  buf: AudioBuffer,
-  t: number,
-  dest: AudioNode,
-  o: { gain?: number; rate?: number; offset?: number } = {},
-) {
+export function playBuffer(ctx: AudioContext, buf: AudioBuffer, t: number, dest: AudioNode, o: { gain?: number; rate?: number; offset?: number } = {}) {
   const s = ctx.createBufferSource();
   s.buffer = buf;
   s.playbackRate.value = o.rate ?? 1;
@@ -183,15 +172,7 @@ export function playBuffer(
 }
 
 /** Decaying sine partial(s): bells, clinks, droplet plinks. */
-export function ping(
-  ctx: AudioContext,
-  t: number,
-  freq: number,
-  decay: number,
-  peak: number,
-  dest: AudioNode,
-  attack = 0.003,
-) {
+export function ping(ctx: AudioContext, t: number, freq: number, decay: number, peak: number, dest: AudioNode, attack = 0.003) {
   const o = ctx.createOscillator();
   o.frequency.value = freq;
   const e = ctx.createGain();
@@ -203,5 +184,5 @@ export function ping(
   o.stop(t + attack + decay + 0.05);
 }
 
-export const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+export const pick = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 export { rand };

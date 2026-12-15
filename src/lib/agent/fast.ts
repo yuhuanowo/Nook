@@ -9,7 +9,7 @@ import { recordUsage } from "./usage";
 
 export const fastModel = () => fastModelId();
 
-export async function fastText(system: string, user: string, { maxTokens = 600, timeoutMs = 25_000 } = {}): Promise<string> {
+async function fastText(system: string, user: string, { maxTokens = 600, timeoutMs = 25_000 } = {}): Promise<string> {
   const r = await fetch(`${creds().base}/v1/messages`, {
     method: "POST",
     headers: { ...anthropicHeaders(), "content-type": "application/json" },

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 
 const inside = async (page: import("@playwright/test").Page, sel: string) =>
   page
@@ -11,7 +11,7 @@ const inside = async (page: import("@playwright/test").Page, sel: string) =>
     });
 
 test.describe("phone @phone", () => {
-  test("the clock and every panel fit on the screen", async ({ page }) => {
+  test("the clock and every panel fit on the screen", { tag: "@smoke" }, async ({ page }) => {
     await openRoom(page);
     const face = await page.evaluate(() => {
       const f = [...document.querySelectorAll(".nook-stage [role=timer]")].find((e) => {
@@ -26,7 +26,7 @@ test.describe("phone @phone", () => {
     for (const name of ["任務", "音景", "音樂", "場景", "一起讀"]) {
       await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
       await expect(page.locator(".nook-panel")).toBeVisible();
-      await page.waitForTimeout(400);
+      await settled(page);
       expect(await inside(page, ".nook-panel"), `${name} panel off screen`).toBe(true);
       // the clock steps out of the way on phones
       expect(Number(await page.locator(".nook-stage").evaluate((e) => getComputedStyle(e).opacity))).toBeLessThan(0.2);
@@ -40,7 +40,7 @@ test.describe("phone @phone", () => {
     await page.getByRole("button", { name: /^讀書夥伴/ }).click();
     const sheet = page.locator("#nook-companion");
     await expect(sheet).toBeVisible();
-    await page.waitForTimeout(400);
+    await settled(page);
     expect(await inside(page, "#nook-companion")).toBe(true);
     const b = (await sheet.boundingBox())!;
     const dock = (await page.getByRole("toolbar", { name: "工具", exact: true }).boundingBox())!;

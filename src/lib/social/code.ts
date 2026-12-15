@@ -8,7 +8,11 @@ export function makeCode(len = 8) {
 
 /** Accept what people actually type: lower case, spaces, dashes. */
 export function normaliseCode(input: string) {
-  return input.toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+  return input
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .replace(/O/g, "0")
+    .replace(/[IL]/g, "1");
 }
 
 /** Monday 00:00 of the week containing `now`, in the caller's offset (minutes east of UTC). */

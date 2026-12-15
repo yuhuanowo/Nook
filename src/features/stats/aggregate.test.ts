@@ -18,11 +18,7 @@ describe("aggregate", () => {
   });
 
   it("minutesByDay uses local day and ignores breaks", () => {
-    const m = minutesByDay([
-      focus(at(2026, 5, 1, 23, 50), 25),
-      focus(at(2026, 5, 2, 0, 10), 25),
-      { ...focus(at(2026, 5, 2, 1), 5), phase: "short" },
-    ]);
+    const m = minutesByDay([focus(at(2026, 5, 1, 23, 50), 25), focus(at(2026, 5, 2, 0, 10), 25), { ...focus(at(2026, 5, 2, 1), 5), phase: "short" }]);
     expect(m.get("2026-05-01")).toBe(25);
     expect(m.get("2026-05-02")).toBe(25);
   });
@@ -53,7 +49,11 @@ describe("aggregate", () => {
 
   it("heatmap is 53x7, ends in today's week, buckets levels", () => {
     const today = "2026-12-02"; // Wednesday
-    const m = new Map([["2026-12-02", 130], ["2026-12-01", 30], ["2026-11-30", 10]]);
+    const m = new Map([
+      ["2026-12-02", 130],
+      ["2026-12-01", 30],
+      ["2026-11-30", 10],
+    ]);
     const g = heatmap(m, today);
     expect(g).toHaveLength(53);
     expect(g.every((c) => c.length === 7)).toBe(true);
@@ -67,10 +67,7 @@ describe("aggregate", () => {
   });
 
   it("bySubject sorts and filters by range", () => {
-    const r = bySubject(
-      [focus(at(2026, 5, 2), 25, "a"), focus(at(2026, 5, 2), 50, "b"), focus(at(2026, 4, 1), 99, "a")],
-      "2026-05-01",
-    );
+    const r = bySubject([focus(at(2026, 5, 2), 25, "a"), focus(at(2026, 5, 2), 50, "b"), focus(at(2026, 4, 1), 99, "a")], "2026-05-01");
     expect(r).toEqual([
       { subjectId: "b", minutes: 50 },
       { subjectId: "a", minutes: 25 },

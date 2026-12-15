@@ -16,9 +16,9 @@ import { startJob, type JobCtx } from "./jobs";
  * and the page nudges the student. It runs on the same key as the request that started it.
  */
 
-export type JobKind = "pack" | "note" | "quiz";
+type JobKind = "pack" | "note" | "quiz";
 
-export interface StudyJobSpec {
+interface StudyJobSpec {
   threadId: string | null;
   kind: JobKind;
   title: string;

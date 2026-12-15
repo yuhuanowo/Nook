@@ -72,7 +72,15 @@ function StudyDocMount() {
   ) : null;
 }
 
-const PRELOAD: Partial<Record<Panel, () => Promise<unknown>>> = { tasks: loadTasks, together: loadTogether, companion: loadCompanion, library: loadLibrary, music: loadMusic, scenes: loadScenes, sounds: loadSounds };
+const PRELOAD: Partial<Record<Panel, () => Promise<unknown>>> = {
+  tasks: loadTasks,
+  together: loadTogether,
+  companion: loadCompanion,
+  library: loadLibrary,
+  music: loadMusic,
+  scenes: loadScenes,
+  sounds: loadSounds,
+};
 const preloadAll = () => {
   void Promise.all(Object.values(PRELOAD).map((f) => f())).catch(() => {});
   preloadDialogs();
@@ -268,6 +276,13 @@ function PanelCard({ barRef }: { barRef: React.RefObject<HTMLDivElement | null> 
     roRef.current.observe(el);
   }, []);
   useEffect(() => () => roRef.current?.disconnect(), []);
+  // the closing animation's end unmounts it; when no animation runs (reduced motion, a skipped or cut-off
+  // animation) that event never comes and an invisible card stayed in the page, so a timer stands in
+  useEffect(() => {
+    if (phase !== "out") return;
+    const t = window.setTimeout(() => setGone(true), 300);
+    return () => window.clearTimeout(t);
+  }, [phase]);
 
   // outside press / Escape close it; presses on the toolbar toggle panels themselves
   useEffect(() => {
@@ -383,7 +398,8 @@ function AccountItem() {
       label={t("account", { name: user.name || user.email || "" })}
       icon={
         user.image ? (
-          // your picture from Google etc.; the initial if there's none
+          // your picture from Google etc.; the initial if there's none (a 20 px avatar from another host: next/image would only add a proxy hop)
+          // eslint-disable-next-line @next/next/no-img-element
           <img src={user.image} alt="" referrerPolicy="no-referrer" className="size-5 rounded-full object-cover" />
         ) : (
           <span className="grid size-5 place-items-center rounded-full bg-[var(--nook-accent)] text-[11px] font-semibold text-white">{initial}</span>
@@ -404,7 +420,17 @@ function WidgetsItem() {
 function SettingsItem() {
   const open = useRoomUi((s) => s.settings);
   const t = useTranslations("room");
-  return <ToolbarItem label={t("settings")} icon={<Settings2 />} pressed={open} onPointerEnter={preloadSettings} onFocus={preloadSettings} onTouchStart={preloadSettings} onClick={() => useRoomUi.getState().setSettings(true)} />;
+  return (
+    <ToolbarItem
+      label={t("settings")}
+      icon={<Settings2 />}
+      pressed={open}
+      onPointerEnter={preloadSettings}
+      onFocus={preloadSettings}
+      onTouchStart={preloadSettings}
+      onClick={() => useRoomUi.getState().setSettings(true)}
+    />
+  );
 }
 
 function Streak() {

@@ -12,7 +12,7 @@ export function langLine(lang?: Lang) {
 }
 
 /** The language rule, per room language: Chinese is always Traditional (Taiwan); English follows the student if they switch. */
-export function replyLine(lang?: Lang) {
+function replyLine(lang?: Lang) {
   return lang === "en"
     ? "（回答用英文。學生改用別的語言寫，就跟著用那個語言；要寫中文時一律用繁體中文（台灣用語），不要出現簡體字。）"
     : "（回答一律用繁體中文（台灣用語），不要出現簡體字；學生改用別的語言寫，就跟著用那個語言。）";

@@ -1,7 +1,7 @@
 import { ensureAdmin } from "./admin-grant";
 import { expect, test, type Page } from "@playwright/test";
 import type { Server } from "node:http";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, settled } from "./helpers";
 import { lastUserText, startScriptedModel } from "./scripted-model";
 
 /*
@@ -12,6 +12,8 @@ import { lastUserText, startScriptedModel } from "./scripted-model";
  */
 
 const PORT = 3198;
+/** Nook's own gateway in CI (ANTHROPIC_BASE_URL there) */
+const SITE_PORT = 3197;
 const KEY = "sk-own-test-key-7781";
 const SHOT = process.env.NOOK_SHOTS;
 let gw: Server;
@@ -32,7 +34,10 @@ test.afterAll(async () => {
 });
 
 async function openAccount(page: Page) {
-  await page.getByRole("button", { name: /帳號：/ }).first().click();
+  await page
+    .getByRole("button", { name: /帳號：/ })
+    .first()
+    .click();
   const d = page.getByRole("dialog");
   await expect(d.getByText("用自己的金鑰", { exact: true })).toBeVisible({ timeout: 20_000 });
   return d;
@@ -80,7 +85,9 @@ for (const tag of ["", " @phone"])
     expect(status.models.map((m: { id: string }) => m.id)).toEqual(["byok-sonnet-1", "byok-haiku-1"]);
 
     await page.keyboard.press("Escape");
-    await page.evaluate(() => (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({ model: "", msgs: [], threadId: crypto.randomUUID() }));
+    await page.evaluate(() =>
+      (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({ model: "", msgs: [], threadId: crypto.randomUUID() }),
+    );
     await page.getByRole("button", { name: "讀書夥伴（A）" }).click();
     const sheet = page.locator("#nook-companion");
     await expect(sheet.getByRole("button", { name: "選模型" })).toContainText("BYOK Sonnet", { timeout: 20_000 });
@@ -105,7 +112,15 @@ for (const tag of ["", " @phone"])
 
     // back to Nook's
     await d2.getByRole("switch", { name: "使用自己的金鑰" }).click();
-    await expect.poll(() => page.evaluate(() => fetch("/api/agent/status").then((r) => r.json()).then((s) => s.keySource))).toBe("nook");
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          fetch("/api/agent/status")
+            .then((r) => r.json())
+            .then((s) => s.keySource),
+        ),
+      )
+      .toBe("nook");
     // remove
     await d2.getByRole("button", { name: "移除" }).click();
     await expect(d2.getByLabel(/^API 金鑰/)).toBeVisible();
@@ -133,9 +148,32 @@ test("only admins reach the companion admin; an admin opens and closes a model",
   await page.context().clearCookies();
   await openRoom(page);
   await signInAdmin(page);
+  // CI points Nook's own gateway (ANTHROPIC_BASE_URL) at 127.0.0.1:3197, served here with three models;
+  // locally it is whatever gateway .env.local names. Either way the list is read afresh with the
+  // admin's reload button (it is otherwise kept for an hour, and an earlier test may have found nothing).
+  const site = await startScriptedModel(SITE_PORT, () => [{ type: "text", text: "好" }], {
+    models: [
+      { id: "site-sonnet-1", display_name: "Site Sonnet" },
+      { id: "site-haiku-1", display_name: "Site Haiku" },
+      { id: "site-opus-1", display_name: "Site Opus" },
+    ],
+  });
+  try {
+    await adminModels(page);
+  } finally {
+    site.closeAllConnections();
+    await new Promise((r) => site.close(r));
+    // leave the server's list as the next tests expect it (asked again: without this gateway, nothing in CI)
+    await page.evaluate(() => fetch("/api/admin/companion/settings?fresh=1"));
+  }
+});
+
+async function adminModels(page: Page) {
   await page.goto("/admin?s=companion");
+  await page.getByRole("button", { name: "重新讀取模型清單" }).click();
+  await expect(page.getByText(/^閘道列出 \d+ 個模型$/)).toBeVisible({ timeout: 30_000 });
   const list = page.getByRole("switch", { name: /^開放 / });
-  await expect(list.first()).toBeVisible({ timeout: 30_000 });
+  await expect(list.nth(1)).toBeVisible();
   // pick a model that isn't the default and close it
   const settings = await page.evaluate(() => fetch("/api/admin/companion/settings").then((r) => r.json()));
   const target = settings.gateway.find((m: { id: string }) => m.id !== settings.site.defaultModel);
@@ -143,12 +181,30 @@ test("only admins reach the companion admin; an admin opens and closes a model",
   const wasAll = settings.site.models === null;
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
-  await expect.poll(() => page.evaluate(() => fetch("/api/agent/status").then((r) => r.json()).then((s) => s.models.map((m: { id: string }) => m.id))), { timeout: 40_000 }).not.toContain(target.id);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          fetch("/api/agent/status")
+            .then((r) => r.json())
+            .then((s) => s.models.map((m: { id: string }) => m.id)),
+        ),
+      { timeout: 40_000 },
+    )
+    .not.toContain(target.id);
   if (SHOT) await page.screenshot({ path: `${SHOT}/admin-settings.png` });
   // put it back as it was
-  await page.evaluate((models) => fetch("/api/admin/companion/settings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ models }) }), wasAll ? null : settings.site.models);
-  await page.getByRole("radio", { name: "用量" }).or(page.getByRole("tab", { name: "用量" })).or(page.getByRole("button", { name: "用量" })).first().click();
+  await page.evaluate(
+    (models) => fetch("/api/admin/companion/settings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ models }) }),
+    wasAll ? null : settings.site.models,
+  );
+  await page
+    .getByRole("radio", { name: "用量" })
+    .or(page.getByRole("tab", { name: "用量" }))
+    .or(page.getByRole("button", { name: "用量" }))
+    .first()
+    .click();
   await expect(page.getByText("讀書夥伴用量")).toBeVisible();
-  await page.waitForTimeout(1200);
+  await settled(page);
   if (SHOT) await page.screenshot({ path: `${SHOT}/admin-usage.png` });
-});
+}

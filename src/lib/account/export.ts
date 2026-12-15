@@ -59,7 +59,13 @@ async function* sectionJson(db: ReturnType<typeof getServerDb>, sec: Section, us
   yield `${enc(sec.key)}: [`;
   let first = true;
   for (let offset = 0; ; offset += PAGE) {
-    const rows = (await db.select(pick).from(sec.table).where(eq(owner, userId)).orderBy(...order.map((c) => asc(c))).limit(PAGE).offset(offset)) as Record<string, unknown>[];
+    const rows = (await db
+      .select(pick)
+      .from(sec.table)
+      .where(eq(owner, userId))
+      .orderBy(...order.map((c) => asc(c)))
+      .limit(PAGE)
+      .offset(offset)) as Record<string, unknown>[];
     for (const r of rows) {
       yield `${first ? "\n  " : ",\n  "}${enc(sec.clean ? sec.clean(r) : r)}`;
       first = false;
@@ -75,7 +81,13 @@ async function* calendarItemsJson(db: ReturnType<typeof getServerDb>, userId: st
   const own = db.select({ id: s.calendarLinks.id }).from(s.calendarLinks).where(eq(s.calendarLinks.userId, userId));
   let first = true;
   for (let offset = 0; ; offset += PAGE) {
-    const rows = await db.select().from(s.calendarItems).where(inArray(s.calendarItems.linkId, own)).orderBy(asc(s.calendarItems.linkId), asc(s.calendarItems.kind), asc(s.calendarItems.localId)).limit(PAGE).offset(offset);
+    const rows = await db
+      .select()
+      .from(s.calendarItems)
+      .where(inArray(s.calendarItems.linkId, own))
+      .orderBy(asc(s.calendarItems.linkId), asc(s.calendarItems.kind), asc(s.calendarItems.localId))
+      .limit(PAGE)
+      .offset(offset);
     for (const r of rows) {
       yield `${first ? "\n  " : ",\n  "}${enc(r)}`;
       first = false;
@@ -87,7 +99,19 @@ async function* calendarItemsJson(db: ReturnType<typeof getServerDb>, userId: st
 
 async function* dataJson(userId: string): AsyncGenerator<string> {
   const db = getServerDb();
-  const [me] = await db.select({ id: s.user.id, name: s.user.name, email: s.user.email, emailVerified: s.user.emailVerified, image: s.user.image, role: s.user.role, createdAt: s.user.createdAt, updatedAt: s.user.updatedAt }).from(s.user).where(eq(s.user.id, userId));
+  const [me] = await db
+    .select({
+      id: s.user.id,
+      name: s.user.name,
+      email: s.user.email,
+      emailVerified: s.user.emailVerified,
+      image: s.user.image,
+      role: s.user.role,
+      createdAt: s.user.createdAt,
+      updatedAt: s.user.updatedAt,
+    })
+    .from(s.user)
+    .where(eq(s.user.id, userId));
   const methods = await db.select({ provider: s.account.providerId, since: s.account.createdAt }).from(s.account).where(eq(s.account.userId, userId));
   yield `{\n"format": "export-1",\n"exportedAt": ${enc(new Date().toISOString())},\n"account": ${enc({ ...me, signInMethods: methods.map((m) => ({ provider: m.provider === "credential" ? "password" : m.provider, since: m.since })) })},\n`;
   for (const sec of SECTIONS) {
@@ -104,7 +128,11 @@ const translator = (lang: Lang) => createTranslator({ locale: lang, messages: ME
 function questionMd(q: s.QuizQuestion, n: number, t: T): string {
   const out = [`### ${n}. ${q.prompt}`, ""];
   if (q.choices?.length) out.push(`${t("md.choices")}:`, ...q.choices.map((c, i) => `${i + 1}. ${c}`), "");
-  const ans = Array.isArray(q.answer) ? q.answer.map((i) => q.choices?.[i] ?? String(i + 1)).join("; ") : typeof q.answer === "number" ? (q.choices?.[q.answer] ?? String(q.answer + 1)) : String(q.answer);
+  const ans = Array.isArray(q.answer)
+    ? q.answer.map((i) => q.choices?.[i] ?? String(i + 1)).join("; ")
+    : typeof q.answer === "number"
+      ? (q.choices?.[q.answer] ?? String(q.answer + 1))
+      : String(q.answer);
   out.push(`**${t("md.answer")}:** ${ans}`);
   if (q.explanation) out.push("", `**${t("md.explanation")}:** ${q.explanation}`);
   if (q.source?.name) out.push("", `${t("md.sources")}: ${q.source.name}${q.source.page ? ` (${t("md.page", { n: q.source.page })})` : ""}`);
@@ -121,23 +149,44 @@ function itemMarkdown(i: typeof s.studyItems.$inferSelect, t: T): string {
 function readme(lang: Lang, who: { email: string }): string {
   const t = translator(lang);
   const date = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "zh-TW", { dateStyle: "long" }).format(new Date());
-  return [`# ${t("readme.title")}`, "", t("readme.intro", { date, email: who.email }), "", `- ${t("readme.dataJson")}`, `- ${t("readme.files")}`, `- ${t("readme.scenes")}`, `- ${t("readme.markdown")}`, "", t("readme.left"), ""].join("\n");
+  return [
+    `# ${t("readme.title")}`,
+    "",
+    t("readme.intro", { date, email: who.email }),
+    "",
+    `- ${t("readme.dataJson")}`,
+    `- ${t("readme.files")}`,
+    `- ${t("readme.scenes")}`,
+    `- ${t("readme.markdown")}`,
+    "",
+    t("readme.left"),
+    "",
+  ].join("\n");
 }
 
 /** Everything the zip holds, as entries that read their own bytes when it is their turn. */
-export async function exportEntries(userId: string, lang: Lang): Promise<ZipEntry[]> {
+async function exportEntries(userId: string, lang: Lang): Promise<ZipEntry[]> {
   const db = getServerDb();
   const t = translator(lang);
   const [me] = await db.select({ email: s.user.email }).from(s.user).where(eq(s.user.id, userId));
   const entries: ZipEntry[] = [
-    { path: "README.md", chunks: async function* () { yield readme(lang, me ?? { email: "" }); } },
+    {
+      path: "README.md",
+      chunks: async function* () {
+        yield readme(lang, me ?? { email: "" });
+      },
+    },
     { path: "data.json", chunks: () => dataJson(userId) },
   ];
   const taken = new Set<string>(["readme.md", "data.json"]);
 
   // the person's files: one folder per subject, bytes read one file at a time
   const subjectName = new Map((await db.select({ id: s.subjects.id, name: s.subjects.name }).from(s.subjects).where(eq(s.subjects.userId, userId))).map((r) => [r.id, r.name]));
-  const files = await db.select({ id: s.studyFiles.id, name: s.studyFiles.name, mime: s.studyFiles.mime, subjectId: s.studyFiles.subjectId }).from(s.studyFiles).where(eq(s.studyFiles.userId, userId)).orderBy(asc(s.studyFiles.createdAt), asc(s.studyFiles.id));
+  const files = await db
+    .select({ id: s.studyFiles.id, name: s.studyFiles.name, mime: s.studyFiles.mime, subjectId: s.studyFiles.subjectId })
+    .from(s.studyFiles)
+    .where(eq(s.studyFiles.userId, userId))
+    .orderBy(asc(s.studyFiles.createdAt), asc(s.studyFiles.id));
   for (const f of files) {
     const folder = f.subjectId ? safeName(subjectName.get(f.subjectId) ?? "", t("unsorted")) : t("unsorted");
     entries.push({
@@ -151,7 +200,11 @@ export async function exportEntries(userId: string, lang: Lang): Promise<ZipEntr
   }
 
   // custom scenes (the soft-deleted ones are gone from the person's point of view)
-  const scenes = await db.select({ id: s.userScenes.id, name: s.userScenes.name, mime: s.userScenes.mime }).from(s.userScenes).where(and(eq(s.userScenes.userId, userId), eq(s.userScenes.deleted, false))).orderBy(asc(s.userScenes.createdAt), asc(s.userScenes.id));
+  const scenes = await db
+    .select({ id: s.userScenes.id, name: s.userScenes.name, mime: s.userScenes.mime })
+    .from(s.userScenes)
+    .where(and(eq(s.userScenes.userId, userId), eq(s.userScenes.deleted, false)))
+    .orderBy(asc(s.userScenes.createdAt), asc(s.userScenes.id));
   for (const sc of scenes) {
     entries.push({
       path: uniquePath(taken, "scenes", safeName(sc.name, "scene") + (EXT[sc.mime] ?? "")),
@@ -164,7 +217,11 @@ export async function exportEntries(userId: string, lang: Lang): Promise<ZipEntr
   }
 
   // notes, study packs and quizzes as Markdown
-  const items = await db.select({ id: s.studyItems.id, kind: s.studyItems.kind, title: s.studyItems.title }).from(s.studyItems).where(eq(s.studyItems.userId, userId)).orderBy(asc(s.studyItems.createdAt), asc(s.studyItems.id));
+  const items = await db
+    .select({ id: s.studyItems.id, kind: s.studyItems.kind, title: s.studyItems.title })
+    .from(s.studyItems)
+    .where(eq(s.studyItems.userId, userId))
+    .orderBy(asc(s.studyItems.createdAt), asc(s.studyItems.id));
   const DIR = { note: "notes", pack: "packs", quiz: "quizzes" } as const;
   for (const it of items) {
     entries.push({
@@ -182,4 +239,3 @@ export async function exportEntries(userId: string, lang: Lang): Promise<ZipEntr
 export async function exportStream(userId: string, lang: Lang): Promise<Readable> {
   return zipStream(await exportEntries(userId, lang));
 }
-

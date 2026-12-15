@@ -35,7 +35,7 @@ export function defaultModel(): string {
  * server (NOOK_AGENT_TEST_BASE_URL). A turn asking for this model id talks to that server.
  */
 export const TEST_MODEL = "nook-scripted";
-export const testModelOn = () => process.env.NODE_ENV !== "production" && !!process.env.NOOK_AGENT_TEST_BASE_URL;
+export const testModelOn = () => (process.env.NODE_ENV !== "production" || process.env.NOOK_E2E === "1") && !!process.env.NOOK_AGENT_TEST_BASE_URL;
 
 export interface Discovered {
   id: string;

@@ -17,7 +17,7 @@ import { roleModel } from "@/lib/agent/roles";
  * photos, page by page with progress), cuts it into pieces and embeds them when it can.
  */
 
-export type StudyFile = Omit<typeof studyFiles.$inferSelect, "userId">;
+type StudyFile = Omit<typeof studyFiles.$inferSelect, "userId">;
 
 export class LibraryError extends Error {
   constructor(
@@ -120,7 +120,7 @@ async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer,
                 ? [{ page: 1, text: "", image: { data: await toJpeg(bytes), mime: "image/jpeg" } }]
                 : [];
   } catch (e) {
-    return fail((e instanceof Error && e.message ? code("cantRead", { reason: e.message.slice(0, 80) }) : code("cantReadFormat")));
+    return fail(e instanceof Error && e.message ? code("cantRead", { reason: e.message.slice(0, 80) }) : code("cantReadFormat"));
   }
   if (kind === "audio") pages = await transcribe(bytes, mime);
   const scans = pages.filter((p) => p.image);
@@ -150,6 +150,8 @@ async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer,
         if (!r.markdown) r = null;
       } catch (e) {
         why = e instanceof Error && /429|rate|limit/i.test(e.message) ? "LocalRate" : "LocalSilent";
+        // the person sees "本機辨識"; whoever runs the server needs to know why the model missed
+        if (!ctx.signal.aborted) console.warn(`[nook] vision OCR failed on page ${p.page}, reading it locally:`, e instanceof Error ? e.message : e);
         // two misses in a row: stop asking the model for this file
         if (k > 0 && info.at(-1)?.engine === "local") vision = null;
       }
@@ -159,6 +161,8 @@ async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer,
       try {
         r = await localOcr(p.image!);
       } catch (e) {
+        // the person sees "辨識失敗"; whoever runs the server needs the reason
+        console.error(`[nook] local OCR failed on page ${p.page}:`, e);
         info.push({ page: p.page, method: "ocr", engine, confidence: 0, chars: 0 });
         await ctx.step(1 + k, "failed", code("ocrFailed"));
         continue;
@@ -261,7 +265,7 @@ export async function readPages(userId: string, id: string, from = 1, to = from 
   return { file: { id: file.id, name: file.name, pages: file.pages, status: file.status }, from, to: lastPage, text: out, more: lastPage < file.pages };
 }
 
-export interface Hit {
+interface Hit {
   /** a file's id, or "" for a note or pack (then itemId) */
   fileId: string;
   itemId?: string;

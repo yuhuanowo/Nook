@@ -510,7 +510,10 @@ function AboutPane() {
     <>
       <SettingsGroup>
         <SettingRow title={t("about.brand")} description={t("about.summary")} />
-        <SettingRow title={t("about.version")} control={<span className="text-xs text-muted-foreground tabular-nums">{`v${pkg.version}${sha && sha !== "unknown" ? ` · ${sha.slice(0, 7)}` : ""}`}</span>} />
+        <SettingRow
+          title={t("about.version")}
+          control={<span className="text-xs text-muted-foreground tabular-nums">{`v${pkg.version}${sha && sha !== "unknown" ? ` · ${sha.slice(0, 7)}` : ""}`}</span>}
+        />
         {linkRow(t("about.source"), REPO_URL)}
         {linkRow(t("about.docs"), DOCS_URL)}
         {linkRow(t("about.issues"), ISSUES_URL)}

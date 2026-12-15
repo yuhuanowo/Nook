@@ -567,7 +567,7 @@ export function SoundsBody({ size }: BodyProps) {
   const toggle = (id: SoundId) => {
     const b = useBridge.getState();
     if ((b.mix[id] ?? 0) > 0.005) {
-      const { [id]: _, ...rest } = b.mix; // eslint-disable-line @typescript-eslint/no-unused-vars
+      const { [id]: _, ...rest } = b.mix;
       b.setMix(rest);
     } else {
       b.setVolume(id, 0.4);

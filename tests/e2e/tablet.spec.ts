@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, settled, still } from "./helpers";
 
 /** Every button in the room's floating bars must be the topmost thing at its own centre (nothing lies over it). */
 async function coveredButtons(page: Page) {
@@ -42,6 +42,7 @@ for (const [w, h] of [
 test("@tablet 768×1024: with a panel open the clock keeps its size and nothing lies over its digits", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await openRoom(page);
+  await settled(page); // the entrance has played: this test measures the clock's place before and after a panel
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   const face = () =>
     page.evaluate(() => {
@@ -62,7 +63,9 @@ test("@tablet 768×1024: with a panel open the clock keeps its size and nothing 
   const before = await face();
   for (const key of ["t", "g", "m"]) {
     await page.keyboard.press(key);
-    await page.waitForTimeout(800);
+    // the widgets step out (a tablet has no room for them beside a panel); only then is the clock's place final
+    await expect(page.locator(".nook-widget").first()).toHaveCSS("opacity", "0");
+    await still(page);
     const panel = (await page.locator(".nook-panel").boundingBox())!;
     const now = await face();
     expect(now.hits, `panel ${key}`).toEqual([]);
@@ -70,10 +73,22 @@ test("@tablet 768×1024: with a panel open the clock keeps its size and nothing 
     expect(now.h).toBeGreaterThan(before.h * 0.6);
     expect(now.left).toBeGreaterThanOrEqual(panel.x + panel.width);
     expect(now.right).toBeLessThanOrEqual(768);
-    // the widgets step out instead of crowding it
-    await expect(page.locator(".nook-widget").first()).toHaveCSS("opacity", "0");
   }
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(700);
+  await still(page);
   await expect(page.locator(".nook-widget").first()).not.toHaveCSS("opacity", "0");
+});
+
+test("@tablet 768×1024: a panel opened while the room is still arriving leaves the clock on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  // no waiting out the entrance: the panel opens before the widget layer has sized the clock once
+  await openRoom(page);
+  await page.keyboard.press("s");
+  await expect(page.locator(".nook-panel")).toBeVisible();
+  await expect(page.locator(".nook-widget").first()).toHaveCSS("opacity", "0");
+  await settled(page);
+  await expect.poll(async () => page.evaluate(() => document.querySelector(".nook-stage [role=timer]")!.getBoundingClientRect().right), { message: "the clock's right edge" }).toBeLessThanOrEqual(768);
+  const panel = (await page.locator(".nook-panel").boundingBox())!;
+  const left = await page.evaluate(() => document.querySelector(".nook-stage [role=timer]")!.getBoundingClientRect().left);
+  expect(left).toBeGreaterThanOrEqual(panel.x + panel.width);
 });

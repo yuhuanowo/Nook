@@ -33,7 +33,21 @@ describe("the pack format", () => {
 
   it("keeps file paths inside the pack, as png or webp, never a URL or an SVG", () => {
     const layer = (src: string) => sceneDef("a-b", { layers: [{ id: "bg", src, kind: "loop" }] });
-    for (const src of ["../x.png", "/x.png", "a/../x.png", "a//x.png", "https://evil.example/x.png", "//evil.example/x.png", "data:image/png;base64,AAAA", "x.svg", "x.gif", "x.png.svg", "x", "a\\x.png", ".hidden.png"]) {
+    for (const src of [
+      "../x.png",
+      "/x.png",
+      "a/../x.png",
+      "a//x.png",
+      "https://evil.example/x.png",
+      "//evil.example/x.png",
+      "data:image/png;base64,AAAA",
+      "x.svg",
+      "x.gif",
+      "x.png.svg",
+      "x",
+      "a\\x.png",
+      ".hidden.png",
+    ]) {
       expect(ok(layer(src)).success, src).toBe(false);
     }
     for (const src of ["x.png", "a/b-c_d.webp", "A/B.PNG"]) expect(ok(layer(src)).success, src).toBe(true);

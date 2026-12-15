@@ -37,19 +37,25 @@ export async function sweepAgentDisk(maxAgeMs = DAY, root = agentDirs().config):
       }
     }
   }
-  if (process.env.DATABASE_URL) await getServerDb().delete(companionSessionEntries).where(and(isNull(companionSessionEntries.userId), lt(companionSessionEntries.at, cutoff))).catch(() => {});
+  if (process.env.DATABASE_URL)
+    await getServerDb()
+      .delete(companionSessionEntries)
+      .where(and(isNull(companionSessionEntries.userId), lt(companionSessionEntries.at, cutoff)))
+      .catch(() => {});
   return n;
 }
 
 /** The SDK session ids of a person's threads. */
-export async function sessionIdsOf(userId: string): Promise<string[]> {
+async function sessionIdsOf(userId: string): Promise<string[]> {
   const rows = await getServerDb().select({ s: companionThreads.sessionId }).from(companionThreads).where(eq(companionThreads.userId, userId));
   return rows.map((r) => r.s).filter((s): s is string => !!s);
 }
 
 /** Everything of one session: its rows in the database (the owner's only) and its files. */
 export async function purgeSession(userId: string, sessionId: string): Promise<void> {
-  await getServerDb().delete(companionSessionEntries).where(and(eq(companionSessionEntries.sessionId, sessionId), eq(companionSessionEntries.userId, userId)));
+  await getServerDb()
+    .delete(companionSessionEntries)
+    .where(and(eq(companionSessionEntries.sessionId, sessionId), eq(companionSessionEntries.userId, userId)));
   await removeSessionFiles(sessionId);
 }
 

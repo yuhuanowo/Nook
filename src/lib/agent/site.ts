@@ -17,7 +17,7 @@ export interface CompanionSite {
   dailyUsd: number;
 }
 
-export const envDefaults = (): CompanionSite => ({
+const envDefaults = (): CompanionSite => ({
   models: null,
   defaultModel: process.env.NOOK_AGENT_MODEL?.trim() || "claude-sonnet-5-5",
   fastModel: process.env.NOOK_AGENT_FAST_MODEL?.trim() || null,

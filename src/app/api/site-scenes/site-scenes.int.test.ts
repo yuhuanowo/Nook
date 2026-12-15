@@ -61,7 +61,12 @@ describe.skipIf(!url)("site scenes API (real database)", () => {
   it("is for admins only, on every admin route", async () => {
     for (const who of [null, plain]) {
       me = who;
-      for (const r of [await adminRoute.GET(), await adminRoute.POST(await upload("x")), await adminRoute.PATCH(patch({ action: "enable", id: "a", enabled: true })), await oneRoute.DELETE(new Request("http://x"), ctx("a"))]) {
+      for (const r of [
+        await adminRoute.GET(),
+        await adminRoute.POST(await upload("x")),
+        await adminRoute.PATCH(patch({ action: "enable", id: "a", enabled: true })),
+        await oneRoute.DELETE(new Request("http://x"), ctx("a")),
+      ]) {
         expect([401, 403]).toContain(r.status);
       }
     }
@@ -165,7 +170,8 @@ describe.skipIf(!url)("site scenes API (real database)", () => {
     const all = async () => ((await (await adminRoute.GET()).json()) as { scenes: { id: string }[] }).scenes.map((s) => s.id);
     const before = await all();
     const swapped = [...before];
-    const a = swapped.indexOf(id("o1")), b = swapped.indexOf(id("o2"));
+    const a = swapped.indexOf(id("o1")),
+      b = swapped.indexOf(id("o2"));
     [swapped[a], swapped[b]] = [swapped[b], swapped[a]];
     expect((await adminRoute.PATCH(patch({ action: "reorder", ids: swapped }))).status).toBe(200);
     expect(await all()).toEqual(swapped);
@@ -181,9 +187,21 @@ describe.skipIf(!url)("site scenes API (real database)", () => {
     await adminRoute.POST(await upload(await zipBytes(packFiles([id("del")]))));
     const { getServerDb } = await import("@/lib/db/server");
     const s = await import("@/lib/db/schema");
-    expect((await getServerDb().select().from(s.siteSceneFiles).where(eq(s.siteSceneFiles.sceneId, id("del")))).length).toBe(2);
+    expect(
+      (
+        await getServerDb()
+          .select()
+          .from(s.siteSceneFiles)
+          .where(eq(s.siteSceneFiles.sceneId, id("del")))
+      ).length,
+    ).toBe(2);
     expect((await oneRoute.DELETE(new Request("http://x"), ctx(id("del")))).status).toBe(200);
-    expect(await getServerDb().select().from(s.siteSceneFiles).where(eq(s.siteSceneFiles.sceneId, id("del")))).toEqual([]);
+    expect(
+      await getServerDb()
+        .select()
+        .from(s.siteSceneFiles)
+        .where(eq(s.siteSceneFiles.sceneId, id("del"))),
+    ).toEqual([]);
     expect(await publicIds()).not.toContain(id("del"));
     expect((await oneRoute.DELETE(new Request("http://x"), ctx(id("del")))).status).toBe(404);
   });

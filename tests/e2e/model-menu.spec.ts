@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, settled } from "./helpers";
 
 // Model marks are served by Nook itself and the menu stays inside the companion panel.
 for (const tag of ["", " @phone"]) {
@@ -18,7 +18,7 @@ for (const tag of ["", " @phone"]) {
     await trigger.click();
     const menu = page.getByRole("listbox", { name: "選模型" });
     await expect(menu).toBeVisible();
-    await page.waitForTimeout(600);
+    await settled(page);
     const mb = (await menu.boundingBox())!;
     const pb = (await sheet.boundingBox())!;
     expect(mb.x).toBeGreaterThanOrEqual(pb.x);

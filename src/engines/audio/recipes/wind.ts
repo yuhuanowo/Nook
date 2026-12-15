@@ -22,18 +22,22 @@ export function wind(g: AudioGraph): Recipe {
   widen(ctx, bag, lp, output, 0.8);
 
   let next = 0;
-  createTicker(ctx, (now, to) => {
-    if (next < now - 0.5) next = now;
-    while (next < to) {
-      const t = next;
-      b1.frequency.setTargetAtTime(rand(220, 420 + 600 * v), t, 1.5);
-      b2.frequency.setTargetAtTime(rand(500, 900 + 1100 * v), t, 1.5);
-      b1.Q.setTargetAtTime(rand(1.5, 3 + 4 * v), t, 1.2);
-      b2.Q.setTargetAtTime(rand(2, 4 + 5 * v), t, 1.2);
-      gust.gain.setTargetAtTime(rand(0.25, 1) * (0.3 + 0.7 * v), t, 1.8);
-      next += rand(2, 5);
-    }
-  }, bag);
+  createTicker(
+    ctx,
+    (now, to) => {
+      if (next < now - 0.5) next = now;
+      while (next < to) {
+        const t = next;
+        b1.frequency.setTargetAtTime(rand(220, 420 + 600 * v), t, 1.5);
+        b2.frequency.setTargetAtTime(rand(500, 900 + 1100 * v), t, 1.5);
+        b1.Q.setTargetAtTime(rand(1.5, 3 + 4 * v), t, 1.2);
+        b2.Q.setTargetAtTime(rand(2, 4 + 5 * v), t, 1.2);
+        gust.gain.setTargetAtTime(rand(0.25, 1) * (0.3 + 0.7 * v), t, 1.8);
+        next += rand(2, 5);
+      }
+    },
+    bag,
+  );
 
   return {
     output,

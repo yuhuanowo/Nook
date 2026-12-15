@@ -16,7 +16,7 @@ import { resetRoles } from "./roles";
  * The base URL is a server the student typed, so it gets the same SSRF guard as CalDAV.
  */
 
-export interface KeyState {
+interface KeyState {
   has: boolean;
   base: string | null;
   masked: string;
@@ -49,7 +49,11 @@ export async function testKey(base: string, key: string, lang: Lang = "zh-TW"): 
   }
   try {
     const c = ownCreds("test", url, key);
-    const r = await guardedFetch(`${c.base}/v1/models?limit=1000`, { headers: anthropicHeaders(c), signal: AbortSignal.timeout(10_000), redirect: "error" }, { what: "gateway", maxBytes: 5 * 1024 * 1024 });
+    const r = await guardedFetch(
+      `${c.base}/v1/models?limit=1000`,
+      { headers: anthropicHeaders(c), signal: AbortSignal.timeout(10_000), redirect: "error" },
+      { what: "gateway", maxBytes: 5 * 1024 * 1024 },
+    );
     if (r.status === 401 || r.status === 403) return { ok: false, error: apiMessage(lang, "agent.byok.rejected") };
     if (r.status === 404) return { ok: false, error: apiMessage(lang, "agent.byok.noModels") };
     if (!r.ok) return { ok: false, error: apiMessage(lang, "agent.byok.gatewayStatus", { status: r.status }) };

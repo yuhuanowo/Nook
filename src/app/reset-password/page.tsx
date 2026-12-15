@@ -60,7 +60,15 @@ export default function ResetPasswordPage() {
               <Label htmlFor="reset-password" size="sm">
                 {t("reset.password")}
               </Label>
-              <PasswordInput id="reset-password" value={password} onChange={(e) => (setPassword(e.target.value), setErrors({}))} required autoComplete="new-password" autoFocus error={errors.password} />
+              <PasswordInput
+                id="reset-password"
+                value={password}
+                onChange={(e) => (setPassword(e.target.value), setErrors({}))}
+                required
+                autoComplete="new-password"
+                autoFocus
+                error={errors.password}
+              />
             </div>
             <div>
               <Label htmlFor="reset-again" size="sm">

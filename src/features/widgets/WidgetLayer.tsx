@@ -108,6 +108,24 @@ function setStageFit(fit: number) {
   else root.style.setProperty("--stage-fit", fit.toFixed(3));
 }
 
+/** Where a box would be with the stage back in place: undoes the stage's own step aside (its
+ *  translate and scale, about the screen's centre), as it is right now, mid-transition included. */
+function unmove(r: DOMRect, stage: HTMLElement | null): { left: number; top: number; right: number; bottom: number; width: number; height: number } {
+  const cs = stage ? getComputedStyle(stage) : null;
+  const [tx = 0, ty = 0] = cs && cs.translate !== "none" ? cs.translate.split(" ").map((v) => parseFloat(v) || 0) : [];
+  const k = cs && cs.scale !== "none" ? parseFloat(cs.scale) || 1 : 1;
+  if (!tx && !ty && k === 1) return r;
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  const x = (v: number) => cx + (v - tx - cx) / k;
+  const y = (v: number) => cy + (v - ty - cy) / k;
+  const left = x(r.left);
+  const right = x(r.right);
+  const top = y(r.top);
+  const bottom = y(r.bottom);
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
 function useReserved(page: Page, grid: Grid | null, hasWidgets: boolean): string[] {
   const [state, setState] = useState<{ key: string; keys: string[] }>({
     key: "",
@@ -118,10 +136,12 @@ function useReserved(page: Page, grid: Grid | null, hasWidgets: boolean): string
     if (!grid || page === "desk") return;
     let last = (reservedCache.get(key) ?? []).join("|");
     const measure = () => {
-      // mid-move (a panel opening) would measure the wrong place: keep the last
-      if (document.documentElement.dataset.panel === "open") return;
+      // with a panel open the stage is moved aside: the cells it covers are not where it will be back,
+      // so keep the last ones, but still size the clock (a panel opened during the entrance, before
+      // any measure, left it unsized: at 768 px it ran off the right edge)
+      const aside = document.documentElement.dataset.panel === "open";
       // mid-swap (switching pages) the old page and the new one are both on screen, sliding
-      const stage = document.querySelector(".nook-stage");
+      const stage = document.querySelector<HTMLElement>(".nook-stage");
       if (stage?.getAnimations({ subtree: true }).some((a) => a.playState === "running" && "animationName" in a && /nook-(swap|enter|panel)/.test(String((a as CSSAnimation).animationName)))) return;
       const vw = window.innerWidth;
       const els = [
@@ -138,7 +158,7 @@ function useReserved(page: Page, grid: Grid | null, hasWidgets: boolean): string
         // text blocks are often full width (a centred <p>): measure the text itself, not the box
         const textual = !(el instanceof SVGElement) && el.getAttribute("role") !== "toolbar";
         if (textual) range.selectNodeContents(el);
-        const r = textual ? range.getBoundingClientRect() : el.getBoundingClientRect();
+        const r = unmove(textual ? range.getBoundingClientRect() : el.getBoundingClientRect(), stage);
         // skip only full-screen wrappers (wide AND tall); a phone's wide style bar still counts
         if (r.width === 0 || r.height === 0 || r.right <= 0 || r.left >= vw || (r.width > vw * 0.95 && r.height > window.innerHeight * 0.5)) continue;
         rect = rect
@@ -165,6 +185,7 @@ function useReserved(page: Page, grid: Grid | null, hasWidgets: boolean): string
         const at = (v: number, c: number) => c + (v - c) * fit;
         rect = { left: at(natural.left, cx), right: at(natural.right, cx), top: at(natural.top, cy), bottom: at(natural.bottom, cy) };
       } else if (page !== "home" && page !== "focus") setStageFit(1);
+      if (aside) return;
       const next = rect ? cellsUnder(rect, grid, 12) : [];
       const k = next.join("|");
       if (k !== last || !reservedCache.has(key)) {
@@ -213,7 +234,7 @@ function fitSize(def: WidgetDef, size: SizeKey, cols: number): SizeKey {
 }
 
 /** Shrink a widget away before it's removed (iOS: it pops out). */
-export function removeWidget(id: WidgetKey) {
+function removeWidget(id: WidgetKey) {
   const el = document.querySelector<HTMLElement>(`[data-key="${id}"]`);
   const done = () => useWidgets.getState().remove(useRoomPrefs.getState().mode, id);
   if (!el || REDUCED()) return done();

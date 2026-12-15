@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
-  PROGRESSION_BARS, QUALITY_INTERVALS, arpNote, sectionOf, arrangeSong, generateMotif, motifMidi, walkingNote, bassNote, drumBar, generateFill, generateProgression,
-  mulberry32, resolveStyle, swingOffset, trackName, voiceChord,
+  PROGRESSION_BARS,
+  QUALITY_INTERVALS,
+  arpNote,
+  sectionOf,
+  arrangeSong,
+  generateMotif,
+  motifMidi,
+  walkingNote,
+  bassNote,
+  drumBar,
+  generateFill,
+  generateProgression,
+  mulberry32,
+  resolveStyle,
+  swingOffset,
+  trackName,
+  voiceChord,
 } from "./theory";
 
 describe("resolveStyle (rain / night -> mood)", () => {
@@ -73,7 +88,10 @@ describe("voicings, fills, drums", () => {
       const v = voiceChord(chord, prev, rng);
       expect(v.length).toBeGreaterThanOrEqual(2);
       expect([...v].sort((a, b) => a - b)).toEqual(v);
-      v.forEach((n) => { expect(n).toBeGreaterThanOrEqual(52); expect(n).toBeLessThanOrEqual(72); });
+      v.forEach((n) => {
+        expect(n).toBeGreaterThanOrEqual(52);
+        expect(n).toBeLessThanOrEqual(72);
+      });
       prev = v;
     }
   });
@@ -179,7 +197,10 @@ describe("songs: arrangement, motif, grooves", () => {
     for (const p of ["boombap", "laidback", "halftime", "shuffle", "sparse", "broken"] as const) {
       const d = drumBar(style("chill"), mulberry32(3), p);
       expect(d.kick[0], p).toBeGreaterThan(0);
-      expect(d.snare.some((v) => v > 0), p).toBe(true);
+      expect(
+        d.snare.some((v) => v > 0),
+        p,
+      ).toBe(true);
     }
   });
 });

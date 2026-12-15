@@ -9,7 +9,7 @@ import { recordUsage } from "@/lib/agent/usage";
 
 const BATCH = 64;
 /** Asked-for size: 768 numbers is plenty for a student's notes and a quarter of the default to store and scan. */
-export const DIMS = 768;
+const DIMS = 768;
 const g = globalThis as { __nookEmbedDims?: boolean };
 
 /** Vectors for these texts, or null when there is no embedding model (or it failed). */
@@ -33,14 +33,22 @@ export async function embed(texts: string[], opts: { model?: string | null; time
         g.__nookEmbedDims = false;
         r = await call(false);
       }
-      if (!r.ok) return null;
+      if (!r.ok) {
+        // search falls back to keywords; whoever runs the server needs to know why
+        console.warn(`[nook] embedding with ${model} failed: HTTP ${r.status} ${(await r.text().catch(() => "")).slice(0, 200)}`);
+        return null;
+      }
       const j = (await r.json()) as { data?: { index: number; embedding: number[] }[]; usage?: { prompt_tokens?: number; total_tokens?: number } };
       await recordUsage({ kind: "embed", model, inputTokens: j.usage?.prompt_tokens ?? j.usage?.total_tokens ?? 0, costUsd: null });
       const got = [...(j.data ?? [])].sort((a, b) => a.index - b.index).map((d) => d.embedding);
-      if (got.length !== input.length) return null;
+      if (got.length !== input.length) {
+        console.warn(`[nook] embedding with ${model} returned ${got.length} vectors for ${input.length} texts`);
+        return null;
+      }
       vectors.push(...got);
     }
-  } catch {
+  } catch (e) {
+    console.warn(`[nook] embedding with ${model} failed:`, e instanceof Error ? e.message : e);
     return null;
   }
   return { model, vectors };

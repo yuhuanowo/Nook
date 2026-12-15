@@ -34,7 +34,9 @@ describe("clientBucket", () => {
     // the edge address in X-Forwarded-For is not used, and a missing or junk header is "unknown"
     expect(clientBucket(req({ "x-forwarded-for": "8.8.4.4" }), env).key).toBe("unknown");
     expect(clientBucket(req({ "cf-connecting-ip": "nope" }), env).key).toBe("unknown");
-    expect(clientBucket(req({ "x-real-ip": "2001:4860:4860:1:2:3:4:5" }), { NOOK_CLIENT_IP_HEADER: "x-real-ip" }).key).toBe(clientBucket(req({ "x-real-ip": "2001:4860:4860:1::9" }), { NOOK_CLIENT_IP_HEADER: "x-real-ip" }).key);
+    expect(clientBucket(req({ "x-real-ip": "2001:4860:4860:1:2:3:4:5" }), { NOOK_CLIENT_IP_HEADER: "x-real-ip" }).key).toBe(
+      clientBucket(req({ "x-real-ip": "2001:4860:4860:1::9" }), { NOOK_CLIENT_IP_HEADER: "x-real-ip" }).key,
+    );
     expect(clientBucket(req({ "cf-connecting-ip": "8.8.4.4, 1.1.1.1" }), env).key).toBe("8.8.4.4");
   });
 

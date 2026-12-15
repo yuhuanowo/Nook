@@ -43,7 +43,6 @@ import {
 import { ChatAttachment, ChatComposer, ChatHeader, ChatMessage, ChatMessageList, ChatNudgeBubble } from "@yuhuanowo/yunui/chat";
 import { Banner, IconTile, SessionItem } from "@yuhuanowo/yunui/patterns";
 import { useTranslations } from "next-intl";
-import { tr } from "@/i18n/translator";
 import { openLogin } from "@/features/room/store";
 import { useRoomUi } from "@/features/room/store";
 import { useSessionUser } from "@/lib/auth/session-client";

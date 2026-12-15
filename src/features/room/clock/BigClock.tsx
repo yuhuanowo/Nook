@@ -22,7 +22,7 @@ export const CLOCK_FONTS: { id: ClockFont; name: string; cls: string }[] = [
 export const fontName = (f: (typeof CLOCK_FONTS)[number]) => (f.id === "wenkai" ? tr("settings")("clock.wenkaiName") : f.name);
 export const fontNote = (f: (typeof CLOCK_FONTS)[number]) => tr("settings")(`clock.fonts.${f.id}`);
 
-export const FONT_CLASS = { pixel: "font-clock-pixel", sono: "font-clock-sono", geist: "font-clock-geist", courier: "font-clock-courier", wenkai: "font-clock-wenkai" } as const;
+const FONT_CLASS = { pixel: "font-clock-pixel", sono: "font-clock-sono", geist: "font-clock-geist", courier: "font-clock-courier", wenkai: "font-clock-wenkai" } as const;
 export const useClockFont = () => {
   const font = useRoomPrefs((s) => s.clockFont);
   return FONT_CLASS[font] ?? FONT_CLASS.geist;

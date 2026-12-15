@@ -21,3 +21,19 @@ export function rateLimit(max: number, windowMs: number) {
     return ok;
   };
 }
+
+/**
+ * Like rateLimit, but only failures count: `blocked` asks without counting, `fail` records one. For password sign-in,
+ * where a person signing in again and again is fine and someone guessing is not.
+ */
+export function failureLimit(max: number, windowMs: number) {
+  const fails = new Map<string, number[]>();
+  const recent = (key: string, now: number) => (fails.get(key) ?? []).filter((t) => now - t < windowMs);
+  return {
+    blocked: (key: string, now = Date.now()) => recent(key, now).length >= max,
+    fail: (key: string, now = Date.now()) => {
+      fails.set(key, [...recent(key, now), now]);
+      if (fails.size > 5000) for (const [k, v] of fails) if (now - (v.at(-1) ?? 0) >= windowMs) fails.delete(k);
+    },
+  };
+}

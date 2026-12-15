@@ -1,15 +1,18 @@
 import { connection } from "next/server";
 import { audit } from "@/lib/admin/audit";
 import { requireAdmin } from "@/lib/auth/admin";
-import { discover, providerOf } from "@/lib/agent/models";
+import { creds } from "@/lib/agent/creds";
+import { discover, forgetModels, providerOf } from "@/lib/agent/models";
 import { loadSite, saveSite, type CompanionSite } from "@/lib/agent/site";
 import { jsonOr } from "@/lib/http/body";
 
-/** The companion's site settings, and every chat model Nook's gateway lists (to choose which are open). */
-export async function GET() {
+/** The companion's site settings, and every chat model Nook's gateway lists (to choose which are open).
+ *  ?fresh=1 asks the gateway again now instead of using the list kept for an hour (a model just added there). */
+export async function GET(req: Request) {
   await connection();
   const admin = await requireAdmin();
   if (admin instanceof Response) return admin;
+  if (new URL(req.url).searchParams.get("fresh") === "1") forgetModels(creds().id);
   const [site, found] = await Promise.all([loadSite(true), discover()]);
   return Response.json({
     site,

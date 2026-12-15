@@ -3,8 +3,26 @@ import { clampUpdatedAt, mergeEdit, planSync, totalBytes } from "./merge";
 import type { SceneMeta } from "./types";
 
 const scene = (id: string, over: Partial<SceneMeta> = {}): SceneMeta => ({
-  id, name: id, kind: "image", mime: "image/webp", thumbMime: "image/webp", width: 10, height: 10, size: 100, thumbSize: 10, animated: false,
-  light: "hsl(0 0% 80%)", brightness: 0.3, focusX: 0.5, focusY: 0.5, pixelated: false, dim: 0, deleted: false, createdAt: 1, updatedAt: 100, ...over,
+  id,
+  name: id,
+  kind: "image",
+  mime: "image/webp",
+  thumbMime: "image/webp",
+  width: 10,
+  height: 10,
+  size: 100,
+  thumbSize: 10,
+  animated: false,
+  light: "hsl(0 0% 80%)",
+  brightness: 0.3,
+  focusX: 0.5,
+  focusY: 0.5,
+  pixelated: false,
+  dim: 0,
+  deleted: false,
+  createdAt: 1,
+  updatedAt: 100,
+  ...over,
 });
 
 describe("planSync: per scene, the later updatedAt wins", () => {

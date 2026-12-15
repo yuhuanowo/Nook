@@ -3,7 +3,6 @@
 import { createElement, useCallback, useEffect, useMemo, useState } from "react";
 import { Download, GitBranch, RotateCcw, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { tr } from "@/i18n/translator";
 import { Badge, Button, IconButton, toast } from "@yuhuanowo/yunui";
 import { ChatMessage, GenerationStats, StreamingText, parseCitationHref, type StreamingAction } from "@yuhuanowo/yunui/chat";
 import {
@@ -33,7 +32,7 @@ import { answerAsk, askCompanion, branchFrom, decideApprovals, regenerate, setFe
 
 /** One of the companion's turns: a single process row (thinking + what it did), the answer, its questions and approvals. */
 
-export const md = (text: string) => <MarkdownRenderer blockRemoteImages content={text} className="nook-companion-md" />;
+const md = (text: string) => <MarkdownRenderer blockRemoteImages content={text} className="nook-companion-md" />;
 
 function secs(ms?: number) {
   return Math.max(1, Math.round((ms ?? 0) / 1000));

@@ -5,9 +5,9 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 export type Phase = "focus" | "short" | "long";
-export type TimerStatus = "idle" | "running" | "paused";
+type TimerStatus = "idle" | "running" | "paused";
 
-export interface CompletedSession {
+interface CompletedSession {
   phase: Phase;
   startedAt: number;
   endedAt: number;
@@ -18,7 +18,7 @@ export interface CompletedSession {
   roomId?: string;
 }
 
-export interface TimerState {
+interface TimerState {
   phase: Phase;
   minutes: Record<Phase, number>;
   roundsBeforeLong: number;

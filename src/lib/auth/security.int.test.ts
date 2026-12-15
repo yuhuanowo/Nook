@@ -30,7 +30,15 @@ describe.skipIf(!url)("admin bootstrap, sign-up refusal, pre-hijack (real databa
     created.push(id);
     return id;
   }
-  const roleOf = async (id: string) => (await (await db()).select({ r: (await s()).user.role }).from((await s()).user).where(eq((await s()).user.id, id)))[0]?.r ?? null;
+  const roleOf = async (id: string) =>
+    (
+      await (
+        await db()
+      )
+        .select({ r: (await s()).user.role })
+        .from((await s()).user)
+        .where(eq((await s()).user.id, id))
+    )[0]?.r ?? null;
 
   beforeAll(async () => {
     const { siteSettings } = await s();
@@ -87,7 +95,15 @@ describe.skipIf(!url)("admin bootstrap, sign-up refusal, pre-hijack (real databa
     expect(body.message).toMatch(/reserved/i);
     expect(((await (await post(listed, "zh-TW")).json()) as { message: string }).message).toMatch(/保留/);
     const { user } = await s();
-    expect(await (await db()).select().from(user).where(eq(user.email, listed.toLowerCase())).then((r) => r.filter((u) => !created.includes(u.id)))).toEqual([]);
+    expect(
+      await (
+        await db()
+      )
+        .select()
+        .from(user)
+        .where(eq(user.email, listed.toLowerCase()))
+        .then((r) => r.filter((u) => !created.includes(u.id))),
+    ).toEqual([]);
     // anyone else can still sign up
     expect((await post(`signup-${tag}@example.com`, "en")).status).toBe(200);
   });
@@ -142,7 +158,11 @@ describe.skipIf(!url)("admin bootstrap, sign-up refusal, pre-hijack (real databa
     const id = await makeUser(`tok-${tag}@example.com`);
     const plain = "ya29.a0AfH6SMBplaintexttoken-xyz";
     const sealed = "$ba$1$00aabbcc";
-    await (await db()).insert(account).values({ id: randomUUID(), accountId: "g1", providerId: "google", userId: id, accessToken: plain, refreshToken: sealed, createdAt: new Date(), updatedAt: new Date() });
+    await (
+      await db()
+    )
+      .insert(account)
+      .values({ id: randomUUID(), accountId: "g1", providerId: "google", userId: id, accessToken: plain, refreshToken: sealed, createdAt: new Date(), updatedAt: new Date() });
     await sealPlainTokens(async (t) => `$ba$1$${Buffer.from(t).toString("hex")}`, id); // only this test's account
     const [row] = await (await db()).select().from(account).where(eq(account.userId, id));
     expect(row.accessToken).toBe(`$ba$1$${Buffer.from(plain).toString("hex")}`);

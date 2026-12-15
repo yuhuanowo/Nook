@@ -33,7 +33,7 @@ export interface Item {
   createdAt: number;
   updatedAt: number;
 }
-export interface Attempt {
+interface Attempt {
   score: number;
   results: { id: string; correct: boolean; feedback?: string }[];
   answers?: Record<string, unknown>;

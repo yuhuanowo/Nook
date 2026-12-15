@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { openRoom, pickDay } from "./helpers";
+import { openRoom, pickDay, settled } from "./helpers";
 
 test.describe("tool panels", () => {
-  test("each key opens its panel, one at a time, with a title", async ({ page }) => {
+  test("each key opens its panel, one at a time, with a title", { tag: "@smoke" }, async ({ page }) => {
     await openRoom(page);
     const titles: Record<string, string> = {
       t: "任務",
@@ -25,7 +25,7 @@ test.describe("tool panels", () => {
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole("heading", { name: "讀書夥伴" })).toBeVisible();
     await expect(page.locator(".nook-panel")).toHaveCount(0);
-    await page.waitForTimeout(400);
+    await settled(page);
     const box = (await sheet.boundingBox())!;
     const dock = (await page.getByRole("toolbar", { name: "工具" }).boundingBox())!;
     expect(box.x).toBeLessThan(60);
@@ -38,23 +38,24 @@ test.describe("tool panels", () => {
   test("the card's bottom edge stays put when switching; the clock stays beside widgets, steps aside without them", async ({ page }) => {
     await openRoom(page);
     await page.keyboard.press("t");
-    await page.waitForTimeout(600);
-    const b1 = await page.locator(".nook-panel").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
+    await settled(page);
+    const b1 = await page.locator(".nook-panel").evaluate((e) => e.getBoundingClientRect().bottom);
     await page.keyboard.press("g");
-    await page.waitForTimeout(600);
-    const b2 = await page.locator(".nook-panel").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
-    expect(b2).toBe(b1);
+    await settled(page);
+    const b2 = await page.locator(".nook-panel").evaluate((e) => e.getBoundingClientRect().bottom);
+    // the same edge, give or take the sub-pixel a different card height lands on
+    expect(Math.abs(b2 - b1)).toBeLessThan(1);
     // 時鐘 has widgets: the clock clears the panel with a smaller step (and shrinks), so it doesn't land on them
     const shift = () => page.locator(".nook-stage").evaluate((e) => parseFloat(getComputedStyle(e).translate) || 0);
     const withWidgets = await shift();
     expect(withWidgets).toBeGreaterThan(0);
     // 氛圍 has none: its corner time takes the full step aside
     await page.keyboard.press("3");
-    await page.waitForTimeout(600);
+    await settled(page);
     expect(await shift()).toBeGreaterThan(withWidgets);
   });
 
-  test("tasks: add, see the estimate, tick one off", async ({ page }) => {
+  test("tasks: add, see the estimate, tick one off", { tag: "@smoke" }, async ({ page }) => {
     await openRoom(page);
     await page.keyboard.press("t");
     const input = page.getByPlaceholder(/新增任務/);
@@ -125,7 +126,7 @@ test.describe("tool panels", () => {
         return [b.left + b.width / 2, b.top + b.height / 2];
       });
       frames.push(r);
-      await page.waitForTimeout(30);
+      await settled(page);
     }
     // the dialog's centre stays near the viewport centre for the whole entrance
     for (const [x, y] of frames) {
@@ -133,4 +134,13 @@ test.describe("tool panels", () => {
       expect(Math.abs(y - 450)).toBeLessThan(60);
     }
   });
+});
+
+test("with reduced motion a closed panel leaves the page (no closing animation to wait for)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openRoom(page);
+  await page.keyboard.press("t");
+  await expect(page.locator(".nook-panel")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".nook-panel")).toHaveCount(0);
 });

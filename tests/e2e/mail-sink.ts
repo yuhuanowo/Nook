@@ -13,8 +13,12 @@ export interface Captured {
 }
 
 const qp = (s: string) => s.replace(/=\r?\n/g, "").replace(/=([0-9A-F]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
-const decodeBody = (enc: string, body: string) => (/base64/i.test(enc) ? Buffer.from(body.replace(/\s+/g, ""), "base64").toString("utf8") : /quoted-printable/i.test(enc) ? Buffer.from(qp(body), "latin1").toString("utf8") : body);
-const word = (s: string) => s.replace(/=\?UTF-8\?([BQ])\?([^?]*)\?=/gi, (_, k: string, v: string) => (k.toUpperCase() === "B" ? Buffer.from(v, "base64").toString("utf8") : Buffer.from(qp(v.replace(/_/g, " ")), "latin1").toString("utf8")));
+const decodeBody = (enc: string, body: string) =>
+  /base64/i.test(enc) ? Buffer.from(body.replace(/\s+/g, ""), "base64").toString("utf8") : /quoted-printable/i.test(enc) ? Buffer.from(qp(body), "latin1").toString("utf8") : body;
+const word = (s: string) =>
+  s.replace(/=\?UTF-8\?([BQ])\?([^?]*)\?=/gi, (_, k: string, v: string) =>
+    k.toUpperCase() === "B" ? Buffer.from(v, "base64").toString("utf8") : Buffer.from(qp(v.replace(/_/g, " ")), "latin1").toString("utf8"),
+  );
 
 function parts(raw: string): { type: string; enc: string; body: string }[] {
   const cut = /\r?\n\r?\n/.exec(raw);
@@ -22,7 +26,12 @@ function parts(raw: string): { type: string; enc: string; body: string }[] {
   const body = cut ? raw.slice(cut.index + cut[0].length) : "";
   const type = /^content-type:\s*([^;\r\n]+)/im.exec(head)?.[1]?.trim().toLowerCase() ?? "text/plain";
   const boundary = /boundary="?([^";\r\n]+)"?/i.exec(head)?.[1];
-  if (boundary && type.startsWith("multipart/")) return body.split(`--${boundary}`).slice(1).filter((p) => !p.startsWith("--")).flatMap((p) => parts(p.replace(/^\r?\n/, "")));
+  if (boundary && type.startsWith("multipart/"))
+    return body
+      .split(`--${boundary}`)
+      .slice(1)
+      .filter((p) => !p.startsWith("--"))
+      .flatMap((p) => parts(p.replace(/^\r?\n/, "")));
   return [{ type, enc: /^content-transfer-encoding:\s*(\S+)/im.exec(head)?.[1] ?? "7bit", body }];
 }
 
@@ -44,7 +53,11 @@ export async function startMailSink(port: number): Promise<{ mails: Captured[]; 
           buf = buf.slice(end + 5);
           data = null;
           const ps = parts(raw);
-          const pick = (t: string) => ps.filter((p) => p.type === t).map((p) => decodeBody(p.enc, p.body)).join("");
+          const pick = (t: string) =>
+            ps
+              .filter((p) => p.type === t)
+              .map((p) => decodeBody(p.enc, p.body))
+              .join("");
           mails.push({ to, subject: word(/^subject:\s*(.*(?:\r?\n[ \t].*)*)/im.exec(raw)?.[1]?.replace(/\r?\n[ \t]/g, "") ?? ""), text: pick("text/plain"), html: pick("text/html") });
           sock.write("250 queued\r\n");
           continue;

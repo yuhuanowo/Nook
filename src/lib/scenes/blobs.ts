@@ -10,7 +10,7 @@ import { blobKey, withSceneDb, type Part } from "./local-db";
  */
 let signedIn = false;
 /** bumped when the account or the sync changes what can be fetched, so a missing picture is tried again */
-export const useBlobEpoch = create<{ n: number }>()(() => ({ n: 0 }));
+const useBlobEpoch = create<{ n: number }>()(() => ({ n: 0 }));
 export const bumpBlobEpoch = () => useBlobEpoch.setState((s) => ({ n: s.n + 1 }));
 export const setSceneAccount = (on: boolean) => {
   if (signedIn === on) return;
@@ -31,7 +31,7 @@ export async function readLocalBlob(id: string, part: Part): Promise<Blob | null
   }
 }
 
-export function ensureBlob(id: string, part: Part): Promise<Blob | null> {
+function ensureBlob(id: string, part: Part): Promise<Blob | null> {
   const key = blobKey(id, part);
   const pending = inflight.get(key);
   if (pending) return pending;
@@ -53,7 +53,7 @@ export function ensureBlob(id: string, part: Part): Promise<Blob | null> {
 }
 
 /** a URL for the blob; the same one every time so the browser keeps what it decoded */
-export function blobUrl(id: string, part: Part, blob: Blob): string {
+function blobUrl(id: string, part: Part, blob: Blob): string {
   const key = blobKey(id, part);
   let u = urls.get(key);
   if (!u) {

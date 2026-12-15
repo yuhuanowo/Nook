@@ -10,7 +10,8 @@ const gif = (frames: number) => {
   const frame = [0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 0x01, 0];
   return bytes("GIF89a", [1, 0, 1, 0, 0, 0, 0], ...Array.from({ length: frames }, () => frame), [0x3b]);
 };
-const png = (animated: boolean) => bytes([0x89], "PNG", [0x0d, 0x0a, 0x1a, 0x0a], u32(13), "IHDR", new Array(13).fill(0), u32(0), ...(animated ? [u32(8), "acTL", new Array(8).fill(0), u32(0)] : []), u32(0), "IDAT", u32(0));
+const png = (animated: boolean) =>
+  bytes([0x89], "PNG", [0x0d, 0x0a, 0x1a, 0x0a], u32(13), "IHDR", new Array(13).fill(0), u32(0), ...(animated ? [u32(8), "acTL", new Array(8).fill(0), u32(0)] : []), u32(0), "IDAT", u32(0));
 const ftyp = (major: string, ...compat: string[]) => bytes(u32(16 + compat.length * 4), "ftyp", major, [0, 0, 0, 0], ...compat);
 
 describe("sniffMedia: what a file really is", () => {

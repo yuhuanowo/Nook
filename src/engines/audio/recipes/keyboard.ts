@@ -29,20 +29,24 @@ export function keyboard(g: AudioGraph): Recipe {
   let next = 0;
   let left = 0;
 
-  createTicker(ctx, (now, to) => {
-    if (next < now - 0.5) next = now + rand(0.2, 1);
-    while (next < to) {
-      if (left <= 0) {
-        left = randInt(8, 25);
-        next += rand(1.5, 6) / (0.4 + v);
-        continue;
+  createTicker(
+    ctx,
+    (now, to) => {
+      if (next < now - 0.5) next = now + rand(0.2, 1);
+      while (next < to) {
+        if (left <= 0) {
+          left = randInt(8, 25);
+          next += rand(1.5, 6) / (0.4 + v);
+          continue;
+        }
+        const k = Math.random() < 0.1 ? 3 : randInt(0, 2);
+        playBuffer(ctx, keyBuf(ctx, k), next, pick(buses), { gain: rand(0.25, 0.55), rate: rand(0.9, 1.15) });
+        left--;
+        next += (Math.random() < 0.08 ? rand(0.3, 0.6) : rand(0.07, 0.22)) / lerp(0.8, 1.5, v);
       }
-      const k = Math.random() < 0.1 ? 3 : randInt(0, 2);
-      playBuffer(ctx, keyBuf(ctx, k), next, pick(buses), { gain: rand(0.25, 0.55), rate: rand(0.9, 1.15) });
-      left--;
-      next += (Math.random() < 0.08 ? rand(0.3, 0.6) : rand(0.07, 0.22)) / lerp(0.8, 1.5, v);
-    }
-  }, bag);
+    },
+    bag,
+  );
 
   return { output, setIntensity: (x) => void (v = clamp01(x)), dispose: () => bag.dispose() };
 }

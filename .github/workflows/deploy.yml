@@ -36,6 +36,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Lint, format and YunUI audit
+        run: pnpm lint && pnpm format:check && pnpm yunui:audit
+
       - name: Unit tests
         run: pnpm exec vitest run
 

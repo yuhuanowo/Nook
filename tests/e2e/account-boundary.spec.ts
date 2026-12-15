@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Server } from "node:http";
 import { createServer as netServer } from "node:net";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, synced, syncMark } from "./helpers";
 import { startScriptedModel } from "./scripted-model";
 
 /*
@@ -30,7 +30,10 @@ test.afterAll(async () => {
 
 type N = {
   __nook: {
-    db: { createTask: (i: { title: string; day: string | null }) => Promise<unknown>; getDb: () => { tasks: { toArray: () => Promise<{ title: string }[]> }; outbox: { count: () => Promise<number> } } };
+    db: {
+      createTask: (i: { title: string; day: string | null }) => Promise<unknown>;
+      getDb: () => { tasks: { toArray: () => Promise<{ title: string }[]> }; outbox: { count: () => Promise<number> } };
+    };
     widgets: { getState: () => { add: (p: string, i: string, s?: string) => string; setData: (k: string, v: unknown) => void; data: Record<string, unknown> } };
     alarms: { getState: () => { addPin: (t: string) => void; pins: { text: string }[] } };
     companion: { chat: { setState: (s: object) => void; getState: () => { threads: { title: string }[] } } };
@@ -91,10 +94,16 @@ const openAccount = async (page: Page) => {
 };
 async function signOutFromPane(page: Page) {
   await openAccount(page);
+  await signOutAndReload(page);
+}
+/** Signing out wipes the device and then reloads the page: wait for that reload so the next navigation isn't cut short by it. */
+async function signOutAndReload(page: Page) {
+  const reloaded = page.waitForEvent("load");
   await page.getByRole("dialog").getByRole("button", { name: "登出", exact: true }).click();
+  await reloaded;
 }
 
-test("A signs out and the room is clean; B sees nothing of A, nor does the server; A comes back to everything", async ({ page }) => {
+test("A signs out and the room is clean; B sees nothing of A, nor does the server; A comes back to everything", { tag: "@smoke" }, async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1400, height: 900 });
   await openRoom(page);
@@ -127,7 +136,7 @@ test("A signs out and the room is clean; B sees nothing of A, nor does the serve
   // B signs in on the same browser
   const b = await signUp(page, "乙同學");
   await openRoom(page);
-  await page.waitForTimeout(3000); // B's first sync round
+  await synced(page); // B's first sync round
   expect(await everything(page)).not.toContain(SECRET);
   expect(await serverHas(page, SECRET)).toBe(false);
   expect(await page.evaluate(() => (window as unknown as N).__nook.companion.chat.getState().threads.length)).toBe(0);
@@ -164,15 +173,16 @@ test("an expired session keeps the data; another person signing in then does not
   expect(await page.evaluate(() => localStorage.getItem("nook.owner"))).toBeTruthy();
 
   // the same person again: nothing lost, nothing duplicated
+  const mark = await syncMark(page);
   await signIn(page, a!);
-  await page.waitForTimeout(2500);
+  await synced(page, mark);
   expect(await page.evaluate(async (s) => (await (window as unknown as N).__nook.db.getDb().tasks.toArray()).filter((t) => t.title.includes(s)).length, SECRET)).toBe(1);
 
   await context.clearCookies();
   await openRoom(page);
   await signUp(page, "丁同學");
   await openRoom(page);
-  await page.waitForTimeout(2500);
+  await synced(page);
   expect(await everything(page)).not.toContain(SECRET);
 });
 
@@ -182,8 +192,7 @@ test("offline sign-out says how many changes are not saved, and keeps them if yo
   const a = await signUp(page, "戊同學");
   test.skip(!a, "needs DATABASE_URL and email sign-in");
   await openRoom(page);
-  await page.waitForFunction(() => !!(window as unknown as { __nook?: { db?: unknown } }).__nook?.db);
-  await page.waitForTimeout(2500);
+  await synced(page);
   await openAccount(page); // the pane is a lazy chunk: load it while there is a network
   await context.setOffline(true);
   await page.evaluate(async () => {
@@ -199,12 +208,14 @@ test("offline sign-out says how many changes are not saved, and keeps them if yo
 
   // back online: the changes go up first, then it signs out without asking
   await context.setOffline(false);
-  await page.getByRole("dialog").getByRole("button", { name: "登出", exact: true }).click();
+  await signOutAndReload(page);
   await page.waitForFunction(() => !localStorage.getItem("nook.owner"), undefined, { timeout: 30_000 });
   await openRoom(page);
   expect(await everything(page)).not.toContain("離線寫的");
   await signIn(page, a!);
-  await expect.poll(() => page.evaluate(async () => (await (window as unknown as N).__nook.db.getDb().tasks.toArray()).map((t) => t.title).sort()), { timeout: 20_000 }).toEqual(["離線寫的一", "離線寫的二"]);
+  await expect
+    .poll(() => page.evaluate(async () => (await (window as unknown as N).__nook.db.getDb().tasks.toArray()).map((t) => t.title).sort()), { timeout: 20_000 })
+    .toEqual(["離線寫的一", "離線寫的二"]);
 });
 
 test("a custom scene that has not gone up is warned about at sign-out, and is there after signing in again", async ({ page }) => {
@@ -213,8 +224,7 @@ test("a custom scene that has not gone up is warned about at sign-out, and is th
   const a = await signUp(page, "己同學");
   test.skip(!a, "needs DATABASE_URL and email sign-in");
   await openRoom(page);
-  await page.waitForFunction(() => !!(window as unknown as { __nook?: { ui?: unknown } }).__nook?.ui);
-  await page.waitForTimeout(2000);
+  await synced(page);
 
   // the upload is refused (the pictures themselves stay on this device)
   let blocked = true;
@@ -249,8 +259,8 @@ test("a custom scene that has not gone up is warned about at sign-out, and is th
 
   // the upload may go: sign out now sends it first, then wipes
   blocked = false;
-  await page.getByRole("dialog").getByRole("button", { name: "登出", exact: true }).click();
-  await page.waitForFunction(() => !localStorage.getItem("nook.owner"), undefined, { timeout: 60_000 });
+  await signOutAndReload(page);
+  expect(await page.evaluate(() => localStorage.getItem("nook.owner"))).toBeNull();
   await openRoom(page);
   expect(await everything(page)).not.toContain("boundary scene");
 

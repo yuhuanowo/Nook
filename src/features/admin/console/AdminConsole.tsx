@@ -3,7 +3,7 @@
 import { useEffect, useState, type ElementType } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { IconButton } from "@yuhuanowo/yunui";
+import { IconButton, Toaster } from "@yuhuanowo/yunui";
 import { Sidebar } from "@yuhuanowo/yunui/patterns";
 import { Bot, FolderOpen, LayoutDashboard, Menu, ScrollText, Server, Settings2, Users, UsersRound } from "lucide-react";
 import { OverviewSection } from "./Overview";
@@ -40,7 +40,7 @@ const KEYS = GROUPS.flatMap((s) => s.items.map((i) => i.key));
 const href = (k: Key) => `/admin?s=${k}`;
 
 /** /admin: the site's console (YunUI Sidebar + one section at a time, kept in ?s=). */
-export const sectionKey = (s: string | null | undefined): Key => (s && (KEYS as string[]).includes(s) ? (s as Key) : "overview");
+const sectionKey = (s: string | null | undefined): Key => (s && (KEYS as string[]).includes(s) ? (s as Key) : "overview");
 
 export function AdminConsole({ admin, initial }: { admin: { name: string; email: string }; initial: string | null }) {
   const t = useTranslations("admin");
@@ -66,6 +66,8 @@ export function AdminConsole({ admin, initial }: { admin: { name: string; email:
   };
   return (
     <div className="fixed inset-0 overflow-y-auto bg-background text-foreground" data-admin>
+      {/* the room mounts its own; without this every toast here (a failed save included) went unseen */}
+      <Toaster position="top-center" theme="dark" />
       <Sidebar
         appName={t("appName")}
         logoSrc="/icons/icon-192.png"

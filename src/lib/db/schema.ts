@@ -159,37 +159,6 @@ export const presets = pgTable(
   (t) => [index("presets_user_seq_idx").on(t.userId, t.serverSeq)],
 );
 
-/* ------------------------- Future (schema only) -------------------------- */
-
-export const rooms = pgTable("rooms", {
-  id: text("id").primaryKey(),
-  ownerId: text("owner_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  sceneId: text("scene_id"),
-  inviteCode: text("invite_code").notNull().unique(),
-  timerPhase: text("timer_phase").notNull().default("idle"),
-  timerEndsAt: bigint("timer_ends_at", { mode: "number" }),
-  timerRemainingMs: bigint("timer_remaining_ms", { mode: "number" }),
-  createdAt: bigint("created_at", { mode: "number" }).notNull(),
-});
-
-export const roomMembers = pgTable(
-  "room_members",
-  {
-    roomId: text("room_id")
-      .notNull()
-      .references(() => rooms.id, { onDelete: "cascade" }),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    role: text("role").notNull().default("member"),
-    joinedAt: bigint("joined_at", { mode: "number" }).notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.roomId, t.userId] })],
-);
-
 /** Public face of an account for friends and groups: never exposes the email. */
 export const profiles = pgTable("profiles", {
   userId: text("user_id")

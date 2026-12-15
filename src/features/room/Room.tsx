@@ -22,7 +22,7 @@ import { useSharedMix } from "@/features/mixer/useSharedMix";
 import { useSessionRecorder } from "@/features/stats/recorder";
 import { formatMs, useRemainingMs, useTimer, useTimerTicker } from "@/features/timer/store";
 import { useSessionUser } from "@/lib/auth/session-client";
-import { useSync } from "@/lib/db/sync-client";
+import { useSync, useSyncStatus } from "@/lib/db/sync-client";
 import { useWeatherSync } from "@/lib/weather/useWeatherSync";
 import { Celebrate } from "./Celebrate";
 import { SpotifyFloat } from "@/features/music/SpotifyFloat";
@@ -47,8 +47,8 @@ import { useMedia } from "@/lib/useMedia";
 
 const subscribe = () => () => {};
 
-// dev-only handles for automated visual checks (ring an alarm, fire the celebration…)
-if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
+// handles for the browser tests and visual checks (ring an alarm, fire the celebration…): see lib/test-hooks
+if (typeof window !== "undefined" && (process.env.NODE_ENV !== "production" || process.env.NOOK_E2E === "1")) {
   void Promise.all([
     import("@/features/alarms/store"),
     import("./store"),
@@ -68,6 +68,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
       bridge: b.useBridge,
       companion: { raise: o.raise, chat: c.useChat },
       timer: t.useTimer,
+      sync: useSyncStatus,
     };
   });
 }
@@ -91,7 +92,18 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   }, [accountName]);
   useEffect(() => void useSessionUser.getState().refresh(), []);
   // the HTML-only first paint (BootPaint) has done its job; its CSS fades it out over this room's entrance
-  useEffect(() => void document.getElementById("boot-paint")?.setAttribute("data-done", ""), []);
+  // the HTML-only first paint fades out (CSS) and then goes: a see-through copy of the clock and date left in the
+  // page would still be found by queries and assistive tech
+  useEffect(() => {
+    const boot = document.getElementById("boot-paint");
+    if (!boot) return;
+    boot.setAttribute("data-done", "");
+    // emptied, not removed: the container is React's (removing it breaks the next render), its inner HTML is not
+    const gone = () => boot.replaceChildren();
+    boot.addEventListener("animationend", gone, { once: true });
+    const t = window.setTimeout(gone, 1500); // reduced motion: no animation, no animationend
+    return () => window.clearTimeout(t);
+  }, []);
   // the opening entrance is over: later widget mounts (page switches) skip its wait
   useEffect(() => {
     const id = window.setTimeout(() => (document.documentElement.dataset.booted = "true"), 1200);

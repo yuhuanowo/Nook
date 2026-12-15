@@ -22,7 +22,10 @@ const here = path.join(root, "vendor/yunui");
 const metaFile = path.join(here, ".upstream.json");
 const SKIP = new Set(["node_modules", "dist", ".DS_Store", ".upstream.json", ".gitignore"]);
 
-const sha = async (file) => createHash("sha256").update(await readFile(file)).digest("hex");
+const sha = async (file) =>
+  createHash("sha256")
+    .update(await readFile(file))
+    .digest("hex");
 
 /** every file under the mirrored paths, relative → fingerprint */
 async function scan(base, paths) {
@@ -78,7 +81,9 @@ async function main() {
   const commitOf = () => {
     try {
       const head = execSync("git rev-parse HEAD", { cwd: upstream }).toString().trim();
-      const dirty = execSync(`git status --porcelain -- ${meta.paths.join(" ")}`, { cwd: upstream }).toString().trim();
+      const dirty = execSync(`git status --porcelain -- ${meta.paths.join(" ")}`, { cwd: upstream })
+        .toString()
+        .trim();
       return dirty ? `${head}+working-tree` : head;
     } catch {
       return "unknown";

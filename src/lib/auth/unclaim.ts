@@ -32,7 +32,14 @@ const sealed = (t: string) => t.startsWith("$ba$") || (t.length % 2 === 0 && /^[
 /** Provider tokens are sealed at rest (account.encryptOAuthTokens); rows from before that are sealed here, once, at start. */
 export async function sealPlainTokens(seal: (plain: string) => Promise<string>, onlyUser?: string): Promise<number> {
   const db = getServerDb();
-  const rows = await db.select({ id: account.id, a: account.accessToken, r: account.refreshToken }).from(account).where(onlyUser ? and(eq(account.userId, onlyUser), sql`(${account.accessToken} is not null or ${account.refreshToken} is not null)`) : sql`${account.accessToken} is not null or ${account.refreshToken} is not null`);
+  const rows = await db
+    .select({ id: account.id, a: account.accessToken, r: account.refreshToken })
+    .from(account)
+    .where(
+      onlyUser
+        ? and(eq(account.userId, onlyUser), sql`(${account.accessToken} is not null or ${account.refreshToken} is not null)`)
+        : sql`${account.accessToken} is not null or ${account.refreshToken} is not null`,
+    );
   let n = 0;
   for (const r of rows) {
     const set: { accessToken?: string; refreshToken?: string } = {};

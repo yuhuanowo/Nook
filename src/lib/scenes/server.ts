@@ -30,7 +30,7 @@ export async function listScenes(userId: string) {
 const lock = (userId: string) => sql`select pg_advisory_xact_lock(hashtext(${"scenes:" + userId}))`;
 
 /** Store a new scene. The type is sniffed here again; a thumbnail has to be a still picture. */
-export async function createScene(userId: string, input: NewScene, file: Uint8Array, thumb: Uint8Array, now = Date.now()): Promise<({ ok: true; scene: SceneMeta; created: boolean } | SceneFailure)> {
+export async function createScene(userId: string, input: NewScene, file: Uint8Array, thumb: Uint8Array, now = Date.now()): Promise<{ ok: true; scene: SceneMeta; created: boolean } | SceneFailure> {
   if (file.length === 0 || file.length > MAX_FILE_BYTES) return fail("tooBig", 413);
   if (thumb.length === 0 || thumb.length > MAX_THUMB_BYTES) return fail("tooBig", 413);
   const kind = sniffMedia(file);
@@ -45,7 +45,10 @@ export async function createScene(userId: string, input: NewScene, file: Uint8Ar
     // someone else's id is not revealed as taken
     if (had && had.userId !== userId) return fail("exists", 409);
     if (had) return had.deleted ? fail("exists", 409) : { ok: true as const, scene: toMeta(had), created: false };
-    const mine = await tx.select({ size: userScenes.size, thumbSize: userScenes.thumbSize }).from(userScenes).where(and(eq(userScenes.userId, userId), eq(userScenes.deleted, false)));
+    const mine = await tx
+      .select({ size: userScenes.size, thumbSize: userScenes.thumbSize })
+      .from(userScenes)
+      .where(and(eq(userScenes.userId, userId), eq(userScenes.deleted, false)));
     if (mine.length >= MAX_SCENES) return fail("tooMany", 409);
     if (mine.reduce((n, s) => n + s.size + s.thumbSize, 0) + bytes.length + thumb.length > MAX_TOTAL_BYTES) return fail("quota", 413);
     const [row] = await tx
@@ -83,12 +86,19 @@ export async function editScene(userId: string, id: string, edit: Edit, now = Da
   const db = getServerDb();
   return db.transaction(async (tx) => {
     await tx.execute(lock(userId));
-    const [row] = await tx.select().from(userScenes).where(and(eq(userScenes.id, id), eq(userScenes.userId, userId)));
+    const [row] = await tx
+      .select()
+      .from(userScenes)
+      .where(and(eq(userScenes.id, id), eq(userScenes.userId, userId)));
     if (!row) return fail("notFound", 404);
     const { updatedAt, name, ...rest } = edit;
     const next = mergeEdit(row, { ...rest, ...(name === undefined ? {} : { name: trimName(name) || row.name }), updatedAt }, now);
     if (next === row) return { ok: true as const, scene: toMeta(row) };
-    const [saved] = await tx.update(userScenes).set({ name: next.name, focusX: next.focusX, focusY: next.focusY, pixelated: next.pixelated, dim: next.dim, updatedAt: next.updatedAt }).where(eq(userScenes.id, id)).returning();
+    const [saved] = await tx
+      .update(userScenes)
+      .set({ name: next.name, focusX: next.focusX, focusY: next.focusY, pixelated: next.pixelated, dim: next.dim, updatedAt: next.updatedAt })
+      .where(eq(userScenes.id, id))
+      .returning();
     return { ok: true as const, scene: toMeta(saved) };
   });
 }
@@ -98,7 +108,10 @@ export async function deleteScene(userId: string, id: string, now = Date.now()):
   const db = getServerDb();
   return db.transaction(async (tx) => {
     await tx.execute(lock(userId));
-    const [row] = await tx.select().from(userScenes).where(and(eq(userScenes.id, id), eq(userScenes.userId, userId)));
+    const [row] = await tx
+      .select()
+      .from(userScenes)
+      .where(and(eq(userScenes.id, id), eq(userScenes.userId, userId)));
     if (!row) return fail("notFound", 404);
     if (row.deleted) return { ok: true as const, scene: toMeta(row) };
     await tx.delete(userSceneBlobs).where(eq(userSceneBlobs.sceneId, id));

@@ -13,7 +13,7 @@ async function person(browser: Browser, name: string) {
 const panel = (p: Page) => p.locator(".nook-panel");
 
 test.describe("together, with two people", () => {
-  test("friends by code, a group by invite, a room with a cheer", async ({ browser }) => {
+  test("friends by code, a group by invite, a room with a cheer", { tag: "@smoke" }, async ({ browser }) => {
     const a = await person(browser, "e2e 甲");
     test.skip(!a.email, "needs DATABASE_URL and email sign-in");
     const b = await person(browser, "e2e 乙");
@@ -52,7 +52,9 @@ test.describe("together, with two people", () => {
 
     // room: A opens one, B follows the link, B cheers and A hears about it
     await panel(a.page).getByText("房間", { exact: true }).click();
-    await panel(a.page).getByRole("button", { name: /開一間房間/ }).click();
+    await panel(a.page)
+      .getByRole("button", { name: /開一間房間/ })
+      .click();
     await expect(a.page.getByText(/1 人在房間/).first()).toBeVisible();
     const link = (await panel(a.page).locator("code, .font-mono").filter({ hasText: "/r/" }).first().innerText()).trim();
     await b.page.goto(link.startsWith("http") ? link : `http://${link}`);

@@ -56,6 +56,8 @@ function current(): Info | null {
     }
     const e = useSpotify.getState();
     if (e.ready) return { title: e.title || "Spotify", artist: "Spotify", artwork: e.cover, playing: !e.paused, external: true, position: e.position / 1000, duration: e.duration / 1000 };
+    // Spotify's own embed (its controller couldn't run here): we know what is loaded, not whether it plays
+    if (e.plain) return { title: e.title || "Spotify", artist: "Spotify", artwork: e.cover, playing: false, external: true };
     return null;
   }
   if (!m.track) return null;
@@ -258,7 +260,7 @@ export const playback = {
   canNext: () => !isEmbed(),
 };
 
-export interface NowPlayingInfo {
+interface NowPlayingInfo {
   title: string;
   artist: string;
   artwork?: string | null;

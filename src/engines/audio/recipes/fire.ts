@@ -1,7 +1,5 @@
 import type { AudioGraph } from "../graph";
-import {
-  biquad, cachedBuffer, createBag, createTicker, feed, gain, makeBuffer, noiseLfo, pick, playBuffer, smooth, stereoBuses, widen, type Recipe,
-} from "../kit";
+import { biquad, cachedBuffer, createBag, createTicker, feed, gain, makeBuffer, noiseLfo, pick, playBuffer, smooth, stereoBuses, widen, type Recipe } from "../kit";
 import { advancePoisson, clamp01, fireCrackleRate, rand, type PoissonState } from "../math";
 
 const tick = (ctx: AudioContext, k: number) =>
@@ -43,18 +41,22 @@ export function fire(g: AudioGraph): Recipe {
   const buses = stereoBuses(ctx, bag, cl);
 
   const st: PoissonState = { next: 0, rate: 0 };
-  createTicker(ctx, (now, to) => {
-    advancePoisson(st, now, to, fireCrackleRate(v), (t) => {
-      const bus = pick(buses);
-      const big = Math.random() < 0.12;
-      const n = Math.random() < 0.3 ? 2 + Math.floor(rand(0, 3)) : 1;
-      for (let i = 0; i < n; i++) {
-        const tt = t + i * rand(0.01, 0.06);
-        if (big) playBuffer(ctx, tick(ctx, 2), tt, bus, { gain: rand(0.25, 0.5), rate: rand(0.6, 1) });
-        else playBuffer(ctx, tick(ctx, Math.floor(rand(0, 2))), tt, bus, { gain: rand(0.1, 0.35), rate: rand(0.8, 1.8) });
-      }
-    });
-  }, bag);
+  createTicker(
+    ctx,
+    (now, to) => {
+      advancePoisson(st, now, to, fireCrackleRate(v), (t) => {
+        const bus = pick(buses);
+        const big = Math.random() < 0.12;
+        const n = Math.random() < 0.3 ? 2 + Math.floor(rand(0, 3)) : 1;
+        for (let i = 0; i < n; i++) {
+          const tt = t + i * rand(0.01, 0.06);
+          if (big) playBuffer(ctx, tick(ctx, 2), tt, bus, { gain: rand(0.25, 0.5), rate: rand(0.6, 1) });
+          else playBuffer(ctx, tick(ctx, Math.floor(rand(0, 2))), tt, bus, { gain: rand(0.1, 0.35), rate: rand(0.8, 1.8) });
+        }
+      });
+    },
+    bag,
+  );
 
   const out: Recipe = {
     output,

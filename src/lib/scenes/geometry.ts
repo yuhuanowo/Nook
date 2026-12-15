@@ -32,11 +32,23 @@ export function nearestCell(x: number, y: number): { col: number; row: number } 
 
 /** "IMG_0423.JPG" -> "IMG 0423"; the name shown until the person writes their own */
 export function cleanName(fileName: string): string {
-  const base = fileName.replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[_.\-+]+/g, " ").replace(/\s+/g, " ").trim();
+  const base = fileName
+    .replace(/\.[a-z0-9]{1,5}$/i, "")
+    .replace(/[_.\-+]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   return Array.from(base).slice(0, NAME_MAX).join("").trim();
 }
 
 /** a name from someone's keyboard: no control characters, one line, capped */
 export function tidyName(name: string): string {
-  return Array.from(name.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim()).slice(0, NAME_MAX).join("").trim();
+  return Array.from(
+    name
+      .replace(/[\u0000-\u001f\u007f]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  )
+    .slice(0, NAME_MAX)
+    .join("")
+    .trim();
 }

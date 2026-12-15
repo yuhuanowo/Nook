@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import type { Server } from "node:http";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, settled } from "./helpers";
 import { lastToolResult, lastUserText, startScriptedModel } from "./scripted-model";
 
 /**
@@ -47,8 +47,12 @@ async function toChinese(page: Page) {
   await page.getByRole("button", { name: /^(設定|Settings)/ }).click();
   await pickSection(page, /^(外觀|Appearance)/);
   await pickLanguage(page, "繁體中文");
-  await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
-  await page.waitForTimeout(1500); // let the account sync carry it
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant-TW");
+  // the account sync carries it: the server's copy of the account says zh-TW (asked, not sniffed off
+  // the wire: a wait for one particular request had no end when the sync sent it in another shape)
+  await expect
+    .poll(() => page.evaluate(async () => (await (await fetch("/api/state")).json()).state?.room?.value?.lang), { timeout: 20_000, message: "the account's language on the server" })
+    .toBe("zh-TW");
 }
 
 async function toEnglish(page: Page) {
@@ -270,7 +274,7 @@ test("English companion, folder tabs and companion settings show no Chinese chro
 test.describe("study library in English", () => {
   test.use({ locale: "en-US" });
   const PORT = 3199;
-  const SHOTS = "/private/tmp/claude-501/s/663269954552/scratchpad/i18n-study";
+  const SHOTS = process.env.NOOK_SHOTS;
   let model: Server;
   const text = (m: { content: unknown }) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content));
   const isWorker = (messages: { role: string; content: unknown }[]) => messages.some((m) => text(m).includes("要整理的檔案"));
@@ -283,11 +287,19 @@ test.describe("study library in English", () => {
           const ids = [...text(messages[0]).matchAll(/id: ([0-9a-f-]{36})/g)].map((m) => m[1]);
           const reads = messages.filter((m) => m.role === "user" && text(m).includes("tool_result")).length;
           if (reads < ids.length) return [{ type: "tool_use", name: "mcp__nook__read_material", input: { id: ids[reads], from: 1, to: 5 } }];
-          if (reads === ids.length) return [{ type: "tool_use", name: "mcp__nook__save_pack", input: { title: "Midterm pack", markdown: "## Cells\n\n- The membrane controls what passes", sources: [{ name: "text-notes.pdf", page: 1 }] } }];
+          if (reads === ids.length)
+            return [
+              {
+                type: "tool_use",
+                name: "mcp__nook__save_pack",
+                input: { title: "Midterm pack", markdown: "## Cells\n\n- The membrane controls what passes", sources: [{ name: "text-notes.pdf", page: 1 }] },
+              },
+            ];
           return [{ type: "text", text: "Saved." }];
         }
         if (lastToolResult(messages)) return [{ type: "text", text: "Started it in the background." }];
-        if (lastUserText(messages).includes("review pack")) return [{ type: "tool_use", name: "mcp__nook__start_study_job", input: { kind: "pack", title: "Midterm pack", brief: "Make a midterm review pack." } }];
+        if (lastUserText(messages).includes("review pack"))
+          return [{ type: "tool_use", name: "mcp__nook__start_study_job", input: { kind: "pack", title: "Midterm pack", brief: "Make a midterm review pack." } }];
         return [{ type: "text", text: "Hello." }];
       },
       { delayMs: ({ messages }) => (isWorker(messages) ? 2500 : 0) },
@@ -309,7 +321,11 @@ test.describe("study library in English", () => {
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       await page.waitForFunction(() => !!(window as unknown as { __nook?: { companion?: unknown } }).__nook?.companion);
       await page.evaluate(() =>
-        (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({ model: "nook-scripted", msgs: [], threadId: crypto.randomUUID() }),
+        (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({
+          model: "nook-scripted",
+          msgs: [],
+          threadId: crypto.randomUUID(),
+        }),
       );
 
       // a text PDF and a scan (OCR steps), while it reads
@@ -321,13 +337,13 @@ test.describe("study library in English", () => {
       await (await chooser).setFiles(["tests/fixtures/study/text-notes.pdf", "tests/fixtures/study/scanned-page.pdf"]);
       const scan = panel.locator("li").filter({ hasText: "scanned-page.pdf" }).first();
       await expect(scan).toBeVisible({ timeout: 30_000 });
-      await page.screenshot({ path: `${SHOTS}/${p}folder-reading.png` });
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${p}folder-reading.png` });
       await expect(scan).not.toContainText("Getting ready", { timeout: 90_000 });
       await expect(scan.locator('[aria-label="Reading"]')).toHaveCount(0, { timeout: 120_000 });
       await expect(panel.locator("li").filter({ hasText: "text-notes.pdf" }).first()).toContainText("PDF", { timeout: 60_000 });
       // expand the step list if the file row offers it
       await scan.click().catch(() => {});
-      await page.screenshot({ path: `${SHOTS}/${p}folder-files.png` });
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${p}folder-files.png` });
       const list = await panel.locator("ul").first().innerText();
       expect(list).not.toMatch(HAN);
       // the API itself hands the page English text for the steps and the title
@@ -348,10 +364,10 @@ test.describe("study library in English", () => {
       await expect(card).toBeVisible({ timeout: 60_000 });
       await expect(card).toContainText("Read", { timeout: 30_000 });
       await card.scrollIntoViewIfNeeded();
-      await sheet.screenshot({ path: `${SHOTS}/${p}job-running.png` });
+      if (SHOTS) await sheet.screenshot({ path: `${SHOTS}/${p}job-running.png` });
       expect(await card.innerText()).not.toMatch(HAN);
       await expect(card).toHaveAttribute("data-status", "done", { timeout: 120_000 });
-      await sheet.screenshot({ path: `${SHOTS}/${p}job-done.png` });
+      if (SHOTS) await sheet.screenshot({ path: `${SHOTS}/${p}job-done.png` });
       expect(await card.innerText()).not.toMatch(HAN);
       await expect(sheet.getByText(/Background job done: turned 2 files into the review pack "Midterm pack"/)).toBeVisible({ timeout: 20_000 });
     });
@@ -416,7 +432,7 @@ test("the admin console in English: every section, on a desktop and a phone, sho
         await page.goto(`/admin?s=${key}`);
         await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible({ timeout: 20_000 });
         await expect(page.locator("main [aria-busy=true]")).toHaveCount(0, { timeout: 20_000 });
-        await page.waitForTimeout(400);
+        await settled(page);
         await expect(page.locator("html")).toHaveAttribute("lang", "en");
         expect(await page.title(), `${name} ${key} title`).not.toMatch(HAN);
         expect(await adminChrome(page), `${name} ${key}`).not.toMatch(HAN);
@@ -429,8 +445,12 @@ test("the admin console in English: every section, on a desktop and a phone, sho
         expect(over, `${name} ${key}: overflowing boxes`).toEqual([]);
         if (shots) await page.screenshot({ path: `${shots}/admin-${name}-${key}.png`, fullPage: true });
       }
+      await toChinese(page);
+    } catch (e) {
+      // the account goes back to Chinese either way; the error that matters is this one
+      await toChinese(page).catch((c: Error) => console.warn("putting the account back in Chinese failed too:", c.message));
+      throw e;
     } finally {
-      await toChinese(page).catch(() => {});
       await ctx.close();
     }
   }

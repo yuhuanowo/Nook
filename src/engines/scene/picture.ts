@@ -1,13 +1,13 @@
 /** Reading a picture's light and brightness, so the clock stays readable on whatever the backdrop is. */
-export interface PictureLook {
+interface PictureLook {
   /** the picture's most saturated mid-bright colour, lifted to a light (used for the clock's hours, sparkles) */
   light: string;
   /** average brightness 0..1: pale pictures get a stronger shade, or dark type */
   brightness: number;
 }
 
-export const ANALYSIS_W = 48;
-export const ANALYSIS_H = 27;
+const ANALYSIS_W = 48;
+const ANALYSIS_H = 27;
 
 /** The maths behind readPicture, on RGBA bytes (so it can be tested without a canvas). */
 export function analysePixels(d: ArrayLike<number>): PictureLook {

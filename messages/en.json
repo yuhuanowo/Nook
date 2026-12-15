@@ -548,17 +548,7 @@
             "focus": "Keep this part in view",
             "focusHint": "On a narrow screen the picture is cropped. Drag the dot, or pick a spot, to keep it visible.",
             "focusGrid": "Spot to keep in view",
-            "cells": [
-              "Top left",
-              "Top",
-              "Top right",
-              "Left",
-              "Centre",
-              "Right",
-              "Bottom left",
-              "Bottom",
-              "Bottom right"
-            ],
+            "cells": ["Top left", "Top", "Top right", "Left", "Centre", "Right", "Bottom left", "Bottom", "Bottom right"],
             "pixel": "Pixel-art scaling",
             "pixelHint": "Keep hard edges when the picture is enlarged.",
             "dim": "Dimming",
@@ -592,7 +582,8 @@
         "copied": "Share link copied",
         "copiedHint": "Friends who open it will hear the same mix.",
         "copyByHand": "Copy this link by hand",
-        "joiner": ", "
+        "joiner": ", ",
+        "mutedHint": "Sound is off. Tap to turn it on"
       },
       "tasks": {
         "title": "Tasks",
@@ -3983,11 +3974,14 @@
       "models": {
         "group": "Models open to everyone · {open}/{total}",
         "allOpen": "All open",
-        "footer": "Listed from the gateway's /v1/models (embedding, image and speech models are skipped). New models open automatically while “All open” is on.",
+        "footer": "Listed from the gateway's /v1/models (embedding, image and speech models are skipped), read once an hour; for a model you just added there, press reload. New models open automatically while “All open” is on.",
         "none": "The gateway returned no models.",
         "providerAria": "{provider} models",
         "openAria": "Open {label} ({id})",
-        "default": "Default"
+        "default": "Default",
+        "reload": "Reload the model list",
+        "reloaded": "The gateway lists {count} models",
+        "reloadFailed": "Couldn't read the list: {reason}"
       },
       "modelPick": {
         "placeholder": "Pick a model",

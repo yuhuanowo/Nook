@@ -25,12 +25,19 @@ export function newExam() {
   }
 }
 
-function useNow(intervalMs = 30_000) {
+/** The time, updated as each minute turns (the countdown reads in minutes: a 30 s tick lagged it,
+ *  "還有 10 天" for an exam 9 days 23 h 59 min away, "已結束" half a minute late). */
+function useNow() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
-    return () => window.clearInterval(id);
-  }, [intervalMs]);
+    let id = 0;
+    const tick = () => {
+      setNow(Date.now());
+      id = window.setTimeout(tick, 60_000 - (Date.now() % 60_000) + 5);
+    };
+    id = window.setTimeout(tick, 60_000 - (Date.now() % 60_000) + 5);
+    return () => window.clearTimeout(id);
+  }, []);
   return now;
 }
 

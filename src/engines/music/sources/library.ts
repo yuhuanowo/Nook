@@ -18,7 +18,7 @@ export function loadManifest(force = false): Promise<ManifestEntry[]> {
   return cache;
 }
 
-export const toTrack = (e: ManifestEntry): Track => ({
+const toTrack = (e: ManifestEntry): Track => ({
   title: e.title,
   artist: e.artist,
   license: e.license,
@@ -26,7 +26,7 @@ export const toTrack = (e: ManifestEntry): Track => ({
 });
 
 /** Fisher–Yates; pure for tests. */
-export function shuffled<T>(arr: readonly T[], rng: () => number = Math.random): T[] {
+function shuffled<T>(arr: readonly T[], rng: () => number = Math.random): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -35,7 +35,7 @@ export function shuffled<T>(arr: readonly T[], rng: () => number = Math.random):
   return a;
 }
 
-export class LibrarySource implements MusicSource {
+class LibrarySource implements MusicSource {
   readonly id = "library" as const;
   private track$ = new Emitter<Track | null>();
   private playing$ = new Emitter<boolean>();
@@ -49,7 +49,10 @@ export class LibrarySource implements MusicSource {
   private volume = 0.7;
   private disposed = false;
 
-  constructor(private env: SourceEnv, mood?: Mood) {
+  constructor(
+    private env: SourceEnv,
+    mood?: Mood,
+  ) {
     this.mood = mood ?? null;
   }
 

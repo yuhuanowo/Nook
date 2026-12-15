@@ -1,16 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  advancePoisson,
-  cricketCount,
-  effectiveRain,
-  poissonInterval,
-  rainDropRate,
-  thunderCoupled,
-  thunderDelay,
-  volumeCurve,
-  wavePeriod,
-  type PoissonState,
-} from "./math";
+import { advancePoisson, cricketCount, effectiveRain, poissonInterval, rainDropRate, thunderCoupled, thunderDelay, volumeCurve, wavePeriod, type PoissonState } from "./math";
 import { HUB_RMS, NOISE_GAIN, createNoiseState, makeLoopable, noiseFrame } from "./noise-algos";
 import { NOISE_WORKLET_SOURCE } from "./noise-worklet-source";
 
@@ -59,7 +48,14 @@ describe("poisson scheduling", () => {
   it("redraws when rate jumps up", () => {
     const st: PoissonState = { next: 1000, rate: 0.01 };
     let n = 0;
-    advancePoisson(st, 0, 1, 100, () => n++, () => 0.5);
+    advancePoisson(
+      st,
+      0,
+      1,
+      100,
+      () => n++,
+      () => 0.5,
+    );
     expect(n).toBeGreaterThan(0);
   });
 });

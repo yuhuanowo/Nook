@@ -1,7 +1,5 @@
 import type { AudioGraph } from "../graph";
-import {
-  biquad, cachedBuffer, createBag, createTicker, feed, gain, makeBuffer, pick, playBuffer, ping, smooth, stereoBuses, widen, type Recipe,
-} from "../kit";
+import { biquad, cachedBuffer, createBag, createTicker, feed, gain, makeBuffer, pick, playBuffer, ping, smooth, stereoBuses, widen, type Recipe } from "../kit";
 import { advancePoisson, clamp01, lerp, rainBedCutoff, rainDropRate, rand, type PoissonState } from "../math";
 
 const dropBuf = (ctx: AudioContext, k: number) =>
@@ -41,14 +39,18 @@ export function rain(g: AudioGraph): Recipe {
   const buses = stereoBuses(ctx, bag, dlp);
 
   const st: PoissonState = { next: 0, rate: 0 };
-  createTicker(ctx, (now, to) => {
-    advancePoisson(st, now, to, rainDropRate(v), (t) => {
-      const bus = pick(buses);
-      const amp = rand(0.15, 0.5) * lerp(0.5, 1, v);
-      if (Math.random() < 0.28) ping(ctx, t, rand(1800, 4200), rand(0.012, 0.03), amp * 0.12, bus, 0.001);
-      else playBuffer(ctx, dropBuf(ctx, Math.floor(Math.random() * 3)), t, bus, { gain: amp, rate: rand(0.8, 1.3) });
-    });
-  }, bag);
+  createTicker(
+    ctx,
+    (now, to) => {
+      advancePoisson(st, now, to, rainDropRate(v), (t) => {
+        const bus = pick(buses);
+        const amp = rand(0.15, 0.5) * lerp(0.5, 1, v);
+        if (Math.random() < 0.28) ping(ctx, t, rand(1800, 4200), rand(0.012, 0.03), amp * 0.12, bus, 0.001);
+        else playBuffer(ctx, dropBuf(ctx, Math.floor(Math.random() * 3)), t, bus, { gain: amp, rate: rand(0.8, 1.3) });
+      });
+    },
+    bag,
+  );
 
   const out: Recipe = {
     output,

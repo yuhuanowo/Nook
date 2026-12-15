@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { getSiteSettings } from "@/lib/admin/site-settings";
 import { isListedEmail } from "./admin";
 import { dropPassword, unclaimUnverified } from "./unclaim";
-import { mailAllowed, refuseTooMany, sendResetMail, sendVerifyMail } from "./mail-flows";
+import { signInFailed, signInLocked, withinLimit, refuseTooMany, sendResetMail, sendVerifyMail } from "./mail-flows";
 import { mailEnabled } from "@/lib/mail";
 import { apiMessage } from "@/i18n/errors";
 import { requestLang } from "@/i18n/server";
@@ -65,6 +65,9 @@ function create() {
           },
         }
       : undefined,
+    // ours instead (mail-flows.ts withinLimit): this one keys on the first X-Forwarded-For entry, which a client can
+    // set to anything, and behind a CDN it would put every visitor in one bucket
+    rateLimit: { enabled: false },
     advanced: {
       // mail is sent after the answer: its speed must not tell whether an address has an account
       backgroundTasks: { handler: (p: Promise<unknown>) => void p.catch(() => {}) },
@@ -101,20 +104,31 @@ function create() {
     },
     // the site settings (admin console): closing registration or email sign-in takes effect without a redeploy
     hooks: {
+      // a wrong password counts against that address (signInLocked, in `before`); a right one doesn't
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-in/email") return;
+        const r = ctx.context.returned;
+        if (r instanceof APIError && (r.statusCode === 401 || r.status === "UNAUTHORIZED")) signInFailed(String((ctx.body as { email?: unknown } | undefined)?.email ?? ""));
+      }),
       before: createAuthMiddleware(async (ctx) => {
         const p = ctx.path;
         const body = ctx.body as { email?: unknown } | undefined;
-        const addr = String(body?.email ?? "").trim().toLowerCase();
-        // anyone can call these and each costs a mail: a limit per address and per visitor
-        if (p === "/request-password-reset" && !mailAllowed("reset", addr, ctx.request)) return refuseTooMany(ctx.request);
-        if (p === "/send-verification-email" && !mailAllowed("verify", addr, ctx.request)) return refuseTooMany(ctx.request);
-        if (p === "/sign-up/email" && mail && !mailAllowed("signUp", addr, ctx.request)) return refuseTooMany(ctx.request);
+        const addr = String(body?.email ?? "")
+          .trim()
+          .toLowerCase();
+        // anyone can call these (each costs a mail, or is a password guess): a limit per address and per visitor
+        if (p === "/request-password-reset" && !withinLimit("reset", addr, ctx.request)) return refuseTooMany(ctx.request);
+        if (p === "/send-verification-email" && !withinLimit("verify", addr, ctx.request)) return refuseTooMany(ctx.request);
+        if (p === "/sign-up/email" && !withinLimit("signUp", mail ? addr : "", ctx.request)) return refuseTooMany(ctx.request);
+        if (p === "/sign-in/email" && (signInLocked(addr) || !withinLimit("signIn", "", ctx.request))) return refuseTooMany(ctx.request);
         if (p !== "/sign-up/email" && p !== "/sign-in/email" && p !== "/request-password-reset" && p !== "/reset-password") return;
         const s = await getSiteSettings();
         if (!s.emailLogin) return refuse(ctx.request, "auth.emailLoginClosed", "EMAIL_LOGIN_CLOSED");
         if (p === "/sign-in/email") {
           // the admin plugin refuses a banned account too, but with one fixed sentence; this answers in the person's language
-          const email = String((ctx.body as { email?: unknown } | undefined)?.email ?? "").trim().toLowerCase();
+          const email = String((ctx.body as { email?: unknown } | undefined)?.email ?? "")
+            .trim()
+            .toLowerCase();
           const [u] = email ? await getServerDb().select({ banned: schema.user.banned, until: schema.user.banExpires }).from(schema.user).where(eq(schema.user.email, email)) : [];
           if (u?.banned && (!u.until || u.until.getTime() > Date.now())) return refuse(ctx.request, "auth.banned", "BANNED_USER");
         }
@@ -141,7 +155,11 @@ function create() {
           before: async (a, ctx) => {
             if (a.providerId === "credential") return;
             const headers = ctx?.request?.headers ?? ctx?.headers;
-            const me = headers ? await getAuth().api.getSession({ headers }).catch(() => null) : null;
+            const me = headers
+              ? await getAuth()
+                  .api.getSession({ headers })
+                  .catch(() => null)
+              : null;
             await unclaimUnverified({ userId: String(a.userId), providerId: String(a.providerId) }, me?.user.id ?? null);
           },
         },

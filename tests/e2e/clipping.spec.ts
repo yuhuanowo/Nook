@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 
 /** Every control in an open panel is fully inside the visible card — nothing cut off. */
 async function clipped(page: import("@playwright/test").Page) {
@@ -42,8 +42,10 @@ for (const tag of ["", " @phone"]) {
     for (const name of ["任務", "音景", "音樂", "場景", "一起讀"]) {
       await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
       await expect(page.locator(".nook-panel")).toBeVisible();
-      await page.waitForTimeout(700);
-      expect(await clipped(page), `${name} panel`).toEqual([]);
+      await settled(page);
+      // the panel's content sizes itself by script after it arrives (a lazy part, a font): what counts is
+      // that it ends with nothing cut, so a frame mid-way is waited out, a lasting cut still fails
+      await expect.poll(() => clipped(page), { message: `${name} panel` }).toEqual([]);
       await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
       await expect(page.locator(".nook-panel")).toHaveCount(0);
     }
