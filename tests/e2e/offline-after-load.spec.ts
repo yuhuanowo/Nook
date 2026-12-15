@@ -6,7 +6,6 @@ import { openRoom } from "./helpers";
  * the first paint. After that the app must work with no network at all: every panel, every settings pane and the
  * dialogs open, and nothing asks the network for code.
  */
-type Ui = { openPanel: (p: string | null) => void; setSettings: (v: boolean, tab?: string) => void; setPalette: (v: boolean) => void };
 const ui = (page: import("@playwright/test").Page, fn: string, ...args: unknown[]) =>
   page.evaluate(
     ([f, a]) =>

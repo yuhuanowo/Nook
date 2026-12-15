@@ -54,7 +54,8 @@ export function useRoomConnection(code: string | null) {
         es.close();
         useTimer.getState().syncTo(null);
         toast.info(tr("social")("roomClosed"), tr("social")("backOwn"));
-        window.location.assign("/");
+        // a full load on purpose: it drops the closed room's state and connections with the page
+        window.location.replace("/");
         return;
       }
       if (e.type === "cheer") {

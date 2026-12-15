@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { tr } from "@/i18n/translator";
 import {
   AudioLines,
   BookOpen,
@@ -25,7 +24,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -62,7 +60,6 @@ import { useSessionUser } from "@/lib/auth/session-client";
 import { Kept } from "./Kept";
 import { useStudyDoc } from "./doc-store";
 import { plain } from "./plain";
-import type { LibT } from "./items";
 
 export { plain };
 import { cancelJob, fmtSize, moveFile, removeFile, searchLibrary, uploadFile, useLibrary, type Hit, type LibFile, type LibJob } from "./api";
@@ -111,7 +108,6 @@ export function LibraryPanel() {
 function Folders() {
   const t = useTranslations("library");
   const ts = useTranslations("study") as unknown as (key: string, values?: Record<string, string | number>) => string;
-  const tl = t as unknown as LibT;
   const [tab, setTab] = useState<"files" | "notes" | "quizzes" | "mistakes" | "sources">("files");
   const { lib, jobs, error, refresh } = useLibrary(true);
   const { active, byId } = useSubjects();

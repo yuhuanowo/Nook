@@ -90,7 +90,7 @@ export async function POST(req: Request) {
       const last = rows[rows.length - 1].serverSeq as number;
       if (rows.length === PULL_LIMIT) capSeq = Math.min(capSeq, last);
       maxSeq = Math.max(maxSeq, last);
-      (out as Record<string, unknown>)[name] = rows.map(({ serverSeq: _s, ...r }) => r); // eslint-disable-line @typescript-eslint/no-unused-vars
+      (out as Record<string, unknown>)[name] = rows.map(({ serverSeq: _s, ...r }) => r);
     }
     return { cursor: Math.min(maxSeq, capSeq), changes: out };
   });

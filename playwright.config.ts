@@ -30,18 +30,23 @@ const launchOptions = { executablePath: chrome(), args: ["--autoplay-policy=no-u
 // another checkout (a worktree) can run its own dev server: PLAYWRIGHT_BASE_URL=http://localhost:3001
 const BASE = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 
+const CI = !!process.env.CI;
+
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
   expect: { timeout: 8_000 },
   fullyParallel: false,
   workers: 2,
-  reporter: [["list"]],
+  // on CI: one retry, so a single flaky step is reported as flaky rather than failing the run
+  retries: CI ? 1 : 0,
+  reporter: CI ? [["github"], ["list"], ["html", { open: "never" }]] : [["list"]],
   // the room guesses its language from the browser: the suites speak Chinese unless a test switches (i18n-en.spec.ts)
   use: { baseURL: BASE, locale: "zh-TW", trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 }, launchOptions }, grepInvert: /@phone/ },
     { name: "phone", use: { ...devices["iPhone 13"], locale: "zh-TW", browserName: "chromium", launchOptions }, grep: /@phone/ },
   ],
-  webServer: { command: "pnpm dev", url: BASE, reuseExistingServer: true, timeout: 120_000 },
+  // CI serves the production build (PW_SERVER="pnpm start"); locally the dev server
+  webServer: { command: process.env.PW_SERVER ?? "pnpm dev", url: BASE, reuseExistingServer: !CI, timeout: 180_000 },
 });

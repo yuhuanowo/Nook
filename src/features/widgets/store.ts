@@ -127,8 +127,8 @@ export const useWidgets = create<WidgetState>()(
       remove: (page, key) =>
         set((s) =>
           edit(s, page, (b) => {
-            const { [key]: _p, ...pos } = b.pos; // eslint-disable-line @typescript-eslint/no-unused-vars
-            const { [key]: _s, ...size } = b.size; // eslint-disable-line @typescript-eslint/no-unused-vars
+            const { [key]: _p, ...pos } = b.pos;
+            const { [key]: _s, ...size } = b.size;
             return { ids: b.ids.filter((x) => x !== key), pos, size };
           }),
         ),
@@ -137,7 +137,7 @@ export const useWidgets = create<WidgetState>()(
           if (from === to) return s;
           const src = s.boards[from];
           const dst = s.boards[to];
-          const { [key]: _p, ...pos } = src.pos; // eslint-disable-line @typescript-eslint/no-unused-vars
+          const { [key]: _p, ...pos } = src.pos;
           const { [key]: sz, ...size } = src.size;
           return {
             boards: {
@@ -151,7 +151,7 @@ export const useWidgets = create<WidgetState>()(
       place: (page, id, p) =>
         set((s) =>
           edit(s, page, (b) => {
-            const { [id]: _, ...rest } = b.pos; // eslint-disable-line @typescript-eslint/no-unused-vars
+            const { [id]: _, ...rest } = b.pos;
             return { ...b, pos: p ? { ...rest, [id]: p } : rest };
           }),
         ),

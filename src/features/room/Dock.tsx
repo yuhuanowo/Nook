@@ -391,7 +391,8 @@ function AccountItem() {
       label={t("account", { name: user.name || user.email || "" })}
       icon={
         user.image ? (
-          // your picture from Google etc.; the initial if there's none
+          // your picture from Google etc.; the initial if there's none (a 20 px avatar from another host: next/image would only add a proxy hop)
+          // eslint-disable-next-line @next/next/no-img-element
           <img src={user.image} alt="" referrerPolicy="no-referrer" className="size-5 rounded-full object-cover" />
         ) : (
           <span className="grid size-5 place-items-center rounded-full bg-[var(--nook-accent)] text-[11px] font-semibold text-white">{initial}</span>

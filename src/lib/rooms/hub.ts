@@ -178,7 +178,7 @@ export function apply(code: string, a: RoomAction): { ok: true; handle?: string 
       break;
     }
   }
-  me && (me.lastSeen = now);
+  if (me) me.lastSeen = now;
   broadcast(r);
   return { ok: true };
 }

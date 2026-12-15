@@ -3,7 +3,6 @@
 import { createElement, useCallback, useEffect, useMemo, useState } from "react";
 import { Download, GitBranch, RotateCcw, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { tr } from "@/i18n/translator";
 import { Badge, Button, IconButton, toast } from "@yuhuanowo/yunui";
 import { ChatMessage, GenerationStats, StreamingText, parseCitationHref, type StreamingAction } from "@yuhuanowo/yunui/chat";
 import {
