@@ -14,7 +14,7 @@ import { parseMusicLink, type LinkPlatform } from "./sources/links";
 import { DEFAULT_STATION_ID, YOUTUBE_STATIONS } from "./sources/youtube-stations";
 import type { Mood, MusicSource, SourceEnv, SourceId, Track } from "./types";
 
-export interface MusicState {
+interface MusicState {
   source: SourceId;
   playing: boolean;
   /** 0..1, persisted */
@@ -250,13 +250,7 @@ export const useMusic = create<MusicState>()(
   ),
 );
 
-/** Embed URL for the Spotify iframe (render it visibly when source === "spotify"). */
-export function getSpotifyEmbedUrl(state: Pick<MusicState, "spotifyUrl">): string | null {
-  return parseSpotifyUrl(state.spotifyUrl)?.embedUrl ?? null;
-}
-
 export { YOUTUBE_STATIONS };
-export type { Mood, SourceId, Track };
 
 // dev-only handle for automated checks
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") (window as unknown as { __nookMusic: typeof useMusic }).__nookMusic = useMusic;

@@ -42,35 +42,6 @@ export interface SkyState {
   moonIllumination: number;
 }
 
-/** A friend / room member drawn into the scene at one of its presence anchors. */
-export interface PresenceLight {
-  userId: string;
-  name: string;
-  state: "focus" | "break" | "idle";
-  /** cumulative focus hours, drives brightness tier */
-  hours: number;
-}
-
-/** Everything a scene renderer needs for one frame. Pure data, postMessage-safe. */
-export interface SceneParams {
-  /** effective epoch ms (real time, locked time or demo-scrubbed time) */
-  time: number;
-  sky: SkyState;
-  weather: {
-    cloud: number;
-    fog: number;
-    wind: number;
-    rain: number; // 0..1 visual rain amount (weather ∪ mix.rain)
-    snow: number; // 0..1
-  };
-  lampOn: boolean;
-  /** 0..1 parallax pointer offset, centred at 0.5 */
-  pointer: { x: number; y: number };
-  presence: PresenceLight[];
-  quality: "low" | "medium" | "high";
-  style: "illustrated" | "pixel";
-}
-
 export type SyncMode = "live" | "locked";
 
 export interface LockedConditions {

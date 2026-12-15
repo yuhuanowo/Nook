@@ -15,9 +15,9 @@ import type { Artifact, Step } from "./protocol";
  * and where a saved thing goes (the thread, or the job's result).
  */
 
-export const SourceRef = z.object({ fileId: z.string().max(80).optional(), name: z.string().max(200).optional(), page: z.number().int().min(1).optional() });
+const SourceRef = z.object({ fileId: z.string().max(80).optional(), name: z.string().max(200).optional(), page: z.number().int().min(1).optional() });
 
-export interface StudyToolCtx {
+interface StudyToolCtx {
   threadId: string | null;
   callId: (name: string) => string;
   step: (s: Step) => void;

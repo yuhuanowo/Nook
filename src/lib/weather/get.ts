@@ -3,7 +3,7 @@ import type { WeatherSnapshot } from "../../engines/bridge/types";
 import { fetchCwa } from "./cwa";
 import { fetchOpenMeteo } from "./open-meteo";
 
-export const WEATHER_CACHE_TAG = "weather";
+const WEATHER_CACHE_TAG = "weather";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 

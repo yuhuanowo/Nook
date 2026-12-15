@@ -73,7 +73,7 @@ export async function addCost(userId: string, usd: number, nudge = false) {
     });
 }
 
-export type UsageKind = "chat" | "job" | "fast" | "nudge" | "ocr" | "embed" | "check";
+type UsageKind = "chat" | "job" | "fast" | "nudge" | "ocr" | "embed" | "check";
 
 /** Write one model call to the ledger, for whoever the current work is for. Never throws. */
 export async function recordUsage(e: { kind: UsageKind; model: string; inputTokens?: number; outputTokens?: number; costUsd?: number | null }) {
@@ -117,17 +117,6 @@ export function usageDelta(
 }
 
 /* ------------------------------ reports ------------------------------ */
-
-export interface UsageRow {
-  source: "nook" | "own";
-  model: string;
-  kind: string;
-  calls: number;
-  inputTokens: number;
-  outputTokens: number;
-  /** null when no call in the group reported a price */
-  usd: number | null;
-}
 
 const group = (since: string, userId?: string) =>
   getServerDb()
@@ -208,6 +197,6 @@ export async function siteUsage(days = 30) {
 }
 
 /** a key the Agent SDK accepts: ANTHROPIC_API_KEY, or ANTHROPIC_AUTH_TOKEN (gateways / proxies, with ANTHROPIC_BASE_URL) */
-export const agentKey = () => process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || "";
+const agentKey = () => process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || "";
 /** The server can talk to Claude: an API key (or, in development, the developer's Claude Code login). */
 export const agentEnabled = () => !!agentKey() || process.env.NODE_ENV !== "production";

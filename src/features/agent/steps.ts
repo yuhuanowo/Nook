@@ -53,7 +53,7 @@ import {
 /** The translator a step label needs (next-intl's `t` for the `companion` namespace, cast once at the call site). */
 export type StepT = (key: string, values?: Record<string, string | number>) => string;
 
-export const AGENT_LABEL_IDS = ["planner", "tutor", "curator"] as const;
+const AGENT_LABEL_IDS = ["planner", "tutor", "curator"] as const;
 
 type Glyph = LucideIcon;
 type Kind = "write" | "run" | "tool" | "read" | "think" | "search" | "globe";

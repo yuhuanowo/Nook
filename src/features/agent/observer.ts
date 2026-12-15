@@ -178,6 +178,3 @@ export function useCompanionObserver() {
     };
   }, []);
 }
-
-/** for the dev handle and tests: raise a moment now */
-export const observer = { raise };

@@ -111,4 +111,4 @@ export function wmo(code: number, isDay = true): { label: WmoKey; Icon: LucideIc
   if (code === 1) return { label: "partly", Icon: isDay ? CloudSun : Moon };
   return { label: "clear", Icon: isDay ? Sun : Moon };
 }
-export type WmoKey = "thunder" | "snow" | "rain" | "drizzle" | "fog" | "overcast" | "cloudy" | "partly" | "clear";
+type WmoKey = "thunder" | "snow" | "rain" | "drizzle" | "fog" | "overcast" | "cloudy" | "partly" | "clear";

@@ -58,7 +58,7 @@ export function createBag() {
     },
   };
 }
-export type Bag = ReturnType<typeof createBag>;
+type Bag = ReturnType<typeof createBag>;
 
 const LOOKAHEAD = 1.2;
 /** Lookahead pump: the interval only wakes us up, event times come from the audio clock. */
@@ -86,10 +86,6 @@ export function rampTo(p: AudioParam, v: number, ctx: BaseAudioContext, dur = 0.
     p.setValueAtTime(cur, t);
   }
   p.linearRampToValueAtTime(v, t + dur);
-}
-
-export function node<T extends AudioNode>(bag: Bag, n: T): T {
-  return bag.track(n);
 }
 
 export function biquad(ctx: AudioContext, bag: Bag, type: BiquadFilterType, freq: number, q = 0.707) {

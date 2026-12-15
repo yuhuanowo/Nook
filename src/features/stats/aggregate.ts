@@ -66,14 +66,14 @@ export function bySubject(sessions: Sess[], fromDay: string) {
   return [...map.entries()].map(([subjectId, minutes]) => ({ subjectId, minutes })).sort((a, b) => b.minutes - a.minutes);
 }
 
-export interface HeatCell {
+interface HeatCell {
   day: string;
   minutes: number;
   /** 0..4 */
   level: number;
   future: boolean;
 }
-export const heatLevel = (minutes: number) => (minutes <= 0 ? 0 : minutes < 25 ? 1 : minutes < 60 ? 2 : minutes < 120 ? 3 : 4);
+const heatLevel = (minutes: number) => (minutes <= 0 ? 0 : minutes < 25 ? 1 : minutes < 60 ? 2 : minutes < 120 ? 3 : 4);
 
 /**
  * GitHub-style grid: `weeks` columns × 7 rows (Sun..Sat), the last column being

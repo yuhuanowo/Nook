@@ -7,7 +7,7 @@ import { tr } from "@/i18n/translator";
  */
 import type { Mood } from "../../types";
 
-export type Rng = () => number;
+type Rng = () => number;
 
 export function mulberry32(seed: number): Rng {
   let a = seed >>> 0;
@@ -24,7 +24,7 @@ const pick = <T>(arr: readonly T[], rng: Rng): T => arr[Math.floor(rng() * arr.l
 
 /* ------------------------------ style mapping ------------------------------ */
 
-export interface StyleInput {
+interface StyleInput {
   mood: Mood;
   /** effective rain 0..1 (weather ∪ rain slider) */
   rain: number;
@@ -53,7 +53,7 @@ export interface Style {
   kit: "lofi" | "bossa" | "chip";
 }
 
-export const RAIN_THRESHOLD = 0.5;
+const RAIN_THRESHOLD = 0.5;
 
 export function resolveStyle({ mood, rain, night }: StyleInput): Style {
   const rainy = rain >= RAIN_THRESHOLD;
@@ -87,7 +87,7 @@ export function pickBpm(style: Style, rng: Rng): number {
 
 /* -------------------------------- chords ---------------------------------- */
 
-export type Quality = "maj7" | "maj9" | "m7" | "m9" | "m11" | "7" | "9" | "13" | "m7b5" | "7b9" | "6/9";
+type Quality = "maj7" | "maj9" | "m7" | "m9" | "m11" | "7" | "9" | "13" | "m7b5" | "7b9" | "6/9";
 
 /** intervals in semitones above the root, bass-note first */
 export const QUALITY_INTERVALS: Record<Quality, number[]> = {
@@ -129,7 +129,7 @@ export interface Chord {
   symbol: string;
 }
 
-export function chordSymbol(root: number, q: Quality): string {
+function chordSymbol(root: number, q: Quality): string {
   const n = NOTE_NAMES[((root % 12) + 12) % 12];
   // compact lead-sheet style: "Dm9" rather than "Dm9"; minors drop the 'm' from m7b5 => "Dm7b5"
   return `${n}${QUALITY_SUFFIX[q]}`;
@@ -382,7 +382,7 @@ export function bassNote(chord: Chord): number {
 
 /* ------------------------------- melody fill ------------------------------ */
 
-export interface FillNote {
+interface FillNote {
   /** 16th-step within the bar 0..15 */
   step: number;
   midi: number;

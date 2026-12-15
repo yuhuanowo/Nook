@@ -152,7 +152,7 @@ export type Backdrop = GradientPreset | FlowPreset;
 export const GRADIENTS: Backdrop[] = [...SOFT_GRADIENTS, ...FLOW_GRADIENTS];
 
 /** Presets that no longer exist, and the mood closest to each (a saved choice moves there). */
-export const GRADIENT_ALIASES: Record<string, string> = { silk: "aurora", matcha: "aurora", rainglass: "nightfog" };
+const GRADIENT_ALIASES: Record<string, string> = { silk: "aurora", matcha: "aurora", rainglass: "nightfog" };
 
 /** A scene id with a removed preset replaced by its closest mood (other ids unchanged). */
 export const migrateSceneId = (sceneId: string) => {

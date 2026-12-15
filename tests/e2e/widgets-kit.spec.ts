@@ -379,7 +379,7 @@ test.describe("every widget", () => {
       await expect(card).toBeVisible();
       expect(Number(await card.evaluate((e) => getComputedStyle(e).opacity))).toBeGreaterThan(0.5);
     }
-    await page.screenshot({ path: "/private/tmp/claude-501/s/663269954552/scratchpad/w/idle-empty.png" });
+    if (process.env.NOOK_SHOTS) await page.screenshot({ path: `${process.env.NOOK_SHOTS}/idle-empty.png` });
   });
 });
 

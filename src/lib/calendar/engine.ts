@@ -54,7 +54,7 @@ export interface RemoteItem {
 const EXAM_LENGTH = 2 * 3_600_000;
 const DONE = "✓ ";
 // i18n: keep (written into the event on the person's calendar: stored data)
-export const DESCRIPTION = "來自 窩 Nook";
+const DESCRIPTION = "來自 窩 Nook";
 
 export function examEvent(e: ExamRow, durationMs = EXAM_LENGTH): CalEvent {
   return { uid: `nook-exams-${e.id}`, nookId: `exams:${e.id}`, summary: e.name, description: DESCRIPTION, allDay: false, start: e.at, end: e.at + durationMs, lastModified: e.updatedAt };
@@ -101,7 +101,7 @@ function tzOffsetAt(tz: string, at: number) {
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - at;
 }
 
-export interface Plan {
+interface Plan {
   /** local rows to create on the calendar */
   create: { kind: Kind; id: string; event: CalEvent }[];
   /** calendar events to overwrite from Nook */
@@ -118,7 +118,7 @@ export interface Plan {
   keep: Mapping[];
 }
 
-export interface Local {
+interface Local {
   exams: ExamRow[];
   tasks: TaskRow[];
 }

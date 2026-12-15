@@ -15,7 +15,7 @@ import { chunk } from "./extract";
 
 export type Kind = "note" | "pack" | "quiz";
 export type Item = Omit<typeof studyItems.$inferSelect, "userId">;
-export type Source = { fileId?: string; name?: string; page?: number };
+type Source = { fileId?: string; name?: string; page?: number };
 
 const COLS = {
   id: studyItems.id,
@@ -132,7 +132,7 @@ export async function getItem(userId: string, id: string): Promise<Item | null> 
   return r ?? null;
 }
 
-export type ItemSummary = Pick<Item, "id" | "kind" | "title" | "subjectId" | "createdAt" | "updatedAt"> & { size: number; best?: number | null; tries?: number };
+type ItemSummary = Pick<Item, "id" | "kind" | "title" | "subjectId" | "createdAt" | "updatedAt"> & { size: number; best?: number | null; tries?: number };
 
 export async function listItems(userId: string, opts: { kind?: Kind | Kind[]; subjectId?: string | null } = {}): Promise<ItemSummary[]> {
   const kinds = opts.kind ? (Array.isArray(opts.kind) ? opts.kind : [opts.kind]) : null;
@@ -236,7 +236,7 @@ const show = (q: QuizQuestion, a: Answer): string => {
   return String(a);
 };
 
-export interface Graded {
+interface Graded {
   attemptId: string;
   score: number;
   results: { id: string; correct: boolean; feedback?: string }[];

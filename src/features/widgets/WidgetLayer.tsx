@@ -213,7 +213,7 @@ function fitSize(def: WidgetDef, size: SizeKey, cols: number): SizeKey {
 }
 
 /** Shrink a widget away before it's removed (iOS: it pops out). */
-export function removeWidget(id: WidgetKey) {
+function removeWidget(id: WidgetKey) {
   const el = document.querySelector<HTMLElement>(`[data-key="${id}"]`);
   const done = () => useWidgets.getState().remove(useRoomPrefs.getState().mode, id);
   if (!el || REDUCED()) return done();

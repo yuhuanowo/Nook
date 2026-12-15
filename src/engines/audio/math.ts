@@ -1,6 +1,6 @@
 /** Pure helpers (no Web Audio) so they can be unit-tested in node. */
 
-export const VOLUME_EXPONENT = 1.6;
+const VOLUME_EXPONENT = 1.6;
 export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : Number.isFinite(v) ? v : 0);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -66,7 +66,7 @@ export const pageRate = (i: number) => 0.04 + 0.4 * clamp01(i);
 /** Number of crickets singing (1..4). */
 export const cricketCount = (i: number) => (i <= 0 ? 0 : Math.min(4, 1 + Math.floor(clamp01(i) * 3.999)));
 
-export type PrecipKindLike = "none" | "drizzle" | "rain" | "storm" | "snow";
+type PrecipKindLike = "none" | "drizzle" | "rain" | "storm" | "snow";
 
 /** Rain intensity actually rendered: slider, or live weather if it is raining outside. */
 export function effectiveRain(mixRain: number, precip: { kind: PrecipKindLike; intensity: number } | null | undefined, follow: boolean): number {

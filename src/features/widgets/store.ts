@@ -42,15 +42,14 @@ export type SizeKey = "s" | "m" | "l";
 export type WidgetKey = string;
 export const typeOf = (key: WidgetKey) => key.split("~")[0] as WidgetId;
 /** a grid cell (see grid.ts) */
-export type WidgetPos = Cell;
+type WidgetPos = Cell;
 /** each mode is a page of widgets, like home screen pages */
 export type Page = "home" | "focus" | "ambient" | "desk";
-export const PAGES: Page[] = ["home", "focus", "ambient", "desk"];
 
 /** a widget's own settings (iOS "Edit Widget"): option key → chosen value */
 export type WidgetOpts = Record<string, string>;
 
-export interface Board {
+interface Board {
   /** the widgets on this page (instance keys), in the order they were added */
   ids: WidgetKey[];
   /** where each sits (missing = the first free spot) */
@@ -64,7 +63,7 @@ export interface Board {
  * timer; a couple of glances sit beside it. 氛圍 is just the scene. 主畫面 is the
  * desktop for as many widgets as you like.
  */
-export const DEFAULT_BOARDS: Record<Page, Board> = {
+const DEFAULT_BOARDS: Record<Page, Board> = {
   home: { ids: ["today", "weather"], pos: {}, size: {} },
   focus: { ids: ["task", "today"], pos: {}, size: {} },
   ambient: { ids: [], pos: {}, size: {} },

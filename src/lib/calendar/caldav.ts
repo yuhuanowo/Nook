@@ -4,7 +4,7 @@ import { parseICS, toICS } from "./ical";
 import { CalendarAuthError, CalendarError, type Adapter } from "./adapter";
 import type { RemoteItem } from "./engine";
 
-export interface CalDavConfig {
+interface CalDavConfig {
   serverUrl: string;
   username: string;
   password: string;

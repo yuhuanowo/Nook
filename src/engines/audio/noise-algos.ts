@@ -13,7 +13,7 @@ export const NOISE_GAIN: Record<NoiseColor, number> = { white: 0.43, pink: 1.29,
 export function createNoiseState() {
   return { b0: 0, b1: 0, b2: 0, b3: 0, b4: 0, b5: 0, b6: 0, brown: 0 };
 }
-export type NoiseState = ReturnType<typeof createNoiseState>;
+type NoiseState = ReturnType<typeof createNoiseState>;
 
 /** One frame of all three colours from one white sample w in [-1,1]. */
 export function noiseFrame(s: NoiseState, w: number, out: [number, number, number]) {

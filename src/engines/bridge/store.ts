@@ -11,7 +11,7 @@ import { migrateSceneId } from "../scene/gradient/presets";
  * - UI writes intent here (mix sliders, scene choice, sync mode).
  * - Weather provider writes `weather`.
  * - Audio engine subscribes to `mix`, `masterVolume`, `soundOn`, `windowOpen`.
- * - Scene engine reads `deriveSceneParams()` (see ./derive.ts) every frame.
+ * - Scene engines read `skyAt()` and `effectiveWeather()` (see ./derive.ts) every frame.
  */
 export interface BridgeState {
   sceneId: string;

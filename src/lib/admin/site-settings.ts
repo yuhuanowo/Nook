@@ -8,7 +8,7 @@ import { z } from "zod";
  * Site-wide switches edited in /admin → 網站設定. Environment variables are only the defaults;
  * once an admin saves a value it lives in the database and wins.
  */
-export const Announcement = z.object({ text: z.string().trim().min(1).max(200), tone: z.enum(["info", "warning", "success"]).default("info") });
+const Announcement = z.object({ text: z.string().trim().min(1).max(200), tone: z.enum(["info", "warning", "success"]).default("info") });
 export const SiteSettingsPatch = z
   .object({
     registrationOpen: z.boolean(),
@@ -19,7 +19,7 @@ export const SiteSettingsPatch = z
     defaultHomeWidgets: z.array(z.string().max(40)).max(12).nullable(),
   })
   .partial();
-export type SiteSettings = {
+type SiteSettings = {
   registrationOpen: boolean;
   emailLogin: boolean;
   announcement: z.infer<typeof Announcement> | null;

@@ -1,12 +1,12 @@
 /** Find out what a file really is from its first bytes; the name and the claimed type are ignored. */
-export interface Sniffed {
+interface Sniffed {
   kind: "image" | "video";
   mime: string;
   ext: string;
   /** more than one frame (GIF, APNG, animated WebP/AVIF); video is not "animated", it is video */
   animated: boolean;
 }
-export type SniffResult = ({ ok: true } & Sniffed) | { ok: false; reason: "svg" | "type" };
+type SniffResult = ({ ok: true } & Sniffed) | { ok: false; reason: "svg" | "type" };
 
 const ascii = (b: Uint8Array, at: number, s: string) => {
   if (at + s.length > b.length) return false;

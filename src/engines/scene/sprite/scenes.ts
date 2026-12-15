@@ -9,7 +9,7 @@ import { isCustomScene } from "@/lib/scenes/types";
 const base = "/scenes/rainy-window/";
 const L = (n: string) => base + n + ".png";
 
-export const RAINY_WINDOW: SpriteScene = {
+const RAINY_WINDOW: SpriteScene = {
   id: "rainy-window",
   name: "雨夜窗邊", // i18n: keep
   width: 320,
@@ -76,7 +76,7 @@ export const RAINY_WINDOW: SpriteScene = {
   },
 };
 
-export const SAKURA_RIVER: SpriteScene = {
+const SAKURA_RIVER: SpriteScene = {
   id: "sakura-river",
   name: "櫻花河岸", // i18n: keep
   width: 256,
@@ -125,7 +125,7 @@ const layers = (id: string, names: string[], depths: number[]) => names.map((n, 
 /** a soft row of lights low in the frame for study-room presence when the art has no windows to use */
 const row = (w: number, y: number, n = 8) => Array.from({ length: n }, (_, i) => ({ x: Math.round(((i + 1) * w) / (n + 1)), y }));
 
-export const MOUNTAIN_DUSK: SpriteScene = {
+const MOUNTAIN_DUSK: SpriteScene = {
   id: "mountain-dusk",
   name: "山間黃昏", // i18n: keep
   width: 272,
@@ -148,7 +148,7 @@ export const MOUNTAIN_DUSK: SpriteScene = {
   credit: { title: "Mountain at Dusk Background", author: "ansimuz", url: "https://opengameart.org/content/mountain-at-dusk-background", license: "CC0 1.0" },
 };
 
-export const DUSK_CITY: SpriteScene = {
+const DUSK_CITY: SpriteScene = {
   id: "dusk-city",
   name: "暮色城市", // i18n: keep
   width: 250,
@@ -181,7 +181,7 @@ export const DUSK_CITY: SpriteScene = {
   credit: { title: "FREE Pixel Art - City Parallax Background", author: "karsiori", url: "https://karsiori.itch.io/free-pixel-art-city-background-pack", license: "CC0 1.0" },
 };
 
-export const RED_CLIFFS: SpriteScene = {
+const RED_CLIFFS: SpriteScene = {
   id: "red-cliffs",
   name: "紅岩月夜", // i18n: keep
   width: 320,
@@ -210,12 +210,9 @@ export const SPRITE_SCENES: SpriteScene[] = [RAINY_WINDOW, SAKURA_RIVER, MOUNTAI
 export const allSpriteScenes = (): SpriteScene[] => [...SPRITE_SCENES, ...getSiteScenes()];
 /** An id nobody has (a pack not imported yet, a scene removed) shows the default, and the choice itself is left alone. */
 export const getSpriteScene = (id: string) => SPRITE_SCENES.find((s) => s.id === id) ?? getSiteScenes().find((s) => s.id === id) ?? RAINY_WINDOW;
-export const isSpriteScene = (id: string) => allSpriteScenes().some((s) => s.id === id);
 
 /** A scene's name in the room's language: the catalogue for built-in ones, the pack's own words for the rest. */
 export const spriteName = (sc: SpriteScene, lang = currentLang()) => (sc.names ? sc.names[lang] : sceneText(`sprites.${sc.id}`));
-export const hotspotLabel = (sc: SpriteScene, h: { id: string; labels?: { "zh-TW": string; en: string } }, lang = currentLang()) =>
-  h.labels ? h.labels[lang] : sceneText(`hotspots.${sc.id}.${h.id}`);
 
 /** No art: a charcoal backdrop with drawn contour lines, where the clock is the whole picture. */
 export const MINIMAL_ID = "minimal";

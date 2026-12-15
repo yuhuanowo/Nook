@@ -26,7 +26,7 @@ interface Target {
 }
 
 /** Pure: what each sound should be doing for the given store state. */
-export function computeTargets(s: BridgeState, thunderBoost = false): { targets: Partial<Record<SoundId, Target>>; coupled: boolean } {
+function computeTargets(s: BridgeState, thunderBoost = false): { targets: Partial<Record<SoundId, Target>>; coupled: boolean } {
   const targets: Partial<Record<SoundId, Target>> = {};
   const precip = s.syncMode === "locked" ? s.locked.precip : s.weather?.precip;
   const rain = effectiveRain(s.mix.rain ?? 0, precip, s.followWeatherSound);
@@ -40,7 +40,7 @@ export function computeTargets(s: BridgeState, thunderBoost = false): { targets:
   return { targets, coupled };
 }
 
-export function startAudioEngine(): () => void {
+function startAudioEngine(): () => void {
   if (typeof window === "undefined") return () => {};
   const entries = new Map<SoundId, Entry>();
   let graph: AudioGraph | null = null;

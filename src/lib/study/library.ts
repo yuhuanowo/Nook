@@ -17,7 +17,7 @@ import { roleModel } from "@/lib/agent/roles";
  * photos, page by page with progress), cuts it into pieces and embeds them when it can.
  */
 
-export type StudyFile = Omit<typeof studyFiles.$inferSelect, "userId">;
+type StudyFile = Omit<typeof studyFiles.$inferSelect, "userId">;
 
 export class LibraryError extends Error {
   constructor(
@@ -263,7 +263,7 @@ export async function readPages(userId: string, id: string, from = 1, to = from 
   return { file: { id: file.id, name: file.name, pages: file.pages, status: file.status }, from, to: lastPage, text: out, more: lastPage < file.pages };
 }
 
-export interface Hit {
+interface Hit {
   /** a file's id, or "" for a note or pack (then itemId) */
   fileId: string;
   itemId?: string;

@@ -17,7 +17,7 @@ const lt: StepT = (key, values) => (tr("companion") as unknown as StepT)(key, va
  * back the suggested action on a nudge ("focus:25", "break:5", …).
  */
 
-export interface LocalRoute {
+interface LocalRoute {
   /** does it, returns what happened (shown in the thread, sent to the session) */
   run: () => Promise<string>;
 }

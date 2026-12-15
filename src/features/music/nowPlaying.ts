@@ -258,7 +258,7 @@ export const playback = {
   canNext: () => !isEmbed(),
 };
 
-export interface NowPlayingInfo {
+interface NowPlayingInfo {
   title: string;
   artist: string;
   artwork?: string | null;

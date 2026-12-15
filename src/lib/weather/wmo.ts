@@ -1,6 +1,6 @@
 import type { PrecipKind } from "@/engines/bridge/types";
 
-export interface WmoInfo {
+interface WmoInfo {
   precip: { kind: PrecipKind; intensity: number };
   /** 0..1 typical cloud cover implied by the code (hint when no measurement) */
   cloud: number;

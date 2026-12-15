@@ -8,7 +8,7 @@ import { sceneName } from "@/engines/scene/sprite/scenes";
 import { useRoomPrefs } from "@/features/room/store";
 import { useTimer } from "@/features/timer/store";
 import { useSessionUser } from "@/lib/auth/session-client";
-import type { AgentEvent, AgentModel, Approval, AskQuestion, NowBlock, Step, StoredMessage, ThreadSummary } from "@/lib/agent/protocol";
+import type { AgentEvent, AgentModel, Approval, NowBlock, Step, StoredMessage, ThreadSummary } from "@/lib/agent/protocol";
 import type { ShareId } from "@/lib/agent/tool-specs";
 import { tr } from "@/i18n/translator";
 import { routeLocal } from "./local-router";
@@ -358,13 +358,6 @@ export async function answerAsk(msgId: string, answers: Record<string, string> |
   await post("/api/agent/decision", { ...run, id: ask.id, decision: answers ? { kind: "answer", answers } : { kind: "deny", reason: "學生先不回答" } });
 }
 
-export async function decideApproval(msgId: string, approval: Approval, decision: "once" | "always" | "deny") {
-  const run = st().run;
-  patch(msgId, (m) => ({ ...m, data: { ...m.data, approvals: (m.data.approvals ?? []).map((a) => (a.id === approval.id ? { ...a, decision } : a)) } }));
-  if (!run) return;
-  await post("/api/agent/decision", { ...run, id: approval.id, decision: decision === "deny" ? { kind: "deny" } : { kind: "approve", scope: decision } });
-}
-
 /** One answer for several pending requests (parallel calls of the same tool): each still gets its own decision on the server. */
 export async function decideApprovals(msgId: string, list: Approval[], decision: "once" | "always" | "deny") {
   const run = st().run;
@@ -474,8 +467,6 @@ export async function branchFrom(msgId: string) {
   await openThread(j.threadId);
   toast.success(tr("companion")("chat.branched"));
 }
-
-export type { AskQuestion };
 
 /**
  * Change a stored reply (undo, feedback). The server saves a reply a few seconds after it ends

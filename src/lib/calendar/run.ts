@@ -14,7 +14,7 @@ import { errorText } from "@/i18n/errors";
 
 type Link = typeof s.calendarLinks.$inferSelect;
 
-export interface SyncResult {
+interface SyncResult {
   ok: boolean;
   /** how many changes went each way */
   pushed: number;
@@ -53,7 +53,7 @@ const bump = { serverSeq: sql`nextval('sync_seq')` };
  * calendar changed are written with a fresh server_seq, so every device picks
  * them up on its next /api/sync.
  */
-export async function syncLink(userId: string, linkId: string, tz: string): Promise<SyncResult> {
+async function syncLink(userId: string, linkId: string, tz: string): Promise<SyncResult> {
   const db = getServerDb();
   const [link] = await db
     .select()

@@ -8,7 +8,7 @@ import { PACK_LIMITS } from "./limits.ts";
 import { PackError, parsePackZip, type PackFailure } from "./pack.ts";
 import type { SceneDef, SiteSceneWire } from "./schema.ts";
 
-export const fileUrl = (hash: string) => `/api/site-scenes/file/${hash}`;
+const fileUrl = (hash: string) => `/api/site-scenes/file/${hash}`;
 const HASH = /^[0-9a-f]{64}$/;
 export const validHash = (h: string) => HASH.test(h);
 
@@ -22,7 +22,7 @@ const g = globalThis as unknown as { __nookSiteScenes?: { memo: Memo } };
 const held = (g.__nookSiteScenes ??= { memo: null });
 /** the list is on every first load: one query a half minute, not one per visitor */
 const TTL = 30_000;
-export const forgetPublic = () => {
+const forgetPublic = () => {
   held.memo = null;
 };
 
@@ -70,7 +70,7 @@ export async function readSiteFile(hash: string): Promise<{ bytes: Buffer } | nu
 
 /* ------------------------------ what the admin changes ------------------------------ */
 
-export interface AdminScene {
+interface AdminScene {
   id: string;
   names: { "zh-TW": string; en: string };
   author: string;

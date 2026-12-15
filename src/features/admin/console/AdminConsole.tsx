@@ -40,7 +40,7 @@ const KEYS = GROUPS.flatMap((s) => s.items.map((i) => i.key));
 const href = (k: Key) => `/admin?s=${k}`;
 
 /** /admin: the site's console (YunUI Sidebar + one section at a time, kept in ?s=). */
-export const sectionKey = (s: string | null | undefined): Key => (s && (KEYS as string[]).includes(s) ? (s as Key) : "overview");
+const sectionKey = (s: string | null | undefined): Key => (s && (KEYS as string[]).includes(s) ? (s as Key) : "overview");
 
 export function AdminConsole({ admin, initial }: { admin: { name: string; email: string }; initial: string | null }) {
   const t = useTranslations("admin");

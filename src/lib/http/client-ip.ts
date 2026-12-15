@@ -9,7 +9,7 @@ import { isPublicIp } from "@/lib/net/ip";
  * put to the left of it is ignored. 0 = no proxy in front: the header is not trusted at all.
  */
 
-export function trustedHops(env: Record<string, string | undefined> = process.env): number {
+function trustedHops(env: Record<string, string | undefined> = process.env): number {
   const n = Number(env.NOOK_TRUSTED_PROXY ?? "1");
   return Number.isInteger(n) && n >= 0 && n <= 10 ? n : 1;
 }
@@ -64,7 +64,7 @@ export const SHARED_SCALE = 50;
 
 const g = globalThis as { __nookIpWarned?: boolean };
 
-export interface ClientBucket {
+interface ClientBucket {
   /** what limits are counted under */
   key: string;
   /** 1 for one person; SHARED_SCALE when the address is a proxy's or unknown, so one bucket can't lock everyone out */

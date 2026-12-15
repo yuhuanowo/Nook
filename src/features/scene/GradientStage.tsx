@@ -76,7 +76,7 @@ function flowAccentColors(accent: string): string[] | null {
 }
 
 /** The colours a preset paints with right now. */
-export function usePresetColors(preset: Backdrop, sun = 0.5) {
+function usePresetColors(preset: Backdrop, sun = 0.5) {
   const accent = useRoomPrefs((s) => s.accent);
   const [fromAccent, setFromAccent] = useState<string[] | null>(null);
   const isAccent = preset.id === "accent" || preset.id === "flow-accent";

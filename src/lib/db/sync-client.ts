@@ -38,7 +38,7 @@ const writeCursor = (owner: string, n: number) => {
 };
 
 /** Claim signed-out rows for `userId` (once per user) and queue them for push. */
-export async function claimLocalRows(userId: string) {
+async function claimLocalRows(userId: string) {
   const { getDb } = await import("./local");
   const db = getDb();
   let claimed: string | null = null;

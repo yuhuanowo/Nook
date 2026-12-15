@@ -318,9 +318,3 @@ function People({ defaults }: { defaults: { turns: number; usd: number } }) {
     </SettingsGroup>
   );
 }
-
-export const AdminTile = () => (
-  <IconTile size={32}>
-    <KeyRound />
-  </IconTile>
-);

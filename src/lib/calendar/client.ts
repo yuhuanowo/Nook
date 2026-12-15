@@ -2,7 +2,7 @@
 
 import { syncNow } from "@/lib/db/sync-client";
 
-export interface CalendarSyncResponse {
+interface CalendarSyncResponse {
   busy?: boolean;
   results?: { id: string; ok: boolean; pushed: number; pulled: number; error?: string; reauth?: boolean }[];
 }

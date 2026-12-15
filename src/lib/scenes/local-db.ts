@@ -7,18 +7,18 @@ import Dexie, { type Table } from "dexie";
 import type { SceneMeta } from "./types";
 
 export type Part = "full" | "thumb";
-export interface BlobRow {
+interface BlobRow {
   key: string;
   id: string;
   part: Part;
   blob: Blob;
 }
-export interface KvRow {
+interface KvRow {
   key: string;
   value: string;
 }
 
-export class SceneDB extends Dexie {
+class SceneDB extends Dexie {
   meta!: Table<SceneMeta, string>;
   blobs!: Table<BlobRow, string>;
   kv!: Table<KvRow, string>;

@@ -3,7 +3,7 @@ import type { StepT } from "./steps";
 
 export type StoredApproval = Approval & { decision?: "once" | "always" | "deny" };
 
-export type ApprovalItem = { kind: "done"; a: StoredApproval } | { kind: "pending"; tool: string; title: string; canAlways: boolean; list: StoredApproval[] };
+type ApprovalItem = { kind: "done"; a: StoredApproval } | { kind: "pending"; tool: string; title: string; canAlways: boolean; list: StoredApproval[] };
 
 const key = (a: StoredApproval) => `${a.tool}\u0000${a.title}`;
 

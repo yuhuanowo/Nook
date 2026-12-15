@@ -46,7 +46,7 @@ export async function sweepAgentDisk(maxAgeMs = DAY, root = agentDirs().config):
 }
 
 /** The SDK session ids of a person's threads. */
-export async function sessionIdsOf(userId: string): Promise<string[]> {
+async function sessionIdsOf(userId: string): Promise<string[]> {
   const rows = await getServerDb().select({ s: companionThreads.sessionId }).from(companionThreads).where(eq(companionThreads.userId, userId));
   return rows.map((r) => r.s).filter((s): s is string => !!s);
 }

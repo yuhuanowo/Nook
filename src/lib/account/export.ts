@@ -165,7 +165,7 @@ function readme(lang: Lang, who: { email: string }): string {
 }
 
 /** Everything the zip holds, as entries that read their own bytes when it is their turn. */
-export async function exportEntries(userId: string, lang: Lang): Promise<ZipEntry[]> {
+async function exportEntries(userId: string, lang: Lang): Promise<ZipEntry[]> {
   const db = getServerDb();
   const t = translator(lang);
   const [me] = await db.select({ email: s.user.email }).from(s.user).where(eq(s.user.id, userId));

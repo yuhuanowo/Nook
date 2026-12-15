@@ -4,12 +4,12 @@ import { tr } from "@/i18n/translator";
 import type { useTranslations } from "next-intl";
 
 /** the mixer catalogue as a translator (inside a component: `useTranslations("mixer")`) */
-export type MixerT = ReturnType<typeof useTranslations<"mixer">>;
+type MixerT = ReturnType<typeof useTranslations<"mixer">>;
 
 /** a sound's name in the room's language (for components, pass the translator; plain modules use the default) */
 export const soundName = (t: MixerT, id: SoundId) => t(`sounds.${id}`);
 /** the ids of the built-in presets (their names are in the catalogue: presets.<id>) */
-export type BuiltinPresetId = "rainy-study" | "cafe" | "beach" | "campfire" | "noise";
+type BuiltinPresetId = "rainy-study" | "cafe" | "beach" | "campfire" | "noise";
 /** a built-in preset's name, or the name the user gave a custom preset */
 export const presetName = (p: Preset) => (p.custom ? p.name : tr("mixer")(`presets.${p.id as BuiltinPresetId}`));
 

@@ -2,7 +2,7 @@
  * The last server warnings and errors, kept in memory for /admin → 系統 (one container, so one
  * buffer; it empties on restart). Installed once from instrumentation.ts.
  */
-export interface LogLine {
+interface LogLine {
   at: number;
   level: "error" | "warn";
   text: string;

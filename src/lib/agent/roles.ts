@@ -18,10 +18,9 @@ import type { Lang } from "@/i18n/lang";
  * A role with no model is reported as missing with what to add, never faked.
  */
 
-export type Role = "chat" | "fast" | "vision" | "embedding" | "image" | "transcription" | "speech";
-export const ROLES: Role[] = ["chat", "fast", "vision", "embedding", "image", "transcription", "speech"];
+type Role = "chat" | "fast" | "vision" | "embedding" | "image" | "transcription" | "speech";
 
-export interface RoleInfo {
+interface RoleInfo {
   role: Role;
   model: string | null;
   label: string | null;
@@ -104,12 +103,6 @@ const vg = globalThis as { __nookVision?: Map<string, Verdict> };
 const verdicts = (vg.__nookVision ??= new Map());
 /** A pass is trusted for an hour; a failure (often a rate limit) is retried after 5 minutes. */
 const VERDICT_TTL = { ok: 60 * 60_000, fail: 5 * 60_000 };
-
-/** The model's last vision check, if still fresh (sync, for the model menu). */
-export function visionVerdict(model: string): boolean | undefined {
-  const v = verdicts.get(`${creds().id}|${model}`);
-  return v && Date.now() - v.at < (v.ok ? VERDICT_TTL.ok : VERDICT_TTL.fail) ? v.ok : undefined;
-}
 
 /** Send the probe image and check the answer reads it. Cached per model. */
 export async function visionWorks(model: string): Promise<Verdict> {

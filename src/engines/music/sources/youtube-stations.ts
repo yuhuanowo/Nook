@@ -7,15 +7,12 @@
  *   https://www.youtube.com/embed/live_stream?channel=UCSJ4gkVC6NrvII8umztf0Ow
  *   https://www.youtube.com/@LofiGirl/live
  */
-export interface YouTubeStation {
+interface YouTubeStation {
   id: string;
   name: string;
   videoId: string;
   fallbackIds?: string[];
 }
-
-export const LOFI_GIRL_CHANNEL_ID = "UCSJ4gkVC6NrvII8umztf0Ow";
-export const LOFI_GIRL_LIVE_URL = "https://www.youtube.com/@LofiGirl/live";
 
 export const YOUTUBE_STATIONS: YouTubeStation[] = [
   { id: "lofi", name: "Lofi Girl · lofi hip hop radio", videoId: "rFZHOHl-L8A" },

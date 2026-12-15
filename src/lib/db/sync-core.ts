@@ -16,7 +16,7 @@ const meta = {
 // never make the whole push fail (it did: every later change on that device stayed unsynced)
 const optText = (max: number) => z.string().max(max).nullable().default(null);
 
-export const rowSchemas = {
+const rowSchemas = {
   subjects: z.object({
     ...meta,
     name: z.string().max(500),
@@ -61,7 +61,7 @@ export const rowSchemas = {
 
 const rows = () => z.array(z.unknown()).max(MAX_ROWS_PER_TABLE).optional();
 
-export const syncPushSchema = z.object({
+const syncPushSchema = z.object({
   since: num.min(0),
   changes: z.object({
     subjects: rows(),

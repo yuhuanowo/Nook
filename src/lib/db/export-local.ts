@@ -18,7 +18,7 @@ const parse = (raw: string | null): unknown => {
 };
 
 /** the persisted stores, by key, parsed */
-export function localStores(storage: Pick<Storage, "getItem">): Record<string, unknown> {
+function localStores(storage: Pick<Storage, "getItem">): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const k of WIPED_LOCAL_KEYS) {
     if (SECRET.test(k) || k.startsWith(CACHE_PREFIX)) continue;

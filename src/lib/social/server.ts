@@ -22,7 +22,7 @@ export class SocialError extends Error {
 }
 
 /** The caller's friend code, created on first use (retries on the rare collision). */
-export async function ensureProfile(db: Db, userId: string) {
+async function ensureProfile(db: Db, userId: string) {
   const [row] = await db.select().from(s.profiles).where(eq(s.profiles.userId, userId));
   if (row) return row;
   for (let i = 0; i < 5; i++) {

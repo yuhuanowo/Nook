@@ -9,7 +9,7 @@ import { tr } from "@/i18n/translator";
  */
 import { Emitter, type MusicSource, type Track } from "../types";
 import { create } from "zustand";
-import { DEFAULT_STATION_ID, YOUTUBE_STATIONS } from "./youtube-stations";
+import { YOUTUBE_STATIONS } from "./youtube-stations";
 
 interface YTPlayer {
   loadVideoById(id: string): void;
@@ -297,8 +297,6 @@ export class YouTubeSource implements MusicSource {
     this.playing$.clear();
   }
 }
-
-export { DEFAULT_STATION_ID };
 
 /** The media float renders `#nook-media-slot`; wait briefly for it after the source switch re-renders. */
 export async function mediaSlot(): Promise<HTMLElement> {

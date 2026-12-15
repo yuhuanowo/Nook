@@ -14,7 +14,7 @@ import { userAiSettings } from "@/lib/db/schema";
  * request (background jobs included) stays on the same key.
  */
 
-export interface Creds {
+interface Creds {
   source: "nook" | "own";
   base: string;
   key: string;

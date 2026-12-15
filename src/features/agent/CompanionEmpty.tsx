@@ -54,7 +54,7 @@ function hello(name: string, t: StepT) {
   return t("empty.hello", { part, name });
 }
 
-export function greetingLine(d: Day, t: StepT) {
+function greetingLine(d: Day, t: StepT) {
   if (d.exam && d.exam.inDays <= 14) return d.exam.inDays === 0 ? t("empty.examToday", { name: d.exam.name }) : t("empty.examAhead", { name: d.exam.name, days: d.exam.inDays });
   if (d.minutes > 0) return t("empty.studied", { minutes: d.minutes, streak: d.streak > 1 ? t("empty.streakPart", { days: d.streak }) : "" });
   if (d.open > 0) return t("empty.onList", { count: d.open });
@@ -62,7 +62,7 @@ export function greetingLine(d: Day, t: StepT) {
 }
 
 /** The suggestions are sent as the student's own message, so they read as the student would say them. */
-export function suggestionsFor(d: Day, t: StepT): string[] {
+function suggestionsFor(d: Day, t: StepT): string[] {
   const out: string[] = [];
   if (d.exam && d.exam.inDays <= 21) out.push(t("empty.sugExam", { name: d.exam.name }));
   if (d.open >= 2) out.push(t("empty.sugOpen", { count: d.open }));
