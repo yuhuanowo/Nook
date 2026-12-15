@@ -147,6 +147,8 @@ test("only admins reach the companion admin; an admin opens and closes a model",
   await openRoom(page);
   await signInAdmin(page);
   await page.goto("/admin?s=companion");
+  const listed = await page.evaluate(() => fetch("/api/admin/companion/settings").then((r) => r.json()));
+  test.skip((listed.gateway?.length ?? 0) < 2, "needs a model gateway that lists two or more models (CI has only the scripted model)");
   const list = page.getByRole("switch", { name: /^開放 / });
   await expect(list.first()).toBeVisible({ timeout: 30_000 });
   // pick a model that isn't the default and close it
