@@ -5,7 +5,7 @@ import { useRoomUi } from "./store";
 import { useTranslations } from "next-intl";
 
 /** Every shortcut, grouped by what you're doing (RelaxingClock's "?" overview); words come from room › keys. */
-export const SHORTCUT_GROUPS = [
+const SHORTCUT_GROUPS = [
   {
     id: "timer",
     keys: [

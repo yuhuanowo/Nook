@@ -56,7 +56,7 @@ declare global {
   }
 }
 
-export type SdkStatus = "off" | "connecting" | "ready" | "premium-required" | "error";
+type SdkStatus = "off" | "connecting" | "ready" | "premium-required" | "error";
 
 export const useSpotifySdk = create<{
   status: SdkStatus;

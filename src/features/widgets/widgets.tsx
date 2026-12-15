@@ -35,7 +35,7 @@ import { AlarmBody, CITY_CHOICES, CITY_DEFAULT_TZ, CalendarBody, ClockBody, Coun
 import { ExamBody, NotesBody, StreakBody, TaskBody, TodayBody, WeekBody } from "./w-study";
 import { CardsBody, DayCountBody, DoneBody, FriendsBody, HabitsBody, SceneBody, SubjectsBody, SunMoonBody, TodoBody } from "./w-more";
 import { BREATH_CHOICES, BreatheBody, MusicBody, QuoteBody, SoundsBody, TogetherBody, WeatherBody } from "./w-room";
-export { SIZES, sizeOf, optOf, CATEGORIES, type WidgetDef, type WidgetOption, type WidgetCategory } from "./parts";
+export { SIZES, sizeOf, optOf, CATEGORIES, type WidgetDef } from "./parts";
 
 /** what a tap on a widget opens */
 const panel = (p: Panel) => () => useRoomUi.getState().openPanel(p);

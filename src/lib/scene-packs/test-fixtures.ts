@@ -54,7 +54,7 @@ export function packFiles(ids = ["test-hill"], over: (id: string) => Record<stri
   return files;
 }
 
-export interface RawEntry {
+interface RawEntry {
   name: string;
   data: Uint8Array;
   method?: 0 | 8;

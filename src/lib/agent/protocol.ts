@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SHARE_IDS, type Undo } from "./tool-specs";
 
-export { SCENE_IDS, SOUND_IDS } from "./tool-specs";
+export { SCENE_IDS } from "./tool-specs";
 
 /** The small "now" block every turn carries; everything else the companion looks up with tools. */
 export const NowBlock = z.object({
@@ -17,11 +17,11 @@ export const NowBlock = z.object({
 });
 export type NowBlock = z.infer<typeof NowBlock>;
 
-export const ChatTurn = z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(6000) });
-export type ChatTurn = z.infer<typeof ChatTurn>;
+const ChatTurn = z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(6000) });
+type ChatTurn = z.infer<typeof ChatTurn>;
 
 /** A picture sent with the latest message (notes, a worksheet, a timetable): resized in the browser first. */
-export const ChatImage = z.object({
+const ChatImage = z.object({
   mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
   /** base64, no data: prefix; ~1 MB at most */
   data: z.string().max(1_400_000),

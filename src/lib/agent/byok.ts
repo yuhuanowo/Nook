@@ -16,7 +16,7 @@ import { resetRoles } from "./roles";
  * The base URL is a server the student typed, so it gets the same SSRF guard as CalDAV.
  */
 
-export interface KeyState {
+interface KeyState {
   has: boolean;
   base: string | null;
   masked: string;

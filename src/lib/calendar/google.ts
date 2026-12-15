@@ -2,7 +2,6 @@ import { CalendarAuthError, CalendarError, type Adapter } from "./adapter";
 import type { CalEvent } from "./ical";
 import type { RemoteItem } from "./engine";
 
-export const GOOGLE_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
 const API = "https://www.googleapis.com/calendar/v3";
 
 type GEvent = {
@@ -25,7 +24,7 @@ async function call<T>(token: string, path: string, init: RequestInit = {}): Pro
   return r.status === 204 ? (null as T) : ((await r.json()) as T);
 }
 
-export interface GCalendar {
+interface GCalendar {
   id: string;
   name: string;
   primary: boolean;

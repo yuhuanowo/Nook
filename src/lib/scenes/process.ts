@@ -11,7 +11,7 @@ import { MAX_EDGE, MAX_FILE_BYTES, MAX_THUMB_BYTES } from "./limits";
 import { sniffMedia, stripMetadata } from "./sniff";
 import type { SceneErrorCode, SceneMeta } from "./types";
 
-export type Prepared = { ok: true; meta: SceneMeta; full: Blob; thumb: Blob } | { ok: false; code: SceneErrorCode };
+type Prepared = { ok: true; meta: SceneMeta; full: Blob; thumb: Blob } | { ok: false; code: SceneErrorCode };
 
 const canvas = (w: number, h: number) => {
   const c = document.createElement("canvas");

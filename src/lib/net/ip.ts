@@ -26,7 +26,7 @@ for (const [net, bits] of [
   v4.addSubnet(net, bits, "ipv4");
 
 /** The eight 16-bit groups of an IPv6 address (handles "::" and a dotted IPv4 tail), or null. */
-export function groups6(addr: string): number[] | null {
+function groups6(addr: string): number[] | null {
   let s = addr.toLowerCase();
   if (s.includes("%") || isIP(s) !== 6) return null;
   const dotted = /(\d+\.\d+\.\d+\.\d+)$/.exec(s);

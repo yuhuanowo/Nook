@@ -11,9 +11,9 @@ export type Kind = "pdf" | "slides" | "doc" | "image" | "audio" | "text";
 export const MAX_FILE = 25 * 1024 * 1024;
 export const MAX_TOTAL = 300 * 1024 * 1024;
 /** A page with fewer characters than this is treated as a scan. */
-export const SCANNED_BELOW = 40;
+const SCANNED_BELOW = 40;
 /** Pages read by the vision model per file (cost guard). */
-export const MAX_OCR_PAGES = 60;
+const MAX_OCR_PAGES = 60;
 
 export function kindOf(name: string, mime: string): Kind | null {
   const ext = name.toLowerCase().split(".").pop() ?? "";

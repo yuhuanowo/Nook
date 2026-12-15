@@ -21,16 +21,6 @@ export async function signUp(page: Page, name = "測試同學") {
   return email;
 }
 
-/** The visible clock face (the style strip keeps neighbours mounted off screen). */
-export async function visibleFace(page: Page) {
-  return page.evaluateHandle(() =>
-    [...document.querySelectorAll<HTMLElement>(".nook-stage [role=timer]")].find((e) => {
-      const r = e.getBoundingClientRect();
-      return r.right > 0 && r.left < innerWidth;
-    }),
-  );
-}
-
 /**
  * Pick a day ("YYYY-MM-DD") in a DateField (YunUI DatePicker): open it, move months until the
  * day is shown, click it. Day buttons are named like the field shows them ("12月24日 週四").

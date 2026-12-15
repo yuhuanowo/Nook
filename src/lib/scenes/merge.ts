@@ -4,7 +4,7 @@ import type { SceneMeta } from "./types";
 /** a timestamp from a device can be at most a minute ahead of the server's clock */
 export const clampUpdatedAt = (t: number, now: number) => Math.min(Number.isFinite(t) ? Math.floor(t) : now, now + CLOCK_SLACK_MS);
 
-export type Step =
+type Step =
   /** only here and still alive: send it to the account */
   | { id: string; do: "upload" }
   /** only on the account: remember its metadata (the bytes come when needed) */

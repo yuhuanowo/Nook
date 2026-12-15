@@ -39,7 +39,7 @@ void main(){
  gl_FragColor=vec4(col,1.);
 }`;
 
-export interface FlowInput {
+interface FlowInput {
   /** four colours, deep → bright, 0..1 sRGB */
   colors: [number, number, number][];
   speed: number;

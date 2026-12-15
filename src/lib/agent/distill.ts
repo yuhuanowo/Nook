@@ -16,10 +16,10 @@ import { getMessages, setTitle } from "./threads";
  * and a title for a new thread.
  */
 
-export const QUIET_MS = 20 * 60_000;
+const QUIET_MS = 20 * 60_000;
 
 const kind = z.enum(["fact", "preference", "goal"]);
-export const DistillOut = z.object({
+const DistillOut = z.object({
   summary: z.string().min(1).max(1200),
   mood: z.string().max(40).optional().default(""),
   title: z.string().max(40).optional(),
@@ -35,10 +35,10 @@ export const DistillOut = z.object({
     .optional()
     .default([]),
 });
-export type DistillOut = z.infer<typeof DistillOut>;
+type DistillOut = z.infer<typeof DistillOut>;
 
 /** The JSON schema the fast model answers in (SDK structured output). */
-export const DISTILL_SCHEMA = {
+const DISTILL_SCHEMA = {
   type: "object",
   properties: {
     summary: { type: "string", description: "這段對話在談什麼、決定了什麼、夥伴答應了什麼（最多 4 句）" },
@@ -129,7 +129,7 @@ export async function distillThread(userId: string, threadId: string, tz = 480):
 }
 
 /** Threads that went quiet with something not yet distilled. */
-export async function staleThreads(userId: string, now = Date.now()) {
+async function staleThreads(userId: string, now = Date.now()) {
   return getServerDb()
     .select({ id: companionThreads.id })
     .from(companionThreads)

@@ -1,6 +1,6 @@
 import * as SunCalc from "suncalc";
 import type { BridgeState } from "./store";
-import type { PresenceLight, SceneParams, SkyState } from "./types";
+import type { SkyState } from "./types";
 
 /**
  * A place the sun and the weather come from before anyone sets one. `city` is an id in the widgets catalogue
@@ -9,7 +9,7 @@ import type { PresenceLight, SceneParams, SkyState } from "./types";
 export type DefaultPlace = { lat: number; lon: number; city: string | null; zone: string };
 
 /** Fallback when nothing better is known: Zhongli, Taoyuan (YZU). */
-export const DEFAULT_LOCATION: DefaultPlace = { lat: 24.97, lon: 121.26, city: "zhongli", zone: "" };
+const DEFAULT_LOCATION: DefaultPlace = { lat: 24.97, lon: 121.26, city: "zhongli", zone: "" };
 
 /** A city for common time zones, so sunrise and sunset are roughly right before anyone sets a place. */
 const ZONES: Record<string, { lat: number; lon: number; city: string }> = {
@@ -104,21 +104,6 @@ export function effectiveWeather(s: BridgeState) {
     wind: src.wind,
     rain,
     snow: isSnow ? src.precip.intensity : 0,
-  };
-}
-
-export function deriveSceneParams(s: BridgeState, opts: { now?: number; pointer?: { x: number; y: number }; presence?: PresenceLight[]; quality: SceneParams["quality"] }): SceneParams {
-  const time = effectiveTime(s, opts.now);
-  const loc = s.location ?? defaultLocation();
-  return {
-    time,
-    sky: skyAt(time, loc.lat, loc.lon),
-    weather: effectiveWeather(s),
-    lampOn: s.lampOn,
-    pointer: opts.pointer ?? { x: 0.5, y: 0.5 },
-    presence: opts.presence ?? [],
-    quality: opts.quality,
-    style: s.style,
   };
 }
 

@@ -438,7 +438,7 @@ export function AlarmBody({ size }: BodyProps) {
 /* ================= world clock ================= */
 
 /** every city you can pick for a slot (widget options c1–c4) */
-export type CityId =
+type CityId =
   | "tokyo"
   | "seoul"
   | "shanghai"
@@ -469,7 +469,7 @@ export type CityId =
   | "denver"
   | "zhongli";
 /** every city you can pick for a slot (the names are in the catalogue: cities.<id>) */
-export const CITIES: { id: CityId; tz: string }[] = [
+const CITIES: { id: CityId; tz: string }[] = [
   { id: "tokyo", tz: "Asia/Tokyo" },
   { id: "seoul", tz: "Asia/Seoul" },
   { id: "shanghai", tz: "Asia/Shanghai" },

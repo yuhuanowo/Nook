@@ -17,7 +17,7 @@ const host = (d: string) =>
 type Src = Pick<StreamingSource, "id" | "domain">;
 
 /** The source a marker names: its own domain, or a page below it (zh.wikipedia.org for [wikipedia.org]). */
-export function sourceForDomain(domain: string, sources: readonly Src[]): Src | undefined {
+function sourceForDomain(domain: string, sources: readonly Src[]): Src | undefined {
   const d = host(domain);
   const of = (s: Src) => host(s.domain ?? "");
   return sources.find((s) => of(s) === d) ?? sources.find((s) => of(s).endsWith(`.${d}`));

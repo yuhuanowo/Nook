@@ -3,7 +3,7 @@ import { desc, lt } from "drizzle-orm";
 import { getServerDb } from "@/lib/db/server";
 import { adminAudit } from "@/lib/db/schema";
 
-export interface AuditInput {
+interface AuditInput {
   action: string;
   targetType: "user" | "session" | "room" | "group" | "friendship" | "file" | "job" | "settings" | "quota" | "scene";
   targetId?: string | null;

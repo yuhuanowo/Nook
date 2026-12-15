@@ -11,7 +11,7 @@ import { allowPrivate, resolvePublic, UrlError, type UrlWhat } from "./safe-url"
  * (rebinding). Every redirect goes through the same steps. Plain node:http(s), so it works in Next's Node runtime.
  */
 
-export interface GuardedOptions {
+interface GuardedOptions {
   what?: UrlWhat | "calendar";
   /** abort with a refusal when the body would pass this many bytes */
   maxBytes?: number;

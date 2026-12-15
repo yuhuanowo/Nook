@@ -1,7 +1,7 @@
 import { skyLight, type SkyLight } from "./light";
 import type { SpriteScene } from "./types";
 
-export interface PlayerInput {
+interface PlayerInput {
   /** 0..1 visual rain (weather ∪ rain slider) */
   rain: number;
   /** candle / lamp on */
@@ -13,7 +13,7 @@ export interface PlayerInput {
   sunAlt: number;
 }
 
-export interface Viewport {
+interface Viewport {
   /** css px */
   width: number;
   height: number;

@@ -8,7 +8,7 @@ import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
 import { readCache, writeCache } from "@/lib/cache";
 
-export interface ShownEvent {
+interface ShownEvent {
   id: string;
   title: string;
   allDay: boolean;
@@ -28,8 +28,6 @@ type ByMonth = Record<string, { at: number; events: ShownEvent[] }>;
 const useEvents = create<{ byMonth: ByMonth }>()(() => ({ byMonth: (typeof window === "undefined" ? undefined : readCache<ByMonth>("calendar.events")) ?? {} }));
 const loading = new Set<string>();
 if (typeof window !== "undefined") window.addEventListener("nook:account-changed", () => useEvents.setState({ byMonth: {} }));
-
-const monthOf = (day: string) => day.slice(0, 7);
 
 async function loadMonth(month: string, force = false) {
   const have = useEvents.getState().byMonth[month];
@@ -55,7 +53,7 @@ async function loadMonth(month: string, force = false) {
 }
 
 /** The day an event starts on, as "YYYY-MM-DD" in local time. */
-export const eventDay = (e: ShownEvent) => {
+const eventDay = (e: ShownEvent) => {
   if (e.allDay) return String(e.start);
   const d = new Date(Number(e.start));
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -65,7 +63,7 @@ export const eventDay = (e: ShownEvent) => {
  * Signed in with a calendar connected: your events in the given months (by default
  * this month and the next, enough for "what's next").
  */
-export function useCalendarEvents(months?: string[]): ShownEvent[] {
+function useCalendarEvents(months?: string[]): ShownEvent[] {
   const user = useSessionUser((s) => s.user);
   const byMonth = useEvents((s) => s.byMonth);
   const now = new Date();
@@ -136,5 +134,3 @@ export function useAgenda(months?: string[]): Map<string, AgendaItem[]> {
     return by;
   }, [exams, tasks, events]);
 }
-
-export { monthOf };

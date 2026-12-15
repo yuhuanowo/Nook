@@ -11,13 +11,13 @@ export interface Alarm extends AlarmLike {
   label: string;
 }
 
-export interface Pin {
+interface Pin {
   id: string;
   text: string;
 }
 
 /** A plain countdown that shows under the clock (separate from the pomodoro). */
-export interface Countdown {
+interface Countdown {
   /** running: when it ends */
   endsAt: number | null;
   /** paused: ms left */
@@ -25,7 +25,7 @@ export interface Countdown {
   total: number;
 }
 
-export interface Ringing {
+interface Ringing {
   id: string;
   label: string;
   kind: Alarm["kind"] | "countdown";

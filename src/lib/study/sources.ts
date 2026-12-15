@@ -24,10 +24,10 @@ const MAX_CHARS = 60_000;
 /** A generic client name (no contact details), as sites ask of automated readers. */
 const UA = "Mozilla/5.0 (compatible; NookStudyReader/1.0)";
 
-export type Source = Omit<typeof studySources.$inferSelect, "userId">;
+type Source = Omit<typeof studySources.$inferSelect, "userId">;
 
 /** A page that couldn't be kept: `text` is a code for the student (the step in the thread), `message` the Chinese the model reads. */
-export class SourceError extends StudyError {}
+class SourceError extends StudyError {}
 
 /** Fetch a page and keep its readable text (articles via Readability; PDFs via the text layer). */
 export async function fetchReadable(raw: string): Promise<{ url: string; title: string; text: string }> {
@@ -161,7 +161,7 @@ const COLS = {
   createdAt: studySources.createdAt,
 };
 
-export async function getSource(userId: string, id: string): Promise<Source | null> {
+async function getSource(userId: string, id: string): Promise<Source | null> {
   const [r] = await getServerDb()
     .select(COLS)
     .from(studySources)

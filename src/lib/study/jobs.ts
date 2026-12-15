@@ -11,7 +11,7 @@ import { code, StudyError } from "./codes";
  */
 
 export type Step = { label: string; state: "pending" | "running" | "done" | "failed"; detail?: string };
-export type Job = typeof studyJobs.$inferSelect;
+type Job = typeof studyJobs.$inferSelect;
 
 const STALE = 10 * 60_000;
 const g = globalThis as { __nookJobs?: Map<string, AbortController> };

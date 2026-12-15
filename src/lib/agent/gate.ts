@@ -6,7 +6,6 @@ import type { MomentKind } from "./protocol";
  */
 
 export type NudgeLevel = "quiet" | "sometimes" | "often";
-export const NUDGE_LEVELS: NudgeLevel[] = ["quiet", "sometimes", "often"];
 
 export const NUDGE_GAP_MS = 30 * 60_000;
 export const DAILY_CAP: Record<NudgeLevel, number> = { quiet: 0, sometimes: 4, often: 10 };
@@ -36,7 +35,7 @@ export interface GateInput {
   asked?: boolean;
 }
 
-export type GateResult = { ok: true } | { ok: false; reason: "level" | "moment" | "typing" | "focus" | "night" | "gap" | "cap" };
+type GateResult = { ok: true } | { ok: false; reason: "level" | "moment" | "typing" | "focus" | "night" | "gap" | "cap" };
 
 export function gate(i: GateInput): GateResult {
   if (i.level === "quiet") return { ok: false, reason: "level" };

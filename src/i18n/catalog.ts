@@ -20,6 +20,3 @@ export function loadMessages(lang: Lang): Promise<Messages> {
   if (have) return Promise.resolve(have);
   return (pending[lang] ??= (lang === "en" ? import("../../messages/en.json") : import("../../messages/zh-TW.json")).then((m) => (loaded[lang] = m.default as unknown as Messages)));
 }
-
-/** Start fetching a language so switching to it is instant. */
-export const preloadMessages = (lang: Lang) => void loadMessages(lang).catch(() => {});

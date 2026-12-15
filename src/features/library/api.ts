@@ -34,7 +34,7 @@ export interface LibJob {
   createdAt: number;
   updatedAt: number;
 }
-export interface Library {
+interface Library {
   files: LibFile[];
   used: number;
   limits: { file: number; total: number };

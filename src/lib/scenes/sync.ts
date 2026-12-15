@@ -16,7 +16,7 @@ export async function putMeta(m: SceneMeta) {
   if (m.deleted) forgetBlobUrls(m.id);
 }
 
-export async function wipeLocal() {
+async function wipeLocal() {
   await withSceneDb(async (d) => {
     await d.transaction("rw", d.meta, d.blobs, d.kv, async () => {
       await d.meta.clear();
@@ -65,7 +65,7 @@ async function upload(m: SceneMeta): Promise<Sent | null> {
   return call("/api/scenes", { method: "POST", body: form });
 }
 
-export interface SyncResult {
+interface SyncResult {
   /** scenes that could not be put on the account (kept on this device) */
   unsynced: number;
   issue: SceneErrorCode | null;

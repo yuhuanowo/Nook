@@ -54,8 +54,6 @@ export function setMasterVolume(v: number) {
   graph.master.gain.setTargetAtTime(volumeCurve(v), graph.ctx.currentTime, 0.08);
 }
 
-let levelBuf: Float32Array<ArrayBuffer> | null = null;
-/** RMS level (0..~1) of the final output. */
 let spectrumBuf: Uint8Array<ArrayBuffer> | null = null;
 /**
  * The music's spectrum folded into `bars` bands on a roughly logarithmic scale
@@ -78,16 +76,6 @@ export function getMusicBars(bars: number): number[] | null {
     out.push(Math.min(1, (peak / 255) * (1 + (i / Math.max(1, bars - 1)) * 0.6)));
   }
   return out;
-}
-
-export function getLevel(): number {
-  if (!graph) return 0;
-  const a = graph.analyser;
-  if (!levelBuf || levelBuf.length !== a.fftSize) levelBuf = new Float32Array(a.fftSize);
-  a.getFloatTimeDomainData(levelBuf);
-  let s = 0;
-  for (let i = 0; i < levelBuf.length; i++) s += levelBuf[i] * levelBuf[i];
-  return Math.sqrt(s / levelBuf.length);
 }
 
 function resumeIfNeeded() {

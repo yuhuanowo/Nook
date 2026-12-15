@@ -9,7 +9,7 @@
  * names that are missing.
  */
 
-export const OWNER_KEY = "nook.owner";
+const OWNER_KEY = "nook.owner";
 /** set while a wipe runs: other tabs stop writing, then reload when it is removed */
 export const WIPING_KEY = "nook.wiping";
 
@@ -33,7 +33,7 @@ export const WIPED_LOCAL_KEYS = [
 ] as const;
 /** Per-user fetched values (src/lib/cache.ts); "nook.cache.site." is the same for anyone and stays. */
 export const CACHE_PREFIX = "nook.cache.";
-export const SITE_CACHE_PREFIX = "nook.cache.site.";
+const SITE_CACHE_PREFIX = "nook.cache.site.";
 /** sessionStorage keys of an unfinished sign-in */
 export const WIPED_SESSION_KEYS = ["nook.spotify.verifier"] as const;
 /** IndexedDB databases deleted on wipe ("nook-scenes" holds custom scenes). */

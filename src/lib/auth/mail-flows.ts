@@ -19,7 +19,7 @@ const limits = {
   signUp: { address: rateLimit(5, HOUR), ip: rateLimit(10, HOUR) },
 } as const;
 
-export type MailRoute = keyof typeof limits;
+type MailRoute = keyof typeof limits;
 
 /** True when this request may cost a mail. The address counts whether or not an account exists, so the answer reveals nothing. */
 export function mailAllowed(route: MailRoute, email: string, req: Request | undefined | null): boolean {

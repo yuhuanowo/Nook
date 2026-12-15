@@ -4,7 +4,6 @@ import { backdropCss, getGradient, isGradient } from "@/engines/scene/gradient/p
 import { getSpriteScene, isMinimal } from "@/engines/scene/sprite/scenes";
 import { useScenes } from "@/lib/scenes/store";
 import { customUuid, isCustomScene } from "@/lib/scenes/types";
-import { cn } from "@yuhuanowo/yunui";
 
 /** Any scene's preview as a CSS background (pixel art, a generated gradient, or 極簡's charcoal). */
 export function sceneThumbStyle(id: string): React.CSSProperties {
@@ -16,8 +15,4 @@ export function sceneThumbStyle(id: string): React.CSSProperties {
   }
   if (isGradient(id)) return { background: backdropCss(getGradient(id)) };
   return { backgroundImage: `url(${getSpriteScene(id).thumb})`, backgroundSize: "cover", backgroundPosition: "center", imageRendering: "pixelated" };
-}
-
-export function SceneThumb({ id, className }: { id: string; className?: string }) {
-  return <span className={cn("block", className)} style={sceneThumbStyle(id)} aria-hidden />;
 }

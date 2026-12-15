@@ -8,7 +8,7 @@
 
 export const GAP = 16;
 /** the cell size widgets were designed at (previews in the gallery use it) */
-export const CELL = 152;
+const CELL = 152;
 export const STEP = CELL + GAP;
 const TARGET = 176;
 const MIN_CELL = 148;
@@ -97,7 +97,7 @@ export function snap(left: number, top: number, size: Size, g: Grid): Cell {
   return clampCell({ c: g.cols - size.w - fromLeft, r: Math.round((top - g.y0) / st) }, size, g);
 }
 
-export interface Item<Id extends string> {
+interface Item<Id extends string> {
   id: Id;
   size: Size;
   /** where it wants to be; null = put it in the first free spot */

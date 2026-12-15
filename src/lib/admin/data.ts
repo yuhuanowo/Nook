@@ -15,7 +15,7 @@ import { MAX_TOTAL } from "@/lib/study/extract";
  */
 
 /** Days are counted in the site's time zone: NOOK_ADMIN_TZ (an IANA name), UTC when unset. */
-export const TZ = process.env.NOOK_ADMIN_TZ || "UTC";
+const TZ = process.env.NOOK_ADMIN_TZ || "UTC";
 const DAY = 86_400_000;
 
 /** "YYYY-MM-DD" for `ms` in TZ. */
@@ -103,7 +103,7 @@ export async function overview() {
 const SORTS = { created: "u.created_at", active: "last_active_ms", name: "lower(u.name)", email: "lower(u.email)", storage: "storage", ai: "ai_turns", rows: "synced_rows" } as const;
 export type UserSort = keyof typeof SORTS;
 
-export interface UserRow {
+interface UserRow {
   id: string;
   name: string;
   email: string;

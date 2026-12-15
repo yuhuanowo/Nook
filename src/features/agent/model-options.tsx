@@ -6,7 +6,7 @@ import { CapabilityIcon, ModelAvatar, getModelDeveloperId, getProviderName, type
  * maker, and shows what it can do (thinking, pictures). The words come from the caller (labels).
  */
 
-export interface ModelLike {
+interface ModelLike {
   id: string;
   label: string;
   provider?: string;
@@ -16,7 +16,7 @@ export interface ModelLike {
   images?: boolean;
 }
 
-export interface ModelOptionLabels {
+interface ModelOptionLabels {
   /** the group of the default model ("預設") */
   default: string;
   /** a maker we have no name for */

@@ -6,7 +6,7 @@ import { ensureAdmin } from "./admin-grant";
  * Scene packs for tests: the pictures are drawn in the browser and zipped here, so no art is committed.
  * Everything goes through the real admin API with a real admin session.
  */
-export const ADMIN = "admin@nook.test";
+const ADMIN = "admin@nook.test";
 
 export interface TestScene {
   id: string;
@@ -45,7 +45,7 @@ async function draw(page: Page, w: number, h: number, frames: number, hue: numbe
   return Buffer.from(b64, "base64");
 }
 
-export function manifestScene(s: TestScene, over: Record<string, unknown> = {}) {
+function manifestScene(s: TestScene, over: Record<string, unknown> = {}) {
   return {
     id: s.id,
     names: { "zh-TW": s.zh, en: s.en },

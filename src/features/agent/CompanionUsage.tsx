@@ -27,7 +27,7 @@ interface MyUsage {
 }
 
 // i18n: keep (the admin console reads these; it stays Chinese. The companion's own view uses the usage.kind.* keys)
-export const KIND_LABEL: Record<string, string> = { chat: "對話", job: "背景工作", fast: "快速工作", nudge: "主動提醒", ocr: "辨識講義", embed: "搜尋索引", check: "能力檢查" };
+const KIND_LABEL: Record<string, string> = { chat: "對話", job: "背景工作", fast: "快速工作", nudge: "主動提醒", ocr: "辨識講義", embed: "搜尋索引", check: "能力檢查" };
 /** YunUI's own token and cost formats (the same as a turn's stats); a price under a cent reads "< $0.01". */
 export const fmtTokens = formatTokenCount;
 export const fmtUsd = (n: number | null) => (n != null && n > 0 && n < 0.01 ? "< $0.01" : formatCostUsd(n, 2));

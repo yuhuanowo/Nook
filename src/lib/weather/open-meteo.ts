@@ -2,9 +2,6 @@ import { z } from "zod";
 import type { PrecipKind, WeatherSnapshot } from "../../engines/bridge/types";
 import { clamp01, wmoToInfo } from "./wmo";
 
-/** Open-Meteo data is CC BY 4.0 — show this wherever weather is displayed. */
-export const OPEN_METEO_ATTRIBUTION = "Weather data by Open-Meteo.com (CC BY 4.0) — https://open-meteo.com/";
-
 const num = z.number().nullish();
 
 const responseSchema = z.object({
@@ -25,7 +22,7 @@ const responseSchema = z.object({
   utc_offset_seconds: z.number().optional(),
 });
 
-export const OPEN_METEO_CURRENT = "weather_code,cloud_cover,precipitation,rain,showers,snowfall,wind_speed_10m,temperature_2m,is_day,relative_humidity_2m,visibility";
+const OPEN_METEO_CURRENT = "weather_code,cloud_cover,precipitation,rain,showers,snowfall,wind_speed_10m,temperature_2m,is_day,relative_humidity_2m,visibility";
 
 export function openMeteoUrl(lat: number, lon: number): string {
   return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` + `&current=${OPEN_METEO_CURRENT}&wind_speed_unit=ms&timezone=auto`;

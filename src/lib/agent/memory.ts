@@ -9,8 +9,8 @@ import { agentMemory, companionEpisodes, companionFollowups } from "@/lib/db/sch
  *   followups  things it said it would come back to
  */
 
-export const MEMORY_MAX_KEYS = 60;
-export const MEMORY_MAX_VALUE = 300;
+const MEMORY_MAX_KEYS = 60;
+const MEMORY_MAX_VALUE = 300;
 export type MemoryKind = "fact" | "preference" | "goal";
 export interface MemoryItem {
   key: string;

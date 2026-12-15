@@ -9,7 +9,7 @@ import { recordUsage } from "@/lib/agent/usage";
 
 const BATCH = 64;
 /** Asked-for size: 768 numbers is plenty for a student's notes and a quarter of the default to store and scan. */
-export const DIMS = 768;
+const DIMS = 768;
 const g = globalThis as { __nookEmbedDims?: boolean };
 
 /** Vectors for these texts, or null when there is no embedding model (or it failed). */

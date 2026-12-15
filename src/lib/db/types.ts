@@ -9,7 +9,7 @@
  * - `userId` is null while the user is signed out (local only).
  */
 
-export interface SyncMeta {
+interface SyncMeta {
   id: string;
   userId: string | null;
   createdAt: number;

@@ -65,7 +65,6 @@ export const LoginMount = login.Mount;
 export const PaletteMount = palette.Mount;
 export const ShortcutsMount = shortcuts.Mount;
 export const preloadSettings = settings.preload;
-export const preloadLogin = login.preload;
 export const preloadDialogs = () => {
   settings.preload();
   login.preload();

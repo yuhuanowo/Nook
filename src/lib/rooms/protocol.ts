@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Room codes: 6 chars, no look-alikes (0/O, 1/I/L). */
-export const CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
+const CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
 export const RoomCode = z.string().regex(new RegExp(`^[${CODE_ALPHABET}]{6}$`));
 
 export const Phase = z.enum(["focus", "short", "long"]);
@@ -10,8 +10,8 @@ export type Phase = z.infer<typeof Phase>;
 export const MemberState = z.enum(["focus", "break", "idle"]);
 export type MemberState = z.infer<typeof MemberState>;
 
-export const ClientId = z.string().regex(/^[a-zA-Z0-9_-]{8,40}$/);
-export const DisplayName = z.string().trim().min(1).max(24);
+const ClientId = z.string().regex(/^[a-zA-Z0-9_-]{8,40}$/);
+const DisplayName = z.string().trim().min(1).max(24);
 
 export interface RoomTimer {
   phase: Phase;

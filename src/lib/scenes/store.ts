@@ -12,7 +12,7 @@ import { setCustomNames } from "./registry";
 import { putMeta, runSync } from "./sync";
 import type { SceneEdit, SceneErrorCode, SceneMeta } from "./types";
 
-export type AddResult = { name: string; ok: true; id: string } | { name: string; ok: false; code: SceneErrorCode };
+type AddResult = { name: string; ok: true; id: string } | { name: string; ok: false; code: SceneErrorCode };
 
 interface State {
   /** the scenes that exist (deleted ones are not here) */

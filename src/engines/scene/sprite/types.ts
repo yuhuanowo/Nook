@@ -3,7 +3,7 @@
  * out horizontally). One manifest per scene in ./scenes/.
  */
 
-export type Blend = "source-over" | "soft-light" | "hard-light" | "multiply" | "screen";
+type Blend = "source-over" | "soft-light" | "hard-light" | "multiply" | "screen";
 
 export interface SpriteLayer {
   id: string;

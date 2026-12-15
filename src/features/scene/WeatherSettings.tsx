@@ -27,7 +27,7 @@ const hourLabel = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:00`;
 
 /** The place whose sky the scene follows. */
 /** How Nook knows where you are: the browser found you, you picked a city, or it guesses from your time zone. */
-export type PlaceHow = "gps" | "search" | "guess";
+type PlaceHow = "gps" | "search" | "guess";
 
 /** The place weather follows, with how it was found (an unnamed position shows "Your location" until its name arrives). */
 export function useWeatherPlaceInfo(): { name: string; how: PlaceHow } {

@@ -7,14 +7,14 @@ import { uuid } from "@/lib/uuid";
 import Dexie, { type Table } from "dexie";
 import type { Exam, FocusSession, MixPreset, Subject, SyncRecordMap, SyncTable, Task } from "./types";
 
-export interface OutboxEntry {
+interface OutboxEntry {
   id?: number;
   table: SyncTable;
   rowId: string;
   at: number;
 }
 
-export class NookDB extends Dexie {
+class NookDB extends Dexie {
   subjects!: Table<Subject, string>;
   tasks!: Table<Task, string>;
   exams!: Table<Exam, string>;
@@ -100,7 +100,7 @@ export const updateTask = (id: string, patch: Editable<Task>) => patchRow("tasks
 export const setTaskCompleted = (id: string, completed: boolean) => patchRow("tasks", id, { completedAt: completed ? Date.now() : null });
 
 /** Fractional-index order between two neighbours (either may be absent). */
-export function orderBetween(prev?: number, next?: number): number {
+function orderBetween(prev?: number, next?: number): number {
   if (prev == null && next == null) return 1;
   if (prev == null) return (next as number) - 1;
   if (next == null) return prev + 1;
@@ -133,11 +133,5 @@ export function createSession(input: Omit<FocusSession, keyof ReturnType<typeof 
 export const updateSession = (id: string, patch: Editable<FocusSession>) => patchRow("sessions", id, patch);
 
 /* ---------------- presets ---------------- */
-export function createPreset(input: { name: string; mix: Record<string, number>; sceneId?: string | null }) {
-  return insertRow("presets", { ...meta(), name: input.name, mix: input.mix, sceneId: input.sceneId ?? null });
-}
-export const updatePreset = (id: string, patch: Editable<MixPreset>) => patchRow("presets", id, patch);
 
 /* ---------------- outbox ---------------- */
-export const peekOutbox = (limit = 500) => getDb().outbox.orderBy("id").limit(limit).toArray();
-export const clearOutbox = (upToId: number) => getDb().outbox.where("id").belowOrEqual(upToId).delete();

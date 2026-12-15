@@ -50,7 +50,7 @@ type GrooveId = keyof typeof GROOVE_IDS;
 const lookahead = () => (typeof document !== "undefined" && document.hidden ? 2.5 : 0.5);
 const TICK_MS = 120;
 
-export function readStyleInput(mood: Mood) {
+function readStyleInput(mood: Mood) {
   const s = useBridge.getState();
   const rain = effectiveWeather(s).rain;
   const loc = s.location ?? defaultLocation();
@@ -59,7 +59,7 @@ export function readStyleInput(mood: Mood) {
   return { mood, rain, night };
 }
 
-export class GenerativeSource implements MusicSource {
+class GenerativeSource implements MusicSource {
   readonly id = "generative" as const;
   private track$ = new Emitter<Track | null>();
   private playing$ = new Emitter<boolean>();

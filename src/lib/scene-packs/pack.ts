@@ -38,7 +38,7 @@ export class PackError extends Error {
   }
 }
 
-export interface PackFile {
+interface PackFile {
   path: string;
   bytes: Uint8Array;
   mime: "image/png" | "image/webp";
@@ -46,15 +46,15 @@ export interface PackFile {
   width: number;
   height: number;
 }
-export interface ParsedScene {
+interface ParsedScene {
   def: SceneDef;
   files: PackFile[];
 }
-export interface ParsedPack {
+interface ParsedPack {
   name: string;
   scenes: ParsedScene[];
 }
-export interface PackOptions {
+interface PackOptions {
   /** ids a pack may not take (the built-in scenes) */
   reserved?: ReadonlySet<string>;
   /** the sounds a hotspot may play; omitted = not checked */

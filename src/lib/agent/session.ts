@@ -58,7 +58,7 @@ const MAX_LIVE = Number(process.env.NOOK_AGENT_MAX_LIVE || 6);
 const SESSION_USD = Number(process.env.NOOK_AGENT_SESSION_USD || 3);
 const N = "mcp__nook__";
 
-export type PermissionPref = "ask" | "auto" | "plan";
+type PermissionPref = "ask" | "auto" | "plan";
 
 export interface Owner {
   userId: string | null;
@@ -146,7 +146,7 @@ const g = globalThis as { __nookLive?: Map<string, LiveSession> };
 const live: Map<string, LiveSession> = (g.__nookLive ??= new Map());
 const keyOf = (o: Owner) => `${o.userId ?? "guest"}:${o.threadId}`;
 
-export class LiveSession {
+class LiveSession {
   /** whose key this session runs on (a switch between Nook's and the student's own starts a new process) */
   readonly credsId = creds().id;
   readonly key: string;

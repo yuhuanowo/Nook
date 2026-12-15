@@ -29,7 +29,7 @@ export interface SceneMeta {
 /** the fields a person can change after adding */
 export type SceneEdit = Partial<Pick<SceneMeta, "name" | "focusX" | "focusY" | "pixelated" | "dim">>;
 
-export const CUSTOM_PREFIX = "custom:";
+const CUSTOM_PREFIX = "custom:";
 export const isCustomScene = (id: string) => id.startsWith(CUSTOM_PREFIX);
 export const customSceneId = (uuid: string) => CUSTOM_PREFIX + uuid;
 export const customUuid = (sceneId: string) => sceneId.slice(CUSTOM_PREFIX.length);

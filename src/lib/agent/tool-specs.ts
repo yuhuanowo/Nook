@@ -21,7 +21,7 @@ const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
 export const SHARE_IDS = ["tasks", "exams", "sessions", "room"] as const;
 export type ShareId = (typeof SHARE_IDS)[number];
 
-export interface PageToolSpec {
+interface PageToolSpec {
   description: string;
   input: z.ZodRawShape;
   /** a read tool, only offered when the student shares this */

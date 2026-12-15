@@ -55,7 +55,7 @@ export interface BodyProps {
 }
 
 /** every widget has this option (added to its own) */
-export const LOOK_OPTION: WidgetOption = {
+const LOOK_OPTION: WidgetOption = {
   key: "look",
   label: (t) => t("options.look"),
   choices: [

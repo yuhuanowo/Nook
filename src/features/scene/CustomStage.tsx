@@ -17,7 +17,7 @@ const PALE = 0.6;
 const DARK_INK = "#22262e";
 
 /** how bright the picture looks once the person's own dimming is on it */
-export const effectiveBrightness = (m: Pick<SceneMeta, "brightness" | "dim">) => m.brightness * (1 - m.dim * MAX_DIM);
+const effectiveBrightness = (m: Pick<SceneMeta, "brightness" | "dim">) => m.brightness * (1 - m.dim * MAX_DIM);
 
 /** One of the person's own pictures or videos as the backdrop. Until its bytes are here, the default scene (or its thumbnail) stands in. */
 export function CustomStage({ sceneId, fallback }: { sceneId: string; fallback: ReactNode }) {

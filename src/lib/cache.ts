@@ -109,7 +109,7 @@ export function useCacheValue<T>(key: string | null): T | undefined {
   return entry?.value;
 }
 
-export interface CachedOptions {
+interface CachedOptions {
   /** don't refetch a copy younger than this (ms); default 0 = refetch on every mount */
   maxAge?: number;
   /** refetch this often while shown (ms) */
