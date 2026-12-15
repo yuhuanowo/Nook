@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRoom, pickDay } from "./helpers";
+import { openRoom, pickDay, still } from "./helpers";
 
 type Store = {
   boards: Record<string, { ids: string[] }>;
@@ -66,7 +66,7 @@ test.describe("every widget", () => {
     for (const size of ["s", "m", "l"]) {
       const items = ALL.filter((id) => (SIZES_OF[id] ?? ["s", "m", "l"]).includes(size)).map((id) => [id, size] as [string, string]);
       await put(page, items);
-      await page.waitForTimeout(900);
+      await still(page);
       for (const [id] of items) {
         const card = page.locator(`[data-widget=${id}]`).first();
         await expect(card, `${id} (${size})`).toHaveAttribute("data-size", size);
@@ -331,7 +331,7 @@ test.describe("every widget", () => {
     await page.locator(".nook-panel").getByRole("group", { name: "播放器樣式" }).getByRole("button", { name: "長條" }).click();
     await page.locator(".nook-panel").getByRole("button", { name: "播放" }).first().click();
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(900);
+    await still(page);
     const float = page.locator(".nook-float").first();
     await expect(float.getByRole("button", { name: "暫停", exact: true })).toBeVisible();
     const f = (await float.boundingBox())!;
@@ -373,7 +373,7 @@ test.describe("every widget", () => {
       ["todo", "m"],
     ]);
     await page.evaluate(() => (document.documentElement.dataset.idle = "true"));
-    await page.waitForTimeout(900);
+    await still(page);
     for (const id of ["task", "exam", "todo"]) {
       const card = page.locator(`[data-widget=${id}]`);
       await expect(card).toBeVisible();
@@ -395,10 +395,10 @@ test("opening a panel hides only the widgets it actually covers", async ({ page 
     ["weather", "m"],
     ["music", "m"],
   ]);
-  await page.waitForTimeout(800);
+  await still(page);
   await page.getByRole("button", { name: "音樂" }).first().click();
   await expect(page.locator("#nook-panel")).toBeVisible();
-  await page.waitForTimeout(700);
+  await still(page);
   const res = await page.evaluate(() => {
     const p = document.querySelector("#nook-panel")!.getBoundingClientRect();
     return [...document.querySelectorAll<HTMLElement>(".nook-widget")].map((w) => {

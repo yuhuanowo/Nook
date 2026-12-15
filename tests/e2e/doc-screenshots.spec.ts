@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ensureAdmin } from "./admin-grant";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 
 /*
  * The screenshots in README.md and docs/: run `NOOK_DOC_SHOTS=docs/images pnpm exec playwright test doc-screenshots`
@@ -16,7 +16,7 @@ const ui = async (page: Page, call: (ui: Ui) => void) => {
   await page.evaluate(`(${call.toString()})(window.__nook.ui)`);
 };
 const shot = async (page: Page, name: string) => {
-  await page.waitForTimeout(900); // let panels finish sliding in and pictures fade up
+  await settled(page); // panels finished sliding in, pictures faded up
   await page.screenshot({ path: `${OUT}/${name}.png` });
 };
 const room = async (page: Page) => {

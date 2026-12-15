@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 
 const bottoms = (page: import("@playwright/test").Page) =>
   page.evaluate(() =>
@@ -21,12 +21,12 @@ test.describe("clock", () => {
           message: `${font} — ${await page.evaluate(() => `strip ${getComputedStyle(document.querySelector(".nook-clock-strip")!).transform} style ${JSON.parse(localStorage.getItem("nook-room") || "{}").state?.clockStyle} vw ${innerWidth} stage ${getComputedStyle(document.querySelector(".nook-stage")!).translate} panel ${document.documentElement.dataset.panel} player ${document.documentElement.dataset.player}`)}`,
         })
         .toBe(6);
-      await page.waitForTimeout(300);
+      await settled(page);
       const b = await bottoms(page);
       expect(new Set(b).size, `${font} digits misaligned: ${b}`).toBe(1);
     }
     await page.keyboard.press("2");
-    await page.waitForTimeout(800);
+    await settled(page);
     const t = await bottoms(page);
     expect(new Set(t).size, `timer digits misaligned: ${t}`).toBe(1);
   });
@@ -34,7 +34,7 @@ test.describe("clock", () => {
   test("idle: seconds become a quiet '- -' level with the colon", async ({ page }) => {
     await openRoom(page);
     await page.evaluate(() => (document.documentElement.dataset.idle = "true"));
-    await page.waitForTimeout(1400);
+    await settled(page);
     const m = await page.evaluate(() => {
       const face = [...document.querySelectorAll(".nook-stage [role=timer]")].find((e) => {
         const r = e.getBoundingClientRect();
@@ -63,7 +63,7 @@ test.describe("clock", () => {
     await page.keyboard.press(" ");
     await page.keyboard.press("1");
     await page.evaluate(() => (document.documentElement.dataset.idle = "true"));
-    await page.waitForTimeout(900);
+    await settled(page);
     const boxes = await page.evaluate(() =>
       [...document.querySelectorAll(".nook-home .on-scene p, .nook-home .on-scene li")]
         .filter((e) => Number(getComputedStyle(e).opacity) > 0.05 && e.getBoundingClientRect().height > 0)
@@ -86,7 +86,7 @@ test.describe("clock", () => {
     const op = () => page.locator(".nook-dateline:not(#boot-paint *)").evaluate((e) => Number(getComputedStyle(e).opacity));
     expect(await op()).toBeGreaterThan(0.5);
     await page.evaluate(() => (document.documentElement.dataset.idle = "true"));
-    await page.waitForTimeout(900);
+    await settled(page);
     expect(await op()).toBe(1);
   });
 
@@ -94,7 +94,7 @@ test.describe("clock", () => {
     await openRoom(page);
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press("ArrowRight");
-      await page.waitForTimeout(900);
+      await settled(page);
       const visible = await page.evaluate(
         () =>
           [...document.querySelectorAll(".nook-stage [role=timer], .nook-stage svg[role=img]")].filter((e) => {
@@ -117,18 +117,18 @@ test("the accent you pick colours the clock over a scene; 跟著場景的光 use
       .evaluate((e) => getComputedStyle(e).getPropertyValue("color"));
   const set = (p: object) => page.evaluate((p) => (window as unknown as W).__nook.prefs.getState().set(p), p);
   await set({ accent: "blue", sceneAccent: false });
-  await page.waitForTimeout(2000);
+  await settled(page);
   const blue = await hours();
   await set({ accent: "green", sceneAccent: false });
-  await page.waitForTimeout(2000);
+  await settled(page);
   const green = await hours();
   expect(green).not.toBe(blue);
   await set({ sceneAccent: true });
-  await page.waitForTimeout(2000);
+  await settled(page);
   const scene = await hours();
   expect(scene).not.toBe(green);
   // the same light whatever the accent
   await set({ accent: "blue" });
-  await page.waitForTimeout(2000);
+  await settled(page);
   expect(await hours()).toBe(scene);
 });

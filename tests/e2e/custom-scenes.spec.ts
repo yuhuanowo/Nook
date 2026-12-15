@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, settled } from "./helpers";
 
 /**
  * The person's own scenes: add (choose / drop / paste), edit, delete; kept on the device when signed
@@ -72,7 +72,7 @@ const openScenes = async (page: Page) => {
   await page.waitForFunction(() => !!(window as unknown as { __nook?: unknown }).__nook);
   await page.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { openPanel: (p: string) => void } } } }).__nook.ui.getState().openPanel("scenes"));
   await expect(page.getByRole("heading", { name: /^(我的場景|Your scenes)$/ })).toBeVisible();
-  await page.waitForTimeout(600);
+  await settled(page);
 };
 const input = (page: Page) => page.locator("section[aria-labelledby=mine-title] input[type=file]");
 const add = async (page: Page, name: string, buffer: Buffer, mimeType = "image/png") => input(page).setInputFiles({ name, mimeType, buffer });
@@ -119,7 +119,7 @@ test("signed out: add, it stays after a reload, edit it, delete it", async ({ pa
   await page.getByRole("slider", { name: "壓暗" }).press("End");
   await shot(page, "03-editor-zh");
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(700);
+  await settled(page);
   await page.reload();
   await ready(page);
   await openScenes(page);
@@ -173,7 +173,7 @@ test("a pale picture keeps the clock readable", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-ink", "dark");
   await page.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { openPanel: (p: string | null) => void } } } }).__nook.ui.getState().openPanel(null as never));
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(2200);
+  await settled(page);
   await shot(page, "05-backdrop-pale-zh");
   // contrast of the clock's colour against what is behind it
   const ratio = await page.evaluate(async () => {
@@ -214,7 +214,7 @@ test("a dark picture as the backdrop keeps white type", async ({ page }) => {
   await add(page, "night.png", await draw(page, "dark"));
   await expect(page.locator("html")).not.toHaveAttribute("data-ink", "dark");
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(2200);
+  await settled(page);
   await shot(page, "06-backdrop-dark-zh");
 });
 
@@ -293,16 +293,16 @@ test("three scenes, edit popover and an English room (screenshots)", async ({ br
     ["paper.png", "pale"],
   ] as const) {
     await add(page, n, await draw(page, k));
-    await page.waitForTimeout(500);
+    await settled(page);
   }
-  await page.waitForTimeout(1500);
+  await settled(page);
   await shot(page, "02-three-en");
   await page.getByRole("button", { name: "Edit “night sky”" }).click();
-  await page.waitForTimeout(500);
+  await settled(page);
   await shot(page, "03-editor-en");
   await page.keyboard.press("Escape");
   await add(page, "huge.mp4", Buffer.alloc(31 * 1024 * 1024, 1), "video/mp4");
-  await page.waitForTimeout(500);
+  await settled(page);
   await shot(page, "09-error-en");
   await ctx.close();
 });
@@ -320,12 +320,12 @@ test.describe("phone @phone", () => {
     const box = await page.getByLabel("名稱").boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(390);
-    await page.waitForTimeout(700);
+    await settled(page);
     await shot(page, "03-editor-phone-zh");
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(500);
+    await settled(page);
     await page.getByRole("button", { name: /^場景/ }).click();
-    await page.waitForTimeout(800);
+    await settled(page);
     await shot(page, "07-backdrop-phone-zh");
   });
 });

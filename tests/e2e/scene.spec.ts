@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 import { adminPage, buildPack, importPack, removeScenes } from "./scene-pack-kit";
 
 test.describe("scene", () => {
@@ -92,7 +92,7 @@ test.describe("scene", () => {
 async function dusk(page: import("@playwright/test").Page, name: string) {
   await openRoom(page);
   await expect(page.locator("canvas[role=img]").first()).toHaveAttribute("aria-label", `場景：${name}`, { timeout: 15_000 });
-  await page.waitForTimeout(1500);
+  await settled(page);
   const sample = () =>
     page.evaluate(() => {
       const c = document.querySelector("canvas")!;
@@ -110,7 +110,7 @@ async function dusk(page: import("@playwright/test").Page, name: string) {
   await page.keyboard.press("Escape");
   const steps: { bright: number; ink: string }[] = [];
   for (let i = 0; i < 8; i++) {
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(500); // time under test: the scene darkens gradually, sampled every half second
     steps.push(await sample());
   }
   // it darkens over several samples (no single jump does most of the change)

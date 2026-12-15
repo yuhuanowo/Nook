@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRoom, pickDay } from "./helpers";
+import { openRoom, pickDay, settled } from "./helpers";
 
 test.describe("tool panels", () => {
   test("each key opens its panel, one at a time, with a title", async ({ page }) => {
@@ -25,7 +25,7 @@ test.describe("tool panels", () => {
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole("heading", { name: "讀書夥伴" })).toBeVisible();
     await expect(page.locator(".nook-panel")).toHaveCount(0);
-    await page.waitForTimeout(400);
+    await settled(page);
     const box = (await sheet.boundingBox())!;
     const dock = (await page.getByRole("toolbar", { name: "工具" }).boundingBox())!;
     expect(box.x).toBeLessThan(60);
@@ -38,10 +38,10 @@ test.describe("tool panels", () => {
   test("the card's bottom edge stays put when switching; the clock stays beside widgets, steps aside without them", async ({ page }) => {
     await openRoom(page);
     await page.keyboard.press("t");
-    await page.waitForTimeout(600);
+    await settled(page);
     const b1 = await page.locator(".nook-panel").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
     await page.keyboard.press("g");
-    await page.waitForTimeout(600);
+    await settled(page);
     const b2 = await page.locator(".nook-panel").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
     expect(b2).toBe(b1);
     // 時鐘 has widgets: the clock clears the panel with a smaller step (and shrinks), so it doesn't land on them
@@ -50,7 +50,7 @@ test.describe("tool panels", () => {
     expect(withWidgets).toBeGreaterThan(0);
     // 氛圍 has none: its corner time takes the full step aside
     await page.keyboard.press("3");
-    await page.waitForTimeout(600);
+    await settled(page);
     expect(await shift()).toBeGreaterThan(withWidgets);
   });
 
@@ -125,7 +125,7 @@ test.describe("tool panels", () => {
         return [b.left + b.width / 2, b.top + b.height / 2];
       });
       frames.push(r);
-      await page.waitForTimeout(30);
+      await settled(page);
     }
     // the dialog's centre stays near the viewport centre for the whole entrance
     for (const [x, y] of frames) {

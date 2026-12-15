@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 
 /** Every button in the room's floating bars must be the topmost thing at its own centre (nothing lies over it). */
 async function coveredButtons(page: Page) {
@@ -62,7 +62,7 @@ test("@tablet 768×1024: with a panel open the clock keeps its size and nothing 
   const before = await face();
   for (const key of ["t", "g", "m"]) {
     await page.keyboard.press(key);
-    await page.waitForTimeout(800);
+    await settled(page);
     const panel = (await page.locator(".nook-panel").boundingBox())!;
     const now = await face();
     expect(now.hits, `panel ${key}`).toEqual([]);
@@ -74,6 +74,6 @@ test("@tablet 768×1024: with a panel open the clock keeps its size and nothing 
     await expect(page.locator(".nook-widget").first()).toHaveCSS("opacity", "0");
   }
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(700);
+  await settled(page);
   await expect(page.locator(".nook-widget").first()).not.toHaveCSS("opacity", "0");
 });

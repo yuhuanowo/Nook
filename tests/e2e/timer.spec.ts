@@ -78,7 +78,7 @@ test.describe("timer", () => {
     await page.keyboard.press("2");
     const bar = page.getByRole("toolbar", { name: "計時" });
     await bar.getByRole("button", { name: "開始" }).click();
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(1200); // time under test: the timer has to run for a while before it can be paused
     await bar.getByRole("button", { name: "暫停" }).click();
     const paused = await timer(page);
     expect(paused.status).toBe("paused");

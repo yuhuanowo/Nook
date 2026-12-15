@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, settled } from "./helpers";
 
 type W = { __nook: { ui: { getState: () => { setSettings: (v: boolean, t: string) => void } }; widgets: { getState: () => { add: (p: string, i: string, s?: string) => string } } } };
 
@@ -56,7 +56,7 @@ test.describe("Google Calendar: your own calendars", () => {
     await page.evaluate(() => (window as unknown as W).__nook.ui.getState().setSettings(true, "account"));
     const d = page.getByRole("dialog");
     await expect(d.getByText("現在寫在 Nook 之前幫你建的「窩 Nook」行事曆")).toBeVisible();
-    await page.waitForTimeout(500);
+    await settled(page);
     if (process.env.SHOT) await d.getByText("寫入到").locator("xpath=ancestor::div[contains(@class,'border-b')][1]").screenshot({ path: process.env.SHOT });
     // only writable calendars to write into
     await d.getByRole("combobox", { name: "Nook 寫入的行事曆" }).click();

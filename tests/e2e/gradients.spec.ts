@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 
 /** Generated backdrops (gradient:<id>): drawn live, readable behind the clock, still when asked. */
 type N = { __nook: { bridge: { getState: () => { setScene: (id: string) => void; setScenePrefs: (p: object) => void; sceneId: string } } } };
@@ -17,7 +17,7 @@ test("every generated backdrop draws, and tells the room how bright it is", asyn
     const bright = await page.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue("--scene-bright")));
     expect(bright).toBeGreaterThan(0);
     expect(bright).toBeLessThanOrEqual(1);
-    await page.waitForTimeout(700);
+    await settled(page);
     if (OUT) await page.screenshot({ path: `${OUT}/gradient-${id}.png` });
   }
 });
@@ -38,10 +38,10 @@ test("the scene panel lists them, 隨機 changes the scene, and 會動 off keeps
   // motion off: two frames a moment apart are the same picture
   await setScene(page, "gradient:thermal");
   await page.evaluate(() => (window as unknown as N).__nook.bridge.getState().setScenePrefs({ sceneMotion: false }));
-  await page.waitForTimeout(800);
+  await settled(page);
   const grab = () => page.evaluate(() => (document.querySelector("[aria-label='場景：熱感'] canvas") as HTMLCanvasElement).toDataURL().length);
   const a = await grab();
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(600); // time under test: a moment later a still scene must not have changed
   expect(await grab()).toBe(a);
 });
 
@@ -63,7 +63,7 @@ test("StandBy on a pale backdrop by day (dark type) and at night (no red screen)
   await setScene(page, "gradient:cotton");
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.ink)).toBe("dark");
   await page.evaluate(() => (document.documentElement.dataset.idle = "true"));
-  await page.waitForTimeout(1200);
+  await settled(page);
   if (OUT) await page.screenshot({ path: `${OUT}/gradient-cotton-day-idle.png` });
 
   await page.clock.setFixedTime(new Date("2026-12-12T23:30:00+08:00"));
@@ -74,7 +74,7 @@ test("StandBy on a pale backdrop by day (dark type) and at night (no red screen)
   // the night red screen was removed: nothing tints the room at night
   expect(await page.evaluate(() => document.documentElement.dataset.night ?? null)).toBeNull();
   await expect(page.locator(".nook-night, .nook-night-grey")).toHaveCount(0);
-  await page.waitForTimeout(1200);
+  await settled(page);
   if (OUT) await page.screenshot({ path: `${OUT}/gradient-cotton-night-idle.png` });
 });
 
@@ -82,6 +82,6 @@ test("a generated backdrop on a phone @phone", async ({ page }) => {
   await openRoom(page);
   await setScene(page, "gradient:aurora");
   await expect(page.getByRole("img", { name: "場景：極光" }).locator("canvas")).toHaveCSS("opacity", "1");
-  await page.waitForTimeout(700);
+  await settled(page);
   if (OUT) await page.screenshot({ path: `${OUT}/gradient-phone.png` });
 });

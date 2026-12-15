@@ -1,7 +1,7 @@
 import { ensureAdmin } from "./admin-grant";
 import { expect, test, type Page } from "@playwright/test";
 import type { Server } from "node:http";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, settled } from "./helpers";
 import { lastUserText, startScriptedModel } from "./scripted-model";
 
 /*
@@ -182,6 +182,6 @@ test("only admins reach the companion admin; an admin opens and closes a model",
     .first()
     .click();
   await expect(page.getByText("讀書夥伴用量")).toBeVisible();
-  await page.waitForTimeout(1200);
+  await settled(page);
   if (SHOT) await page.screenshot({ path: `${SHOT}/admin-usage.png` });
 });

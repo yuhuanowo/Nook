@@ -26,13 +26,13 @@ test.describe("generated music", () => {
     const samples = new Set<string>();
     for (let i = 0; i < 8; i++) {
       samples.add(await bars(page));
-      await page.waitForTimeout(150);
+      await page.waitForTimeout(150); // time under test: the bars move from frame to frame
     }
     expect(samples.size).toBeGreaterThan(2);
 
     // one song keeps its name (it used to change with every chord progression)
     const first = await title(page);
-    await page.waitForTimeout(12_000);
+    await page.waitForTimeout(12_000); // time under test: the name must survive a stretch of the song
     expect(await title(page)).toBe(first);
 
     // next lands on the next downbeat with a new song
@@ -53,9 +53,20 @@ test.describe("generated music", () => {
 
     // pause: the bars come to rest
     await float(page).getByRole("button", { name: "暫停" }).click();
-    await page.waitForTimeout(600);
-    const resting = await bars(page);
-    await page.waitForTimeout(400);
+    let last = await bars(page);
+    await expect
+      .poll(
+        async () => {
+          const now = await bars(page);
+          const same = now === last;
+          last = now;
+          return same;
+        },
+        { intervals: [150] },
+      )
+      .toBe(true);
+    const resting = last;
+    await page.waitForTimeout(400); // time under test: once at rest they stay at rest
     expect(await bars(page)).toBe(resting);
 
     // close: the player goes and the music stays paused

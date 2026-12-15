@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 
 test.describe("the room is an app", () => {
   test("right-click anywhere opens Nook's menu (a widget opens its own); it never flashes in a corner", async ({ page }) => {
     await openRoom(page);
-    await page.waitForTimeout(600);
+    await settled(page);
     await page.evaluate(() => {
       const w = window as unknown as { __pos: string[] };
       w.__pos = [];
@@ -22,13 +22,13 @@ test.describe("the room is an app", () => {
     await expect(page.locator(".nook-roommenu")).toBeVisible();
     await page.getByRole("menuitemradio", { name: /主畫面/ }).click();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("nook-room")!).state.mode)).toBe("desk");
-    await page.waitForTimeout(400);
+    await settled(page);
     const w = (await page.locator("[data-widget]").first().boundingBox())!;
     await page.mouse.click(w.x + 50, w.y + 50, { button: "right" });
     await expect(page.getByRole("menuitem", { name: "大小" })).toBeVisible();
     await expect(page.locator(".nook-roommenu")).toHaveCount(0);
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(400);
+    await settled(page);
     const pos = await page.evaluate(() => (window as unknown as { __pos: string[] }).__pos);
     expect(pos.filter((p) => Number(p.split(",")[0]) < 100 && Number(p.split(",")[1]) < 100)).toEqual([]);
   });

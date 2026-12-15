@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { ensureAdmin } from "./admin-grant";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 
 /*
  * /admin: only admins (NOOK_ADMIN_EMAILS has ADMIN below in the dev server's env) get in;
@@ -38,7 +38,7 @@ async function section(page: Page, key: string, heading: string) {
   await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible({ timeout: 20_000 });
   // the section's data, not its skeleton
   await expect(page.locator("main [aria-busy=true]")).toHaveCount(0, { timeout: 20_000 });
-  await page.waitForTimeout(400);
+  await settled(page);
 }
 
 /** Every card / table inside the section fits its box: no horizontal overflow, no clipped text. */
@@ -61,7 +61,7 @@ async function drawerSettled(page: Page) {
       return !!b && b.x >= 0 && b.x + b.width <= vw + 0.5;
     })
     .toBe(true);
-  await page.waitForTimeout(300);
+  await settled(page);
 }
 
 test.describe("admin", () => {
@@ -236,7 +236,7 @@ test.describe("admin", () => {
         .or(page.getByRole("button", { name: "使用者" }))
         .first(),
     ).toBeVisible();
-    await page.waitForTimeout(500); // the drawer slides in
+    await settled(page); // the drawer slides in
     if (OUT) await page.screenshot({ path: `${OUT}/phone-menu.png` });
   });
 });

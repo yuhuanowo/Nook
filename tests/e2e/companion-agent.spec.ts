@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createServer, type Server } from "node:http";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, settled } from "./helpers";
 import { lastToolResult, lastUserText, startScriptedModel } from "./scripted-model";
 
 /*
@@ -173,7 +173,7 @@ test("the panel keeps the height you drag it to", async ({ page }) => {
   await ready(page);
   await page.evaluate(() => (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({ panelH: null }));
   const sheet = await openSheet(page);
-  await page.waitForTimeout(400);
+  await settled(page);
   const h0 = (await sheet.boundingBox())!.height;
   const edge = (await sheet.getByRole("separator", { name: "拖曳調整高度" }).boundingBox())!;
   await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
@@ -185,7 +185,7 @@ test("the panel keeps the height you drag it to", async ({ page }) => {
   await page.reload();
   await openRoom(page);
   await openSheet(page);
-  await page.waitForTimeout(400);
+  await settled(page);
   expect(Math.abs((await page.locator("#nook-companion").boundingBox())!.height - h1)).toBeLessThan(4);
 });
 

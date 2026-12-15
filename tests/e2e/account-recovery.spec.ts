@@ -4,7 +4,7 @@ import { join } from "node:path";
 import JSZip from "jszip";
 import postgres from "postgres";
 import { ensureAdmin } from "./admin-grant";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 import { linkTo, startMailSink, type Captured } from "./mail-sink";
 
 /*
@@ -118,7 +118,7 @@ test.describe("password recovery", () => {
     await d.getByLabel("信箱").fill("nobody-" + email);
     await d.getByRole("button", { name: "寄送連結" }).click();
     const said = await d.getByRole("status").innerText();
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(1200); // time under test: no mail may turn up for an address without an account
     expect(mails.length, "no mail for an address without an account").toBe(before);
 
     await d.getByRole("button", { name: "回到登入" }).first().click();
@@ -198,7 +198,7 @@ test.describe("password recovery", () => {
     await page.getByRole("searchbox").or(page.getByLabel("找使用者")).first().fill(victim);
     await page.locator(`[data-user="${victim}"]`).click();
     await expect(page.locator(`[data-user-detail="${victim}"]`)).toBeVisible();
-    await page.waitForTimeout(500);
+    await settled(page);
     if (OUT) await page.screenshot({ path: `${OUT}/desktop-admin-drawer.png` });
     await page.getByRole("button", { name: "產生連結" }).click();
     const box = page.getByRole("dialog").last();
@@ -340,15 +340,15 @@ test("screenshots: login with the link, reset page, account rows, admin drawer (
   const p = await phone(browser);
   await openRoom(p);
   await p.getByRole("button", { name: /登入，跨裝置同步/ }).click();
-  await p.waitForTimeout(500);
+  await settled(p);
   await p.screenshot({ path: `${OUT}/phone-login.png` });
   await p.getByRole("dialog").getByRole("button", { name: "忘記密碼？" }).click();
-  await p.waitForTimeout(300);
+  await settled(p);
   await p.screenshot({ path: `${OUT}/phone-forgot.png` });
   const d = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "zh-TW" })).newPage();
   await openRoom(d);
   await d.getByRole("button", { name: /登入，跨裝置同步/ }).click();
-  await d.waitForTimeout(500);
+  await settled(d);
   await d.screenshot({ path: `${OUT}/desktop-login.png` });
 
   const email = fresh("shot");
@@ -373,14 +373,14 @@ test("screenshots: login with the link, reset page, account rows, admin drawer (
   await openRoom(p);
   await openAccount(p);
   await p.getByRole("dialog").getByText("電子郵件", { exact: true }).scrollIntoViewIfNeeded();
-  await p.waitForTimeout(400);
+  await settled(p);
   await p.screenshot({ path: `${OUT}/phone-account-rows.png` });
   await p.getByRole("dialog").getByText("你的資料").scrollIntoViewIfNeeded();
-  await p.waitForTimeout(300);
+  await settled(p);
   await p.screenshot({ path: `${OUT}/phone-export-row.png` });
   await p.getByRole("dialog").getByRole("button", { name: "變更", exact: true }).scrollIntoViewIfNeeded();
   await p.getByRole("dialog").getByRole("button", { name: "變更", exact: true }).click();
-  await p.waitForTimeout(400);
+  await settled(p);
   await p.screenshot({ path: `${OUT}/phone-change-password.png` });
 
   // admin drawer on the phone
@@ -393,10 +393,10 @@ test("screenshots: login with the link, reset page, account rows, admin drawer (
   await a.getByRole("searchbox").or(a.getByLabel("找使用者")).first().fill(email);
   await a.locator(`[data-user="${email}"]`).click();
   await expect(a.locator(`[data-user-detail="${email}"]`)).toBeVisible();
-  await a.waitForTimeout(600);
+  await settled(a);
   await a.getByRole("button", { name: "產生連結" }).scrollIntoViewIfNeeded();
   await a.screenshot({ path: `${OUT}/phone-admin-drawer.png` });
   await a.getByRole("button", { name: "產生連結" }).click();
-  await a.waitForTimeout(500);
+  await settled(a);
   await a.screenshot({ path: `${OUT}/phone-admin-link.png` });
 });

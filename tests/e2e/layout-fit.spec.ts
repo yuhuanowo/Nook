@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, still } from "./helpers";
 
 /**
  * The clock and the widgets beside it share the screen at every window size: the widgets never
@@ -26,13 +26,13 @@ for (const [w, h] of [
   test(`clock and widgets share ${w}×${h}, with and without a panel`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await openRoom(page);
-    await page.waitForTimeout(1500);
+    await still(page);
     await expect(page.locator(".nook-widget-hidden")).toHaveCount(0);
     const plain = await clockBox(page);
     expect(plain.widgets).toBeGreaterThan(0);
     expect(plain.hit).toBe(false);
     await page.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { openPanel: (p: string) => void } } } }).__nook.ui.getState().openPanel("music"));
-    await page.waitForTimeout(900);
+    await still(page);
     expect((await clockBox(page)).hit).toBe(false);
   });
 
@@ -44,6 +44,6 @@ test("a phone's clock page: the doesn't-fit bar can be put away, and stays away 
   await expect(bar).toHaveCount(0);
   await page.reload();
   await openRoom(page);
-  await page.waitForTimeout(800);
+  await still(page);
   await expect(bar).toHaveCount(0);
 });
