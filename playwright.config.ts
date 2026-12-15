@@ -44,10 +44,11 @@ export default defineConfig({
   retries: CI ? 1 : 0,
   reporter: CI ? [["github"], ["list"], ["html", { open: "never" }]] : [["list"]],
   // the room guesses its language from the browser: the suites speak Chinese unless a test switches (i18n-en.spec.ts)
-  use: { baseURL: BASE, locale: "zh-TW", trace: "retain-on-failure", screenshot: "only-on-failure" },
+  // and they live in Taipei time, whatever the machine's zone (CI runs in UTC); other zones are unit-tested (derive.test.ts)
+  use: { baseURL: BASE, locale: "zh-TW", timezoneId: "Asia/Taipei", trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 }, launchOptions }, grepInvert: /@phone/ },
-    { name: "phone", use: { ...devices["iPhone 13"], locale: "zh-TW", browserName: "chromium", launchOptions }, grep: /@phone/ },
+    { name: "phone", use: { ...devices["iPhone 13"], locale: "zh-TW", timezoneId: "Asia/Taipei", browserName: "chromium", launchOptions }, grep: /@phone/ },
   ],
   // the dev server, here and on CI (PW_SERVER can point elsewhere)
   webServer: { command: process.env.PW_SERVER ?? "pnpm dev", url: BASE, reuseExistingServer: !CI, timeout: 180_000 },

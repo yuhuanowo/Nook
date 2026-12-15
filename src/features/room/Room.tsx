@@ -91,7 +91,18 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
   }, [accountName]);
   useEffect(() => void useSessionUser.getState().refresh(), []);
   // the HTML-only first paint (BootPaint) has done its job; its CSS fades it out over this room's entrance
-  useEffect(() => void document.getElementById("boot-paint")?.setAttribute("data-done", ""), []);
+  // the HTML-only first paint fades out (CSS) and then goes: a see-through copy of the clock and date left in the
+  // page would still be found by queries and assistive tech
+  useEffect(() => {
+    const boot = document.getElementById("boot-paint");
+    if (!boot) return;
+    boot.setAttribute("data-done", "");
+    // emptied, not removed: the container is React's (removing it breaks the next render), its inner HTML is not
+    const gone = () => boot.replaceChildren();
+    boot.addEventListener("animationend", gone, { once: true });
+    const t = window.setTimeout(gone, 1500); // reduced motion: no animation, no animationend
+    return () => window.clearTimeout(t);
+  }, []);
   // the opening entrance is over: later widget mounts (page switches) skip its wait
   useEffect(() => {
     const id = window.setTimeout(() => (document.documentElement.dataset.booted = "true"), 1200);
