@@ -190,7 +190,7 @@ test.describe("admin", () => {
     await expect(page.locator('[data-audit="settings.update"]').first()).toBeVisible();
   });
 
-  test("email sign-up has its own switch: off, the form offers only sign-in and the server refuses a new account", async ({ browser }) => {
+  test("email sign-up has its own switch: off, the form offers only sign-in and the server refuses a new account", { tag: "@smoke" }, async ({ browser }) => {
     const page = await adminPage(browser);
     await section(page, "settings", "網站設定");
     const sw = page.getByRole("switch", { name: "用 Email 註冊" });
