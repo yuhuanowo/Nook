@@ -22,7 +22,7 @@ import { useSharedMix } from "@/features/mixer/useSharedMix";
 import { useSessionRecorder } from "@/features/stats/recorder";
 import { formatMs, useRemainingMs, useTimer, useTimerTicker } from "@/features/timer/store";
 import { useSessionUser } from "@/lib/auth/session-client";
-import { useSync } from "@/lib/db/sync-client";
+import { useSync, useSyncStatus } from "@/lib/db/sync-client";
 import { useWeatherSync } from "@/lib/weather/useWeatherSync";
 import { Celebrate } from "./Celebrate";
 import { SpotifyFloat } from "@/features/music/SpotifyFloat";
@@ -68,6 +68,7 @@ if (typeof window !== "undefined" && (process.env.NODE_ENV !== "production" || p
       bridge: b.useBridge,
       companion: { raise: o.raise, chat: c.useChat },
       timer: t.useTimer,
+      sync: useSyncStatus,
     };
   });
 }
