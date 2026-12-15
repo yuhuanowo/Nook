@@ -134,6 +134,7 @@ function create() {
         }
         if (p === "/sign-up/email") {
           if (!s.registrationOpen) return refuse(ctx.request, "auth.registrationClosed", "REGISTRATION_CLOSED");
+          if (!s.emailSignUp) return refuse(ctx.request, "auth.emailSignUpClosed", "EMAIL_SIGN_UP_CLOSED");
           // an admin address is claimed through a verified provider (or scripts/grant-admin.mjs), never by typing it into a form;
           // where mail works the form is open to it too, but it grants nothing until the address is confirmed (emailVerification above)
           if (!mail && isListedEmail(addr)) return refuse(ctx.request, "auth.adminEmailReserved", "ADMIN_EMAIL_RESERVED");

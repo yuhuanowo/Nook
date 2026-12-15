@@ -2631,7 +2631,8 @@
       "registrationClosed": "目前不開放註冊。",
       "emailLoginClosed": "目前不開放用 Email 登入。",
       "adminEmailReserved": "這個 Email 地址已保留，請改用 Google、GitHub 或學校帳號登入。",
-      "banned": "這個帳號已被停用。如果覺得是誤會，請聯絡網站管理者。"
+      "banned": "這個帳號已被停用。如果覺得是誤會，請聯絡網站管理者。",
+      "emailSignUpClosed": "目前不開放用 Email 註冊新帳號，可以用下面其他方式。"
     },
     "account": {
       "exportBusy": "已經有一個匯出正在進行，請稍後再試。",
@@ -4158,6 +4159,7 @@
       "settingNames": {
         "registrationOpen": "開放註冊",
         "emailLogin": "Email 登入",
+        "emailSignUp": "用 Email 註冊",
         "announcement": "公告",
         "maintenance": "維護通知",
         "defaultSceneId": "預設場景",
@@ -4191,14 +4193,16 @@
       },
       "emailSignIn": {
         "title": "Email 登入",
-        "desc": "用 Email 和密碼登入、註冊。關掉後只剩 Google、GitHub 等。",
+        "desc": "用 Email 和密碼登入。關掉後只剩 Google、GitHub 等，也不能用 Email 註冊。",
         "label": "Email 登入"
       },
       "toasts": {
         "signUpsOn": "已開放註冊",
         "signUpsOff": "已關閉註冊",
         "emailOn": "已開啟 Email 登入",
-        "emailOff": "已關閉 Email 登入"
+        "emailOff": "已關閉 Email 登入",
+        "emailSignUpOn": "已開放用 Email 註冊",
+        "emailSignUpOff": "已關閉用 Email 註冊"
       },
       "oauth": {
         "group": "第三方登入",
@@ -4247,6 +4251,17 @@
         "publish": "發布",
         "removed": "已撤下維護通知",
         "published": "已發布維護通知"
+      },
+      "emailSignUp": {
+        "title": "用 Email 註冊",
+        "label": "用 Email 註冊",
+        "noMail": "沒有設定寄信",
+        "via": {
+          "resend": "用 Resend 寄信",
+          "smtp": "用 SMTP 寄信"
+        },
+        "desc": "新的人用 Email 和密碼建立帳號，會寄信確認信箱。關掉後只能用 Google、GitHub 等註冊；已有帳號照常用 Email 登入。",
+        "descNoMail": "這個網站還不能寄信，沒辦法確認信箱是本人的：開著的話，任何人都能用別人的 Email 註冊。設定 RESEND_API_KEY 或 NOOK_SMTP_URL 之後再開比較好。"
       }
     },
     "siteScenes": {

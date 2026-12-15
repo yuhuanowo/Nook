@@ -39,7 +39,8 @@ widgets, ambient sound and music, a study companion, a study library, a calendar
 - Signed out, everything stays on the device. Signed in, the account owns the data and the device is a cache:
   sign-out clears it, and a different account never inherits it.
 - Email and password, Google, GitHub, Discord and any OIDC provider. Password recovery and email verification
-  over SMTP; without mail, an admin can make a one-time reset link.
+  by mail (Resend or SMTP); without mail, an admin can make a one-time reset link, and email sign-up stays off
+  unless the admin opens it (nothing would confirm the address).
 - Download everything as one file: the account as a zip, the device as JSON.
 - Google Calendar and CalDAV, with credentials encrypted at rest.
 

@@ -1,4 +1,5 @@
 import { emailLoginEnabled } from "@/lib/auth/providers";
+import { mailEnabled } from "@/lib/mail";
 import { getServerDb } from "@/lib/db/server";
 import { siteSettings } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -13,6 +14,7 @@ export const SiteSettingsPatch = z
   .object({
     registrationOpen: z.boolean(),
     emailLogin: z.boolean(),
+    emailSignUp: z.boolean(),
     announcement: Announcement.nullable(),
     maintenance: z.string().trim().max(300).nullable(),
     defaultSceneId: z.string().max(80).nullable(),
@@ -22,6 +24,8 @@ export const SiteSettingsPatch = z
 type SiteSettings = {
   registrationOpen: boolean;
   emailLogin: boolean;
+  /** new accounts with an email and a password (signing in with one stays under emailLogin) */
+  emailSignUp: boolean;
   announcement: z.infer<typeof Announcement> | null;
   maintenance: string | null;
   defaultSceneId: string | null;
@@ -32,6 +36,9 @@ export function settingDefaults(): SiteSettings {
   return {
     registrationOpen: process.env.NOOK_REGISTRATION !== "0",
     emailLogin: emailLoginEnabled(),
+    // without mail nobody confirms an address is theirs, so anyone could open an account on someone else's:
+    // off unless the site can send mail, or NOOK_EMAIL_SIGNUP says otherwise
+    emailSignUp: process.env.NOOK_EMAIL_SIGNUP === "1" ? true : process.env.NOOK_EMAIL_SIGNUP === "0" ? false : mailEnabled(),
     announcement: null,
     maintenance: null,
     defaultSceneId: null,

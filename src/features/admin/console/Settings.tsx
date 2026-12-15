@@ -17,6 +17,7 @@ type Tone = "info" | "warning" | "success";
 interface SiteSettings {
   registrationOpen: boolean;
   emailLogin: boolean;
+  emailSignUp: boolean;
   announcement: { text: string; tone: Tone } | null;
   maintenance: string | null;
   defaultSceneId: string | null;
@@ -26,6 +27,7 @@ interface Payload {
   settings: SiteSettings;
   defaults: SiteSettings;
   oauth: { configured: { id: string; name: string }[]; missing: { id: string; name: string }[]; callbackBase: string | null };
+  mail: "resend" | "smtp" | null;
 }
 
 const gradientIds = () => GRADIENTS.map((g) => ({ id: `${GRADIENT_PREFIX}${g.id}`, kind: "gradient" as const, gid: g.id }));
@@ -65,6 +67,23 @@ export function SettingsSection() {
                   label={t("settings.emailSignIn.label")}
                   checked={s.emailLogin}
                   onCheckedChange={(v) => void save({ emailLogin: v }, v ? t("settings.toasts.emailOn") : t("settings.toasts.emailOff"))}
+                />
+              }
+            />
+            <SettingRow
+              title={
+                <span className="flex items-center gap-2">
+                  {t("settings.emailSignUp.title")}
+                  <Badge variant={data.mail ? "secondary" : "outline"}>{data.mail ? t(`settings.emailSignUp.via.${data.mail}`) : t("settings.emailSignUp.noMail")}</Badge>
+                </span>
+              }
+              description={data.mail ? t("settings.emailSignUp.desc") : t("settings.emailSignUp.descNoMail")}
+              control={
+                <Switch
+                  label={t("settings.emailSignUp.label")}
+                  checked={s.emailSignUp}
+                  disabled={!s.emailLogin}
+                  onCheckedChange={(v) => void save({ emailSignUp: v }, v ? t("settings.toasts.emailSignUpOn") : t("settings.toasts.emailSignUpOff"))}
                 />
               }
             />

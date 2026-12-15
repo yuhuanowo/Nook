@@ -2631,7 +2631,8 @@
       "registrationClosed": "Sign-ups are closed right now.",
       "emailLoginClosed": "Email sign-in is turned off right now.",
       "adminEmailReserved": "This email address is reserved. Sign in with your Google, GitHub or school account instead.",
-      "banned": "This account has been suspended. If you think that is a mistake, contact the site owner."
+      "banned": "This account has been suspended. If you think that is a mistake, contact the site owner.",
+      "emailSignUpClosed": "New accounts can't be made with an email right now; use one of the other ways below."
     },
     "account": {
       "exportBusy": "An export is already running. Try again in a moment.",
@@ -4158,6 +4159,7 @@
       "settingNames": {
         "registrationOpen": "Open sign-ups",
         "emailLogin": "Email sign-in",
+        "emailSignUp": "Email sign-up",
         "announcement": "Announcement",
         "maintenance": "Maintenance notice",
         "defaultSceneId": "Default scene",
@@ -4191,14 +4193,16 @@
       },
       "emailSignIn": {
         "title": "Email sign-in",
-        "desc": "Sign up and sign in with email and password. When off, only providers such as Google and GitHub remain.",
+        "desc": "Sign in with email and password. When off, only providers such as Google and GitHub remain, and nobody signs up by email either.",
         "label": "Email sign-in"
       },
       "toasts": {
         "signUpsOn": "Sign-ups are open",
         "signUpsOff": "Sign-ups are closed",
         "emailOn": "Email sign-in is on",
-        "emailOff": "Email sign-in is off"
+        "emailOff": "Email sign-in is off",
+        "emailSignUpOn": "Email sign-up is on",
+        "emailSignUpOff": "Email sign-up is off"
       },
       "oauth": {
         "group": "Third-party sign-in",
@@ -4247,6 +4251,17 @@
         "publish": "Publish",
         "removed": "Maintenance notice removed",
         "published": "Maintenance notice published"
+      },
+      "emailSignUp": {
+        "title": "Sign up with email",
+        "label": "Sign up with email",
+        "noMail": "No mail set up",
+        "via": {
+          "resend": "Mail via Resend",
+          "smtp": "Mail via SMTP"
+        },
+        "desc": "New people create an account with an email and a password, and get a mail to confirm the address. Off: they sign up with Google, GitHub and the like; existing accounts still sign in with email.",
+        "descNoMail": "This site can't send mail yet, so nothing confirms an address belongs to whoever typed it: while this is on, anyone can sign up with someone else's email. Better to set RESEND_API_KEY or NOOK_SMTP_URL first."
       }
     },
     "siteScenes": {

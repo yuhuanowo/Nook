@@ -42,7 +42,7 @@ const ACTION_KEY = {
 type ActionKey = (typeof ACTION_KEY)[keyof typeof ACTION_KEY];
 const actionKey = (a: string): ActionKey | null => (a in ACTION_KEY ? ACTION_KEY[a as keyof typeof ACTION_KEY] : null);
 
-const SETTING_NAMES = ["registrationOpen", "emailLogin", "announcement", "maintenance", "defaultSceneId", "defaultHomeWidgets"] as const;
+const SETTING_NAMES = ["registrationOpen", "emailLogin", "emailSignUp", "announcement", "maintenance", "defaultSceneId", "defaultHomeWidgets"] as const;
 type SettingName = (typeof SETTING_NAMES)[number];
 const settingName = (k: string): SettingName | null => ((SETTING_NAMES as readonly string[]).includes(k) ? (k as SettingName) : null);
 

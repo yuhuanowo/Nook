@@ -79,6 +79,11 @@ describe.skipIf(!url)("admin bootstrap, sign-up refusal, pre-hijack (real databa
   it("refuses to sign up a listed address with a password, in the request's language", async () => {
     process.env.NOOK_ADMIN_EMAILS = listed;
     process.env.BETTER_AUTH_URL ||= "http://localhost:3000";
+    // email sign-up open (it is off by default without mail, which would refuse everything before this check)
+    const was = process.env.NOOK_EMAIL_SIGNUP;
+    process.env.NOOK_EMAIL_SIGNUP = "1";
+    const fresh = () => delete (globalThis as { __nookSiteSettings?: unknown }).__nookSiteSettings;
+    fresh();
     const { getAuth } = await import("./server");
     const post = (email: string, lang: string) =>
       getAuth().handler(
@@ -104,8 +109,37 @@ describe.skipIf(!url)("admin bootstrap, sign-up refusal, pre-hijack (real databa
         .where(eq(user.email, listed.toLowerCase()))
         .then((r) => r.filter((u) => !created.includes(u.id))),
     ).toEqual([]);
-    // anyone else can still sign up
-    expect((await post(`signup-${tag}@example.com`, "en")).status).toBe(200);
+    // anyone else can still sign up (this deployment opens email sign-up without mail: NOOK_EMAIL_SIGNUP=1)
+    try {
+      expect((await post(`signup-${tag}@example.com`, "en")).status).toBe(200);
+      // without mail, email sign-up is off unless the deployment says so: nobody could confirm the address
+      delete process.env.NOOK_EMAIL_SIGNUP;
+      fresh();
+      const off = await post(`signup2-${tag}@example.com`, "zh-TW");
+      expect(off.status).toBe(403);
+      const b = (await off.json()) as { code: string; message: string };
+      expect(b.code).toBe("EMAIL_SIGN_UP_CLOSED");
+      expect(b.message).toMatch(/Email 註冊/);
+      // and an explicit 0 closes it even with mail
+      process.env.RESEND_API_KEY = "re_test";
+      process.env.NOOK_EMAIL_SIGNUP = "0";
+      fresh();
+      expect(((await (await post(`signup3-${tag}@example.com`, "en")).json()) as { code: string }).code).toBe("EMAIL_SIGN_UP_CLOSED");
+    } finally {
+      delete process.env.RESEND_API_KEY;
+      if (was === undefined) delete process.env.NOOK_EMAIL_SIGNUP;
+      else process.env.NOOK_EMAIL_SIGNUP = was;
+      fresh();
+    }
+    const { user: u } = await s();
+    const made = await (
+      await db()
+    )
+      .select({ id: u.id, email: u.email })
+      .from(u)
+      .where(inArray(u.email, [`signup-${tag}@example.com`, `signup2-${tag}@example.com`, `signup3-${tag}@example.com`]));
+    expect(made.map((m) => m.email)).toEqual([`signup-${tag}@example.com`]);
+    created.push(...made.map((m) => m.id));
   });
 
   it("without mail there is no reset-by-mail and no verification mail (an administrator hands over a link instead)", async () => {

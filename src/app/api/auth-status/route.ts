@@ -14,8 +14,10 @@ export async function GET() {
     enabled,
     providers: enabled ? listProviders() : [],
     email: enabled && emailLoginEnabled() && !!site?.emailLogin,
-    // "forgot password" needs mail (NOOK_SMTP_URL); without it the sign-in form doesn't offer it
+    // "forgot password" needs mail (Resend or SMTP); without it the sign-in form doesn't offer it
     mail: enabled && mailEnabled(),
+    // a new account by email: registration open and email sign-up on (off by default without mail)
+    emailSignUp: enabled && emailLoginEnabled() && !!site?.emailLogin && !!site?.registrationOpen && !!site?.emailSignUp,
     // /admin → 網站設定 can close new sign-ups
     registration: enabled && !!site?.registrationOpen,
     // built-ins that aren't set up yet, so the page can say so instead of hiding them

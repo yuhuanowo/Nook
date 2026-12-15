@@ -190,6 +190,45 @@ test.describe("admin", () => {
     await expect(page.locator('[data-audit="settings.update"]').first()).toBeVisible();
   });
 
+  test("email sign-up has its own switch: off, the form offers only sign-in and the server refuses a new account", async ({ browser }) => {
+    const page = await adminPage(browser);
+    await section(page, "settings", "網站設定");
+    const sw = page.getByRole("switch", { name: "用 Email 註冊" });
+    // this server has no mail (NOOK_EMAIL_SIGNUP=1 opens it): the row says so and why it matters
+    await expect(page.getByText("沒有設定寄信").first()).toBeVisible();
+    await expect(page.getByText(/任何人都能用別人的 Email 註冊/)).toBeVisible();
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    if (OUT)
+      await page
+        .getByRole("switch", { name: "用 Email 註冊" })
+        .locator("xpath=ancestor::*[contains(@class,'rounded')][1]")
+        .screenshot({ path: `${OUT}/admin-email-signup.png` });
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "false");
+    try {
+      const visitor = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+      await openRoom(visitor);
+      expect(await visitor.evaluate(async () => (await (await fetch("/api/auth-status")).json()).emailSignUp)).toBe(false);
+      const r = await visitor.evaluate(
+        async (email) =>
+          (
+            await fetch("/api/auth/sign-up/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password: "password123", name: "新來的" }) })
+          ).json(),
+        fresh(),
+      );
+      expect(r.code).toBe("EMAIL_SIGN_UP_CLOSED");
+      // the sign-in form: email sign-in is there, the way to a new account by email is not
+      await visitor.getByRole("button", { name: /登入，跨裝置同步/ }).click();
+      await expect(visitor.getByRole("button", { name: "登入", exact: true })).toBeVisible();
+      await expect(visitor.getByRole("button", { name: "註冊", exact: true })).toHaveCount(0);
+      // sign-in itself still works for an account that exists
+      expect(await visitor.evaluate(async () => (await (await fetch("/api/auth-status")).json()).email)).toBe(true);
+    } finally {
+      await sw.click();
+      await expect(sw).toHaveAttribute("aria-checked", "true");
+    }
+  });
+
   test("closing a live room sends its members back to their own room", async ({ browser }) => {
     const member = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await member.goto("/");

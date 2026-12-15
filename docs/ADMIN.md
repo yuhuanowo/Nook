@@ -28,7 +28,7 @@ Roles and bans use Better Auth's admin plugin (`user.role`, `banned`, `ban_reaso
 
 ## Site settings
 
-Site settings are stored in the `site_settings` table. Environment variables are only the defaults: `NOOK_REGISTRATION=0` closes registration, and `NOOK_EMAIL_LOGIN=0` turns email sign-in off entirely. A change takes effect within about 15 seconds, the length of the server's cache.
+Site settings are stored in the `site_settings` table. Environment variables are only the defaults: `NOOK_REGISTRATION=0` closes registration, `NOOK_EMAIL_LOGIN=0` turns email sign-in off entirely, and `NOOK_EMAIL_SIGNUP` opens or closes email sign-up (off by default without mail: nobody could confirm the address). The settings page shows how the site sends mail next to the email sign-up switch. A change takes effect within about 15 seconds, the length of the server's cache.
 
 - **Registration closed** refuses both email sign-ups and the first sign-in with Google, GitHub or Discord, which would otherwise create an account. Addresses in `NOOK_ADMIN_EMAILS` are exempt.
 - **The announcement** appears at the top of everyone's room. People can dismiss it, and it shows again when its text changes.
@@ -37,7 +37,7 @@ Site settings are stored in the `site_settings` table. Environment variables are
 
 ## Password reset links
 
-Someone who forgot their password and can't use "Forgot password?" (it needs `NOOK_SMTP_URL`) gets a link from an admin: `/admin` → Users → the person → **Create link**. The link works once, for one hour, and is shown once; it is not stored anywhere, and the audit log records only that it was made. Give it to the person yourself: anyone who has it can set a new password for that account, which also signs the account out everywhere.
+Someone who forgot their password and can't use "Forgot password?" (it needs mail: `RESEND_API_KEY` or `NOOK_SMTP_URL`) gets a link from an admin: `/admin` → Users → the person → **Create link**. The link works once, for one hour, and is shown once; it is not stored anywhere, and the audit log records only that it was made. Give it to the person yourself: anyone who has it can set a new password for that account, which also signs the account out everywhere.
 
 ## Audit
 

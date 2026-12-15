@@ -13,8 +13,10 @@ export interface AuthStatus {
   enabled: boolean;
   providers: ProviderInfo[];
   email: boolean;
-  /** the server can send mail (NOOK_SMTP_URL): "forgot password" exists */
+  /** the server can send mail (Resend or SMTP): "forgot password" exists */
   mail?: boolean;
+  /** a new account can be made with an email and a password here */
+  emailSignUp?: boolean;
   missing?: ProviderInfo[];
   callbackBase?: string | null;
 }
@@ -237,7 +239,7 @@ export function SignInForm({ status, onDone, callbackURL }: { status: AuthStatus
         />
       )}
       {!status.email && providers.length === 0 && <p className="text-center text-sm text-muted-foreground">{t("login.closed")}</p>}
-      {status.email && mode !== "forgot" && (
+      {status.email && mode !== "forgot" && (status.emailSignUp !== false || mode === "up") && (
         <p className="mt-6 text-center text-sm text-muted-foreground">
           {mode === "in" ? t("login.noAccount") : t("login.haveAccount")}
           <Button

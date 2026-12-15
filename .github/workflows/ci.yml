@@ -26,6 +26,8 @@ env:
   BETTER_AUTH_URL: http://localhost:3000
   NEXT_PUBLIC_APP_URL: http://localhost:3000
   NOOK_EMAIL_LOGIN: "1"
+  # the suites sign up with an email; CI has no mail (except the recovery job's sink), and without mail it is off by default
+  NOOK_EMAIL_SIGNUP: "1"
   NOOK_ADMIN_EMAILS: e2e-admin@example.com,admin@nook.test
   NOOK_ADMIN_TZ: Asia/Taipei
   ANTHROPIC_API_KEY: ci-scripted-model
