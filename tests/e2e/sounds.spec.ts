@@ -40,9 +40,8 @@ test.describe("sounds", () => {
     const other = await context.newPage();
     await other.goto(url);
     await expect(other.locator(".nook-stage")).toBeAttached();
-    await other.waitForTimeout(1500);
-    const shared = await other.evaluate(() => JSON.parse(localStorage.getItem("nook-bridge") || "{}").state?.mix ?? {});
-    expect(Object.keys(shared).length).toBeGreaterThan(0);
+    const sharedMix = () => other.evaluate(() => JSON.parse(localStorage.getItem("nook-bridge") || "{}").state?.mix ?? {});
+    await expect.poll(async () => Object.keys(await sharedMix()).length).toBeGreaterThan(0);
   });
 
   test("sleep timer counts down from the moon button", async ({ page }) => {

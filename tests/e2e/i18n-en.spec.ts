@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import type { Server } from "node:http";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, settled } from "./helpers";
 import { lastToolResult, lastUserText, startScriptedModel } from "./scripted-model";
 
 /**
@@ -46,9 +46,10 @@ async function toChinese(page: Page) {
   await openRoom(page);
   await page.getByRole("button", { name: /^(設定|Settings)/ }).click();
   await pickSection(page, /^(外觀|Appearance)/);
+  const carried = page.waitForResponse((r) => r.url().includes("/api/state") && r.request().method() === "POST" && (r.request().postData() ?? "").includes("zh-TW"));
   await pickLanguage(page, "繁體中文");
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
-  await page.waitForTimeout(1500); // let the account sync carry it
+  await carried; // the account sync carries it
 }
 
 async function toEnglish(page: Page) {
@@ -428,7 +429,7 @@ test("the admin console in English: every section, on a desktop and a phone, sho
         await page.goto(`/admin?s=${key}`);
         await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible({ timeout: 20_000 });
         await expect(page.locator("main [aria-busy=true]")).toHaveCount(0, { timeout: 20_000 });
-        await page.waitForTimeout(400);
+        await settled(page);
         await expect(page.locator("html")).toHaveAttribute("lang", "en");
         expect(await page.title(), `${name} ${key} title`).not.toMatch(HAN);
         expect(await adminChrome(page), `${name} ${key}`).not.toMatch(HAN);

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, settled } from "./helpers";
 
 /*
  * Against the real gateway (NOOK_LIVE=1; NOOK_LIVE_MODEL picks the model, default Gemini 3.5 Flash):
@@ -73,8 +73,8 @@ test("live: research with a cited, kept source", async ({ page }) => {
     await ok.click();
   }
   await expect(sheet.getByRole("button", { name: "停止" })).toHaveCount(0, { timeout: 300_000 });
-  await page.waitForTimeout(1000);
+  await settled(page);
   if (SHOT) await sheet.screenshot({ path: `${SHOT}/live-research.png` });
-  const sources = await page.evaluate(async () => (await (await fetch("/api/study/sources")).json()).sources as { title: string; url: string }[]);
-  expect(sources.length).toBeGreaterThan(0);
+  const sources = () => page.evaluate(async () => (await (await fetch("/api/study/sources")).json()).sources as { title: string; url: string }[]);
+  await expect.poll(async () => (await sources()).length).toBeGreaterThan(0);
 });

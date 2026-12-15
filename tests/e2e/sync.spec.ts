@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, still } from "./helpers";
 
 /**
  * Two browsers, one account: what you do on one shows up on the other — tasks (the synced
@@ -53,11 +53,12 @@ test("a second device gets your tasks and your room; a fresh one never wipes it"
   expect(await b.evaluate(() => (window as unknown as N).__nook.widgets.getState().boards.desk.ids.some((k) => k.startsWith("habits")))).toBe(true);
 
   await b.keyboard.press("4");
-  await b.waitForTimeout(1500);
+  await still(b);
   await b.screenshot({ path: test.info().outputPath("device-b.png") });
   // and back: B changes the look, A follows (on its next round: coming back to the tab)
   await b.evaluate(() => (window as unknown as N).__nook.prefs.getState().set({ playerStyle: "disc" }));
-  await b.waitForTimeout(3500);
+  // B pushes its change a couple of seconds after the edit; A picks it up on its next round
+  await expect.poll(() => b.evaluate(async () => JSON.stringify((await (await fetch("/api/state")).json()).state)), { timeout: 15_000 }).toContain("disc");
   await a.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect.poll(() => a.evaluate(() => (window as unknown as N).__nook.prefs.getState().playerStyle), { timeout: 15_000 }).toBe("disc");
   // A kept its own page (the page you're on is per device)

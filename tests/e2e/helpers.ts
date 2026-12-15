@@ -1,10 +1,58 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** Open the room and wait until the scene and clock are in. */
+/**
+ * Wait until every finite Web Animation / CSS transition in the document has finished (panels
+ * sliding, clock fading, bubbles entering). Infinite ones (rain, the spinning record) are ignored.
+ */
+export async function settled(page: Page) {
+  // two frames first: an animation the last action just caused starts on the next style pass, not instantly
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.effect?.getComputedTiming().iterations === Infinity || a.playState === "finished" || a.playState === "idle"));
+}
+
+/**
+ * `settled` plus: every element matching `selector` has kept the same box for several frames in a
+ * row. For layout that moves by script (the widget grid re-packing, a drop landing) rather than by
+ * a CSS transition, which `settled` cannot see.
+ */
+export async function still(page: Page, selector = "[data-widget], .nook-stage [role=timer]") {
+  await settled(page);
+  await page.waitForFunction((sel) => {
+    const w = window as unknown as { __stillPrev?: number[]; __stillN?: number };
+    // the centres: edit mode jiggles (rotates) widgets forever, which keeps them; half a pixel is noise
+    const now = [...document.querySelectorAll(sel)].flatMap((e) => {
+      const r = e.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    });
+    const same = !!w.__stillPrev && w.__stillPrev.length === now.length && now.every((v, i) => Math.abs(v - w.__stillPrev![i]) < 0.5);
+    w.__stillN = same ? (w.__stillN ?? 0) + 1 : 0;
+    w.__stillPrev = now;
+    return w.__stillN >= 6;
+  }, selector);
+}
+
+/**
+ * Open the room and wait until the scene and clock are in and the app's hooks are up. It does not wait for the
+ * entrance animation (about a second and a half: the clock's colour, the dock rising): Playwright's own actionability
+ * checks cover clicks, and a test that measures or takes a picture calls `settled` / `still` itself.
+ */
 export async function openRoom(page: Page, path = "/") {
   await page.goto(path);
   await expect(page.locator(".nook-stage [role=timer], .nook-stage svg[role=img]").first()).toBeVisible();
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => !!(window as unknown as { __nook?: unknown }).__nook);
+}
+
+type SyncHook = { __nook?: { sync?: { getState: () => { at: number | null; busy: boolean } } } };
+
+/** When this page's last account sync round finished (0 before any). */
+export const syncMark = (page: Page) => page.evaluate(() => (window as unknown as SyncHook).__nook?.sync?.getState().at ?? 0);
+
+/** Wait until an account sync round has finished after `mark` (default: the first one on this page). */
+export async function synced(page: Page, mark = 0) {
+  await page.waitForFunction((m) => {
+    const s = (window as unknown as SyncHook).__nook?.sync?.getState();
+    return !!s && s.at !== null && s.at > m && !s.busy;
+  }, mark);
 }
 
 /** Make a throwaway email account and sign it in (skips the test when there's no database). */

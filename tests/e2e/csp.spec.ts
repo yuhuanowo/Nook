@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openRoom } from "./helpers";
+import { openRoom, settled } from "./helpers";
 
 /*
  * The site's Content-Security-Policy (next.config.ts) must not get in the way of anything the app does:
@@ -41,7 +41,8 @@ test("the companion opens without a violation", async ({ page }) => {
   await openRoom(page);
   await page.keyboard.press("a");
   await expect(page.locator("#nook-companion")).toBeVisible({ timeout: 20_000 });
-  await page.waitForTimeout(800);
+  await settled(page);
+  await page.waitForLoadState("networkidle"); // whatever the sheet pulls in has arrived
   expect(await w.violations()).toEqual([]);
 });
 
@@ -54,7 +55,8 @@ test("a YouTube station loads its player without a violation", async ({ page }) 
   await expect(panel).toBeVisible();
   // pressing play starts the provider's player (script from www.youtube.com, then its iframe)
   await panel.getByRole("button", { name: /lofi hip hop radio/ }).click({ timeout: 10_000 });
-  await page.waitForTimeout(4000);
+  await expect.poll(() => w.requested.some((u) => u.startsWith("https://www.youtube.com/")), { timeout: 20_000 }).toBe(true);
+  await page.waitForLoadState("networkidle"); // and the player has had its say
   expect(await w.violations()).toEqual([]);
   expect(w.requested.some((u) => u.startsWith("https://www.youtube.com/"))).toBe(true);
 });

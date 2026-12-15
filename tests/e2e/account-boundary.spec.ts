@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Server } from "node:http";
 import { createServer as netServer } from "node:net";
-import { openRoom, signUp } from "./helpers";
+import { openRoom, signUp, synced, syncMark } from "./helpers";
 import { startScriptedModel } from "./scripted-model";
 
 /*
@@ -130,7 +130,7 @@ test("A signs out and the room is clean; B sees nothing of A, nor does the serve
   // B signs in on the same browser
   const b = await signUp(page, "乙同學");
   await openRoom(page);
-  await page.waitForTimeout(3000); // B's first sync round
+  await synced(page); // B's first sync round
   expect(await everything(page)).not.toContain(SECRET);
   expect(await serverHas(page, SECRET)).toBe(false);
   expect(await page.evaluate(() => (window as unknown as N).__nook.companion.chat.getState().threads.length)).toBe(0);
@@ -167,15 +167,16 @@ test("an expired session keeps the data; another person signing in then does not
   expect(await page.evaluate(() => localStorage.getItem("nook.owner"))).toBeTruthy();
 
   // the same person again: nothing lost, nothing duplicated
+  const mark = await syncMark(page);
   await signIn(page, a!);
-  await page.waitForTimeout(2500);
+  await synced(page, mark);
   expect(await page.evaluate(async (s) => (await (window as unknown as N).__nook.db.getDb().tasks.toArray()).filter((t) => t.title.includes(s)).length, SECRET)).toBe(1);
 
   await context.clearCookies();
   await openRoom(page);
   await signUp(page, "丁同學");
   await openRoom(page);
-  await page.waitForTimeout(2500);
+  await synced(page);
   expect(await everything(page)).not.toContain(SECRET);
 });
 
@@ -185,8 +186,7 @@ test("offline sign-out says how many changes are not saved, and keeps them if yo
   const a = await signUp(page, "戊同學");
   test.skip(!a, "needs DATABASE_URL and email sign-in");
   await openRoom(page);
-  await page.waitForFunction(() => !!(window as unknown as { __nook?: { db?: unknown } }).__nook?.db);
-  await page.waitForTimeout(2500);
+  await synced(page);
   await openAccount(page); // the pane is a lazy chunk: load it while there is a network
   await context.setOffline(true);
   await page.evaluate(async () => {
@@ -218,8 +218,7 @@ test("a custom scene that has not gone up is warned about at sign-out, and is th
   const a = await signUp(page, "己同學");
   test.skip(!a, "needs DATABASE_URL and email sign-in");
   await openRoom(page);
-  await page.waitForFunction(() => !!(window as unknown as { __nook?: { ui?: unknown } }).__nook?.ui);
-  await page.waitForTimeout(2000);
+  await synced(page);
 
   // the upload is refused (the pictures themselves stay on this device)
   let blocked = true;
