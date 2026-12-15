@@ -1,0 +1,13 @@
+# generated, vendored or not ours to format
+vendor/
+drizzle/
+public/
+pnpm-lock.yaml
+.next/
+.next-*/
+.claude/
+.yunui/
+test-results/
+playwright-report/
+# prose is formatted by hand
+*.md
