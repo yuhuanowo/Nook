@@ -106,7 +106,7 @@ async function dusk(page: import("@playwright/test").Page, name: string) {
   // every frame from here on, in the page: a slow machine stalls the clock between two samples taken
   // from outside (one half-second sample once caught most of the change), never the frames themselves
   await page.evaluate(() => {
-    const w = window as unknown as { __dusk: { bright: number; ink: string }[] };
+    const w = window as unknown as { __dusk: { bright: number; ink: string; at: number }[] };
     w.__dusk = [];
     const c = document.querySelector("canvas")!;
     const g = c.getContext("2d")!;
@@ -114,8 +114,8 @@ async function dusk(page: import("@playwright/test").Page, name: string) {
       const d = g.getImageData(c.width / 2 - 200, c.height / 4, 400, 100).data;
       let sum = 0;
       for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
-      w.__dusk.push({ bright: sum / (d.length / 4) / 3, ink: document.documentElement.dataset.ink ?? "white" });
-      if (w.__dusk.length < 2000) requestAnimationFrame(tick);
+      w.__dusk.push({ bright: sum / (d.length / 4) / 3, ink: document.documentElement.dataset.ink ?? "white", at: performance.now() });
+      requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
@@ -124,10 +124,12 @@ async function dusk(page: import("@playwright/test").Page, name: string) {
   await page.getByRole("slider", { name: "場景時間" }).focus();
   await page.keyboard.press("End");
   await page.keyboard.press("Escape");
-  // well into the night: the type has been white for two seconds of frames (the dusk goes on slowly after)
+  // well into the night: the type has been white for two seconds (the dusk goes on slowly after); by the
+  // clock, not a frame count, which a slow machine stretches
   await page.waitForFunction(() => {
-    const f = (window as unknown as { __dusk: { ink: string }[] }).__dusk;
-    return f.length > 120 && f.slice(-120).every((x) => x.ink === "white");
+    const f = (window as unknown as { __dusk: { ink: string; at: number }[] }).__dusk;
+    const flip = f.findIndex((x) => x.ink === "white");
+    return flip >= 0 && f.slice(flip).every((x) => x.ink === "white") && f[f.length - 1].at - f[flip].at > 2000;
   });
   const raw = await page.evaluate(() => (window as unknown as { __dusk: { bright: number; ink: string }[] }).__dusk);
   // the scene itself moves (rain, a flicker): a 15-frame average takes that out

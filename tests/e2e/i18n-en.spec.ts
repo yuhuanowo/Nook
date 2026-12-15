@@ -46,16 +46,13 @@ async function toChinese(page: Page) {
   await openRoom(page);
   await page.getByRole("button", { name: /^(設定|Settings)/ }).click();
   await pickSection(page, /^(外觀|Appearance)/);
-  const carried = page.waitForResponse((r) => r.url().includes("/api/state") && r.request().method() === "POST" && (r.request().postData() ?? "").includes("zh-TW"));
-  // awaited whatever happens below: left dangling, it rejected when the context closed and hid the real error
-  const settledCarry = carried.then(
-    () => null,
-    (e: Error) => e,
-  );
   await pickLanguage(page, "繁體中文");
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant-TW");
-  const err = await settledCarry; // the account sync carries it
-  if (err) throw err;
+  // the account sync carries it: the server's copy of the account says zh-TW (asked, not sniffed off
+  // the wire: a wait for one particular request had no end when the sync sent it in another shape)
+  await expect
+    .poll(() => page.evaluate(async () => (await (await fetch("/api/state")).json()).state?.room?.value?.lang), { timeout: 20_000, message: "the account's language on the server" })
+    .toBe("zh-TW");
 }
 
 async function toEnglish(page: Page) {

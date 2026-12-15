@@ -259,8 +259,8 @@ test("a custom scene that has not gone up is warned about at sign-out, and is th
 
   // the upload may go: sign out now sends it first, then wipes
   blocked = false;
-  await page.getByRole("dialog").getByRole("button", { name: "登出", exact: true }).click();
-  await page.waitForFunction(() => !localStorage.getItem("nook.owner"), undefined, { timeout: 60_000 });
+  await signOutAndReload(page);
+  expect(await page.evaluate(() => localStorage.getItem("nook.owner"))).toBeNull();
   await openRoom(page);
   expect(await everything(page)).not.toContain("boundary scene");
 

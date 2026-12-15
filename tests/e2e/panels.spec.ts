@@ -135,3 +135,12 @@ test.describe("tool panels", () => {
     }
   });
 });
+
+test("with reduced motion a closed panel leaves the page (no closing animation to wait for)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openRoom(page);
+  await page.keyboard.press("t");
+  await expect(page.locator(".nook-panel")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".nook-panel")).toHaveCount(0);
+});

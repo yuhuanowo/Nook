@@ -276,6 +276,13 @@ function PanelCard({ barRef }: { barRef: React.RefObject<HTMLDivElement | null> 
     roRef.current.observe(el);
   }, []);
   useEffect(() => () => roRef.current?.disconnect(), []);
+  // the closing animation's end unmounts it; when no animation runs (reduced motion, a skipped or cut-off
+  // animation) that event never comes and an invisible card stayed in the page, so a timer stands in
+  useEffect(() => {
+    if (phase !== "out") return;
+    const t = window.setTimeout(() => setGone(true), 300);
+    return () => window.clearTimeout(t);
+  }, [phase]);
 
   // outside press / Escape close it; presses on the toolbar toggle panels themselves
   useEffect(() => {
