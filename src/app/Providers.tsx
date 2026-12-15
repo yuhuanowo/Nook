@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/zod-csp";
 import { Suspense, use, useEffect, useState } from "react";
 import { NextIntlClientProvider, useLocale, useTranslations, type IntlError } from "next-intl";
 import { YunUIProvider, type YunUIAdapters } from "@yuhuanowo/yunui/adapters";

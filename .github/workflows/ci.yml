@@ -66,13 +66,42 @@ jobs:
 
       - name: Production build
         run: pnpm build
+      - name: No test hooks in the production build
+        run: node scripts/check-no-test-hooks.mjs .next
+
+  build-e2e:
+    # one production build for every browser-test shard, with the test hooks compiled in (NOOK_E2E=1; see
+    # scripts/check-no-test-hooks.mjs — the deployed image is built without it)
+    name: Build for browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+        env:
+          NOOK_E2E: "1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-build
+          path: |
+            .next/
+            !.next/cache/
+            !.next/standalone/
+          include-hidden-files: true
+          retention-days: 1
 
   e2e:
-    # against the dev server, as locally: the test handles (window.__nook, the scripted nudge, the
-    # scheduler trigger) exist only outside production, and stay out of the production build
-    name: Browser tests (${{ matrix.project }} ${{ matrix.shard }})
+    name: Browser tests (${{ matrix.spec || matrix.project }} ${{ matrix.shard }})
+    needs: build-e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -81,6 +110,7 @@ jobs:
           - { project: desktop, shard: 2/3 }
           - { project: desktop, shard: 3/3 }
           - { project: phone, shard: 1/1 }
+          - { project: desktop, shard: 1/1, spec: account-recovery, mail: true }
     services:
       postgres:
         image: postgres:17-alpine
@@ -90,6 +120,11 @@ jobs:
           POSTGRES_DB: nook
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U nook" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # the production server from the build above; it migrates the database on start
+      PW_SERVER: pnpm start
+      # the recovery suite: a server with mail, sent to the sink the tests start (tests/e2e/mail-sink.ts)
+      NOOK_SMTP_URL: ${{ matrix.mail && 'smtp://127.0.0.1:2526' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -98,13 +133,14 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-build
+          path: .next/
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
-      - name: Migrate the test database
-        run: pnpm exec drizzle-kit migrate
-      # Playwright starts the dev server itself
       - name: Browser tests
-        run: pnpm exec playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        run: pnpm exec playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }} ${{ matrix.spec || '' }}
       - name: Name the report
         if: failure()
         run: echo "REPORT=playwright-${{ matrix.project }}-${{ strategy.job-index }}" >> "$GITHUB_ENV"

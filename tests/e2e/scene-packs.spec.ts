@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { openRoom } from "./helpers";
-import { adminPage, buildPack, importPack, removeScenes, seedScene, type TestScene } from "./scene-pack-kit";
+import { adminPage, buildPack, importPack, removeLeftovers, removeScenes, seedScene, type TestScene } from "./scene-pack-kit";
 
 /**
  * Scene packs: an admin imports a zip, the scenes appear in everyone's room with the same engine, hotspots and
@@ -15,8 +15,9 @@ const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
 const tag = `e2e${Math.random().toString(36).slice(2, 6)}`;
-const A: TestScene = { id: `${tag}-harbour`, en: "Harbour test", zh: "測試港口", author: "Pack Artist" };
-const B: TestScene = { id: `${tag}-paper`, en: "Paper test", zh: "測試紙張", pale: true, author: "Pale Artist" };
+// names carry the run's tag too: a run that stopped halfway can't leave a scene that looks like this run's
+const A: TestScene = { id: `${tag}-harbour`, en: `Harbour test ${tag}`, zh: `測試港口 ${tag}`, author: "Pack Artist" };
+const B: TestScene = { id: `${tag}-paper`, en: `Paper test ${tag}`, zh: `測試紙張 ${tag}`, pale: true, author: "Pale Artist" };
 const mine = [A.id, B.id];
 
 test.describe.configure({ mode: "serial" });
@@ -27,6 +28,11 @@ const openScenes = async (p: Page) => {
   await p.waitForTimeout(600);
 };
 const savedScene = (p: Page) => p.evaluate(() => JSON.parse(localStorage.getItem("nook-bridge") || "{}").state?.sceneId as string);
+
+test.beforeAll(async ({ browser }) => {
+  const admin = await adminPage(browser);
+  if (admin) await removeLeftovers(admin);
+});
 
 test.afterAll(async ({ browser }) => {
   const admin = await adminPage(browser);

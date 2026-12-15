@@ -5,7 +5,7 @@ import { jsonOr } from "@/lib/http/body";
 
 /** Development only: run one reminder now ({ kind, daysAhead? } — as if that many days had passed), for trying it out and for tests. 404 in production. */
 export async function POST(req: Request) {
-  if (process.env.NODE_ENV === "production") return new Response("not found", { status: 404 });
+  if (!(process.env.NODE_ENV !== "production" || process.env.NOOK_E2E === "1")) return new Response("not found", { status: 404 });
   const user = await studyUser();
   if (user instanceof Response) return user;
   const b = (await jsonOr(req, {})) as { kind?: ScheduleKind; daysAhead?: number };

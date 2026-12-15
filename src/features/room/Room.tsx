@@ -47,8 +47,8 @@ import { useMedia } from "@/lib/useMedia";
 
 const subscribe = () => () => {};
 
-// dev-only handles for automated visual checks (ring an alarm, fire the celebration…)
-if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
+// handles for the browser tests and visual checks (ring an alarm, fire the celebration…): see lib/test-hooks
+if (typeof window !== "undefined" && (process.env.NODE_ENV !== "production" || process.env.NOOK_E2E === "1")) {
   void Promise.all([
     import("@/features/alarms/store"),
     import("./store"),

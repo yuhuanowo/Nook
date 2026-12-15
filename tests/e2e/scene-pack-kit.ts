@@ -93,6 +93,13 @@ export async function removeScenes(page: Page, ids: string[]) {
   for (const id of ids) await page.request.delete(`/api/admin/site-scenes/${encodeURIComponent(id)}`);
 }
 
+/** Scenes an earlier run imported and never removed (it stopped halfway): tests start from a site without them. */
+export async function removeLeftovers(page: Page, keep: string[] = []) {
+  const r = await page.request.get("/api/site-scenes");
+  const ids = ((await r.json()) as { scenes: { id: string }[] }).scenes.map((s) => s.id).filter((id) => /^e2e[a-z0-9]{4}-/.test(id) && !keep.includes(id));
+  await removeScenes(page, ids);
+}
+
 /** A browser signed in as the test admin (null when there is no database). */
 export async function adminPage(browser: Browser, viewport = { width: 1440, height: 900 }, phone = false): Promise<Page | null> {
   const ctx = await browser.newContext(phone ? { viewport, isMobile: true, hasTouch: true, locale: "zh-TW" } : { viewport, locale: "zh-TW" });

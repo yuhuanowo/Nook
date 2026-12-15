@@ -253,4 +253,4 @@ export const useMusic = create<MusicState>()(
 export { YOUTUBE_STATIONS };
 
 // dev-only handle for automated checks
-if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") (window as unknown as { __nookMusic: typeof useMusic }).__nookMusic = useMusic;
+if (typeof window !== "undefined" && (process.env.NODE_ENV !== "production" || process.env.NOOK_E2E === "1")) (window as unknown as { __nookMusic: typeof useMusic }).__nookMusic = useMusic;

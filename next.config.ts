@@ -63,7 +63,7 @@ const nextConfig: NextConfig = {
   ...(process.env.NOOK_SKIP_TYPECHECK === "1" ? { typescript: { ignoreBuildErrors: true } } : {}),
   // NOOK_SOURCEMAPS=1: browser source maps, to see which modules weigh what in a chunk (measuring only)
   productionBrowserSourceMaps: process.env.NOOK_SOURCEMAPS === "1",
-  env: { NOOK_BUILD_SHA: gitSha, NOOK_BUILD_TIME: new Date().toISOString() },
+  env: { NOOK_BUILD_SHA: gitSha, NOOK_BUILD_TIME: new Date().toISOString(), NOOK_E2E: process.env.NOOK_E2E === "1" ? "1" : "" },
   partialPrefetching: true,
   output: "standalone",
   devIndicators: false,

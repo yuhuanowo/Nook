@@ -40,8 +40,8 @@ export default defineConfig({
   // one at a time: suites share a scripted model on one port, and the dev server and a browser are heavy
   // (CI splits the run into shards instead)
   workers: 1,
-  // on CI: one retry, so a single flaky step is reported as flaky rather than failing the run
-  retries: CI ? 1 : 0,
+  // no retries: a test that passes only on a second try is a bug to fix, not to hide
+  retries: 0,
   reporter: CI ? [["github"], ["list"], ["html", { open: "never" }]] : [["list"]],
   // the room guesses its language from the browser: the suites speak Chinese unless a test switches (i18n-en.spec.ts)
   // and they live in Taipei time, whatever the machine's zone (CI runs in UTC); other zones are unit-tested (derive.test.ts)

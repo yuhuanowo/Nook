@@ -82,7 +82,8 @@ test.describe("clock", () => {
 
   test("the date shows above the clock, awake and idle", async ({ page }) => {
     await openRoom(page);
-    const op = () => page.locator(".nook-dateline").evaluate((e) => Number(getComputedStyle(e).opacity));
+    // the room's own date line, not the HTML first paint's (gone a moment after load)
+    const op = () => page.locator(".nook-dateline:not(#boot-paint *)").evaluate((e) => Number(getComputedStyle(e).opacity));
     expect(await op()).toBeGreaterThan(0.5);
     await page.evaluate(() => (document.documentElement.dataset.idle = "true"));
     await page.waitForTimeout(900);

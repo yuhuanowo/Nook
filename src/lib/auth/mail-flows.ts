@@ -2,7 +2,7 @@ import { APIError } from "better-auth/api";
 import { apiMessage } from "@/i18n/errors";
 import { requestLang, userLang } from "@/i18n/server";
 import { clientBucket } from "@/lib/http/client-ip";
-import { rateLimit } from "@/lib/rate-limit";
+import { failureLimit, rateLimit } from "@/lib/rate-limit";
 import { sendMail } from "@/lib/mail";
 import { renderMail, type MailKind } from "@/lib/mail/templates";
 
@@ -12,20 +12,34 @@ import { renderMail, type MailKind } from "@/lib/mail/templates";
  */
 
 const HOUR = 3_600_000;
-/** per address and per visitor, for the routes anyone can call and that cost a mail */
+const QUARTER = 15 * 60_000;
+/**
+ * Per address and per visitor (the address from lib/http/client-ip, which knows the proxies and the CDN in front),
+ * for the routes anyone can call: those that cost a mail, and password sign-in (guessing). Better Auth's own limiter
+ * is off: it takes the first X-Forwarded-For entry, which the client writes.
+ */
 const limits = {
   reset: { address: rateLimit(3, HOUR), ip: rateLimit(10, HOUR) },
   verify: { address: rateLimit(5, HOUR), ip: rateLimit(15, HOUR) },
   signUp: { address: rateLimit(5, HOUR), ip: rateLimit(10, HOUR) },
+  // every password attempt from one visitor; failed ones per address below (signing in again and again is fine)
+  signIn: { ip: rateLimit(30, QUARTER) },
 } as const;
 
-type MailRoute = keyof typeof limits;
+/** wrong passwords per address: ten in fifteen minutes, then that address waits, whoever is asking */
+const wrongPasswords = failureLimit(10, QUARTER);
+export const signInLocked = (email: string) => !!email && wrongPasswords.blocked(email.trim().toLowerCase());
+export const signInFailed = (email: string) => void (email && wrongPasswords.fail(email.trim().toLowerCase()));
 
-/** True when this request may cost a mail. The address counts whether or not an account exists, so the answer reveals nothing. */
-export function mailAllowed(route: MailRoute, email: string, req: Request | undefined | null): boolean {
+type LimitedRoute = keyof typeof limits;
+
+/** True when this request is within its limits. The address counts whether or not an account exists, so the answer reveals nothing. */
+export function withinLimit(route: LimitedRoute, email: string, req: Request | undefined | null): boolean {
   const l = limits[route];
   const now = Date.now();
-  const byAddress = l.address(`${route}:${email.trim().toLowerCase()}`, now);
+  // no address (a sign-up without mail, where the address costs nothing): the visitor's limit only
+  const key = email.trim().toLowerCase();
+  const byAddress = key && "address" in l ? l.address(`${route}:${key}`, now) : true;
   if (!req) return byAddress;
   const b = clientBucket(req);
   const byIp = l.ip(`${route}:${b.key}`, now, b.scale);

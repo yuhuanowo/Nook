@@ -38,13 +38,38 @@ declare global {
   }
 }
 
+/** How long the controller script may take before the plain embed is used instead. */
+const API_WAIT_MS = 8000;
+
 let apiPromise: Promise<IFrameApi> | null = null;
+/**
+ * Spotify's controller script, or a rejection when it can't run here: it didn't load in time, it failed, or the page's
+ * content security policy blocked it (Spotify has shipped builds of it that run every module through eval(), which
+ * this site's policy rightly forbids). The caller then shows Spotify's own embed, which plays inside its own frame.
+ */
 function loadApi() {
-  apiPromise ??= new Promise((resolve) => {
-    window.onSpotifyIframeApiReady = resolve;
+  apiPromise ??= new Promise<IFrameApi>((resolve, reject) => {
+    const fail = (why: string) => {
+      cleanup();
+      reject(new Error(why));
+    };
+    const onCsp = (e: SecurityPolicyViolationEvent) => {
+      if (/spotify/i.test(e.sourceFile || e.blockedURI)) fail(`blocked by the content security policy (${e.violatedDirective})`);
+    };
+    const timer = window.setTimeout(() => fail("timed out"), API_WAIT_MS);
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("securitypolicyviolation", onCsp);
+    };
+    document.addEventListener("securitypolicyviolation", onCsp);
+    window.onSpotifyIframeApiReady = (api) => {
+      cleanup();
+      resolve(api);
+    };
     const s = document.createElement("script");
     s.src = "https://open.spotify.com/embed/iframe-api/v1";
     s.async = true;
+    s.onerror = () => fail("did not load");
     document.body.appendChild(s);
   });
   return apiPromise;
@@ -52,8 +77,18 @@ function loadApi() {
 
 let controller: Controller | null = null;
 
-export const useSpotify = create<{ ready: boolean; paused: boolean; position: number; duration: number; title: string; cover: string | null }>()(() => ({
+export const useSpotify = create<{
+  ready: boolean;
+  /** Spotify's controller couldn't run here: its own embed plays instead, controlled from inside it */
+  plain: boolean;
+  paused: boolean;
+  position: number;
+  duration: number;
+  title: string;
+  cover: string | null;
+}>()(() => ({
   ready: false,
+  plain: false,
   paused: true,
   position: 0,
   duration: 0,
@@ -314,6 +349,13 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
   const duration = useSpotify((x) => x.duration);
   const title = useSpotify((x) => x.title);
   const cover = useSpotify((x) => x.cover);
+  const plain = useSpotify((x) => x.plain);
+  // Spotify's own embed is the player now: show it once (it is hidden while folded; our buttons can't reach into it)
+  const [shownPlain, setShownPlain] = useState(false);
+  if (plain && !shownPlain) {
+    setShownPlain(true);
+    setExpanded(true);
+  }
 
   // cover + title
   useEffect(() => {
@@ -336,6 +378,20 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
       return;
     }
     let alive = true;
+    const plainEmbed = (why: unknown) => {
+      if (!alive || !host.current) return;
+      console.warn("[nook] Spotify's controller is not available, using its plain embed:", why instanceof Error ? why.message : why);
+      const frame = document.createElement("iframe");
+      frame.src = `https://open.spotify.com/embed/${kind}/${id}`;
+      frame.width = "100%";
+      frame.height = "80";
+      frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+      frame.loading = "lazy";
+      frame.title = "Spotify";
+      frame.style.border = "0";
+      host.current.replaceChildren(frame);
+      useSpotify.setState({ plain: true, ready: false });
+    };
     void loadApi().then((api) => {
       if (!alive || !host.current) return;
       const el = document.createElement("div");
@@ -349,7 +405,7 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
         });
         c.addListener("playback_update", (e) => useSpotify.setState({ paused: e.data.isPaused, position: e.data.position, duration: e.data.duration }));
       });
-    });
+    }, plainEmbed);
     return () => {
       alive = false;
     };
@@ -359,7 +415,7 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
     () => () => {
       controller?.destroy();
       controller = null;
-      useSpotify.setState({ ready: false, paused: true, position: 0, duration: 0 });
+      useSpotify.setState({ ready: false, plain: false, paused: true, position: 0, duration: 0 });
     },
     [],
   );
@@ -367,7 +423,9 @@ function Player({ kind, id, url }: { kind: string; id: string; url: string }) {
   // Spotify serves 30 s previews when the listener isn't signed in (or its cookies are blocked)
   const preview = duration > 0 && duration <= 31_000;
 
-  const playItem = <ToolbarItem label={paused ? tt("play") : tt("pause")} icon={paused ? <Play /> : <Pause />} onClick={spotify.toggle} disabled={!ready} />;
+  const playItem = (
+    <ToolbarItem label={paused ? tt("play") : tt("pause")} icon={paused ? <Play /> : <Pause />} onClick={plain ? () => setExpanded(true) : spotify.toggle} disabled={!ready && !plain} />
+  );
   return (
     <div className="nook-ui nook-float nook-swap pointer-events-auto absolute bottom-[calc(var(--edge)+44px)] left-[var(--edge)] max-sm:bottom-[66px] max-sm:left-1/2">
       {/* the host div keeps its place in the tree in both states, so the official player never reloads */}

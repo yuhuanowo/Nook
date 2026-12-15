@@ -216,4 +216,5 @@ export function unlockAudio(): AudioGraph | null {
 }
 
 // dev-only handle for automated checks (measure what actually reaches the speakers)
-if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") (window as unknown as { __nookGraph: () => AudioGraph | null }).__nookGraph = getAudioGraph;
+if (typeof window !== "undefined" && (process.env.NODE_ENV !== "production" || process.env.NOOK_E2E === "1"))
+  (window as unknown as { __nookGraph: () => AudioGraph | null }).__nookGraph = getAudioGraph;
