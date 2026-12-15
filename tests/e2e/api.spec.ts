@@ -5,7 +5,7 @@ import { openRoom, signUp } from "./helpers";
  * The API under bad or odd input: signed out, malformed bodies, duplicates, a clock from the
  * future. Every answer is a clear status, never a 500.
  */
-test("routes refuse the signed-out and malformed input with clear statuses", async ({ page }) => {
+test("routes refuse the signed-out and malformed input with clear statuses", { tag: "@smoke" }, async ({ page }) => {
   await openRoom(page);
   const call = (url: string, init?: RequestInit) => page.evaluate(async ([url, init]) => (await fetch(url as string, init as RequestInit)).status, [url, init] as const);
   // signed out
@@ -21,7 +21,7 @@ test("routes refuse the signed-out and malformed input with clear statuses", asy
   expect(await call("/api/week-card?days=1e999,-5,abc&streak=1e999&subjects=x~1e999")).toBe(200);
 });
 
-test("sync and room state take duplicates, broken rows and fast clocks in their stride", async ({ page }) => {
+test("sync and room state take duplicates, broken rows and fast clocks in their stride", { tag: "@smoke" }, async ({ page }) => {
   await openRoom(page);
   const email = await signUp(page, "API 同學");
   test.skip(!email, "needs DATABASE_URL and email sign-in");

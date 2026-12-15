@@ -11,7 +11,7 @@ const inside = async (page: import("@playwright/test").Page, sel: string) =>
     });
 
 test.describe("phone @phone", () => {
-  test("the clock and every panel fit on the screen", async ({ page }) => {
+  test("the clock and every panel fit on the screen", { tag: "@smoke" }, async ({ page }) => {
     await openRoom(page);
     const face = await page.evaluate(() => {
       const f = [...document.querySelectorAll(".nook-stage [role=timer]")].find((e) => {

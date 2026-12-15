@@ -38,7 +38,7 @@ for (const tag of ["", " @phone"])
       await expect(panel.getByRole("button", { name: "登入" })).toBeVisible();
     });
 
-    test("reads PDFs, slides and Word files, and finds things in them", async ({ page }) => {
+    test("reads PDFs, slides and Word files, and finds things in them", { tag: "@smoke" }, async ({ page }) => {
       test.setTimeout(180_000);
       await openRoom(page);
       await signUp(page, "小魚");

@@ -13,7 +13,7 @@ async function person(browser: Browser, name: string) {
 const panel = (p: Page) => p.locator(".nook-panel");
 
 test.describe("together, with two people", () => {
-  test("friends by code, a group by invite, a room with a cheer", async ({ browser }) => {
+  test("friends by code, a group by invite, a room with a cheer", { tag: "@smoke" }, async ({ browser }) => {
     const a = await person(browser, "e2e 甲");
     test.skip(!a.email, "needs DATABASE_URL and email sign-in");
     const b = await person(browser, "e2e 乙");

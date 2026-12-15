@@ -4,7 +4,7 @@ import { openRoom, pickDay } from "./helpers";
 const mix = (page: import("@playwright/test").Page) => page.evaluate(() => JSON.parse(localStorage.getItem("nook-bridge") || "{}").state?.mix ?? {});
 
 test.describe("sounds", () => {
-  test("toggle a sound, set its own volume, apply a preset", async ({ page }) => {
+  test("toggle a sound, set its own volume, apply a preset", { tag: "@smoke" }, async ({ page }) => {
     await openRoom(page);
     await page.keyboard.press("s");
     const panel = page.locator(".nook-panel");

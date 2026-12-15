@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openRoom, signUp } from "./helpers";
 
 test.describe("accounts", () => {
-  test("sign up in the panel over the room, see the account, rename, delete it", async ({ page }) => {
+  test("sign up in the panel over the room, see the account, rename, delete it", { tag: "@smoke" }, async ({ page }) => {
     await openRoom(page);
     const status = await page.evaluate(async () => (await fetch("/api/auth-status")).json());
     test.skip(!status.enabled || !status.email, "needs DATABASE_URL and email sign-in");
@@ -35,7 +35,7 @@ test.describe("accounts", () => {
     await expect(page.getByRole("dialog").getByRole("heading", { name: "登入窩 Nook" })).toBeVisible();
   });
 
-  test("wrong password says so in plain words", async ({ page }) => {
+  test("wrong password says so in plain words", { tag: "@smoke" }, async ({ page }) => {
     await openRoom(page);
     const status = await page.evaluate(async () => (await fetch("/api/auth-status")).json());
     test.skip(!status.enabled || !status.email, "needs DATABASE_URL and email sign-in");

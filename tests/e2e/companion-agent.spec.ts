@@ -85,7 +85,7 @@ const tasks = (page: Page) =>
     });
   });
 
-test("a tool round trip runs on the page with real results, and undo takes it back", async ({ page }) => {
+test("a tool round trip runs on the page with real results, and undo takes it back", { tag: "@smoke" }, async ({ page }) => {
   test.setTimeout(150_000);
   await ready(page);
   const sheet = await openSheet(page);

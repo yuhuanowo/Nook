@@ -103,7 +103,7 @@ async function signOutAndReload(page: Page) {
   await reloaded;
 }
 
-test("A signs out and the room is clean; B sees nothing of A, nor does the server; A comes back to everything", async ({ page }) => {
+test("A signs out and the room is clean; B sees nothing of A, nor does the server; A comes back to everything", { tag: "@smoke" }, async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1400, height: 900 });
   await openRoom(page);

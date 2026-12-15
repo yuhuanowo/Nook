@@ -67,7 +67,7 @@ async function drawerSettled(page: Page) {
 test.describe("admin", () => {
   test.setTimeout(120_000);
 
-  test("a non-admin gets a 404 page and 403 from every admin API", async ({ page }) => {
+  test("a non-admin gets a 404 page and 403 from every admin API", { tag: "@smoke" }, async ({ page }) => {
     await openRoom(page);
     expect(await auth(page, fresh(), "路人")).toBe(200);
     const r = await page.goto("/admin");
@@ -107,7 +107,7 @@ test.describe("admin", () => {
     await expect(page.getByRole("button", { name: "管理後台" })).toBeVisible({ timeout: 20_000 });
   });
 
-  test("ban blocks sign-in, unban restores it, and both are audited", async ({ browser }) => {
+  test("ban blocks sign-in, unban restores it, and both are audited", { tag: "@smoke" }, async ({ browser }) => {
     const victim = fresh();
     const other = await (await browser.newContext()).newPage();
     await other.goto("/");

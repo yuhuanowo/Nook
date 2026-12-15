@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openRoom, pickDay, settled } from "./helpers";
 
 test.describe("tool panels", () => {
-  test("each key opens its panel, one at a time, with a title", async ({ page }) => {
+  test("each key opens its panel, one at a time, with a title", { tag: "@smoke" }, async ({ page }) => {
     await openRoom(page);
     const titles: Record<string, string> = {
       t: "任務",
@@ -55,7 +55,7 @@ test.describe("tool panels", () => {
     expect(await shift()).toBeGreaterThan(withWidgets);
   });
 
-  test("tasks: add, see the estimate, tick one off", async ({ page }) => {
+  test("tasks: add, see the estimate, tick one off", { tag: "@smoke" }, async ({ page }) => {
     await openRoom(page);
     await page.keyboard.press("t");
     const input = page.getByPlaceholder(/新增任務/);

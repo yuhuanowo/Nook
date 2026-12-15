@@ -13,7 +13,7 @@ const ui = (page: import("@playwright/test").Page, fn: string, ...args: unknown[
     [fn, args] as const,
   );
 
-test("everything still opens after the network goes away", async ({ page, context }) => {
+test("everything still opens after the network goes away", { tag: "@smoke" }, async ({ page, context }) => {
   test.setTimeout(120_000);
   await openRoom(page);
   await page.waitForFunction(() => !!(window as unknown as { __nook?: { ui?: unknown } }).__nook?.ui);

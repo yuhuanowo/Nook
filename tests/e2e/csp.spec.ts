@@ -23,7 +23,7 @@ async function watch(page: Page) {
   return { violations: async () => [...seen, ...(await dom())], requested };
 }
 
-test("the room loads without a policy violation, and the response carries the policy", async ({ page }) => {
+test("the room loads without a policy violation, and the response carries the policy", { tag: "@smoke" }, async ({ page }) => {
   const w = await watch(page);
   const res = await page.goto("/");
   const h = res!.headers();

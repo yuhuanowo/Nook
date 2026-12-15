@@ -25,7 +25,7 @@ const seedTimer = (focusMin: number) => () =>
 const timer = (page: import("@playwright/test").Page) => page.evaluate(() => JSON.parse(localStorage.getItem("nook-timer") || "{}").state);
 
 test.describe("timer", () => {
-  test("a finished focus is recorded, the break starts on its own, stats count it", async ({ page }) => {
+  test("a finished focus is recorded, the break starts on its own, stats count it", { tag: "@smoke" }, async ({ page }) => {
     await page.addInitScript(() => {
       if (sessionStorage.getItem("seeded")) return;
       sessionStorage.setItem("seeded", "1");
@@ -72,7 +72,7 @@ test.describe("timer", () => {
     await expect(page.getByRole("dialog").getByText("1 顆")).toBeVisible();
   });
 
-  test("pause, resume, reset and skip do what they say", async ({ page }) => {
+  test("pause, resume, reset and skip do what they say", { tag: "@smoke" }, async ({ page }) => {
     await page.addInitScript(seedTimer(25));
     await openRoom(page);
     await page.keyboard.press("2");

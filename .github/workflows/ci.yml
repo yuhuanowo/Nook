@@ -1,9 +1,15 @@
 name: CI
 
+# A pull request gets the fast gate: checks, unit and integration tests, the build, and the core flows in
+# a browser (tests tagged @smoke, about 20). The whole browser suite runs after a merge to main and every
+# night; it does not hold up a merge, and a failure there is fixed like any other bug.
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "0 18 * * *" # 02:00 in Taipei
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -100,19 +106,14 @@ jobs:
           retention-days: 1
 
   e2e:
-    name: Browser tests (${{ matrix.spec || matrix.project }} ${{ matrix.shard }})
+    name: Browser tests (${{ matrix.name }})
     needs: build-e2e
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { project: desktop, shard: 1/3 }
-          - { project: desktop, shard: 2/3 }
-          - { project: desktop, shard: 3/3 }
-          - { project: phone, shard: 1/1 }
-          - { project: desktop, shard: 1/1, spec: account-recovery, mail: true }
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"name":"core flows","args":"--grep @smoke"}]' || '[{"name":"desktop 1/3","args":"--project=desktop --shard=1/3","caldav":true},{"name":"desktop 2/3","args":"--project=desktop --shard=2/3","caldav":true},{"name":"desktop 3/3","args":"--project=desktop --shard=3/3","caldav":true},{"name":"phone","args":"--project=phone"},{"name":"account recovery","args":"--project=desktop account-recovery","mail":true}]') }}
     services:
       postgres:
         image: postgres:17-alpine
@@ -128,7 +129,7 @@ jobs:
       # the recovery suite: a server with mail, sent to the sink the tests start (tests/e2e/mail-sink.ts)
       NOOK_SMTP_URL: ${{ matrix.mail && 'smtp://127.0.0.1:2526' || '' }}
       # two-way calendar sync against a real CalDAV server (Radicale, started below for the desktop shards)
-      CALDAV_TEST_URL: ${{ matrix.project == 'desktop' && !matrix.spec && 'http://localhost:5232' || '' }}
+      CALDAV_TEST_URL: ${{ matrix.caldav && 'http://localhost:5232' || '' }}
       CALDAV_TEST_USER: nook
       CALDAV_TEST_PASS: nook-ci
     steps:
@@ -145,7 +146,7 @@ jobs:
       - name: Unpack the build
         run: tar -xzf e2e-build.tgz && rm e2e-build.tgz && test -e .next/BUILD_ID
       - name: CalDAV server
-        if: matrix.project == 'desktop' && !matrix.spec
+        if: matrix.caldav
         run: |
           mkdir -p "$RUNNER_TEMP/radicale"
           printf '[server]\nhosts = 0.0.0.0:5232\n[auth]\ntype = htpasswd\nhtpasswd_filename = /config/users\nhtpasswd_encryption = plain\n[storage]\nfilesystem_folder = /data/collections\n' > "$RUNNER_TEMP/radicale/config"
@@ -155,10 +156,10 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Browser tests
-        run: pnpm exec playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }} ${{ matrix.spec || '' }}
+        run: pnpm exec playwright test ${{ matrix.args }}
       - name: Name the report
         if: failure()
-        run: echo "REPORT=playwright-${{ matrix.project }}-${{ strategy.job-index }}" >> "$GITHUB_ENV"
+        run: echo "REPORT=playwright-${{ strategy.job-index }}" >> "$GITHUB_ENV"
       - name: Upload the report
         if: failure()
         uses: actions/upload-artifact@v4

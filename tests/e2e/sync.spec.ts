@@ -30,7 +30,7 @@ async function signIn(page: Page, email: string) {
   await openRoom(page);
 }
 
-test("a second device gets your tasks and your room; a fresh one never wipes it", async ({ browser }) => {
+test("a second device gets your tasks and your room; a fresh one never wipes it", { tag: "@smoke" }, async ({ browser }) => {
   test.setTimeout(120_000);
   const a = await device(browser);
   const email = await signUp(a, "兩台同學");

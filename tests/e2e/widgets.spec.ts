@@ -86,7 +86,7 @@ test.describe("widgets", () => {
     expect(op).toBeGreaterThan(0.5);
   });
 
-  test("a long press lifts it: snaps to the grid, pushes others aside, is remembered; a tap opens it (its menu in edit mode)", async ({ page }) => {
+  test("a long press lifts it: snaps to the grid, pushes others aside, is remembered; a tap opens it (its menu in edit mode)", { tag: "@smoke" }, async ({ page }) => {
     await page.addInitScript(seedTimer);
     await page.addInitScript(seedWidgets);
     await openRoom(page);
