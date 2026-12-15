@@ -1014,6 +1014,12 @@ summary {
   background: var(--brand-alpha-medium);
   border-color: var(--brand-solid-strong);
 }
+/* Dark: the dark scale runs light at the high end, and step 500 as TEXT on a dark surface fails 4.5:1
+   for several palettes (orange, amber, violet…); step 700 passes on all of them. Border and fill keep their steps. */
+:is(.dark, [data-theme="dark"], .true-black):is([data-accent-source="brand"]) :is(.btn-primary, .btn-accent),
+:is(.dark, [data-theme="dark"], .true-black) [data-accent-source="brand"] :is(.btn-primary, .btn-accent) {
+  color: var(--function-brand-700);
+}
 
 /* =====================================================
    Select Dropdowns

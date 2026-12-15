@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { YUNUI_PALETTES, type YunUIPalette } from "@yuhuanowo/yunui";
+import { YUNUI_PALETTES, type YunUIPalette } from "@yuhuanowo/yunui/theme";
 import { guessLang, type Lang } from "@/i18n/lang";
 
 /** 時鐘 · 專注 · 氛圍 · 主畫面 (a desktop of widgets) */
@@ -149,3 +149,6 @@ export const useRoomUi = create<UiState>()((set, get) => ({
   setIdle: (idle) => set({ idle }),
   fireCelebrate: (minutes, long, taskId) => set({ celebrate: { n: (get().celebrate?.n ?? 0) + 1, minutes, long, taskId } }),
 }));
+
+/** Open the sign-in dialog (a flag here, so callers need not load the dialog's code to ask for it). */
+export const openLogin = () => useRoomUi.setState({ login: true, settings: false, panel: null, palette: false });

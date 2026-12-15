@@ -8,7 +8,7 @@
  */
 import { useState } from "react";
 import { Maximize2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
-import { IconButton, Progress, Slider, cn } from "@yuhuanowo/yunui";
+import { IconButton, Progress, Slider, cn, Pressable } from "@yuhuanowo/yunui";
 import { useNow } from "@/lib/useNow";
 import type { PlayerStyle } from "@/features/room/store";
 import { CardCover } from "./CoverBackdrop";
@@ -56,8 +56,7 @@ export function MiniPlayer({ style, onExpand, onClose, expandLabel }: { style: E
           <circle cx="28" cy="28" r={r} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="3" />
           {p && <circle cx="28" cy="28" r={r} fill="none" stroke="var(--accent-solid-strong)" strokeWidth="3" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />}
         </svg>
-        <button
-          type="button"
+        <Pressable
           aria-label={now.playing ? tt("pauseNamed", { title: now.title }) : tt("playNamed", { title: now.title })}
           title={`${now.title} · ${now.artist}`}
           onClick={() => playback.toggle()}
@@ -65,7 +64,7 @@ export function MiniPlayer({ style, onExpand, onClose, expandLabel }: { style: E
         >
           {cover(cn("size-full rounded-full", now.playing && "animate-[spin_12s_linear_infinite]"))}
           <span className="absolute inset-0 grid place-items-center bg-black/35 text-white opacity-0 transition-opacity group-hover/disc:opacity-100 [&_svg]:size-4">{playIcon}</span>
-        </button>
+        </Pressable>
         <span className="absolute -top-1 -right-1 flex gap-0.5 opacity-0 transition-opacity group-focus-within/disc:opacity-100 group-hover/disc:opacity-100">
           {onExpand && <IconButton label={expandLabel ?? tt("expand")} icon={<Maximize2 />} onClick={onExpand} className="size-6 rounded-full border border-border bg-background/90 [&_svg]:size-3" />}
           <IconButton label={tt("close")} icon={<X />} onClick={onClose} className="size-6 rounded-full border border-border bg-background/90 [&_svg]:size-3" />

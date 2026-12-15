@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@yuhuanowo/yunui";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { act, fmtDate, useAdmin } from "./api";
 import { Panel, Section } from "./parts";
@@ -20,11 +21,17 @@ export function CommunitySection() {
   const t = useTranslations("admin");
   const { data: d, error, loading, reload } = useAdmin<Community>("/api/admin/community");
   const run = async (body: unknown, ok: string) => (await act("/api/admin/community", body, ok)) && reload();
+  // the clock the timers count against, refreshed each half minute (reading Date.now() in render isn't pure)
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
   const phase = (p: string) => ((PHASE_KEYS as readonly string[]).includes(p) ? t(`community.phase.${p as PhaseKey}`) : p);
   const state = (s: string) => ((STATE_KEYS as readonly string[]).includes(s) ? t(`community.state.${s as StateKey}`) : s);
   const timerText = (tm: Community["rooms"][number]["timer"]) => {
     if (tm.status !== "running" || !tm.endsAt) return t("community.timerNotStarted", { phase: phase(tm.phase) });
-    const m = Math.max(0, Math.round((tm.endsAt - Date.now()) / 60_000));
+    const m = Math.max(0, Math.round((tm.endsAt - now) / 60_000));
     return t("community.timerLeft", { phase: phase(tm.phase), min: m, round: tm.round + 1 });
   };
   return (

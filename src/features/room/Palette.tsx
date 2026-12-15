@@ -40,7 +40,7 @@ import { useWidgets } from "@/features/widgets/store";
 import { useRoomPrefs, useRoomUi } from "./store";
 import { askCompanion } from "@/features/agent/chat";
 import { toggleFullscreen } from "./useFullscreen";
-import { openLogin } from "@/features/account/LoginDialog";
+import { openLogin } from "@/features/room/store";
 import { useAlarms } from "@/features/alarms/store";
 import { CLOCK_STYLES } from "./clock/BigClock";
 import type { SettingsTab } from "./store";

@@ -1,6 +1,6 @@
 "use client";
 
-import { openLogin } from "@/features/account/LoginDialog";
+import { openLogin } from "@/features/room/store";
 import { useEffect, useState } from "react";
 import { KeyRound, LogIn, LogOut, ShieldCheck, Monitor, RefreshCw, Smartphone, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, EmptyState, Input, toast, Skeleton } from "@yuhuanowo/yunui";
@@ -12,6 +12,8 @@ import { useRoomPrefs } from "./store";
 import type { ProviderInfo } from "@/lib/auth/providers";
 import { useAuthStatus } from "@/features/account/SignInForm";
 import { BrandTile, IconTile, SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
+import { ExportData } from "@/features/account/ExportData";
+import { PasswordRows } from "@/features/account/PasswordRows";
 import { ConnectedServices } from "@/features/account/ConnectedServices";
 import { CalendarServices } from "@/features/account/CalendarServices";
 import { useSessionUser } from "@/lib/auth/session-client";
@@ -86,6 +88,7 @@ export function AccountPane() {
           <SettingsGroup title={t("pane.thisAccount")}>
             <SyncState userId={user.id} />
             {status && <LinkedAccounts providers={status.providers} />}
+            {status && <PasswordRows status={status} />}
             <Devices />
           </SettingsGroup>
         </>
@@ -112,6 +115,9 @@ export function AccountPane() {
       {user && <CompanionUsage />}
       {user && <CompanionModels />}
       {user && <CompanionMemory />}
+      <SettingsGroup title={t("pane.dataTitle")}>
+        <ExportData signedIn={!!user} />
+      </SettingsGroup>
       <DangerZone signedIn={!!user} onDone={after} />
       {!user && status?.callbackBase && status.missing && status.missing.length > 0 && <OAuthSetup missing={status.missing} base={status.callbackBase} />}
     </>
@@ -344,7 +350,9 @@ function useSignOut(userId: string) {
       // a picture or a video can take a while to go up: say so
       const saving = toast.loading(t("pane.signOutSaving"));
       try {
-        await Promise.all([syncNow(userId).catch(() => {}), useScenes.getState().sync()]);
+        // offline there is nothing to try: go straight to counting what would be lost. A failed or stuck upload must
+        // not keep the question from being asked either.
+        if (navigator.onLine) await Promise.all([syncNow(userId).catch(() => {}), useScenes.getState().sync().catch(() => {})]);
         const left = await pendingChanges().catch(() => ({ changes: 0, scenes: 0 }));
         if (left.changes + left.scenes > 0) {
           setBusy(false);

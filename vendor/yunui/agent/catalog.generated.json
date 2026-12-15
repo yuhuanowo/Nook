@@ -5884,6 +5884,25 @@
     },
     {
       "entry": ".",
+      "name": "Pressable",
+      "kind": "component",
+      "typeOnly": false,
+      "source": "src/primitives/index.tsx",
+      "declarationFile": "dist/index.d.ts",
+      "import": "import { Pressable } from \"@yuhuanowo/yunui\";",
+      "description": "An unstyled button for controls the app draws itself (a record you tap to play, a day dot, a\ndrag handle, a cell in a grid): keyboard and focus behaviour of a real <button>, a visible\nfocus ring, `type=\"button\"` by default, and no look of its own. Reach for Button or IconButton\nfirst; this is for when neither shape fits.",
+      "docs": {
+        "overview": {
+          "path": "site/content/docs/index.mdx",
+          "route": "/docs"
+        }
+      },
+      "signature": "(props: React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>): React.ReactNode",
+      "props": "React.ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>",
+      "inheritsExternalProps": true
+    },
+    {
+      "entry": ".",
       "name": "Progress",
       "kind": "component",
       "typeOnly": false,

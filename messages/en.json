@@ -38,7 +38,14 @@
         "INVALID_EMAIL": "That doesn't look like an email address."
       },
       "emailRequired": "Enter your email address.",
-      "passwordRequired": "Enter your password."
+      "passwordRequired": "Enter your password.",
+      "forgot": "Forgot password?",
+      "forgotTitle": "Reset your password",
+      "forgotDesc": "Enter your email address and we'll send you a link.",
+      "forgotSend": "Send link",
+      "forgotSent": "If that address has a Nook account, a link is on its way. It works once and expires in one hour.",
+      "backToSignIn": "Back to sign in",
+      "tooMany": "Too many tries. Wait a little and try again."
     },
     "pane": {
       "loading": "Loading account",
@@ -107,7 +114,53 @@
       "signOutHint": "Signing out clears personal data from this device. Language and site notices are kept.",
       "signOutSaving": "Saving your changes to the account…",
       "signOutUnsavedBoth": "{changes, plural, one {# change} other {# changes}} and {scenes, plural, one {# scene} other {# scenes}} aren't saved to your account yet (the server can't be reached). Signing out now discards them.",
-      "signOutUnsavedScenes": "{scenes, plural, one {# scene isn't} other {# scenes aren't}} saved to your account yet (the server can't be reached, or the upload hasn't finished). Signing out now discards them."
+      "signOutUnsavedScenes": "{scenes, plural, one {# scene isn't} other {# scenes aren't}} saved to your account yet (the server can't be reached, or the upload hasn't finished). Signing out now discards them.",
+      "emailTitle": "Email address",
+      "emailConfirmed": "{email} is confirmed.",
+      "emailUnconfirmed": "{email} is not confirmed.",
+      "emailSend": "Send again",
+      "emailSent": "Confirmation mail sent",
+      "emailSentDesc": "Check your inbox. The link works for 24 hours.",
+      "emailSendFailed": "Couldn't send the mail",
+      "passwordTitle": "Password",
+      "passwordOn": "You can sign in with your email address and password.",
+      "passwordOff": "No password yet. Set one to sign in with your email address.",
+      "passwordNeedsEmail": "Confirm your email address first, then you can set a password.",
+      "passwordChange": "Change",
+      "passwordSet": "Set password",
+      "passwordChangeTitle": "Change password",
+      "passwordChangeDesc": "Your other devices will be signed out.",
+      "passwordSetTitle": "Set a password",
+      "passwordSetDesc": "You'll be able to sign in with {email} and this password.",
+      "passwordCurrent": "Current password",
+      "passwordNew": "New password",
+      "passwordRepeat": "Repeat the new password",
+      "passwordMismatch": "The two passwords differ.",
+      "passwordSave": "Save",
+      "passwordChanged": "Password changed",
+      "passwordChangedDesc": "Your other devices were signed out.",
+      "passwordWasSet": "Password set",
+      "passwordWrong": "The current password is wrong.",
+      "passwordFailed": "Couldn't save the password",
+      "dataTitle": "Your data",
+      "exportTitle": "Download my data",
+      "exportDesc": "A zip with your data as JSON, your files, custom scenes, and your notes, study packs and quizzes as Markdown.",
+      "exportDescLocal": "Everything kept on this device, as one JSON file.",
+      "exportButton": "Download",
+      "exportStarted": "Download started",
+      "exportFailed": "Couldn't prepare the download"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "password": "New password",
+      "confirm": "Repeat the new password",
+      "mismatch": "The two passwords differ.",
+      "save": "Save password",
+      "done": "Your password is updated. Devices that were signed in have been signed out.",
+      "signIn": "Sign in",
+      "invalid": "This link has expired or was already used.",
+      "again": "Back to sign in",
+      "failed": "Couldn't save the password. Try again."
     }
   },
   "palette": {
@@ -1298,7 +1351,12 @@
       "sampleBackB": "derivative",
       "lookup": "Look up",
       "lookupFail": "Nothing found for “{word}”",
-      "lookupDown": "The dictionary can't be reached right now"
+      "lookupDown": "The dictionary can't be reached right now",
+      "source": {
+        "moe": "From the Ministry of Education's Revised Mandarin Chinese Dictionary (via moedict)",
+        "freeDictionary": "From the Free Dictionary",
+        "model": "Explained by AI; worth checking"
+      }
     },
     "done": {
       "title": "What you finished",
@@ -2583,6 +2641,13 @@
       "emailLoginClosed": "Email sign-in is turned off right now.",
       "adminEmailReserved": "This email address is reserved. Sign in with your Google, GitHub or school account instead.",
       "banned": "This account has been suspended. If you think that is a mistake, contact the site owner."
+    },
+    "account": {
+      "exportBusy": "An export is already running. Try again in a moment.",
+      "exportLimited": "You've downloaded your data several times already. Try again later.",
+      "exportGone": "This download link has expired. Start the download again.",
+      "notVerified": "Confirm your email address first.",
+      "alreadySet": "This account already has a password. Change it instead."
     }
   },
   "companion": {
@@ -3766,6 +3831,16 @@
           "confirmAria": "Type the email to confirm",
           "cancel": "Cancel",
           "confirm": "Delete"
+        },
+        "reset": {
+          "title": "Password reset link",
+          "desc": "Create a one-time link, valid for one hour, and hand it to the person yourself.",
+          "button": "Create link",
+          "dialogTitle": "Reset link for {email}",
+          "dialogDesc": "Shown once. It works once and expires in one hour. Anyone who has it can set a new password for this account.",
+          "copy": "Copy link",
+          "copied": "Link copied",
+          "linkLabel": "Reset link"
         }
       }
     },
@@ -4083,7 +4158,8 @@
         "siteSceneImport": "Imported a scene pack",
         "siteSceneEnable": "Showed or hid a site scene",
         "siteSceneReorder": "Reordered site scenes",
-        "siteSceneDelete": "Deleted a site scene"
+        "siteSceneDelete": "Deleted a site scene",
+        "userResetLink": "Created password reset link"
       },
       "settingNames": {
         "registrationOpen": "Open sign-ups",
@@ -4228,6 +4304,42 @@
         "notFound": "That scene no longer exists.",
         "bad": "The request isn't valid."
       }
+    }
+  },
+  "mail": {
+    "greeting": "Hi {name},",
+    "reset": {
+      "subject": "Reset your Nook password",
+      "intro": "Someone asked to choose a new password for your Nook account. The link works once and expires in one hour.",
+      "link": "Choose a new password",
+      "ignore": "If this wasn't you, ignore this message. Your password stays as it is."
+    },
+    "verify": {
+      "subject": "Confirm your email address for Nook",
+      "intro": "Confirm this address to finish setting up your Nook account. It lets you reset your password later. The link works for 24 hours.",
+      "link": "Confirm email address",
+      "ignore": "If you didn't create a Nook account, ignore this message."
+    }
+  },
+  "export": {
+    "unsorted": "Unsorted",
+    "untitled": "Untitled",
+    "md": {
+      "questions": "Questions",
+      "choices": "Choices",
+      "answer": "Answer",
+      "explanation": "Explanation",
+      "sources": "Sources",
+      "page": "page {n}"
+    },
+    "readme": {
+      "title": "Your Nook data",
+      "intro": "Exported on {date} for {email}.",
+      "dataJson": "data.json: everything your account holds, one section per kind of data (account, tasks, exams, focus sessions, room settings, companion chats and memory, friends and groups, study records). Times are Unix milliseconds unless they are written as dates.",
+      "files": "files/: the files in your study folders, in one folder per subject.",
+      "scenes": "scenes/: the pictures and videos you added as scenes.",
+      "markdown": "notes/, packs/, quizzes/: your notes, study packs and quizzes as Markdown.",
+      "left": "Left out on purpose: your password and sign-in sessions, tokens of linked services, calendar passwords, your own API key, search indexes (rebuilt from your files) and other people's data."
     }
   }
 }

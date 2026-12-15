@@ -92,6 +92,22 @@ describe.skipIf(!url)("admin bootstrap, sign-up refusal, pre-hijack (real databa
     expect((await post(`signup-${tag}@example.com`, "en")).status).toBe(200);
   });
 
+  it("without mail there is no reset-by-mail and no verification mail (an administrator hands over a link instead)", async () => {
+    const { getAuth } = await import("./server");
+    const o = (await getAuth().$context).options;
+    expect(o.emailAndPassword?.sendResetPassword).toBeUndefined();
+    expect(o.emailVerification).toBeUndefined();
+    const r = await getAuth().handler(
+      new Request(`${process.env.BETTER_AUTH_URL}/api/auth/request-password-reset`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: process.env.BETTER_AUTH_URL! },
+        body: JSON.stringify({ email: listed }),
+      }),
+    );
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as { code: string }).code).toBe("RESET_PASSWORD_DISABLED");
+  });
+
   it("is configured so a provider identity must be verified and an unverified local account is not trusted", async () => {
     const { getAuth } = await import("./server");
     const o = (await getAuth().$context).options.account!;

@@ -1,21 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { Providers } from "./Providers";
-import { Courier_Prime, Geist, JetBrains_Mono, Noto_Sans_TC, Pixelify_Sans, Sono } from "next/font/google";
+import { Courier_Prime, Geist, JetBrains_Mono, Pixelify_Sans, Sono } from "next/font/google";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"], display: "swap" });
-const notoTc = Noto_Sans_TC({
-  variable: "--font-noto-tc",
-  // two weights: each adds ~100 KB of @font-face rules for the CJK subsets
-  weight: ["400", "700"],
-  display: "swap",
-  preload: false,
-});
-// clock faces: pixel (default — it belongs to the pixel rooms), rounded mono, typewriter, a Chinese mono
-const pixelify = Pixelify_Sans({ variable: "--font-pixel", subsets: ["latin"], weight: "variable", display: "swap" });
-const sono = Sono({ variable: "--font-sono", subsets: ["latin"], axes: ["MONO"], display: "swap" });
-const courier = Courier_Prime({ variable: "--font-courier", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
-const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
+// Chinese text uses the platform's own CJK face (see --font-sans in globals.css): no 900 KB of Noto Sans TC subsets to fetch
+// clock faces (fetched only when a face that uses them is on screen, hence preload: false): pixel (default — it belongs to the pixel rooms), rounded mono, typewriter, a Chinese mono
+const pixelify = Pixelify_Sans({ variable: "--font-pixel", subsets: ["latin"], weight: "variable", display: "swap", preload: false });
+const sono = Sono({ variable: "--font-sono", subsets: ["latin"], axes: ["MONO"], display: "swap", preload: false });
+const courier = Courier_Prime({ variable: "--font-courier", subsets: ["latin"], weight: ["400", "700"], display: "swap", preload: false });
+const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap", preload: false });
 
 // the page's name and description stay as they are in both languages (a static shell under cacheComponents;
 // reading the language cookie here would make every page dynamic). i18n: keep-block
@@ -44,9 +38,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="zh-Hant"
-      className={`${geist.variable} ${notoTc.variable} ${pixelify.variable} ${sono.variable} ${courier.variable} ${jetbrains.variable} dark h-full antialiased`}
+      className={`${geist.variable} ${pixelify.variable} ${sono.variable} ${courier.variable} ${jetbrains.variable} dark h-full antialiased`}
       data-theme="dark"
       data-scroll-behavior="smooth"
+      suppressHydrationWarning
     >
       <body className="h-full">
         <Providers>{children}</Providers>

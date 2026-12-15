@@ -77,8 +77,10 @@
    | 變數 | 預設 | 作用 |
    |---|---|---|
    | `NOOK_ADMIN_EMAILS` | — | 管理員的 Email，逗號分隔。沒設的話，只有在 `/admin` 被設成管理員的人才是（所以至少要設一次）。 |
+   | `NOOK_SMTP_URL` | — | 選用的寄信設定（`smtp://user:pass@host:587`，隱式 TLS 用 `smtps://…`）。設了之後：登入表單有「忘記密碼？」（一小時有效、只能用一次的連結）、註冊時寄確認信，列在管理員名單的信箱也能註冊（確認後才算管理員）。沒設就都不提供，改由管理員在 `/admin` → 使用者 產生重設連結交給對方。開發時沒設的話，信件會印在伺服器日誌。 |
+   | `NOOK_MAIL_FROM` | `no-reply@<BETTER_AUTH_URL 的主機>` | 這些信的寄件人，例如 `Nook <no-reply@nook.example.com>`。 |
    | `NOOK_REGISTRATION=0` | 開放 | 「開放註冊」的初始值；在 `/admin` 改過之後以資料庫為準。 |
-   | `NOOK_ADMIN_TZ` | `Asia/Taipei` | `/admin` 計算「一天」用的時區。 |
+   | `NOOK_ADMIN_TZ` | `UTC` | `/admin` 計算「一天」用的時區（IANA 名稱，例如 `Asia/Taipei`）。 |
 
    CI 會把 commit 用 build arg `NOOK_GIT_SHA` 傳進去，顯示在 `/admin` → 系統。
 

@@ -1567,8 +1567,10 @@ export function EmptyState({ icon, title, description, action, size = "default",
 // MOTION COMPONENTS
 // =====================================================
 
-export const MotionDiv = motion.div;
-export const MotionSpan = motion.span;
+// /* @__PURE__ */ calls, not `motion.div` member reads: a bundler can then drop these when unused, and framer-motion
+// (~115 KB gzip) stays out of apps that never render a MotionDiv (Nook's first load)
+export const MotionDiv = /* @__PURE__ */ motion.create("div");
+export const MotionSpan = /* @__PURE__ */ motion.create("span");
 
 export const fadeIn = {
     initial: { opacity: 0, y: 10 },
@@ -1634,6 +1636,28 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
     }
 );
 IconButton.displayName = "IconButton";
+
+// =====================================================
+// PRESSABLE
+// =====================================================
+
+/**
+ * An unstyled button for controls the app draws itself (a record you tap to play, a day dot, a
+ * drag handle, a cell in a grid): keyboard and focus behaviour of a real <button>, a visible
+ * focus ring, `type="button"` by default, and no look of its own. Reach for Button or IconButton
+ * first; this is for when neither shape fits.
+ */
+export const Pressable = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+    ({ className, type = "button", ...props }, ref) => (
+        <button
+            ref={ref}
+            type={type}
+            className={cn("outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", className)}
+            {...props}
+        />
+    )
+);
+Pressable.displayName = "Pressable";
 
 // =====================================================
 // LABEL

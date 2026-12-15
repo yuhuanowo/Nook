@@ -44,3 +44,14 @@ export async function sealPlainTokens(seal: (plain: string) => Promise<string>, 
   }
   return n;
 }
+
+/** Removes an account's password and every session it has (the account stays, with its provider sign-ins). Returns whether there was a password. */
+export async function dropPassword(userId: string): Promise<boolean> {
+  const db = getServerDb();
+  const gone = await db
+    .delete(account)
+    .where(and(eq(account.userId, userId), eq(account.providerId, "credential")))
+    .returning({ id: account.id });
+  await db.delete(session).where(eq(session.userId, userId));
+  return gone.length > 0;
+}

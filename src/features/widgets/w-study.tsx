@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useFormatter, useTranslations } from "next-intl";
 import { CalendarClock, ChartNoAxesColumn, Check, Flame, ListTodo, Pin, Plus, Target, X } from "lucide-react";
-import { Button, Checkbox, Heatmap, IconButton, Input, Textarea, cn } from "@yuhuanowo/yunui";
+import { Button, Checkbox, Heatmap, IconButton, Input, Textarea, cn, Pressable } from "@yuhuanowo/yunui";
 import { useTimer } from "@/features/timer/store";
 import { useRoomUi } from "@/features/room/store";
 import { useAlarms } from "@/features/alarms/store";
@@ -517,9 +517,9 @@ export function NotesBody({ size }: BodyProps) {
         className={cn("nook-widget-ctl min-h-0 flex-1 resize-none px-1.5 py-1", cls)}
       />
     ) : (
-      <button type="button" title={tt("notes.clickToEdit")} className={cn("min-w-0 flex-1 cursor-text text-left break-words", cls)} onClick={() => setEditing({ id: p.id, text: p.text })}>
+      <Pressable title={tt("notes.clickToEdit")} className={cn("min-w-0 flex-1 cursor-text text-left break-words", cls)} onClick={() => setEditing({ id: p.id, text: p.text })}>
         {p.text}
-      </button>
+      </Pressable>
     );
   const shown = pins.slice(0, size === "s" ? 1 : size === "m" ? 3 : 5);
   return (

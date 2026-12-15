@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     ".claude/**",
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-*/**", // NEXT_DIST_DIR builds
     "out/**",
     "build/**",
     "next-env.d.ts",

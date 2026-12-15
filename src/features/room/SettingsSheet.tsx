@@ -17,7 +17,7 @@ import { ACCENTS, useRoomPrefs, useRoomUi, type Accent, type PlayerStyle, type T
 import { TALLY_ICONS } from "./tally";
 import { CHIME_VOICES, playChime } from "@/engines/audio/chime";
 import { unlockAudio } from "@/engines/audio/graph";
-import { CLOCK_STYLES, CLOCK_FONTS as FONTS, fontName, fontNote, loadWenkai } from "./clock/BigClock";
+import { CLOCK_STYLES, CLOCK_FONTS as FONTS, fontName, fontNote } from "./clock/BigClock";
 import { useLocale, useTranslations } from "next-intl";
 import { tr } from "@/i18n/translator";
 import { LanguageRow } from "./LanguageRow";
@@ -68,6 +68,9 @@ const PaneLoading = () => (
 );
 const AlarmsPane = dynamic(() => loadAlarms().then((m) => m.AlarmsPane), { ssr: false, loading: PaneLoading });
 const StatsPanel = dynamic(() => loadStats().then((m) => m.StatsPanel), { ssr: false, loading: PaneLoading });
+
+/** fetch every pane's code ahead of the first open (idle preload; offline use depends on it) */
+export const preloadPanes = () => Promise.all([loadAlarms(), loadStats(), loadAccount()]).catch(() => {});
 
 export function SettingsSheet() {
   const open = useRoomUi((s) => s.settings);
@@ -174,7 +177,6 @@ function ScenePane() {
 function ClockPane() {
   const p = useRoomPrefs();
   const t = useTranslations("settings");
-  useEffect(loadWenkai, []);
   return (
     <>
       <SettingsGroup title={t("clock.style")} footer={t("clock.styleFooter")}>

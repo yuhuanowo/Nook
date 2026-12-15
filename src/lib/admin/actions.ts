@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { and, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { getServerDb } from "@/lib/db/server";
@@ -5,6 +6,8 @@ import * as s from "@/lib/db/schema";
 import { closeRoom } from "@/lib/rooms/hub";
 import { purgeUserTranscripts } from "@/lib/agent/disk";
 import { deleteFile, retryFile } from "@/lib/study/library";
+import { getAuth } from "@/lib/auth/server";
+import { resetPageUrl } from "@/lib/auth/mail-flows";
 import { audit } from "./audit";
 import type { AdminUser } from "@/app/admin/_auth";
 
@@ -13,7 +16,7 @@ import type { AdminUser } from "@/app/admin/_auth";
  * where `error` is a key in the api catalogue (api.admin.*); the route turns it into text in the request's language.
  */
 
-type Result = { ok: true } | { ok: false; error: string };
+type Result = { ok: true; url?: string } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
 
 export const UserAction = z.discriminatedUnion("action", [
@@ -23,10 +26,12 @@ export const UserAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("unban") }),
   z.object({ action: z.literal("setRole"), role: z.enum(["user", "admin"]) }),
   z.object({ action: z.literal("resetQuota") }),
+  z.object({ action: z.literal("resetLink") }),
   z.object({ action: z.literal("delete"), confirm: z.string() }),
 ]);
 
-export async function userAction(actor: AdminUser, userId: string, a: z.infer<typeof UserAction>): Promise<Result> {
+/** `origin` is the address people open Nook at (for links an admin hands over). */
+export async function userAction(actor: AdminUser, userId: string, a: z.infer<typeof UserAction>, origin = process.env.BETTER_AUTH_URL || "http://localhost:3000"): Promise<Result> {
   const db = getServerDb();
   const [u] = await db.select({ id: s.user.id, email: s.user.email, name: s.user.name }).from(s.user).where(eq(s.user.id, userId));
   if (!u) return fail("admin.userNotFound");
@@ -71,6 +76,15 @@ export async function userAction(actor: AdminUser, userId: string, a: z.infer<ty
       await db.delete(s.agentUsage).where(and(eq(s.agentUsage.userId, u.id), eq(s.agentUsage.day, day)));
       await audit(actor, { action: "quota.reset", ...target, detail: { day } });
       return { ok: true };
+    }
+    case "resetLink": {
+      // the same one-hour, single-use token Better Auth mails for "forgot password", made by hand: the admin gives the
+      // link to the person (it is shown once and kept nowhere; the audit log records that it was made, not the link)
+      const token = randomBytes(24).toString("base64url");
+      const created = await (await getAuth().$context).internalAdapter.createVerificationValue({ value: u.id, identifier: `reset-password:${token}`, expiresAt: new Date(Date.now() + 3_600_000) });
+      if (!created) return fail("admin.userNotFound");
+      await audit(actor, { action: "user.resetLink", ...target, detail: { minutes: 60 } });
+      return { ok: true, url: resetPageUrl(origin, token) };
     }
     case "delete": {
       if (self) return fail("admin.cantDeleteSelf");

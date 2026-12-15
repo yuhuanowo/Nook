@@ -24,6 +24,7 @@ const ACTION_KEY = {
   "user.unban": "userUnban",
   "user.setRole": "userSetRole",
   "user.delete": "userDelete",
+  "user.resetLink": "userResetLink",
   "quota.reset": "quotaReset",
   "room.close": "roomClose",
   "group.delete": "groupDelete",

@@ -25,9 +25,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  toast,
 } from "@yuhuanowo/yunui";
 import { SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
-import { Ban, LogOut, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import { Ban, Copy, KeyRound, LogOut, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { act, ago, fmtBytes, fmtDate, fmtUsd, PROVIDER_NAMES, useAdmin } from "./api";
 import { KV, Panel, Section } from "./parts";
 
@@ -185,6 +186,9 @@ function UserDrawer({ id, onClose, onChanged }: { id: string | null; onClose: ()
   const { data: d, reload } = useAdmin<Detail>(id ? `/api/admin/users/${id}` : null);
   const [ban, setBan] = useState(false);
   const [del, setDel] = useState(false);
+  // the reset link is shown once: it lives only in this state, until the dialog is closed
+  const [link, setLink] = useState<string | null>(null);
+  const [making, setMaking] = useState(false);
   const run = async (body: unknown, ok: string) => {
     if (!id) return false;
     const done = await act(`/api/admin/users/${id}`, body, ok);
@@ -281,6 +285,29 @@ function UserDrawer({ id, onClose, onChanged }: { id: string | null; onClose: ()
               }
             />
             <SettingRow
+              title={t("users.drawer.reset.title")}
+              description={t("users.drawer.reset.desc")}
+              control={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={making}
+                  onClick={async () => {
+                    setMaking(true);
+                    const r = await fetch(`/api/admin/users/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "resetLink" }) }).catch(() => null);
+                    const j = (await r?.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
+                    setMaking(false);
+                    if (!r?.ok || !j?.url) return toast.error(t("common.didntWork"), j?.error ?? t("common.statusCode", { status: r?.status ?? 0 }));
+                    setLink(j.url);
+                    onChanged();
+                  }}
+                >
+                  <KeyRound className="size-3.5" />
+                  {t("users.drawer.reset.button")}
+                </Button>
+              }
+            />
+            <SettingRow
               title={t("users.drawer.signOutAll.title")}
               control={
                 <Button size="sm" variant="secondary" onClick={() => void run({ action: "revokeAll" }, t("users.drawer.signOutAll.saved"))}>
@@ -317,6 +344,27 @@ function UserDrawer({ id, onClose, onChanged }: { id: string | null; onClose: ()
               }
             />
           </SettingsGroup>
+          <Dialog open={link !== null} onOpenChange={(o) => !o && setLink(null)}>
+            <DialogContent closeLabel={t("common.close")}>
+              <DialogHeader>
+                <DialogTitle>{t("users.drawer.reset.dialogTitle", { email: u.email })}</DialogTitle>
+                <DialogDescription>{t("users.drawer.reset.dialogDesc")}</DialogDescription>
+              </DialogHeader>
+              <Input readOnly value={link ?? ""} aria-label={t("users.drawer.reset.linkLabel")} onFocus={(e) => e.currentTarget.select()} data-reset-link />
+              <DialogFooter>
+                <Button
+                  variant="primary"
+                  onClick={async () => {
+                    await navigator.clipboard?.writeText(link ?? "").catch(() => {});
+                    toast.success(t("users.drawer.reset.copied"));
+                  }}
+                >
+                  <Copy className="size-4" />
+                  {t("users.drawer.reset.copy")}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
           <BanDialog open={ban} onClose={() => setBan(false)} onBan={async (reason, days) => (await run({ action: "ban", reason, days }, t("users.drawer.ban.suspended"))) && setBan(false)} />
           <DeleteDialog
             open={del}

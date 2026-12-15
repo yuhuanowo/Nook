@@ -19,7 +19,7 @@ const gitSha = (() => {
 
 /*
  * Security headers. The CSP lists only what the app loads: the music providers' players and scripts, Spotify's API,
- * the place search, fonts. Inline scripts stay allowed because partial prerendering inlines the page's own bootstrap
+ * the place search. Inline scripts stay allowed because partial prerendering inlines the page's own bootstrap
  * (a nonce would make every page dynamic); the rest of the policy (no foreign scripts, no plugins, no framing,
  * same-site forms and base) is what carries it. NOOK_CSP=report-only logs violations without blocking, NOOK_CSP=off drops it.
  */
@@ -28,8 +28,8 @@ const csp = [
   "default-src 'self'",
   // cloudflareinsights: a site behind Cloudflare can have its Web Analytics beacon injected
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""} https://sdk.scdn.co https://open.spotify.com https://*.spotifycdn.com https://www.youtube.com https://w.soundcloud.com https://static.cloudflareinsights.com`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' data: https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
   "img-src 'self' https: data: blob:",
   "media-src 'self' blob: https:",
   "frame-src https://open.spotify.com https://sdk.scdn.co https://www.youtube.com https://www.youtube-nocookie.com https://w.soundcloud.com https://embed.music.apple.com https://music.163.com",
@@ -52,8 +52,14 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // measuring builds: NEXT_DIST_DIR=.next-perf keeps them out of the shared dev server's .next
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   /* config options here */
   cacheComponents: true,
+  // NOOK_SKIP_TYPECHECK=1: measuring builds only (tsc runs separately)
+  ...(process.env.NOOK_SKIP_TYPECHECK === "1" ? { typescript: { ignoreBuildErrors: true } } : {}),
+  // NOOK_SOURCEMAPS=1: browser source maps, to see which modules weigh what in a chunk (measuring only)
+  productionBrowserSourceMaps: process.env.NOOK_SOURCEMAPS === "1",
   env: { NOOK_BUILD_SHA: gitSha, NOOK_BUILD_TIME: new Date().toISOString() },
   partialPrefetching: true,
   output: "standalone",
@@ -80,6 +86,8 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   turbopack: {
+    // the browser never bundles both message catalogues: see src/i18n/catalog.ts
+    resolveAlias: { "@/i18n/catalog-server": { browser: "./src/i18n/catalog-browser.ts" } },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

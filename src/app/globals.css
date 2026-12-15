@@ -3,9 +3,25 @@
 @import "../../.yunui/setup.css";
 /* yunui:styles:end */
 
-/* YunUI's faces: Geist for text, JetBrains Mono for code. Noto TC covers Chinese. */
+/* YunUI's faces: Geist for text, JetBrains Mono for code. Chinese uses the platform's own face (no webfont), listed in --font-cjk. */
+@font-face {
+  font-family: "LXGW WenKai Mono TC";
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/lxgw-wenkai-mono-tc-400.woff2) format("woff2");
+}
+@font-face {
+  font-family: "LXGW WenKai Mono TC";
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/lxgw-wenkai-mono-tc-700.woff2) format("woff2");
+}
+:root {
+  /* macOS/iOS, Windows, Android and Linux's own Traditional Chinese faces; the browser fetches nothing */
+  --font-cjk: "PingFang TC", "Hiragino Sans CNS", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", "Source Han Sans TC", "Heiti TC", "WenQuanYi Zen Hei";
+}
 @theme inline {
-  --font-sans: var(--font-geist), var(--font-noto-tc), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), var(--font-cjk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
@@ -54,23 +70,23 @@ body {
 
 @layer components {
   .font-clock-pixel {
-    font-family: var(--font-pixel), var(--font-noto-tc), monospace;
+    font-family: var(--font-pixel), var(--font-cjk), monospace;
     letter-spacing: 0.02em;
   }
   .font-clock-sono {
-    font-family: var(--font-sono), var(--font-noto-tc), monospace;
+    font-family: var(--font-sono), var(--font-cjk), monospace;
     font-variation-settings: "MONO" 1;
   }
   .font-clock-geist {
-    font-family: var(--font-geist), var(--font-noto-tc), sans-serif;
+    font-family: var(--font-geist), var(--font-cjk), sans-serif;
     letter-spacing: -0.04em;
   }
   .font-clock-courier {
-    font-family: var(--font-courier), var(--font-noto-tc), monospace;
+    font-family: var(--font-courier), var(--font-cjk), monospace;
   }
-  /* loaded on demand (see loadWenkai): its CJK @font-face list alone is ~200 KB of CSS */
+  /* self-hosted subset (ASCII + the date's characters, public/fonts); the browser fetches it only once a face uses it */
   .font-clock-wenkai {
-    font-family: "LXGW WenKai Mono TC", var(--font-noto-tc), monospace;
+    font-family: "LXGW WenKai Mono TC", var(--font-cjk), monospace;
   }
 
   /* ---------- the big clock ---------- */
@@ -382,6 +398,24 @@ body {
   }
   .nook-bead {
     transition: transform 600ms var(--nook-ease);
+  }
+  /* the HTML-only first paint (BootPaint): the real clock's size and place, until the room mounts and takes over */
+  .nook-boot-face {
+    font-size: calc(min(15vw, 15rem) * var(--face-scale));
+  }
+  #boot-paint:has([data-clock-style="focused"]) .nook-boot-face {
+    font-size: calc(min(21vw, 17rem) * var(--face-scale));
+  }
+  #boot-paint:has([data-clock-style="stacked"]) .nook-boot-face {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 0.92;
+    font-size: calc(min(34vw, 28vh) * var(--face-scale));
+  }
+  /* the real clock rises over 600ms after a 350ms wait (.nook-enter); the stand-in leaves across that */
+  #boot-paint[data-done] {
+    animation: nook-boot-out 500ms ease 450ms both;
   }
   .nook-dateline {
     opacity: 0.7;
@@ -899,6 +933,12 @@ body {
   to {
     opacity: 0;
     transform: translateY(6px) scale(0.985);
+  }
+}
+@keyframes nook-boot-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 @keyframes nook-swap-in {

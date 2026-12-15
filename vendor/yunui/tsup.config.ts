@@ -5,6 +5,8 @@ export default defineConfig({
   entry: {
     index: "src/index.ts",
     adapters: "src/adapters/index.ts",
+    // the palette list and applyTheme alone, for code that must not pull the whole barrel (and framer-motion) in
+    theme: "src/lib/theme.ts",
     patterns: "src/patterns/index.ts",
     ai: "src/ai/index.ts",
     content: "src/content/index.ts",

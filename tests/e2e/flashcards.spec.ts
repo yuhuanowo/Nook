@@ -18,11 +18,12 @@ async function cards(page: Page) {
 const LONG = "Lasting for a short period of time; existing only briefly, as an insect that lives for a single day, or a flower that opens at dawn and is gone by the evening of that same day.";
 
 test("looking a word up fills in the back of a flashcard, and a long one still fits the card", async ({ page }) => {
-  await page.route("**/api/dictionary?*", (r) => r.fulfill({ json: { term: "ephemeral", reading: "/ɪˈfɛmərəl/", meanings: [{ pos: "adjective", def: LONG }] } }));
+  await page.route("**/api/dictionary?*", (r) => r.fulfill({ json: { term: "ephemeral", reading: "/ɪˈfɛmərəl/", meanings: [{ pos: "adjective", def: LONG }], source: "freeDictionary" } }));
   const w = await cards(page);
   await w.getByLabel("正面").fill("ephemeral");
   await w.getByRole("button", { name: "查字典" }).click();
   await expect(w.getByLabel("背面")).toHaveValue(/^\/ɪˈfɛmərəl\/ adjective\. Lasting/);
+  await expect(w.getByText("出自 Free Dictionary")).toBeVisible();
   if (process.env.NOOK_SHOTS) await w.screenshot({ path: `${process.env.NOOK_SHOTS}/cards-form.png` });
   await w.getByRole("button", { name: "加一張", exact: true }).click();
   await w.getByRole("button", { name: "完成" }).click();
@@ -63,4 +64,17 @@ test("a word that isn't there and a dictionary that's down are told apart; a lat
   answer();
   await done;
   await expect(w.getByLabel("背面")).toHaveValue("");
+});
+
+test("a Chinese word names the Ministry of Education's dictionary; editing the back by hand drops the credit", async ({ page }) => {
+  await page.route("**/api/dictionary?*", (r) => r.fulfill({ json: { term: "讀書", reading: "ㄉㄨˊ ㄕㄨ", meanings: [{ pos: "動", def: "閱讀書籍。" }], source: "moe" } }));
+  const w = await cards(page);
+  await w.getByLabel("正面").fill("讀書");
+  await w.getByRole("button", { name: "查字典" }).click();
+  await expect(w.getByLabel("背面")).toHaveValue("ㄉㄨˊ ㄕㄨ 〔動〕閱讀書籍。");
+  const credit = w.getByText("出自教育部《重編國語辭典修訂本》（萌典）");
+  await expect(credit).toBeVisible();
+  if (process.env.NOOK_SHOTS) await w.screenshot({ path: `${process.env.NOOK_SHOTS}/cards-moe.png` });
+  await w.getByLabel("背面").fill("我自己的解釋");
+  await expect(credit).toHaveCount(0);
 });

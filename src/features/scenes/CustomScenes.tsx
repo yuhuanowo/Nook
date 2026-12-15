@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ChoiceCard, ConfirmModal, FileDropzone, IconButton, Popover, PopoverContent, PopoverTrigger, cn } from "@yuhuanowo/yunui";
+import { ChoiceCard, ConfirmModal, FileDropzone, IconButton, Popover, PopoverContent, PopoverTrigger, cn, Pressable } from "@yuhuanowo/yunui";
 import { ImagePlus, Pencil, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useBridge } from "@/engines/bridge/store";
@@ -45,7 +45,14 @@ export function CustomScenes({ sceneId }: { sceneId: string }) {
       const bad: Problem[] = [];
       results.forEach((r, i) => {
         if (r.ok) return;
-        bad.push({ key: Date.now() + i, text: tt(`errors.${r.code}` as `errors.${SceneErrorCode}`, { name: r.name, size: (files[i].size / MB).toFixed(1), max: r.code === "quota" ? MAX_TOTAL_BYTES / MB : r.code === "tooMany" ? MAX_SCENES : MAX_FILE_BYTES / MB }) });
+        bad.push({
+          key: Date.now() + i,
+          text: tt(`errors.${r.code}` as `errors.${SceneErrorCode}`, {
+            name: r.name,
+            size: (files[i].size / MB).toFixed(1),
+            max: r.code === "quota" ? MAX_TOTAL_BYTES / MB : r.code === "tooMany" ? MAX_SCENES : MAX_FILE_BYTES / MB,
+          }),
+        });
       });
       setProblems(bad);
       const good = results.filter((r) => r.ok).at(-1);
@@ -88,20 +95,14 @@ export function CustomScenes({ sceneId }: { sceneId: string }) {
       {problems.map((p) => (
         <div key={p.key} role="alert" className="mb-2 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-foreground">
           <span className="min-w-0 flex-1">{p.text}</span>
-          <button type="button" aria-label={tt("dismiss")} className="-m-1 rounded p-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setProblems((l) => l.filter((x) => x.key !== p.key))}>
+          <Pressable aria-label={tt("dismiss")} className="-m-1 rounded p-1 text-muted-foreground hover:text-foreground" onClick={() => setProblems((l) => l.filter((x) => x.key !== p.key))}>
             <X className="size-3.5" />
-          </button>
+          </Pressable>
         </div>
       ))}
 
       <div className="grid grid-cols-2 gap-2">
-        <FileDropzone
-          accept={ACCEPT}
-          multiple
-          disabled={busy || full}
-          onFiles={take}
-          className="h-full min-h-[8.25rem] gap-1.5 rounded-[var(--radius-lg,0.75rem)] px-2 py-3"
-        >
+        <FileDropzone accept={ACCEPT} multiple disabled={busy || full} onFiles={take} className="h-full min-h-[8.25rem] gap-1.5 rounded-[var(--radius-lg,0.75rem)] px-2 py-3">
           <ImagePlus className="size-5 text-muted-foreground" aria-hidden />
           <span className="text-sm font-medium">{busy ? tt("adding") : tt("add")}</span>
           <span className="text-xs text-muted-foreground text-balance">{full ? tt("errors.tooMany", { max: MAX_SCENES }) : tt("addHint")}</span>
@@ -130,7 +131,12 @@ function SceneTile({ meta, selected }: { meta: SceneMeta; selected: boolean }) {
         media={
           thumb ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumb} alt="" className="aspect-video object-cover" style={{ objectPosition: focusPosition(meta.focusX, meta.focusY), imageRendering: meta.pixelated ? "pixelated" : undefined }} />
+            <img
+              src={thumb}
+              alt=""
+              className="aspect-video object-cover"
+              style={{ objectPosition: focusPosition(meta.focusX, meta.focusY), imageRendering: meta.pixelated ? "pixelated" : undefined }}
+            />
           ) : (
             <span className="block aspect-video animate-pulse bg-muted" aria-hidden />
           )
@@ -143,7 +149,10 @@ function SceneTile({ meta, selected }: { meta: SceneMeta; selected: boolean }) {
           <IconButton
             label={tt("edit", { name: meta.name })}
             icon={<Pencil className="size-3.5" />}
-            className={cn("absolute top-1.5 right-1.5 size-7 rounded-full bg-background/70 p-0 backdrop-blur hover:bg-background/90 [&>span]:grid [&>span]:place-items-center", "opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100 data-[state=open]:opacity-100")}
+            className={cn(
+              "absolute top-1.5 right-1.5 size-7 rounded-full bg-background/70 p-0 backdrop-blur hover:bg-background/90 [&>span]:grid [&>span]:place-items-center",
+              "opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100 data-[state=open]:opacity-100",
+            )}
           />
         </PopoverTrigger>
         <PopoverContent align="start" side="right" sideOffset={14} collisionPadding={12} className="w-72 bg-popover/95 p-3.5" aria-label={tt("editor.title")}>

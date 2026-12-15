@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { speak } from "@/lib/speech/speak";
-import { Avatar, AvatarFallback, AvatarImage, Button, Checkbox, DonutChart, IconButton, Input, Progress, cn } from "@yuhuanowo/yunui";
+import { Avatar, AvatarFallback, AvatarImage, Button, Checkbox, DonutChart, IconButton, Input, Progress, cn, Pressable } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import { defaultLocation } from "@/engines/bridge/derive";
 import { allSceneIds, allSpriteScenes, sceneName } from "@/engines/scene/sprite/scenes";
@@ -48,7 +48,7 @@ import { Caption, WEEK_KEYS, durationText, type BodyProps, type WT } from "./par
 import { Empty, Hero, Meta, TINT } from "./kit";
 import { useWidgets, type WidgetKey } from "./store";
 import { DateField } from "@/lib/DateField";
-import { openLogin } from "@/features/account/LoginDialog";
+import { openLogin } from "@/features/room/store";
 
 /** This widget instance's own saved data (habits, cards, a date), with a setter. */
 function useOwn<T>(key: WidgetKey | undefined, initial: T, sample: T): [T, (v: T) => void] {
@@ -211,7 +211,12 @@ export function SceneBody({ size }: BodyProps) {
       </div>
     );
   // a few pictures and a few generated ones
-  const picks = [...allSpriteScenes().slice(0, 8).map((x) => x.id), ...GRADIENTS.slice(0, 4).map((g) => GRADIENT_PREFIX + g.id)];
+  const picks = [
+    ...allSpriteScenes()
+      .slice(0, 8)
+      .map((x) => x.id),
+    ...GRADIENTS.slice(0, 4).map((g) => GRADIENT_PREFIX + g.id),
+  ];
   return (
     <div className="flex h-full flex-col gap-2">
       <div className="flex items-center justify-between">
@@ -487,9 +492,8 @@ export function HabitsBody({ size, wkey }: BodyProps) {
                     const on = h.done.includes(d);
                     const name = d === today ? tt("habits.todayShort") : tt("clock.dayCaption", { w: tt(`week.${WEEK_KEYS[new Date(d + "T12:00").getDay()]}`) });
                     return (
-                      <button
+                      <Pressable
                         key={d}
-                        type="button"
                         aria-pressed={on}
                         aria-label={on ? tt("habits.dayDone", { day: name, name: h.name }) : tt("habits.dayNotDone", { day: name, name: h.name })}
                         onClick={() => toggle(h, d)}
@@ -554,6 +558,8 @@ export function CardsBody({ size, wkey }: BodyProps) {
   const [back, setBack] = useState("");
   const [looking, setLooking] = useState(false);
   const [lookupError, setLookupError] = useState<"lookupFail" | "lookupDown" | null>(null);
+  // where the filled-in back came from, until the back is edited by hand
+  const [source, setSource] = useState<Definition["source"] | null>(null);
   // the word being looked up: an answer for a word that has since been edited is dropped
   const asked = useRef<string | null>(null);
   const lookUp = async () => {
@@ -562,13 +568,16 @@ export function CardsBody({ size, wkey }: BodyProps) {
     asked.current = word;
     setLooking(true);
     setLookupError(null);
+    setSource(null);
     const r = await fetch(`/api/dictionary?word=${encodeURIComponent(word)}`).catch(() => null);
     const found = r?.ok ? ((await r.json().catch(() => null)) as Definition | null) : null;
     if (asked.current !== word) return;
     asked.current = null;
     setLooking(false);
-    if (found) setBack(cardBack(found));
-    else setLookupError(r?.status === 400 || r?.status === 404 ? "lookupFail" : "lookupDown");
+    if (found) {
+      setBack(cardBack(found));
+      setSource(found.source);
+    } else setLookupError(r?.status === 400 || r?.status === 404 ? "lookupFail" : "lookupDown");
   };
   const left = cards.filter((c) => !c.known);
   const deck = left.length ? left : cards;
@@ -589,6 +598,7 @@ export function CardsBody({ size, wkey }: BodyProps) {
           setCards([...cards, { id: Math.random().toString(36).slice(2, 9), front: front.trim(), back: back.trim() }].slice(-200));
           setFront("");
           setBack("");
+          setSource(null);
           // keep adding (there's a 完成 now); a small card goes straight to the deck
           setAdding(size !== "s");
         }}
@@ -624,11 +634,29 @@ export function CardsBody({ size, wkey }: BodyProps) {
             {tt(`cards.${lookupError}`, { word: front.trim() })}
           </p>
         )}
-        {size !== "s" || front ? <Input value={back} onChange={(e) => setBack(e.target.value)} placeholder={tt("cards.back")} aria-label={tt("cards.backLabel")} className="h-8 text-sm" /> : null}
-        <Button type="submit" size="sm" variant="secondary" className="mt-auto self-start" disabled={!front.trim() || !back.trim()}>
-          <Plus className="size-4" />
-          {tt("cards.add")}
-        </Button>
+        {size !== "s" || front ? (
+          <Input
+            value={back}
+            onChange={(e) => {
+              setBack(e.target.value);
+              setSource(null);
+            }}
+            placeholder={tt("cards.back")}
+            aria-label={tt("cards.backLabel")}
+            className="h-8 text-sm"
+          />
+        ) : null}
+        <div className="mt-auto flex min-w-0 items-center gap-2">
+          <Button type="submit" size="sm" variant="secondary" className="shrink-0" disabled={!front.trim() || !back.trim()}>
+            <Plus className="size-4" />
+            {tt("cards.add")}
+          </Button>
+          {source && (
+            <p className="min-w-0 truncate text-[11px] text-muted-foreground" title={tt(`cards.source.${source}`)}>
+              {tt(`cards.source.${source}`)}
+            </p>
+          )}
+        </div>
       </form>
     );
   return (

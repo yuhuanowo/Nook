@@ -14,8 +14,8 @@ import { MAX_TOTAL } from "@/lib/study/extract";
  * (actions live in actions.ts, each one audited).
  */
 
-/** Days are counted in the site's time zone (Taiwan by default). */
-export const TZ = process.env.NOOK_ADMIN_TZ || "Asia/Taipei";
+/** Days are counted in the site's time zone: NOOK_ADMIN_TZ (an IANA name), UTC when unset. */
+export const TZ = process.env.NOOK_ADMIN_TZ || "UTC";
 const DAY = 86_400_000;
 
 /** "YYYY-MM-DD" for `ms` in TZ. */

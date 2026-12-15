@@ -2,7 +2,7 @@
 
 import { useSocialRefresh } from "@/features/rooms/socialStore";
 import { LocalFloat } from "@/features/music/LocalFloat";
-import { LoginDialog, openLogin } from "@/features/account/LoginDialog";
+import { openLogin } from "./store";
 import { useNowPlaying } from "@/features/music/nowPlaying";
 import { useAccountSettings } from "@/lib/account-settings";
 import { useCalendarSync } from "@/features/account/useCalendarSync";
@@ -36,9 +36,7 @@ import { useScenePrefs } from "@/features/scene/scenePrefs";
 import { RoomMenu } from "./RoomMenu";
 import { useWidgets } from "@/features/widgets/store";
 import { Hero } from "./Hero";
-import { Palette } from "./Palette";
-import { ShortcutsDialog } from "./Shortcuts";
-import { SettingsSheet } from "./SettingsSheet";
+import { LoginMount, PaletteMount, SettingsMount, ShortcutsMount } from "./lazy-dialogs";
 import { useCompanionObserver } from "@/features/agent/observer";
 import { useRoomPrefs, useRoomUi } from "./store";
 import { useRoomHotkeys } from "./useRoomHotkeys";
@@ -92,6 +90,8 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
     if (accountName) useRoomPrefs.getState().set({ name: accountName.slice(0, 24) });
   }, [accountName]);
   useEffect(() => void useSessionUser.getState().refresh(), []);
+  // the HTML-only first paint (BootPaint) has done its job; its CSS fades it out over this room's entrance
+  useEffect(() => void document.getElementById("boot-paint")?.setAttribute("data-done", ""), []);
   // the opening entrance is over: later widget mounts (page switches) skip its wait
   useEffect(() => {
     const id = window.setTimeout(() => (document.documentElement.dataset.booted = "true"), 1200);
@@ -189,10 +189,10 @@ function RoomInner({ roomCode }: { roomCode: string | null }) {
       <LocalFloat />
       <Celebrate />
       <AlarmOverlay />
-      <SettingsSheet />
-      <LoginDialog />
-      <Palette />
-      <ShortcutsDialog />
+      <SettingsMount />
+      <LoginMount />
+      <PaletteMount />
+      <ShortcutsMount />
       <Toaster position="top-center" theme="dark" />
     </div>
   );

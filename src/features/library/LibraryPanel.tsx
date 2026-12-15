@@ -57,7 +57,7 @@ import { PanelHeader } from "@/features/room/panels/PanelHeader";
 import { useRoomUi } from "@/features/room/store";
 import { SubjectDot, useSubjects } from "@/features/tasks/subjects";
 import { askCompanion } from "@/features/agent/chat";
-import { openLogin } from "@/features/account/LoginDialog";
+import { openLogin } from "@/features/room/store";
 import { useSessionUser } from "@/lib/auth/session-client";
 import { Kept } from "./Kept";
 import { useStudyDoc } from "./doc-store";

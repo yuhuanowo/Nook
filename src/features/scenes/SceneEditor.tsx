@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button, Input, Slider, Switch, cn } from "@yuhuanowo/yunui";
+import { Button, Input, Slider, Switch, cn, Pressable } from "@yuhuanowo/yunui";
 import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSceneUrl } from "@/lib/scenes/blobs";
@@ -90,34 +90,33 @@ function FocusPicker({ meta }: { meta: SceneMeta }) {
       </p>
       <div className="flex items-stretch gap-3">
         <div className="flex min-w-0 flex-1 items-center justify-center">
-        <div
-          ref={box}
-          // the whole picture, so a point on it is the point that is kept
-          style={{ aspectRatio: `${meta.width} / ${meta.height}`, width: `min(100%, ${Math.round((meta.width / meta.height) * 112)}px)` }}
-          className="relative touch-none overflow-hidden rounded-lg bg-muted"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            move(e);
-          }}
-          onPointerMove={(e) => e.buttons === 1 && move(e)}
-        >
-          {thumb && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumb} alt="" draggable={false} className="size-full object-cover" style={{ imageRendering: meta.pixelated ? "pixelated" : undefined }} />
-          )}
-          <button
-            type="button"
-            role="slider"
-            aria-label={tt("focus")}
-            aria-valuetext={labels[cell.row * 3 + cell.col]}
-            aria-valuenow={Math.round(meta.focusX * 100)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            onKeyDown={key}
-            className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-white/30 shadow-[0_0_0_1px_rgb(0_0_0/.5)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            style={{ left: `${meta.focusX * 100}%`, top: `${meta.focusY * 100}%` }}
-          />
-        </div>
+          <div
+            ref={box}
+            // the whole picture, so a point on it is the point that is kept
+            style={{ aspectRatio: `${meta.width} / ${meta.height}`, width: `min(100%, ${Math.round((meta.width / meta.height) * 112)}px)` }}
+            className="relative touch-none overflow-hidden rounded-lg bg-muted"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              move(e);
+            }}
+            onPointerMove={(e) => e.buttons === 1 && move(e)}
+          >
+            {thumb && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={thumb} alt="" draggable={false} className="size-full object-cover" style={{ imageRendering: meta.pixelated ? "pixelated" : undefined }} />
+            )}
+            <Pressable
+              role="slider"
+              aria-label={tt("focus")}
+              aria-valuetext={labels[cell.row * 3 + cell.col]}
+              aria-valuenow={Math.round(meta.focusX * 100)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              onKeyDown={key}
+              className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-white/30 shadow-[0_0_0_1px_rgb(0_0_0/.5)]"
+              style={{ left: `${meta.focusX * 100}%`, top: `${meta.focusY * 100}%` }}
+            />
+          </div>
         </div>
         <div role="radiogroup" aria-labelledby={`focus-${meta.id}`} className="grid shrink-0 grid-cols-3 gap-1 self-center">
           {labels.map((label, i) => {
@@ -125,9 +124,8 @@ function FocusPicker({ meta }: { meta: SceneMeta }) {
             const row = Math.floor(i / 3);
             const on = cell.col === col && cell.row === row;
             return (
-              <button
+              <Pressable
                 key={label}
-                type="button"
                 role="radio"
                 aria-checked={on}
                 aria-label={label}
@@ -144,15 +142,16 @@ function FocusPicker({ meta }: { meta: SceneMeta }) {
                   edit(meta.id, { focusX: GRID[c], focusY: GRID[r] });
                   requestAnimationFrame(() => (e.currentTarget.parentElement?.children[r * 3 + c] as HTMLElement | undefined)?.focus());
                 }}
-                className={cn("size-6 rounded-md border border-border bg-muted/60 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", on && "border-foreground bg-foreground")}
+                className={cn(
+                  "size-6 rounded-md border border-border bg-muted/60 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+                  on && "border-foreground bg-foreground",
+                )}
               />
             );
           })}
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {tt("focusHint")}
-      </p>
+      <p className="text-xs text-muted-foreground">{tt("focusHint")}</p>
     </div>
   );
 }

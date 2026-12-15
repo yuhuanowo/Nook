@@ -22,22 +22,9 @@ export const CLOCK_FONTS: { id: ClockFont; name: string; cls: string }[] = [
 export const fontName = (f: (typeof CLOCK_FONTS)[number]) => (f.id === "wenkai" ? tr("settings")("clock.wenkaiName") : f.name);
 export const fontNote = (f: (typeof CLOCK_FONTS)[number]) => tr("settings")(`clock.fonts.${f.id}`);
 
-/** 霞鶩文楷 is big; fetch its stylesheet only when someone looks at or picks it. */
-export function loadWenkai() {
-  if (typeof document === "undefined" || document.getElementById("font-wenkai")) return;
-  const l = document.createElement("link");
-  l.id = "font-wenkai";
-  l.rel = "stylesheet";
-  l.href = "https://fonts.googleapis.com/css2?family=LXGW+WenKai+Mono+TC:wght@400;700&display=swap";
-  document.head.appendChild(l);
-}
-
 export const FONT_CLASS = { pixel: "font-clock-pixel", sono: "font-clock-sono", geist: "font-clock-geist", courier: "font-clock-courier", wenkai: "font-clock-wenkai" } as const;
 export const useClockFont = () => {
   const font = useRoomPrefs((s) => s.clockFont);
-  useEffect(() => {
-    if (font === "wenkai") loadWenkai();
-  }, [font]);
   return FONT_CLASS[font] ?? FONT_CLASS.geist;
 };
 
@@ -364,9 +351,9 @@ function FontMenu() {
   const font = useRoomPrefs((s) => s.clockFont);
   const cur = CLOCK_FONTS.find((f) => f.id === font) ?? CLOCK_FONTS[0];
   return (
-    <DropdownMenu onOpenChange={(o) => o && loadWenkai()}>
+    <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <ToolbarItem label={t("clock.font")} icon={<Type />} className="px-3">
+        <ToolbarItem label={`${t("clock.font")}: ${fontName(cur)}`} icon={<Type />} className="px-3">
           <span className={cn("text-sm", cur.cls)}>{fontName(cur)}</span>
         </ToolbarItem>
       </DropdownMenuTrigger>

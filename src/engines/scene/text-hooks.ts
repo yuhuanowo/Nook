@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 
 /* Client-only: kept apart from text.ts so server code (API routes) can import scene data without React hooks. */
 
+const noop = () => () => {};
+
 /** false on the server and on the first client render, true after mount: translated text waits for it, so the server's HTML never disagrees with the client's */
 export function useMounted(): boolean {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  return mounted;
+  return useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
 }
 
 /** next-intl's translator for a namespace, but "" until mounted (the server doesn't know the room's language) */

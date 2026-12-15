@@ -18,5 +18,5 @@ export async function defineWithModel(term: string, lang: Lang): Promise<Definit
   ].join("\n");
   const answer = Answer.safeParse(await fastJson(system, term, { maxTokens: 400, timeoutMs: 15_000 }));
   if (!answer.success || !answer.data.known || !answer.data.meanings.length) return null;
-  return { term, reading: answer.data.reading, meanings: answer.data.meanings.map((def) => ({ def })) };
+  return { term, reading: answer.data.reading, meanings: answer.data.meanings.map((def) => ({ def })), source: "model" };
 }

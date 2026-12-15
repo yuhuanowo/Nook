@@ -33,6 +33,7 @@ async function pickLanguage(page: Page, name: "English" | "繁體中文") {
 /** a settings section: its button, or, on a phone, the dropdown that lists them */
 async function pickSection(page: Page, name: RegExp) {
   const d = page.getByRole("dialog");
+  await d.first().waitFor(); // the settings code loads on first open
   const button = d.getByRole("button", { name }).first();
   if (await button.isVisible().catch(() => false)) return button.click();
   await d.getByRole("combobox").first().click();

@@ -35,6 +35,10 @@ Site settings are stored in the `site_settings` table. Environment variables are
 - **The maintenance notice** takes the announcement's place while it is set.
 - **The default scene and 主畫面 widgets** apply only to someone opening Nook for the first time.
 
+## Password reset links
+
+Someone who forgot their password and can't use "Forgot password?" (it needs `NOOK_SMTP_URL`) gets a link from an admin: `/admin` → Users → the person → **Create link**. The link works once, for one hour, and is shown once; it is not stored anywhere, and the audit log records only that it was made. Give it to the person yourself: anyone who has it can set a new password for that account, which also signs the account out everywhere.
+
 ## Audit
 
 Every action writes one row to `admin_audit`: who did it, when, what, which target, and the details. Writing the audit row never undoes the action it records.

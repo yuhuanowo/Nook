@@ -27,13 +27,10 @@ import { getDb } from "@/lib/db/local";
 import { dayKey } from "@/lib/db/types";
 import { useRoomLive } from "@/features/rooms/store";
 import { useWidgets } from "@/features/widgets/store";
-import { MusicPanel } from "./panels/MusicPanel";
-import { ScenesPanel } from "./panels/ScenesPanel";
-import { SoundsPanel } from "./panels/SoundsPanel";
-import { useRoomPrefs, useRoomUi, type Mode, type Panel } from "./store";
+import { openLogin, useRoomPrefs, useRoomUi, type Mode, type Panel } from "./store";
+import { preloadDialogs, preloadSettings } from "./lazy-dialogs";
 import { useFullscreen } from "./useFullscreen";
 import { useSessionUser } from "@/lib/auth/session-client";
-import { openLogin } from "@/features/account/LoginDialog";
 import { NudgeBubble } from "@/features/agent/NudgeBubble";
 import { useStudyDoc } from "@/features/library/doc-store";
 import { useTranslations } from "next-intl";
@@ -44,8 +41,14 @@ const loadCompanion = () => import("@/features/agent/CompanionSheet");
 // tasks pull in dnd-kit for drag-to-reorder
 const loadTasks = () => import("./panels/TasksPanel");
 const loadTogether = () => import("@/features/rooms/TogetherPanel");
+const loadMusic = () => import("./panels/MusicPanel");
+const loadScenes = () => import("./panels/ScenesPanel");
+const loadSounds = () => import("./panels/SoundsPanel");
 const loadLibrary = () => import("@/features/library/LibraryPanel");
 const CompanionSheet = lazy(() => loadCompanion().then((m) => ({ default: m.CompanionSheet })));
+const MusicPanel = lazy(() => loadMusic().then((m) => ({ default: m.MusicPanel })));
+const ScenesPanel = lazy(() => loadScenes().then((m) => ({ default: m.ScenesPanel })));
+const SoundsPanel = lazy(() => loadSounds().then((m) => ({ default: m.SoundsPanel })));
 const TasksPanel = lazy(() => loadTasks().then((m) => ({ default: m.TasksPanel })));
 const TogetherPanel = lazy(() => loadTogether().then((m) => ({ default: m.TogetherPanel })));
 const LibraryPanel = lazy(() => loadLibrary().then((m) => ({ default: m.LibraryPanel })));
@@ -69,16 +72,50 @@ function StudyDocMount() {
   ) : null;
 }
 
-/** Fetch the lazy panels once the room is idle, so the first open never shows an empty box. */
+const PRELOAD: Partial<Record<Panel, () => Promise<unknown>>> = { tasks: loadTasks, together: loadTogether, companion: loadCompanion, library: loadLibrary, music: loadMusic, scenes: loadScenes, sounds: loadSounds };
+const preloadAll = () => {
+  void Promise.all(Object.values(PRELOAD).map((f) => f())).catch(() => {});
+  preloadDialogs();
+  // code that sign-out and export import on demand: it must already be here when the network is gone
+  void Promise.all([import("@/lib/scenes/sync"), import("@/lib/scenes/local-db"), import("@/lib/db/export-local")]).catch(() => {});
+  // the clock faces' webfonts are fetched when first drawn; draw them once, out of sight, so the settings previews work offline
+  const probe = document.createElement("div");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText = "position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none";
+  probe.innerHTML = ["pixel", "sono", "geist", "courier", "wenkai"].map((f) => `<span class="font-clock-${f}">0</span><b class="font-clock-${f}">0</b>`).join("") + '<span class="font-mono">0</span>';
+  document.body.appendChild(probe);
+  window.setTimeout(() => probe.remove(), 8000);
+};
+
+/**
+ * The lazy panels (markdown, katex, shiki, drag-and-drop … ~0.7 MB) stay out of the first load: a panel's code is
+ * fetched when its button is hovered, focused or touched, on the first key press (the hotkeys open them), and
+ * otherwise on idle a couple of seconds after the room has appeared (offline use after the first load depends on it). Opening one is instant either way.
+ */
 function usePreloadPanels() {
   useEffect(() => {
-    const go = () => void Promise.all([loadTasks(), loadTogether(), loadCompanion(), loadLibrary()]).catch(() => {});
-    if ("requestIdleCallback" in window) {
-      const id = window.requestIdleCallback(go, { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const t = setTimeout(go, 2500);
-    return () => clearTimeout(t);
+    let timer = 0;
+    let idle = 0;
+    const go = () => {
+      off();
+      preloadAll();
+    };
+    const off = () => {
+      window.clearTimeout(timer);
+      if (idle) window.cancelIdleCallback?.(idle);
+      window.removeEventListener("keydown", go, true);
+      window.removeEventListener("load", arm);
+    };
+    const arm = () => {
+      timer = window.setTimeout(() => {
+        if ("requestIdleCallback" in window) idle = window.requestIdleCallback(go, { timeout: 4000 });
+        else go();
+      }, 2500);
+    };
+    window.addEventListener("keydown", go, true);
+    if (document.readyState === "complete") arm();
+    else window.addEventListener("load", arm);
+    return off;
   }, []);
 }
 
@@ -142,7 +179,7 @@ function ToolBar() {
     <>
       <Toolbar ref={barRef} label={tr("bar.tools")} className="nook-ui nook-bar left-[var(--edge)] max-sm:left-1/2 max-sm:-translate-x-1/2">
         {TOOLS.map((t) => (
-          <span key={t.id} className="relative">
+          <span key={t.id} className="relative" onPointerEnter={() => void PRELOAD[t.id]?.()} onFocus={() => void PRELOAD[t.id]?.()} onTouchStart={() => void PRELOAD[t.id]?.()}>
             <ToolbarItem
               label={tr("withKey", { label: tr(`tools.${t.id}`), key: t.key })}
               icon={<t.icon />}
@@ -367,7 +404,7 @@ function WidgetsItem() {
 function SettingsItem() {
   const open = useRoomUi((s) => s.settings);
   const t = useTranslations("room");
-  return <ToolbarItem label={t("settings")} icon={<Settings2 />} pressed={open} onClick={() => useRoomUi.getState().setSettings(true)} />;
+  return <ToolbarItem label={t("settings")} icon={<Settings2 />} pressed={open} onPointerEnter={preloadSettings} onFocus={preloadSettings} onTouchStart={preloadSettings} onClick={() => useRoomUi.getState().setSettings(true)} />;
 }
 
 function Streak() {

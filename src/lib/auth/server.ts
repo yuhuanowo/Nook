@@ -7,7 +7,9 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { getSiteSettings } from "@/lib/admin/site-settings";
 import { isListedEmail } from "./admin";
-import { unclaimUnverified } from "./unclaim";
+import { dropPassword, unclaimUnverified } from "./unclaim";
+import { mailAllowed, refuseTooMany, sendResetMail, sendVerifyMail } from "./mail-flows";
+import { mailEnabled } from "@/lib/mail";
 import { apiMessage } from "@/i18n/errors";
 import { requestLang } from "@/i18n/server";
 import type { Lang } from "@/i18n/lang";
@@ -29,6 +31,7 @@ async function refuse(req: Request | undefined | null, key: string, code: string
 function create() {
   const baseURL = process.env.BETTER_AUTH_URL;
   const oidc = oidcProvider();
+  const mail = mailEnabled();
   return betterAuth({
     baseURL,
     secret: process.env.BETTER_AUTH_SECRET,
@@ -36,7 +39,36 @@ function create() {
     database: drizzleAdapter(getServerDb(), { provider: "pg", schema }),
     // email + password is always there (NOOK_EMAIL_LOGIN=0 turns it off), so an account
     // works even before any OAuth app is set up; Google / GitHub / Discord / OIDC join it (./providers.ts)
-    emailAndPassword: { enabled: emailLoginEnabled(), minPasswordLength: 8, autoSignIn: true },
+    // With mail (NOOK_SMTP_URL): "forgot password" links (one hour, single use; the sessions of whoever reset are all
+    // signed out) and a verification mail at sign-up that nobody has to wait for. Without it neither exists; an
+    // administrator hands over a reset link instead (/admin → Users).
+    emailAndPassword: {
+      enabled: emailLoginEnabled(),
+      minPasswordLength: 8,
+      autoSignIn: true,
+      resetPasswordTokenExpiresIn: 3600,
+      revokeSessionsOnPasswordReset: true,
+      ...(mail ? { sendResetPassword: sendResetMail } : {}),
+    },
+    emailVerification: mail
+      ? {
+          sendVerificationEmail: sendVerifyMail,
+          sendOnSignUp: true,
+          expiresIn: 86_400,
+          autoSignInAfterVerification: true,
+          // A listed admin address may be signed up with a password when mail works, but whoever typed it into the form
+          // need not own it. The mail goes to the real owner; once it is confirmed the password that was chosen at sign-up
+          // is dropped (and its sessions), so the owner ends up signed in and sets their own. Nothing is granted before the
+          // confirmation (isAdmin needs a verified address).
+          afterEmailVerification: async (u) => {
+            if (isListedEmail(u.email)) await dropPassword(u.id);
+          },
+        }
+      : undefined,
+    advanced: {
+      // mail is sent after the answer: its speed must not tell whether an address has an account
+      backgroundTasks: { handler: (p: Promise<unknown>) => void p.catch(() => {}) },
+    },
     socialProviders: Object.fromEntries(
       Object.entries(builtinProviders())
         .filter(([, c]) => c)
@@ -71,7 +103,13 @@ function create() {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         const p = ctx.path;
-        if (p !== "/sign-up/email" && p !== "/sign-in/email") return;
+        const body = ctx.body as { email?: unknown } | undefined;
+        const addr = String(body?.email ?? "").trim().toLowerCase();
+        // anyone can call these and each costs a mail: a limit per address and per visitor
+        if (p === "/request-password-reset" && !mailAllowed("reset", addr, ctx.request)) return refuseTooMany(ctx.request);
+        if (p === "/send-verification-email" && !mailAllowed("verify", addr, ctx.request)) return refuseTooMany(ctx.request);
+        if (p === "/sign-up/email" && mail && !mailAllowed("signUp", addr, ctx.request)) return refuseTooMany(ctx.request);
+        if (p !== "/sign-up/email" && p !== "/sign-in/email" && p !== "/request-password-reset" && p !== "/reset-password") return;
         const s = await getSiteSettings();
         if (!s.emailLogin) return refuse(ctx.request, "auth.emailLoginClosed", "EMAIL_LOGIN_CLOSED");
         if (p === "/sign-in/email") {
@@ -82,8 +120,9 @@ function create() {
         }
         if (p === "/sign-up/email") {
           if (!s.registrationOpen) return refuse(ctx.request, "auth.registrationClosed", "REGISTRATION_CLOSED");
-          // an admin address is claimed through a verified provider (or scripts/grant-admin.mjs), never by typing it into a form
-          if (isListedEmail((ctx.body as { email?: unknown } | undefined)?.email as string | undefined)) return refuse(ctx.request, "auth.adminEmailReserved", "ADMIN_EMAIL_RESERVED");
+          // an admin address is claimed through a verified provider (or scripts/grant-admin.mjs), never by typing it into a form;
+          // where mail works the form is open to it too, but it grants nothing until the address is confirmed (emailVerification above)
+          if (!mail && isListedEmail(addr)) return refuse(ctx.request, "auth.adminEmailReserved", "ADMIN_EMAIL_RESERVED");
         }
       }),
     },

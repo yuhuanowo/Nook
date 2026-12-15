@@ -7,7 +7,6 @@ import { SignInForm, useAuthStatus } from "./SignInForm";
 import { useTranslations } from "next-intl";
 
 /** Open the sign-in panel from anywhere (toolbar, settings, companion, ⌘K). */
-export const openLogin = () => useRoomUi.setState({ login: true, settings: false, panel: null, palette: false });
 
 /**
  * Sign in / sign up as a panel over the room — the room stays behind it, and

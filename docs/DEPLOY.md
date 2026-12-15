@@ -77,8 +77,10 @@ Note: the GHCR path is lowercased by CI. Use the lowercase form (for example `gh
    | Variable | Default | What it does |
    |---|---|---|
    | `NOOK_ADMIN_EMAILS` | — | Comma list of emails that are admins. Without it, only people given the admin role in `/admin` are (so set it at least once). |
+   | `NOOK_SMTP_URL` | — | Optional outgoing mail (`smtp://user:pass@host:587`, `smtps://…` for implicit TLS). With it: "Forgot password?" on the sign-in form (one-hour, single-use link), a confirmation mail at sign-up, and a listed admin address may be signed up (it counts only once confirmed). Without it none of these are offered; an admin creates a reset link in `/admin` → Users instead. In development without it, mail is printed to the log. |
+   | `NOOK_MAIL_FROM` | `no-reply@<host of BETTER_AUTH_URL>` | The sender of those mails, e.g. `Nook <no-reply@nook.example.com>`. |
    | `NOOK_REGISTRATION=0` | open | Initial value of 「開放註冊」; once changed in `/admin` the database wins. |
-   | `NOOK_ADMIN_TZ` | `Asia/Taipei` | The time zone `/admin` counts days in. |
+   | `NOOK_ADMIN_TZ` | `UTC` | The time zone `/admin` counts days in (an IANA name such as `Asia/Taipei`). |
 
    The CI passes the commit as the build arg `NOOK_GIT_SHA`, shown in `/admin` → 系統.
 

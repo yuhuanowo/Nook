@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { emailLoginEnabled, listProviders, missingProviders } from "@/lib/auth/providers";
+import { mailEnabled } from "@/lib/mail";
 import { getSiteSettings } from "@/lib/admin/site-settings";
 
 /** What sign-in this deployment offers (it needs a database; providers need their OAuth apps). */
@@ -13,6 +14,8 @@ export async function GET() {
     enabled,
     providers: enabled ? listProviders() : [],
     email: enabled && emailLoginEnabled() && !!site?.emailLogin,
+    // "forgot password" needs mail (NOOK_SMTP_URL); without it the sign-in form doesn't offer it
+    mail: enabled && mailEnabled(),
     // /admin → 網站設定 can close new sign-ups
     registration: enabled && !!site?.registrationOpen,
     // built-ins that aren't set up yet, so the page can say so instead of hiding them

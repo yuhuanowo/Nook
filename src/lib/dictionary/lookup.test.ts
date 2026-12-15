@@ -27,6 +27,7 @@ describe("dictionary lookup", () => {
       term: "ephemeral",
       reading: "/ɪˈfɛmərəl/",
       meanings: [{ pos: "adjective", def: "Lasting for a short period of time." }],
+      source: "freeDictionary",
     });
     expect(fromFreeDictionary([{ ...entry, meanings: [] }])).toBeNull();
     expect(fromFreeDictionary({ title: "No Definitions Found" })).toBeNull();
@@ -38,8 +39,13 @@ describe("dictionary lookup", () => {
     expect(fromMoedict({ error: "Not Found", terms: [] })).toBeNull();
   });
 
+  it("prints a Chinese part of speech as the dictionary does", () => {
+    expect(cardBack({ term: "讀書", reading: "ㄉㄨˊ ㄕㄨ", meanings: [{ pos: "動", def: "閱讀書籍。" }], source: "moe" })).toBe("ㄉㄨˊ ㄕㄨ 〔動〕閱讀書籍。");
+    expect(cardBack({ term: "w", reading: "", meanings: [{ pos: "noun", def: "A word." }], source: "freeDictionary" })).toBe("noun. A word.");
+  });
+
   it("cuts a long back outside an English word", () => {
-    const back = cardBack({ term: "w", reading: "", meanings: [{ def: "word ".repeat(80) }] }, 60);
+    const back = cardBack({ term: "w", reading: "", meanings: [{ def: "word ".repeat(80) }], source: "freeDictionary" }, 60);
     expect(back.length).toBeLessThanOrEqual(60);
     expect(back).toMatch(/word…$/);
   });

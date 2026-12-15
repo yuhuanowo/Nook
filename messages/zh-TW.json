@@ -38,7 +38,14 @@
         "INVALID_EMAIL": "信箱格式不對。"
       },
       "emailRequired": "請輸入電子郵件。",
-      "passwordRequired": "請輸入密碼。"
+      "passwordRequired": "請輸入密碼。",
+      "forgot": "忘記密碼？",
+      "forgotTitle": "重設密碼",
+      "forgotDesc": "輸入電子郵件，我們會寄一個連結給你。",
+      "forgotSend": "寄送連結",
+      "forgotSent": "如果這個信箱有 Nook 帳號，連結已經寄出。連結只能用一次，一小時後失效。",
+      "backToSignIn": "回到登入",
+      "tooMany": "嘗試太多次，請稍等一下再試。"
     },
     "pane": {
       "loading": "載入帳號",
@@ -107,7 +114,53 @@
       "signOutHint": "登出會清掉這台裝置上的個人資料；語言和網站提示會保留。",
       "signOutSaving": "正在把變更存到帳號…",
       "signOutUnsavedBoth": "有 {changes} 項變更和 {scenes} 個場景還沒存到你的帳號（目前連不上伺服器）。現在登出，這些會被丟掉。",
-      "signOutUnsavedScenes": "有 {scenes} 個場景還沒存到你的帳號（目前連不上伺服器，或檔案還沒傳完）。現在登出，這些場景會被丟掉。"
+      "signOutUnsavedScenes": "有 {scenes} 個場景還沒存到你的帳號（目前連不上伺服器，或檔案還沒傳完）。現在登出，這些場景會被丟掉。",
+      "emailTitle": "電子郵件",
+      "emailConfirmed": "{email} 已確認。",
+      "emailUnconfirmed": "{email} 尚未確認。",
+      "emailSend": "重新寄送",
+      "emailSent": "確認信已寄出",
+      "emailSentDesc": "請查看收件匣，連結 24 小時內有效。",
+      "emailSendFailed": "沒辦法寄出信件",
+      "passwordTitle": "密碼",
+      "passwordOn": "可以用電子郵件和密碼登入。",
+      "passwordOff": "還沒有密碼。設定一個，就能用電子郵件登入。",
+      "passwordNeedsEmail": "先確認電子郵件，就能設定密碼。",
+      "passwordChange": "變更",
+      "passwordSet": "設定密碼",
+      "passwordChangeTitle": "變更密碼",
+      "passwordChangeDesc": "你其他的裝置會被登出。",
+      "passwordSetTitle": "設定密碼",
+      "passwordSetDesc": "之後可以用 {email} 和這組密碼登入。",
+      "passwordCurrent": "目前的密碼",
+      "passwordNew": "新密碼",
+      "passwordRepeat": "再輸入一次新密碼",
+      "passwordMismatch": "兩次輸入的密碼不一樣。",
+      "passwordSave": "儲存",
+      "passwordChanged": "密碼已變更",
+      "passwordChangedDesc": "其他裝置已登出。",
+      "passwordWasSet": "密碼已設定",
+      "passwordWrong": "目前的密碼不正確。",
+      "passwordFailed": "密碼沒有儲存成功",
+      "dataTitle": "你的資料",
+      "exportTitle": "下載我的資料",
+      "exportDesc": "一個壓縮檔，內含 JSON 格式的資料、你的檔案、自訂場景，以及 Markdown 格式的筆記、讀書指南與測驗。",
+      "exportDescLocal": "這台裝置上保存的全部內容，存成一個 JSON 檔。",
+      "exportButton": "下載",
+      "exportStarted": "已開始下載",
+      "exportFailed": "沒辦法準備下載"
+    },
+    "reset": {
+      "title": "設定新密碼",
+      "password": "新密碼",
+      "confirm": "再輸入一次新密碼",
+      "mismatch": "兩次輸入的密碼不一樣。",
+      "save": "儲存密碼",
+      "done": "密碼已更新，原本登入的裝置都已登出。",
+      "signIn": "登入",
+      "invalid": "這個連結已失效，或已經用過了。",
+      "again": "回到登入",
+      "failed": "密碼沒有儲存成功，請再試一次。"
     }
   },
   "palette": {
@@ -1298,7 +1351,12 @@
       "sampleBackB": "導數",
       "lookup": "查字典",
       "lookupFail": "查不到「{word}」",
-      "lookupDown": "字典現在連不上，等一下再試"
+      "lookupDown": "字典現在連不上，等一下再試",
+      "source": {
+        "moe": "出自教育部《重編國語辭典修訂本》（萌典）",
+        "freeDictionary": "出自 Free Dictionary",
+        "model": "由 AI 解釋，記得核對"
+      }
     },
     "done": {
       "title": "完成了什麼",
@@ -2583,6 +2641,13 @@
       "emailLoginClosed": "目前不開放用 Email 登入。",
       "adminEmailReserved": "這個 Email 地址已保留，請改用 Google、GitHub 或學校帳號登入。",
       "banned": "這個帳號已被停用。如果覺得是誤會，請聯絡網站管理者。"
+    },
+    "account": {
+      "exportBusy": "已經有一個匯出正在進行，請稍後再試。",
+      "exportLimited": "你已經多次下載資料，請晚一點再試。",
+      "exportGone": "這個下載連結已失效，請重新開始下載。",
+      "notVerified": "請先確認你的電子郵件。",
+      "alreadySet": "這個帳號已經有密碼，請改用「變更密碼」。"
     }
   },
   "companion": {
@@ -3766,6 +3831,16 @@
           "confirmAria": "輸入 Email 確認",
           "cancel": "取消",
           "confirm": "刪除"
+        },
+        "reset": {
+          "title": "密碼重設連結",
+          "desc": "產生一次性連結，一小時內有效，請你親自交給對方。",
+          "button": "產生連結",
+          "dialogTitle": "{email} 的重設連結",
+          "dialogDesc": "只顯示這一次。連結只能用一次，一小時後失效。拿到連結的人都能為這個帳號設定新密碼。",
+          "copy": "複製連結",
+          "copied": "已複製連結",
+          "linkLabel": "重設連結"
         }
       }
     },
@@ -4083,7 +4158,8 @@
         "siteSceneImport": "匯入場景包",
         "siteSceneEnable": "顯示或隱藏網站場景",
         "siteSceneReorder": "調整網站場景順序",
-        "siteSceneDelete": "刪除網站場景"
+        "siteSceneDelete": "刪除網站場景",
+        "userResetLink": "產生密碼重設連結"
       },
       "settingNames": {
         "registrationOpen": "開放註冊",
@@ -4228,6 +4304,42 @@
         "notFound": "這個場景已經不存在。",
         "bad": "請求不合法。"
       }
+    }
+  },
+  "mail": {
+    "greeting": "{name} 你好，",
+    "reset": {
+      "subject": "重設你的 Nook 密碼",
+      "intro": "有人要為你的 Nook 帳號設定新密碼。這個連結只能用一次，一小時後失效。",
+      "link": "設定新密碼",
+      "ignore": "如果不是你，請忽略這封信，你的密碼不會改變。"
+    },
+    "verify": {
+      "subject": "確認你在 Nook 的電子郵件",
+      "intro": "確認這個信箱，帳號就設定完成了，之後忘記密碼時也能用它重設。連結 24 小時內有效。",
+      "link": "確認電子郵件",
+      "ignore": "如果你沒有建立 Nook 帳號，請忽略這封信。"
+    }
+  },
+  "export": {
+    "unsorted": "未分類",
+    "untitled": "未命名",
+    "md": {
+      "questions": "題目",
+      "choices": "選項",
+      "answer": "答案",
+      "explanation": "解析",
+      "sources": "來源",
+      "page": "第 {n} 頁"
+    },
+    "readme": {
+      "title": "你的 Nook 資料",
+      "intro": "於 {date} 為 {email} 匯出。",
+      "dataJson": "data.json：你的帳號保存的全部資料，依種類分區（帳號、待辦、考試、專注紀錄、房間設定、夥伴對話與記憶、朋友與群組、學習紀錄）。時間為 Unix 毫秒，除非寫成日期。",
+      "files": "files/：你在科目資料夾裡的檔案，每個科目一個資料夾。",
+      "scenes": "scenes/：你加入的自訂場景圖片與影片。",
+      "markdown": "notes/、packs/、quizzes/：你的筆記、讀書指南與測驗，以 Markdown 存放。",
+      "left": "刻意不包含：密碼與登入狀態、已連結服務的憑證、行事曆密碼、你自己的 API 金鑰、搜尋索引（可由檔案重建），以及其他人的資料。"
     }
   }
 }

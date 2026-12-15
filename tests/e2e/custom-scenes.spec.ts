@@ -64,6 +64,8 @@ async function draw(page: Page, kind: Kind, type = "image/png", w = 1600, h = 90
 }
 
 const openScenes = async (page: Page) => {
+  // the room is mounted a moment after load (it is code-split); wait for its store before driving it
+  await page.waitForFunction(() => !!(window as unknown as { __nook?: unknown }).__nook);
   await page.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { openPanel: (p: string) => void } } } }).__nook.ui.getState().openPanel("scenes"));
   await expect(page.getByRole("heading", { name: /^(我的場景|Your scenes)$/ })).toBeVisible();
   await page.waitForTimeout(600);

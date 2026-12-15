@@ -50,6 +50,10 @@
       "import": "./dist/index.js"
     },
     "./package.json": "./package.json",
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "import": "./dist/theme.js"
+    },
     "./adapters": {
       "types": "./dist/adapters.d.ts",
       "import": "./dist/adapters.js"

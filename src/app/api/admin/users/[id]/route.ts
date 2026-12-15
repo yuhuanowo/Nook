@@ -17,6 +17,6 @@ export async function POST(req: Request, ctx: RouteContext<"/api/admin/users/[id
   if (!actor) return forbidden();
   const body = UserAction.safeParse(await jsonOr(req, null));
   if (!body.success) return Response.json({ error: "bad-request" }, { status: 400 });
-  const r = await userAction(actor, (await ctx.params).id, body.data);
+  const r = await userAction(actor, (await ctx.params).id, body.data, process.env.BETTER_AUTH_URL || new URL(req.url).origin);
   return actionResponse(req, r);
 }

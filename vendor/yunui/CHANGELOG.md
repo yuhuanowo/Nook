@@ -11,6 +11,10 @@ patch = fixes, anything may change between 0.x releases).
 
 ## [Unreleased]
 
+### Pressable
+
+- `Pressable`: an unstyled `<button>` (focus ring, `type="button"` by default, no look of its own) for controls the app draws itself, so a consumer never needs a raw `<button>` to pass `yunui audit --strict`.
+
 ### Memory list, remote images (from Nook)
 
 - `MemoryItem` redesigned: the remembered sentence is the primary text, one quiet `text-xs` line under it (`title` · `kind` · `meta`, no pill), and a small ghost forget button (`size-8`, 16px icon) centred on the row, shown on hover/focus for pointer devices and always on touch, danger colour on hover. New `MemoryGroup` (small section label + rows).
