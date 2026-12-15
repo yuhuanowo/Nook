@@ -37,7 +37,9 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 8_000 },
   fullyParallel: false,
-  workers: 2,
+  // one at a time: suites share a scripted model on one port, and the dev server and a browser are heavy
+  // (CI splits the run into shards instead)
+  workers: 1,
   // on CI: one retry, so a single flaky step is reported as flaky rather than failing the run
   retries: CI ? 1 : 0,
   reporter: CI ? [["github"], ["list"], ["html", { open: "never" }]] : [["list"]],
@@ -47,6 +49,6 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1440, height: 900 }, launchOptions }, grepInvert: /@phone/ },
     { name: "phone", use: { ...devices["iPhone 13"], locale: "zh-TW", browserName: "chromium", launchOptions }, grep: /@phone/ },
   ],
-  // CI serves the production build (PW_SERVER="pnpm start"); locally the dev server
+  // the dev server, here and on CI (PW_SERVER can point elsewhere)
   webServer: { command: process.env.PW_SERVER ?? "pnpm dev", url: BASE, reuseExistingServer: !CI, timeout: 180_000 },
 });
