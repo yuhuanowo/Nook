@@ -119,19 +119,15 @@ export const useScenes = create<State>()((set, get) => {
       const scenes = get().scenes.map((m) => (m.id === id ? next : m));
       publish(scenes);
       set({ scenes });
-      // a drag or a slider makes many edits: one write when it settles
+      // written now (a small row, and IndexedDB keeps the order), so a reload or a closed tab right
+      // after an edit keeps it; a drag or a slider makes many edits: one sync round when it settles
+      void putMeta(next).catch((e) => console.warn("[nook] could not save the scene edit on this device:", e));
       clearTimeout(pending.get(id));
       pending.set(
         id,
         setTimeout(() => {
           pending.delete(id);
-          const latest = get().scenes.find((m) => m.id === id);
-          if (!latest) return;
-          void putMeta(latest)
-            .then(() => {
-              if (userId()) void get().sync();
-            })
-            .catch(() => {});
+          if (userId()) void get().sync();
         }, 400),
       );
     },
@@ -142,7 +138,7 @@ export const useScenes = create<State>()((set, get) => {
       clearTimeout(pending.get(id));
       pending.delete(id);
       const gone: SceneMeta = { ...cur, deleted: true, updatedAt: Math.max(Date.now(), cur.updatedAt + 1) };
-      await putMeta(gone).catch(() => {});
+      await putMeta(gone).catch((e) => console.warn("[nook] could not mark the scene deleted on this device:", e));
       forgetBlobUrls(id);
       const scenes = get().scenes.filter((m) => m.id !== id);
       publish(scenes);

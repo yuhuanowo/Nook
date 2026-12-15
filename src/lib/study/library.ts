@@ -150,6 +150,8 @@ async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer,
         if (!r.markdown) r = null;
       } catch (e) {
         why = e instanceof Error && /429|rate|limit/i.test(e.message) ? "LocalRate" : "LocalSilent";
+        // the person sees "本機辨識"; whoever runs the server needs to know why the model missed
+        if (!ctx.signal.aborted) console.warn(`[nook] vision OCR failed on page ${p.page}, reading it locally:`, e instanceof Error ? e.message : e);
         // two misses in a row: stop asking the model for this file
         if (k > 0 && info.at(-1)?.engine === "local") vision = null;
       }
