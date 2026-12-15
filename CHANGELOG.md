@@ -31,7 +31,8 @@ widgets, ambient sound and music, a study companion, a study library, a calendar
 
 - A study companion built on the Claude Agent SDK: it can see and change the room through tools, asks before
   acting, remembers what you allow, and runs long jobs in the background. Works with any Anthropic-compatible gateway;
-  students can bring their own key.
+  students can bring their own key. An admin picks which of the gateway's models are open to everyone, and can
+  reload the list when a model is added at the gateway.
 
 ### Accounts and data
 

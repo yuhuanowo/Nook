@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { tr } from "@/i18n/translator";
-import { Cpu, KeyRound, Search, Sparkles, Users } from "lucide-react";
-import { Badge, Input, NumberInput, Switch, toast } from "@yuhuanowo/yunui";
+import { Cpu, KeyRound, RefreshCw, Search, Sparkles, Users } from "lucide-react";
+import { Badge, Button, Input, NumberInput, Switch, toast } from "@yuhuanowo/yunui";
 import { CapabilityIcon, ModelAvatar, ModelManagerCard, ModelSelect, getModelDeveloperId, getProviderName, type ModelSelectOption } from "@yuhuanowo/yunui/ai";
 import { IconTile, PageEmptyState, PageErrorState, PageLoadingState, QuotaRow, SettingRow, SettingsGroup } from "@yuhuanowo/yunui/patterns";
 import { toModelOptions } from "@/features/agent/model-options";
@@ -60,6 +60,8 @@ export function CompanionAdmin() {
   const [gateway, setGateway] = useState<GatewayModel[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  const [reloading, setReloading] = useState(false);
+
   useEffect(() => {
     let alive = true;
     void fetch("/api/admin/companion/settings")
@@ -77,6 +79,22 @@ export function CompanionAdmin() {
       alive = false;
     };
   }, []);
+
+  // the list is kept for an hour: a model just added at the gateway shows up when asked again
+  const reload = async () => {
+    setReloading(true);
+    try {
+      const r = await fetch("/api/admin/companion/settings?fresh=1");
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json();
+      setGateway(j.gateway);
+      toast.success(t("companion.models.reloaded", { count: j.gateway.length }));
+    } catch (e) {
+      toast.error(t("companion.models.reloadFailed", { reason: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setReloading(false);
+    }
+  };
 
   const save = async (patch: Partial<Site>) => {
     const next = await patchSite(patch);
@@ -149,6 +167,9 @@ export function CompanionAdmin() {
         title={t("companion.models.group", { open: openCount, total: gateway.length })}
         action={
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Button variant="ghost" size="sm" onClick={() => void reload()} disabled={reloading} aria-label={t("companion.models.reload")} title={t("companion.models.reload")}>
+              <RefreshCw className={reloading ? "size-3.5 animate-spin" : "size-3.5"} aria-hidden />
+            </Button>
             {t("companion.models.allOpen")}
             <Switch label={t("companion.models.allOpen")} checked={site.models === null} onCheckedChange={(v) => void save({ models: v ? null : gateway.map((g) => g.id) })} />
           </span>

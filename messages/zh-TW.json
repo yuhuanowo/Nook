@@ -3974,11 +3974,14 @@
       "models": {
         "group": "開放給大家的模型 · {open}/{total}",
         "allOpen": "全部開放",
-        "footer": "從閘道的 /v1/models 自動列出（略過 embedding、生圖、語音模型）。新上架的模型在「全部開放」時自動開放。",
+        "footer": "從閘道的 /v1/models 自動列出（略過 embedding、生圖、語音模型），一小時讀一次；剛在閘道加的模型按重新讀取。新上架的模型在「全部開放」時自動開放。",
         "none": "閘道沒有回模型清單。",
         "providerAria": "{provider} 的模型",
         "openAria": "開放 {label}（{id}）",
-        "default": "預設"
+        "default": "預設",
+        "reload": "重新讀取模型清單",
+        "reloaded": "閘道列出 {count} 個模型",
+        "reloadFailed": "讀不到清單：{reason}"
       },
       "modelPick": {
         "placeholder": "選一個模型",

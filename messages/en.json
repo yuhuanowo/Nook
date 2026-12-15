@@ -3974,11 +3974,14 @@
       "models": {
         "group": "Models open to everyone · {open}/{total}",
         "allOpen": "All open",
-        "footer": "Listed from the gateway's /v1/models (embedding, image and speech models are skipped). New models open automatically while “All open” is on.",
+        "footer": "Listed from the gateway's /v1/models (embedding, image and speech models are skipped), read once an hour; for a model you just added there, press reload. New models open automatically while “All open” is on.",
         "none": "The gateway returned no models.",
         "providerAria": "{provider} models",
         "openAria": "Open {label} ({id})",
-        "default": "Default"
+        "default": "Default",
+        "reload": "Reload the model list",
+        "reloaded": "The gateway lists {count} models",
+        "reloadFailed": "Couldn't read the list: {reason}"
       },
       "modelPick": {
         "placeholder": "Pick a model",

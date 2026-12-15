@@ -12,6 +12,8 @@ import { lastUserText, startScriptedModel } from "./scripted-model";
  */
 
 const PORT = 3198;
+/** Nook's own gateway in CI (ANTHROPIC_BASE_URL there) */
+const SITE_PORT = 3197;
 const KEY = "sk-own-test-key-7781";
 const SHOT = process.env.NOOK_SHOTS;
 let gw: Server;
@@ -146,11 +148,32 @@ test("only admins reach the companion admin; an admin opens and closes a model",
   await page.context().clearCookies();
   await openRoom(page);
   await signInAdmin(page);
+  // CI points Nook's own gateway (ANTHROPIC_BASE_URL) at 127.0.0.1:3197, served here with three models;
+  // locally it is whatever gateway .env.local names. Either way the list is read afresh with the
+  // admin's reload button (it is otherwise kept for an hour, and an earlier test may have found nothing).
+  const site = await startScriptedModel(SITE_PORT, () => [{ type: "text", text: "好" }], {
+    models: [
+      { id: "site-sonnet-1", display_name: "Site Sonnet" },
+      { id: "site-haiku-1", display_name: "Site Haiku" },
+      { id: "site-opus-1", display_name: "Site Opus" },
+    ],
+  });
+  try {
+    await adminModels(page);
+  } finally {
+    site.closeAllConnections();
+    await new Promise((r) => site.close(r));
+    // leave the server's list as the next tests expect it (asked again: without this gateway, nothing in CI)
+    await page.evaluate(() => fetch("/api/admin/companion/settings?fresh=1"));
+  }
+});
+
+async function adminModels(page: Page) {
   await page.goto("/admin?s=companion");
-  const listed = await page.evaluate(() => fetch("/api/admin/companion/settings").then((r) => r.json()));
-  test.skip((listed.gateway?.length ?? 0) < 2, "needs a model gateway that lists two or more models (CI has only the scripted model)");
+  await page.getByRole("button", { name: "重新讀取模型清單" }).click();
+  await expect(page.getByText(/^閘道列出 \d+ 個模型$/)).toBeVisible({ timeout: 30_000 });
   const list = page.getByRole("switch", { name: /^開放 / });
-  await expect(list.first()).toBeVisible({ timeout: 30_000 });
+  await expect(list.nth(1)).toBeVisible();
   // pick a model that isn't the default and close it
   const settings = await page.evaluate(() => fetch("/api/admin/companion/settings").then((r) => r.json()));
   const target = settings.gateway.find((m: { id: string }) => m.id !== settings.site.defaultModel);
@@ -184,4 +207,4 @@ test("only admins reach the companion admin; an admin opens and closes a model",
   await expect(page.getByText("讀書夥伴用量")).toBeVisible();
   await settled(page);
   if (SHOT) await page.screenshot({ path: `${SHOT}/admin-usage.png` });
-});
+}
