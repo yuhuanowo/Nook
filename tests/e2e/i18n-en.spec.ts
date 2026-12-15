@@ -283,11 +283,19 @@ test.describe("study library in English", () => {
           const ids = [...text(messages[0]).matchAll(/id: ([0-9a-f-]{36})/g)].map((m) => m[1]);
           const reads = messages.filter((m) => m.role === "user" && text(m).includes("tool_result")).length;
           if (reads < ids.length) return [{ type: "tool_use", name: "mcp__nook__read_material", input: { id: ids[reads], from: 1, to: 5 } }];
-          if (reads === ids.length) return [{ type: "tool_use", name: "mcp__nook__save_pack", input: { title: "Midterm pack", markdown: "## Cells\n\n- The membrane controls what passes", sources: [{ name: "text-notes.pdf", page: 1 }] } }];
+          if (reads === ids.length)
+            return [
+              {
+                type: "tool_use",
+                name: "mcp__nook__save_pack",
+                input: { title: "Midterm pack", markdown: "## Cells\n\n- The membrane controls what passes", sources: [{ name: "text-notes.pdf", page: 1 }] },
+              },
+            ];
           return [{ type: "text", text: "Saved." }];
         }
         if (lastToolResult(messages)) return [{ type: "text", text: "Started it in the background." }];
-        if (lastUserText(messages).includes("review pack")) return [{ type: "tool_use", name: "mcp__nook__start_study_job", input: { kind: "pack", title: "Midterm pack", brief: "Make a midterm review pack." } }];
+        if (lastUserText(messages).includes("review pack"))
+          return [{ type: "tool_use", name: "mcp__nook__start_study_job", input: { kind: "pack", title: "Midterm pack", brief: "Make a midterm review pack." } }];
         return [{ type: "text", text: "Hello." }];
       },
       { delayMs: ({ messages }) => (isWorker(messages) ? 2500 : 0) },
@@ -309,7 +317,11 @@ test.describe("study library in English", () => {
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       await page.waitForFunction(() => !!(window as unknown as { __nook?: { companion?: unknown } }).__nook?.companion);
       await page.evaluate(() =>
-        (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({ model: "nook-scripted", msgs: [], threadId: crypto.randomUUID() }),
+        (window as unknown as { __nook: { companion: { chat: { setState: (s: object) => void } } } }).__nook.companion.chat.setState({
+          model: "nook-scripted",
+          msgs: [],
+          threadId: crypto.randomUUID(),
+        }),
       );
 
       // a text PDF and a scan (OCR steps), while it reads

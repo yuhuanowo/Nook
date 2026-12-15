@@ -31,11 +31,32 @@ function clean(raw: string): string | null {
 /** the address of one of Cloudflare's edge servers (published ranges): a request seen as coming from one has no visitor in it */
 const edge = new BlockList();
 for (const [n, b] of [
-  ["173.245.48.0", 20], ["103.21.244.0", 22], ["103.22.200.0", 22], ["103.31.4.0", 22], ["141.101.64.0", 18], ["108.162.192.0", 18], ["190.93.240.0", 20],
-  ["188.114.96.0", 20], ["197.234.240.0", 22], ["198.41.128.0", 17], ["162.158.0.0", 15], ["104.16.0.0", 13], ["104.24.0.0", 14], ["172.64.0.0", 13], ["131.0.72.0", 22],
+  ["173.245.48.0", 20],
+  ["103.21.244.0", 22],
+  ["103.22.200.0", 22],
+  ["103.31.4.0", 22],
+  ["141.101.64.0", 18],
+  ["108.162.192.0", 18],
+  ["190.93.240.0", 20],
+  ["188.114.96.0", 20],
+  ["197.234.240.0", 22],
+  ["198.41.128.0", 17],
+  ["162.158.0.0", 15],
+  ["104.16.0.0", 13],
+  ["104.24.0.0", 14],
+  ["172.64.0.0", 13],
+  ["131.0.72.0", 22],
 ] as const)
   edge.addSubnet(n, b, "ipv4");
-for (const [n, b] of [["2400:cb00::", 32], ["2606:4700::", 32], ["2803:f800::", 32], ["2405:b500::", 32], ["2405:8100::", 32], ["2a06:98c0::", 29], ["2c0f:f248::", 32]] as const)
+for (const [n, b] of [
+  ["2400:cb00::", 32],
+  ["2606:4700::", 32],
+  ["2803:f800::", 32],
+  ["2405:b500::", 32],
+  ["2405:8100::", 32],
+  ["2a06:98c0::", 29],
+  ["2c0f:f248::", 32],
+] as const)
   edge.addSubnet(n, b, "ipv6");
 
 /** How much higher the ceiling is for an address that stands for many people (an unknown one, a proxy's own). */
@@ -63,7 +84,9 @@ export function clientBucket(req: Request, env: Record<string, string | undefine
   } else {
     if (!g.__nookIpWarned && req.headers.get("cf-connecting-ip")) {
       g.__nookIpWarned = true;
-      console.warn("[nook] requests arrive through Cloudflare but NOOK_CLIENT_IP_HEADER is not set: per-address limits see Cloudflare's addresses, not visitors. Set NOOK_CLIENT_IP_HEADER=cf-connecting-ip (and only allow Cloudflare to reach the origin).");
+      console.warn(
+        "[nook] requests arrive through Cloudflare but NOOK_CLIENT_IP_HEADER is not set: per-address limits see Cloudflare's addresses, not visitors. Set NOOK_CLIENT_IP_HEADER=cf-connecting-ip (and only allow Cloudflare to reach the origin).",
+      );
     }
     const hops = trustedHops(env);
     const list = hops === 0 ? [] : (req.headers.get("x-forwarded-for") ?? "").split(",").filter((x) => x.trim());

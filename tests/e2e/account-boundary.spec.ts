@@ -30,7 +30,10 @@ test.afterAll(async () => {
 
 type N = {
   __nook: {
-    db: { createTask: (i: { title: string; day: string | null }) => Promise<unknown>; getDb: () => { tasks: { toArray: () => Promise<{ title: string }[]> }; outbox: { count: () => Promise<number> } } };
+    db: {
+      createTask: (i: { title: string; day: string | null }) => Promise<unknown>;
+      getDb: () => { tasks: { toArray: () => Promise<{ title: string }[]> }; outbox: { count: () => Promise<number> } };
+    };
     widgets: { getState: () => { add: (p: string, i: string, s?: string) => string; setData: (k: string, v: unknown) => void; data: Record<string, unknown> } };
     alarms: { getState: () => { addPin: (t: string) => void; pins: { text: string }[] } };
     companion: { chat: { setState: (s: object) => void; getState: () => { threads: { title: string }[] } } };
@@ -204,7 +207,9 @@ test("offline sign-out says how many changes are not saved, and keeps them if yo
   await openRoom(page);
   expect(await everything(page)).not.toContain("離線寫的");
   await signIn(page, a!);
-  await expect.poll(() => page.evaluate(async () => (await (window as unknown as N).__nook.db.getDb().tasks.toArray()).map((t) => t.title).sort()), { timeout: 20_000 }).toEqual(["離線寫的一", "離線寫的二"]);
+  await expect
+    .poll(() => page.evaluate(async () => (await (window as unknown as N).__nook.db.getDb().tasks.toArray()).map((t) => t.title).sort()), { timeout: 20_000 })
+    .toEqual(["離線寫的一", "離線寫的二"]);
 });
 
 test("a custom scene that has not gone up is warned about at sign-out, and is there after signing in again", async ({ page }) => {

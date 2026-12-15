@@ -4,9 +4,7 @@ import { Suspense, lazy, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "@yuhuanowo/yunui";
 // the chat kit (~40 KB) is fetched when the companion first speaks up, not with the room
-const ChatNudgeBubble = lazy(() =>
-  import("@yuhuanowo/yunui/chat").then((m) => ({ default: m.ChatNudgeBubble })),
-);
+const ChatNudgeBubble = lazy(() => import("@yuhuanowo/yunui/chat").then((m) => ({ default: m.ChatNudgeBubble })));
 import { useRoomUi } from "@/features/room/store";
 import { useChat } from "./chat";
 import { runCommand } from "./local-router";
@@ -21,9 +19,7 @@ export function NudgeBubble() {
   }, [open, bubble]);
   if (!bubble || open) return null;
   // anchored to the companion's dock icon, but drawn over everything (the dock may be faded out while idle)
-  const icon = document.querySelector<HTMLElement>(
-    '[aria-controls="nook-companion"]',
-  );
+  const icon = document.querySelector<HTMLElement>('[aria-controls="nook-companion"]');
   const dismiss = () => useChat.getState().set({ bubble: null });
   const reply = () => useRoomUi.getState().openPanel("companion");
   return (

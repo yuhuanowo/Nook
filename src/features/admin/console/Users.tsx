@@ -294,7 +294,9 @@ function UserDrawer({ id, onClose, onChanged }: { id: string | null; onClose: ()
                   loading={making}
                   onClick={async () => {
                     setMaking(true);
-                    const r = await fetch(`/api/admin/users/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "resetLink" }) }).catch(() => null);
+                    const r = await fetch(`/api/admin/users/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "resetLink" }) }).catch(
+                      () => null,
+                    );
                     const j = (await r?.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
                     setMaking(false);
                     if (!r?.ok || !j?.url) return toast.error(t("common.didntWork"), j?.error ?? t("common.statusCode", { status: r?.status ?? 0 }));

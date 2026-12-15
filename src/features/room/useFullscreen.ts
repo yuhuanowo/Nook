@@ -17,7 +17,15 @@ export function toggleFullscreen() {
 }
 
 export function useFullscreen() {
-  const active = useSyncExternalStore(subscribe, () => !!document.fullscreenElement, () => false);
-  const supported = useSyncExternalStore(subscribe, () => !!document.fullscreenEnabled, () => false);
+  const active = useSyncExternalStore(
+    subscribe,
+    () => !!document.fullscreenElement,
+    () => false,
+  );
+  const supported = useSyncExternalStore(
+    subscribe,
+    () => !!document.fullscreenEnabled,
+    () => false,
+  );
   return { supported, active, toggle: toggleFullscreen };
 }

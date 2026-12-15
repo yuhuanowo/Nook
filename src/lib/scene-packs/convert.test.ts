@@ -15,7 +15,12 @@ function dress(s: SpriteScene): SpriteScene {
 }
 const paths = (s: SpriteScene) => ({ layers: Object.fromEntries(s.layers.map((l) => [l.id, `${s.id}/${l.id}.png`])), thumb: `${s.id}/thumb.png` });
 /** the wire form: files as addresses */
-const wire = (def: ReturnType<typeof toDefinition>): SiteSceneWire => ({ ...def, layers: def.layers.map((l) => ({ ...l, src: `/api/site-scenes/file/${"0".repeat(64)}` })), thumb: `/api/site-scenes/file/${"1".repeat(64)}`, pack: "p" });
+const wire = (def: ReturnType<typeof toDefinition>): SiteSceneWire => ({
+  ...def,
+  layers: def.layers.map((l) => ({ ...l, src: `/api/site-scenes/file/${"0".repeat(64)}` })),
+  thumb: `/api/site-scenes/file/${"1".repeat(64)}`,
+  pack: "p",
+});
 
 describe("a scene definition and the engine's scene are the same thing", () => {
   for (const s of SPRITE_SCENES) {
@@ -27,7 +32,19 @@ describe("a scene definition and the engine's scene are the same thing", () => {
       expect(parsed.success, parsed.success ? "" : JSON.stringify(parsed.error.issues)).toBe(true);
       const back = toSprite(wire(parsed.data!));
       // the same scene, apart from where its files live
-      const strip = (x: SpriteScene) => JSON.parse(JSON.stringify({ ...x, layers: x.layers.map((l) => ({ ...l, src: "" })), thumb: "", hotspots: x.hotspots.map((h) => ({ ...h, label: "" })), site: undefined, pack: undefined, name: "", credit: { ...x.credit, license: "" } }));
+      const strip = (x: SpriteScene) =>
+        JSON.parse(
+          JSON.stringify({
+            ...x,
+            layers: x.layers.map((l) => ({ ...l, src: "" })),
+            thumb: "",
+            hotspots: x.hotspots.map((h) => ({ ...h, label: "" })),
+            site: undefined,
+            pack: undefined,
+            name: "",
+            credit: { ...x.credit, license: "" },
+          }),
+        );
       expect(strip(back)).toEqual(strip(dressed));
       expect(back.names).toEqual(dressed.names);
       expect(back.hotspots.map((h) => h.labels)).toEqual(dressed.hotspots.map((h) => h.labels));

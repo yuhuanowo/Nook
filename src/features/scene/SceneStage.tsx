@@ -214,7 +214,8 @@ function SpriteStage({ sceneId }: { sceneId: string }) {
           // only where the clock actually is (measured), not a fixed box in the middle
           if (clockRect && x > clockRect.left - 20 && x < clockRect.right + 20 && y > clockRect.top - 20 && y < clockRect.bottom + 20) return null;
           const icon = <Sparkle px={Math.max(2, Math.round(placement.scale * 0.75))} delay={-i * 1.3} />;
-          if (h.action === "sound" && h.sound) return <SoundSpot key={h.id} sound={h.sound as SoundId} label={h.labels ? h.labels[lang] : st(`hotspots.${scene.id}.${h.id}`)} x={x} y={y} icon={icon} />;
+          if (h.action === "sound" && h.sound)
+            return <SoundSpot key={h.id} sound={h.sound as SoundId} label={h.labels ? h.labels[lang] : st(`hotspots.${scene.id}.${h.id}`)} x={x} y={y} icon={icon} />;
           return (
             <IconButton
               key={h.id}

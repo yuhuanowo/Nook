@@ -11,7 +11,10 @@ const holdsAPerson = (t: PgTable) => columnsOf(t).some((c) => c.name === "user_i
 describe("download my data: every table that belongs to a person is decided on", () => {
   it("a table with a user_id column is either exported or excluded with a reason", () => {
     const exported = new Set(SECTIONS.map((x) => sqlName(x.table)));
-    const undecided = tables.filter(holdsAPerson).map(sqlName).filter((n) => !exported.has(n) && !(n in EXCLUDED));
+    const undecided = tables
+      .filter(holdsAPerson)
+      .map(sqlName)
+      .filter((n) => !exported.has(n) && !(n in EXCLUDED));
     expect(undecided, `add ${undecided.join(", ")} to SECTIONS or EXCLUDED (with a reason) in src/lib/account/export-spec.ts`).toEqual([]);
   });
 

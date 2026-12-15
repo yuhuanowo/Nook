@@ -11,7 +11,13 @@ describe("zipStream", () => {
   it("makes a valid archive whose entries read back byte for byte", async () => {
     const a = randomBytes(200_000);
     const entries: ZipEntry[] = [
-      { path: "README.md", chunks: async function* () { yield "# hello\n"; yield "世界\n"; } },
+      {
+        path: "README.md",
+        chunks: async function* () {
+          yield "# hello\n";
+          yield "世界\n";
+        },
+      },
       { path: "files/a.bin", store: true, chunks: () => slices(a, 30_000) },
       { path: "empty.txt", chunks: async function* () {} },
     ];

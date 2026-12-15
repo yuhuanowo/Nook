@@ -28,7 +28,12 @@ describe("parsePackFiles", () => {
   });
 
   it("takes WebP sheets, and a one-frame static layer", () => {
-    const f = packFiles(["a-b"], () => ({ layers: [{ id: "bg", src: "a-b/sheet.webp", kind: "loop" }, { id: "sky", src: "a-b/sky.png", kind: "static" }] }));
+    const f = packFiles(["a-b"], () => ({
+      layers: [
+        { id: "bg", src: "a-b/sheet.webp", kind: "loop" },
+        { id: "sky", src: "a-b/sky.png", kind: "static" },
+      ],
+    }));
     f.set("a-b/sheet.webp", webp(48, 32));
     f.set("a-b/sky.png", png(24, 16));
     f.delete("a-b/sheet.png");

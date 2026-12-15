@@ -16,7 +16,16 @@ const png = () => {
   const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
   return Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...u32(13), 0x49, 0x48, 0x44, 0x52, ...new Array(13).fill(0), ...u32(0)]);
 };
-const webp = () => Uint8Array.from([..."RIFF"].map((c) => c.charCodeAt(0)).concat([12, 0, 0, 0], [..."WEBPVP8 "].map((c) => c.charCodeAt(0)), [0, 0, 0, 0]));
+const webp = () =>
+  Uint8Array.from(
+    [..."RIFF"]
+      .map((c) => c.charCodeAt(0))
+      .concat(
+        [12, 0, 0, 0],
+        [..."WEBPVP8 "].map((c) => c.charCodeAt(0)),
+        [0, 0, 0, 0],
+      ),
+  );
 const svg = () => new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
 
 const meta = (id: string, over: object = {}) => ({ id, name: "Sea", width: 10, height: 10, light: "hsl(200 50% 80%)", brightness: 0.4, createdAt: 1000, updatedAt: 1000, ...over });
@@ -56,7 +65,10 @@ describe.skipIf(!url)("scenes API (real database)", () => {
     const { getServerDb } = await import("@/lib/db/server");
     const s = await import("@/lib/db/schema");
     const db = getServerDb();
-    await db.insert(s.user).values(users.map((id) => ({ id, name: id, email: `${id}@example.com` }))).onConflictDoNothing();
+    await db
+      .insert(s.user)
+      .values(users.map((id) => ({ id, name: id, email: `${id}@example.com` })))
+      .onConflictDoNothing();
     await db.delete(s.userScenes).where(inArray(s.userScenes.userId, users));
     me = { id: A };
   });
@@ -69,7 +81,14 @@ describe.skipIf(!url)("scenes API (real database)", () => {
   it("needs a signed-in person on every route", async () => {
     me = null;
     const id = randomUUID();
-    for (const r of [await list.GET(), await list.POST(await upload(id)), await one.PATCH(new Request("http://x", { method: "PATCH", body: "{}" }), ctx(id)), await one.DELETE(new Request("http://x"), ctx(id)), await blob.GET(new Request("http://x"), ctx(id)), await thumbRoute.GET(new Request("http://x"), ctx(id))]) {
+    for (const r of [
+      await list.GET(),
+      await list.POST(await upload(id)),
+      await one.PATCH(new Request("http://x", { method: "PATCH", body: "{}" }), ctx(id)),
+      await one.DELETE(new Request("http://x"), ctx(id)),
+      await blob.GET(new Request("http://x"), ctx(id)),
+      await thumbRoute.GET(new Request("http://x"), ctx(id)),
+    ]) {
       expect(r.status).toBe(401);
     }
   });
@@ -120,7 +139,22 @@ describe.skipIf(!url)("scenes API (real database)", () => {
     const { getServerDb } = await import("@/lib/db/server");
     const s = await import("@/lib/db/schema");
     const db = getServerDb();
-    const row = (i: number, size: number) => ({ id: randomUUID(), userId: A, name: `s${i}`, kind: "image" as const, mime: "image/webp", thumbMime: "image/webp", width: 1, height: 1, size, thumbSize: 0, light: "#ffffff", brightness: 0.5, createdAt: i, updatedAt: i });
+    const row = (i: number, size: number) => ({
+      id: randomUUID(),
+      userId: A,
+      name: `s${i}`,
+      kind: "image" as const,
+      mime: "image/webp",
+      thumbMime: "image/webp",
+      width: 1,
+      height: 1,
+      size,
+      thumbSize: 0,
+      light: "#ffffff",
+      brightness: 0.5,
+      createdAt: i,
+      updatedAt: i,
+    });
     // 29 small + room for one more
     await db.insert(s.userScenes).values(Array.from({ length: 29 }, (_, i) => row(i, 10)));
     expect((await list.POST(await upload(randomUUID()))).status).toBe(201);

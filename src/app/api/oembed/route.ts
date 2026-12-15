@@ -6,7 +6,10 @@ import { ipLimit } from "@/lib/http/ip-limit";
 
 const limit = ipLimit(60, 60_000);
 const PROVIDERS: { test: RegExp; endpoint: (u: string) => string }[] = [
-  { test: /^https:\/\/(www\.|music\.)?youtube\.com\/|^https:\/\/youtu\.be\//, endpoint: (u) => `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(u.replace("music.youtube.com", "www.youtube.com"))}` },
+  {
+    test: /^https:\/\/(www\.|music\.)?youtube\.com\/|^https:\/\/youtu\.be\//,
+    endpoint: (u) => `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(u.replace("music.youtube.com", "www.youtube.com"))}`,
+  },
   { test: /^https:\/\/soundcloud\.com\//, endpoint: (u) => `https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(u)}` },
   { test: /^https:\/\/open\.spotify\.com\//, endpoint: (u) => `https://open.spotify.com/oembed?url=${encodeURIComponent(u)}` },
 ];

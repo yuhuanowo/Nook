@@ -21,33 +21,37 @@ export function crickets(g: AudioGraph): Recipe {
     return { env: e.gain, next: 0, restUntil: 0, left: 0, amp: rand(0.025, 0.04) };
   });
 
-  createTicker(ctx, (now, to) => {
-    const active = cricketCount(v);
-    voices.forEach((c, i) => {
-      if (i >= active) {
-        c.next = 0;
-        return;
-      }
-      if (c.next < now - 0.3) c.next = now + rand(0, 1);
-      while (c.next < to) {
-        if (c.left <= 0) {
-          c.left = Math.floor(rand(4, 10));
-          c.next += rand(1, 3.5);
-          continue;
+  createTicker(
+    ctx,
+    (now, to) => {
+      const active = cricketCount(v);
+      voices.forEach((c, i) => {
+        if (i >= active) {
+          c.next = 0;
+          return;
         }
-        const t = c.next;
-        const pulses = Math.random() < 0.6 ? 3 : 4;
-        for (let p = 0; p < pulses; p++) {
-          const tp = t + p * 0.042;
-          c.env.setValueAtTime(0, tp);
-          c.env.linearRampToValueAtTime(c.amp, tp + 0.006);
-          c.env.linearRampToValueAtTime(0, tp + 0.026);
+        if (c.next < now - 0.3) c.next = now + rand(0, 1);
+        while (c.next < to) {
+          if (c.left <= 0) {
+            c.left = Math.floor(rand(4, 10));
+            c.next += rand(1, 3.5);
+            continue;
+          }
+          const t = c.next;
+          const pulses = Math.random() < 0.6 ? 3 : 4;
+          for (let p = 0; p < pulses; p++) {
+            const tp = t + p * 0.042;
+            c.env.setValueAtTime(0, tp);
+            c.env.linearRampToValueAtTime(c.amp, tp + 0.006);
+            c.env.linearRampToValueAtTime(0, tp + 0.026);
+          }
+          c.left--;
+          c.next += rand(0.42, 0.62);
         }
-        c.left--;
-        c.next += rand(0.42, 0.62);
-      }
-    });
-  }, bag);
+      });
+    },
+    bag,
+  );
 
   return { output, setIntensity: (x) => void (v = clamp01(x)), dispose: () => bag.dispose() };
 }

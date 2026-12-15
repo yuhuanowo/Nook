@@ -2,7 +2,13 @@ import { expect, test } from "@playwright/test";
 import { openRoom } from "./helpers";
 
 /** Settings → 計時器: time presets, the end-of-session sound, the round markers; 時鐘: your own greeting. */
-type N = { __nook: { ui: { getState: () => { setSettings: (o: boolean, t?: string) => void } }; prefs: { getState: () => { set: (p: object) => void; tally: string } }; bridge: { getState: () => { chimeVoice: string } } } };
+type N = {
+  __nook: {
+    ui: { getState: () => { setSettings: (o: boolean, t?: string) => void } };
+    prefs: { getState: () => { set: (p: object) => void; tally: string } };
+    bridge: { getState: () => { chimeVoice: string } };
+  };
+};
 const OUT = process.env.NOOK_SHOTS;
 
 test("a time preset fills the lengths, a sound and a marker can be picked, the focus page shows the marker", async ({ page }) => {

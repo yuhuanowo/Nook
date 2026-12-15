@@ -13,7 +13,7 @@ test.describe("scene", () => {
     await sw.click();
     await expect(sw).toHaveAttribute("aria-checked", before === "true" ? "false" : "true");
     const mix = await page.evaluate(() => JSON.parse(localStorage.getItem("nook-bridge") || "{}").state?.mix ?? {});
-    expect(before === "true" ? mix.rain ?? 0 : mix.rain).toBe(before === "true" ? 0 : 0.4);
+    expect(before === "true" ? (mix.rain ?? 0) : mix.rain).toBe(before === "true" ? 0 : 0.4);
   });
 
   test("no sound source sits on the clock digits", async ({ page }) => {
@@ -36,9 +36,7 @@ test.describe("scene", () => {
   });
 
   test("picking a city sets the real-weather location", async ({ page }) => {
-    await page.route("https://geocoding-api.open-meteo.com/**", (r) =>
-      r.fulfill({ json: { results: [{ name: "台北市", latitude: 25.05, longitude: 121.53, country: "台灣" }] } }),
-    );
+    await page.route("https://geocoding-api.open-meteo.com/**", (r) => r.fulfill({ json: { results: [{ name: "台北市", latitude: 25.05, longitude: 121.53, country: "台灣" }] } }));
     await openRoom(page);
     await page.keyboard.press(",");
     await page.getByRole("dialog").getByText("場景與天氣", { exact: true }).first().click();
@@ -63,7 +61,25 @@ test.describe("scene", () => {
         sessionStorage.setItem("seeded", "1");
         localStorage.setItem(
           "nook-bridge",
-          JSON.stringify({ state: { sceneId: id, syncMode: "locked", locked: { hour: 12, precip: { kind: "none", intensity: 0 }, cloud: 0.2 }, mix: {}, soundOn: false, masterVolume: 0.8, windowOpen: true, lampOn: true, followWeatherSound: true, location: null, weather: null, style: "pixel", quality: "auto", timeOffsetMs: 0 }, version: 1 }),
+          JSON.stringify({
+            state: {
+              sceneId: id,
+              syncMode: "locked",
+              locked: { hour: 12, precip: { kind: "none", intensity: 0 }, cloud: 0.2 },
+              mix: {},
+              soundOn: false,
+              masterVolume: 0.8,
+              windowOpen: true,
+              lampOn: true,
+              followWeatherSound: true,
+              location: null,
+              weather: null,
+              style: "pixel",
+              quality: "auto",
+              timeOffsetMs: 0,
+            },
+            version: 1,
+          }),
         );
       }, pale.id);
       await dusk(page, pale.zh);

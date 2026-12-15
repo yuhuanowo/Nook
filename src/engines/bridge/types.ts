@@ -5,22 +5,7 @@
  */
 
 /** Ambient sound tracks synthesised by `src/engines/audio`. */
-export const SOUND_IDS = [
-  "rain",
-  "thunder",
-  "fire",
-  "waves",
-  "wind",
-  "stream",
-  "birds",
-  "crickets",
-  "cafe",
-  "keyboard",
-  "pages",
-  "white",
-  "pink",
-  "brown",
-] as const;
+export const SOUND_IDS = ["rain", "thunder", "fire", "waves", "wind", "stream", "birds", "crickets", "cafe", "keyboard", "pages", "white", "pink", "brown"] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
 /** Per-track volume, 0..1. Missing = 0. */
@@ -96,7 +81,4 @@ export interface LockedConditions {
 }
 
 /** One-shot events that must hit picture and sound together. */
-export type BridgeEvent =
-  | { type: "thunder"; strength: number }
-  | { type: "hotspot"; sceneId: string; hotspotId: string }
-  | { type: "chime"; kind: "focus-end" | "break-end" | "alarm" };
+export type BridgeEvent = { type: "thunder"; strength: number } | { type: "hotspot"; sceneId: string; hotspotId: string } | { type: "chime"; kind: "focus-end" | "break-end" | "alarm" };

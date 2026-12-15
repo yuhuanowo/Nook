@@ -20,7 +20,10 @@ const MP4_BRANDS = ["isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "mp7
 function looksLikeSvg(b: Uint8Array): boolean {
   let head = "";
   for (let i = 0; i < Math.min(b.length, 2048); i++) head += String.fromCharCode(b[i]);
-  const s = head.replace(/^﻿|^\xEF\xBB\xBF/, "").trimStart().toLowerCase();
+  const s = head
+    .replace(/^﻿|^\xEF\xBB\xBF/, "")
+    .trimStart()
+    .toLowerCase();
   return s.startsWith("<svg") || ((s.startsWith("<?xml") || s.startsWith("<!doctype svg") || s.startsWith("<!--")) && s.includes("<svg"));
 }
 

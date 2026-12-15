@@ -215,8 +215,7 @@ export class SpritePlayer {
         alpha *= this.lightLevel;
         if (alpha <= 0.01) continue;
       }
-      const f =
-        l.kind === "static" ? 0 : l.kind === "thunder" ? this.thunderFrame : thunder && l.id === "bg" ? this.thunderFrame : this.frame;
+      const f = l.kind === "static" ? 0 : l.kind === "thunder" ? this.thunderFrame : thunder && l.id === "bg" ? this.thunderFrame : this.frame;
       const img = this.images.get(l.id);
       if (!img) continue;
       // integer-pixel parallax
@@ -287,13 +286,7 @@ export class SpritePlayer {
     c.imageSmoothingEnabled = false;
     c.fillStyle = "#000";
     c.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    c.drawImage(
-      this.native,
-      Math.round(offsetX * dpr),
-      Math.round(offsetY * dpr),
-      Math.round(s.width * scale * dpr),
-      Math.round(s.height * scale * dpr),
-    );
+    c.drawImage(this.native, Math.round(offsetX * dpr), Math.round(offsetY * dpr), Math.round(s.width * scale * dpr), Math.round(s.height * scale * dpr));
   }
 }
 

@@ -8,7 +8,11 @@ const dim = z.number().int().min(1).max(20000);
 /** what a device may say about a scene; everything the server can know itself (type, size, kind) it works out from the bytes */
 export const NewSceneSchema = z.object({
   id: z.string().regex(UUID_RE),
-  name: z.string().trim().min(1).max(NAME_MAX * 2),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(NAME_MAX * 2),
   width: dim,
   height: dim,
   light: z.string().regex(/^hsl\(\d{1,3} \d{1,3}% \d{1,3}%\)$|^#[0-9a-f]{6}$/i),
@@ -23,7 +27,12 @@ export const NewSceneSchema = z.object({
 export type NewScene = z.infer<typeof NewSceneSchema>;
 
 export const EditSchema = z.object({
-  name: z.string().trim().min(1).max(NAME_MAX * 2).optional(),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(NAME_MAX * 2)
+    .optional(),
   focusX: unit.optional(),
   focusY: unit.optional(),
   pixelated: z.boolean().optional(),

@@ -178,7 +178,13 @@ export function CompanionMemory() {
           rows.length > 0 && (
             <MemoryGroup key={kind} label={t(`settings.memory.kind.${kind}`)}>
               {rows.map((x) => (
-                <MemoryItem key={x.key} value={x.value} title={x.key} onForget={() => forget(`key:${x.key}`, `key=${encodeURIComponent(x.key)}`, t("settings.memory.forgotten", { key: x.key }))} forgetLabel={t("settings.memory.forget", { key: x.key })} />
+                <MemoryItem
+                  key={x.key}
+                  value={x.value}
+                  title={x.key}
+                  onForget={() => forget(`key:${x.key}`, `key=${encodeURIComponent(x.key)}`, t("settings.memory.forgotten", { key: x.key }))}
+                  forgetLabel={t("settings.memory.forget", { key: x.key })}
+                />
               ))}
             </MemoryGroup>
           )
@@ -199,7 +205,11 @@ export function CompanionMemory() {
       {followups.length > 0 && (
         <MemoryGroup label={t("settings.memory.followups")}>
           {followups.map((f) => (
-            <MemoryItem key={f.id} value={f.why} title={f.at ? format.dateTime(new Date(f.at), { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : t("settings.memory.promised")} />
+            <MemoryItem
+              key={f.id}
+              value={f.why}
+              title={f.at ? format.dateTime(new Date(f.at), { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : t("settings.memory.promised")}
+            />
           ))}
         </MemoryGroup>
       )}

@@ -52,7 +52,9 @@ test.describe("together, with two people", () => {
 
     // room: A opens one, B follows the link, B cheers and A hears about it
     await panel(a.page).getByText("房間", { exact: true }).click();
-    await panel(a.page).getByRole("button", { name: /開一間房間/ }).click();
+    await panel(a.page)
+      .getByRole("button", { name: /開一間房間/ })
+      .click();
     await expect(a.page.getByText(/1 人在房間/).first()).toBeVisible();
     const link = (await panel(a.page).locator("code, .font-mono").filter({ hasText: "/r/" }).first().innerText()).trim();
     await b.page.goto(link.startsWith("http") ? link : `http://${link}`);

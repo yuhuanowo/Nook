@@ -33,7 +33,17 @@ export async function publicScenes(): Promise<{ version: string; scenes: SiteSce
   if (process.env.DATABASE_URL) {
     const db = getServerDb();
     const rows = await db.select().from(siteScenes).where(eq(siteScenes.enabled, true)).orderBy(asc(siteScenes.position));
-    const files = rows.length ? await db.select({ sceneId: siteSceneFiles.sceneId, path: siteSceneFiles.path, hash: siteSceneFiles.hash }).from(siteSceneFiles).where(inArray(siteSceneFiles.sceneId, rows.map((r) => r.id))) : [];
+    const files = rows.length
+      ? await db
+          .select({ sceneId: siteSceneFiles.sceneId, path: siteSceneFiles.path, hash: siteSceneFiles.hash })
+          .from(siteSceneFiles)
+          .where(
+            inArray(
+              siteSceneFiles.sceneId,
+              rows.map((r) => r.id),
+            ),
+          )
+      : [];
     const hashOf = new Map(files.map((f) => [`${f.sceneId}/${f.path}`, f.hash]));
     scenes = rows.flatMap((r) => {
       const d = r.definition as unknown as SceneDef;
@@ -98,29 +108,37 @@ export async function importPack(bytes: Uint8Array): Promise<{ ok: true; added: 
   }
   const db = getServerDb();
   const now = Date.now();
-  return db.transaction(async (tx) => {
-    await tx.execute(lock);
-    const have = await tx.select({ id: siteScenes.id, position: siteScenes.position }).from(siteScenes);
-    const known = new Set(have.map((h) => h.id));
-    const fresh = pack.scenes.filter((s) => !known.has(s.def.id));
-    if (have.length + fresh.length > PACK_LIMITS.scenesInSite) return { ok: false as const, code: "limit" as const, detail: `${have.length + fresh.length} scenes (at most ${PACK_LIMITS.scenesInSite})` };
-    let next = have.reduce((m, h) => Math.max(m, h.position), -1) + 1;
-    const added: string[] = [];
-    const updated: string[] = [];
-    for (const s of pack.scenes) {
-      const size = s.files.reduce((n, f) => n + f.bytes.length, 0);
-      if (known.has(s.def.id)) {
-        await tx.update(siteScenes).set({ definition: s.def as unknown as Record<string, unknown>, packName: pack.name, size, updatedAt: now }).where(eq(siteScenes.id, s.def.id));
-        await tx.delete(siteSceneFiles).where(eq(siteSceneFiles.sceneId, s.def.id));
-        updated.push(s.def.id);
-      } else {
-        await tx.insert(siteScenes).values({ id: s.def.id, definition: s.def as unknown as Record<string, unknown>, packName: pack.name, position: next++, enabled: true, size, createdAt: now, updatedAt: now });
-        added.push(s.def.id);
+  return db
+    .transaction(async (tx) => {
+      await tx.execute(lock);
+      const have = await tx.select({ id: siteScenes.id, position: siteScenes.position }).from(siteScenes);
+      const known = new Set(have.map((h) => h.id));
+      const fresh = pack.scenes.filter((s) => !known.has(s.def.id));
+      if (have.length + fresh.length > PACK_LIMITS.scenesInSite)
+        return { ok: false as const, code: "limit" as const, detail: `${have.length + fresh.length} scenes (at most ${PACK_LIMITS.scenesInSite})` };
+      let next = have.reduce((m, h) => Math.max(m, h.position), -1) + 1;
+      const added: string[] = [];
+      const updated: string[] = [];
+      for (const s of pack.scenes) {
+        const size = s.files.reduce((n, f) => n + f.bytes.length, 0);
+        if (known.has(s.def.id)) {
+          await tx
+            .update(siteScenes)
+            .set({ definition: s.def as unknown as Record<string, unknown>, packName: pack.name, size, updatedAt: now })
+            .where(eq(siteScenes.id, s.def.id));
+          await tx.delete(siteSceneFiles).where(eq(siteSceneFiles.sceneId, s.def.id));
+          updated.push(s.def.id);
+        } else {
+          await tx
+            .insert(siteScenes)
+            .values({ id: s.def.id, definition: s.def as unknown as Record<string, unknown>, packName: pack.name, position: next++, enabled: true, size, createdAt: now, updatedAt: now });
+          added.push(s.def.id);
+        }
+        await tx.insert(siteSceneFiles).values(s.files.map((f) => ({ sceneId: s.def.id, path: f.path, hash: f.hash, mime: f.mime, size: f.bytes.length, bytes: Buffer.from(f.bytes) })));
       }
-      await tx.insert(siteSceneFiles).values(s.files.map((f) => ({ sceneId: s.def.id, path: f.path, hash: f.hash, mime: f.mime, size: f.bytes.length, bytes: Buffer.from(f.bytes) })));
-    }
-    return { ok: true as const, added, updated, pack: pack.name };
-  }).finally(forgetPublic);
+      return { ok: true as const, added, updated, pack: pack.name };
+    })
+    .finally(forgetPublic);
 }
 
 export async function setEnabled(id: string, enabled: boolean): Promise<{ ok: true } | Fail> {

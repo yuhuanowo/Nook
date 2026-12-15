@@ -8,7 +8,11 @@ import { openRoom } from "./helpers";
  */
 type Ui = { openPanel: (p: string | null) => void; setSettings: (v: boolean, tab?: string) => void; setPalette: (v: boolean) => void };
 const ui = (page: import("@playwright/test").Page, fn: string, ...args: unknown[]) =>
-  page.evaluate(([f, a]) => (((window as unknown as { __nook: { ui: { getState: () => Record<string, (...x: unknown[]) => void> } } }).__nook.ui.getState())[f as string] as (...x: unknown[]) => void)(...(a as unknown[])), [fn, args] as const);
+  page.evaluate(
+    ([f, a]) =>
+      ((window as unknown as { __nook: { ui: { getState: () => Record<string, (...x: unknown[]) => void> } } }).__nook.ui.getState()[f as string] as (...x: unknown[]) => void)(...(a as unknown[])),
+    [fn, args] as const,
+  );
 
 test("everything still opens after the network goes away", async ({ page, context }) => {
   test.setTimeout(120_000);

@@ -548,17 +548,7 @@
             "focus": "Keep this part in view",
             "focusHint": "On a narrow screen the picture is cropped. Drag the dot, or pick a spot, to keep it visible.",
             "focusGrid": "Spot to keep in view",
-            "cells": [
-              "Top left",
-              "Top",
-              "Top right",
-              "Left",
-              "Centre",
-              "Right",
-              "Bottom left",
-              "Bottom",
-              "Bottom right"
-            ],
+            "cells": ["Top left", "Top", "Top right", "Left", "Centre", "Right", "Bottom left", "Bottom", "Bottom right"],
             "pixel": "Pixel-art scaling",
             "pixelHint": "Keep hard edges when the picture is enlarged.",
             "dim": "Dimming",

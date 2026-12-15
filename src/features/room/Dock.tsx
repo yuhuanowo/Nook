@@ -72,7 +72,15 @@ function StudyDocMount() {
   ) : null;
 }
 
-const PRELOAD: Partial<Record<Panel, () => Promise<unknown>>> = { tasks: loadTasks, together: loadTogether, companion: loadCompanion, library: loadLibrary, music: loadMusic, scenes: loadScenes, sounds: loadSounds };
+const PRELOAD: Partial<Record<Panel, () => Promise<unknown>>> = {
+  tasks: loadTasks,
+  together: loadTogether,
+  companion: loadCompanion,
+  library: loadLibrary,
+  music: loadMusic,
+  scenes: loadScenes,
+  sounds: loadSounds,
+};
 const preloadAll = () => {
   void Promise.all(Object.values(PRELOAD).map((f) => f())).catch(() => {});
   preloadDialogs();
@@ -404,7 +412,17 @@ function WidgetsItem() {
 function SettingsItem() {
   const open = useRoomUi((s) => s.settings);
   const t = useTranslations("room");
-  return <ToolbarItem label={t("settings")} icon={<Settings2 />} pressed={open} onPointerEnter={preloadSettings} onFocus={preloadSettings} onTouchStart={preloadSettings} onClick={() => useRoomUi.getState().setSettings(true)} />;
+  return (
+    <ToolbarItem
+      label={t("settings")}
+      icon={<Settings2 />}
+      pressed={open}
+      onPointerEnter={preloadSettings}
+      onFocus={preloadSettings}
+      onTouchStart={preloadSettings}
+      onClick={() => useRoomUi.getState().setSettings(true)}
+    />
+  );
 }
 
 function Streak() {

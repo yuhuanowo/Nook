@@ -51,7 +51,12 @@ const openAccount = async (page: Page) => {
   await page.evaluate(() => (window as unknown as { __nook: { ui: { getState: () => { setSettings: (o: boolean, t?: string) => void } } } }).__nook.ui.getState().setSettings(true, "account"));
   await expect(page.getByRole("dialog").getByText("連結的服務")).toBeVisible({ timeout: 15_000 });
 };
-const dbUrl = () => process.env.DATABASE_URL ?? /^DATABASE_URL=(.*)$/m.exec(readFileSync(join(process.cwd(), ".env.local"), "utf8"))![1].trim().replace(/^["']|["']$/g, "");
+const dbUrl = () =>
+  process.env.DATABASE_URL ??
+  /^DATABASE_URL=(.*)$/m
+    .exec(readFileSync(join(process.cwd(), ".env.local"), "utf8"))![1]
+    .trim()
+    .replace(/^["']|["']$/g, "");
 
 test.describe("password recovery", () => {
   test.setTimeout(120_000);
@@ -262,7 +267,9 @@ test.describe("download my data", () => {
     expect(download.suggestedFilename()).toMatch(/^nook-data-\d{4}-\d{2}-\d{2}\.zip$/);
     const path = await download.path();
     const zip = await JSZip.loadAsync(readFileSync(path));
-    const names = Object.keys(zip.files).filter((n) => !zip.files[n].dir).sort();
+    const names = Object.keys(zip.files)
+      .filter((n) => !zip.files[n].dir)
+      .sort();
     expect(names).toEqual(["README.md", "data.json", "files/微積分/講義.txt", "files/未分類/講義.txt", "notes/極限筆記.md", "quizzes/極限小考.md"]);
     expect(await zip.file("files/微積分/講義.txt")!.async("string")).toBe("第一份講義的內容");
     expect(await zip.file("notes/極限筆記.md")!.async("string")).toContain("ε-δ 定義");
@@ -306,7 +313,8 @@ test.describe("download my data", () => {
   test("signed out: what is on the device, as JSON (database tables and the persisted stores)", async ({ page }) => {
     await openRoom(page);
     await page.evaluate(async () => {
-      const n = (window as unknown as { __nook: { db: { createTask: (i: { title: string; day: string | null }) => Promise<unknown> }; alarms: { getState: () => { addPin: (t: string) => void } } } }).__nook;
+      const n = (window as unknown as { __nook: { db: { createTask: (i: { title: string; day: string | null }) => Promise<unknown> }; alarms: { getState: () => { addPin: (t: string) => void } } } })
+        .__nook;
       await n.db.createTask({ title: "裝置上的任務", day: null });
       n.alarms.getState().addPin("裝置上的便條");
       localStorage.setItem("nook.spotify.tokens", JSON.stringify({ access: "SECRET-TOKEN" }));

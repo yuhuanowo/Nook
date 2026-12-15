@@ -33,7 +33,15 @@ describe.skipIf(!url)("sign-up verification, listed admins and password reset, w
         redirect: "manual",
       }),
     );
-  const userRow = async (email: string) => (await (await db()).select().from((await s()).user).where(eq((await s()).user.email, email)))[0];
+  const userRow = async (email: string) =>
+    (
+      await (
+        await db()
+      )
+        .select()
+        .from((await s()).user)
+        .where(eq((await s()).user.email, email))
+    )[0];
   const link = (to: string) => /https?:\/\/\S+/.exec(sent.filter((m) => m.to === to).at(-1)?.text ?? "")?.[0] ?? "";
 
   beforeAll(() => {
@@ -97,7 +105,12 @@ describe.skipIf(!url)("sign-up verification, listed admins and password reset, w
     const reset = new URL(link(e));
     expect(reset.pathname).toBe("/reset-password");
     const token = reset.searchParams.get("token")!;
-    const [row] = await (await db()).select().from(verification).where(like(verification.identifier, `%${token}`));
+    const [row] = await (
+      await db()
+    )
+      .select()
+      .from(verification)
+      .where(like(verification.identifier, `%${token}`));
     expect(row.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(3_600_000);
     expect(row.expiresAt.getTime() - Date.now()).toBeGreaterThan(3_500_000);
 

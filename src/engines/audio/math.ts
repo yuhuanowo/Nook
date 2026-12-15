@@ -29,14 +29,7 @@ export interface PoissonState {
  * Re-draws the pending event if the rate rose a lot (so turning a slider up
  * is audible immediately) or if the clock jumped past it (suspend/resume).
  */
-export function advancePoisson(
-  state: PoissonState,
-  now: number,
-  to: number,
-  rate: number,
-  fire: (t: number) => void,
-  rnd: () => number = Math.random,
-): void {
+export function advancePoisson(state: PoissonState, now: number, to: number, rate: number, fire: (t: number) => void, rnd: () => number = Math.random): void {
   if (!(rate > 0)) {
     state.next = 0;
     state.rate = 0;
@@ -76,11 +69,7 @@ export const cricketCount = (i: number) => (i <= 0 ? 0 : Math.min(4, 1 + Math.fl
 export type PrecipKindLike = "none" | "drizzle" | "rain" | "storm" | "snow";
 
 /** Rain intensity actually rendered: slider, or live weather if it is raining outside. */
-export function effectiveRain(
-  mixRain: number,
-  precip: { kind: PrecipKindLike; intensity: number } | null | undefined,
-  follow: boolean,
-): number {
+export function effectiveRain(mixRain: number, precip: { kind: PrecipKindLike; intensity: number } | null | undefined, follow: boolean): number {
   const base = clamp01(mixRain);
   if (!follow || !precip) return base;
   if (precip.kind === "none" || precip.kind === "snow") return base;

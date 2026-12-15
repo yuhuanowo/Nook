@@ -27,7 +27,11 @@ function onOpen(load: () => Promise<{ default: ComponentType }>, flag: (s: Retur
   const Lazy = lazy(preload);
   function Mount() {
     const open = useRoomUi(flag);
-    const ready = useSyncExternalStore(subscribe, () => arrived, () => false);
+    const ready = useSyncExternalStore(
+      subscribe,
+      () => arrived,
+      () => false,
+    );
     const [seen, setSeen] = useState(false);
     if (open && !seen) setSeen(true);
     return seen || ready ? (
@@ -39,10 +43,22 @@ function onOpen(load: () => Promise<{ default: ComponentType }>, flag: (s: Retur
   return { Mount, preload: () => void preload().catch(() => {}) };
 }
 
-const settings = onOpen(() => loadSettingsModule().then((m) => ({ default: m.SettingsSheet })), (s) => s.settings);
-const login = onOpen(() => import("@/features/account/LoginDialog").then((m) => ({ default: m.LoginDialog })), (s) => s.login);
-const palette = onOpen(() => import("./Palette").then((m) => ({ default: m.Palette })), (s) => s.palette);
-const shortcuts = onOpen(() => import("./Shortcuts").then((m) => ({ default: m.ShortcutsDialog })), (s) => s.shortcuts);
+const settings = onOpen(
+  () => loadSettingsModule().then((m) => ({ default: m.SettingsSheet })),
+  (s) => s.settings,
+);
+const login = onOpen(
+  () => import("@/features/account/LoginDialog").then((m) => ({ default: m.LoginDialog })),
+  (s) => s.login,
+);
+const palette = onOpen(
+  () => import("./Palette").then((m) => ({ default: m.Palette })),
+  (s) => s.palette,
+);
+const shortcuts = onOpen(
+  () => import("./Shortcuts").then((m) => ({ default: m.ShortcutsDialog })),
+  (s) => s.shortcuts,
+);
 
 export const SettingsMount = settings.Mount;
 export const LoginMount = login.Mount;

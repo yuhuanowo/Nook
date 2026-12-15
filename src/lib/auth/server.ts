@@ -104,7 +104,9 @@ function create() {
       before: createAuthMiddleware(async (ctx) => {
         const p = ctx.path;
         const body = ctx.body as { email?: unknown } | undefined;
-        const addr = String(body?.email ?? "").trim().toLowerCase();
+        const addr = String(body?.email ?? "")
+          .trim()
+          .toLowerCase();
         // anyone can call these and each costs a mail: a limit per address and per visitor
         if (p === "/request-password-reset" && !mailAllowed("reset", addr, ctx.request)) return refuseTooMany(ctx.request);
         if (p === "/send-verification-email" && !mailAllowed("verify", addr, ctx.request)) return refuseTooMany(ctx.request);
@@ -114,7 +116,9 @@ function create() {
         if (!s.emailLogin) return refuse(ctx.request, "auth.emailLoginClosed", "EMAIL_LOGIN_CLOSED");
         if (p === "/sign-in/email") {
           // the admin plugin refuses a banned account too, but with one fixed sentence; this answers in the person's language
-          const email = String((ctx.body as { email?: unknown } | undefined)?.email ?? "").trim().toLowerCase();
+          const email = String((ctx.body as { email?: unknown } | undefined)?.email ?? "")
+            .trim()
+            .toLowerCase();
           const [u] = email ? await getServerDb().select({ banned: schema.user.banned, until: schema.user.banExpires }).from(schema.user).where(eq(schema.user.email, email)) : [];
           if (u?.banned && (!u.until || u.until.getTime() > Date.now())) return refuse(ctx.request, "auth.banned", "BANNED_USER");
         }
@@ -141,7 +145,11 @@ function create() {
           before: async (a, ctx) => {
             if (a.providerId === "credential") return;
             const headers = ctx?.request?.headers ?? ctx?.headers;
-            const me = headers ? await getAuth().api.getSession({ headers }).catch(() => null) : null;
+            const me = headers
+              ? await getAuth()
+                  .api.getSession({ headers })
+                  .catch(() => null)
+              : null;
             await unclaimUnverified({ userId: String(a.userId), providerId: String(a.providerId) }, me?.user.id ?? null);
           },
         },

@@ -41,7 +41,15 @@ async function bodyBytes(body: BodyInit | null | undefined): Promise<Buffer | un
   return Buffer.from(await new Response(body).arrayBuffer());
 }
 
-function once(url: URL, method: string, headers: Headers, body: Buffer | undefined, addr: { address: string; family: number } | null, signal: AbortSignal | undefined, maxBytes: number | undefined): Promise<Response> {
+function once(
+  url: URL,
+  method: string,
+  headers: Headers,
+  body: Buffer | undefined,
+  addr: { address: string; family: number } | null,
+  signal: AbortSignal | undefined,
+  maxBytes: number | undefined,
+): Promise<Response> {
   return new Promise((resolve, reject) => {
     const mod = url.protocol === "https:" ? https : http;
     const h: Record<string, string> = {};
@@ -55,7 +63,12 @@ function once(url: URL, method: string, headers: Headers, body: Buffer | undefin
         headers: h,
         signal,
         // connect to the address that was checked; never look the name up again
-        ...(addr ? { lookup: ((_h: string, o: { all?: boolean }, cb: (...a: unknown[]) => void) => (o?.all ? cb(null, [{ address: addr.address, family: addr.family }]) : cb(null, addr.address, addr.family))) as never } : {}),
+        ...(addr
+          ? {
+              lookup: ((_h: string, o: { all?: boolean }, cb: (...a: unknown[]) => void) =>
+                o?.all ? cb(null, [{ address: addr.address, family: addr.family }]) : cb(null, addr.address, addr.family)) as never,
+            }
+          : {}),
       },
       (res) => {
         let stream: Readable = res;
@@ -99,7 +112,15 @@ export async function guardedFetch(input: string | URL | Request, init: RequestI
   let url = new URL(req ? req.url : String(input));
   let method = (init.method ?? req?.method ?? "GET").toUpperCase();
   let headers = headerList(init.headers ?? req?.headers);
-  let body = await bodyBytes((init.body as BodyInit | null | undefined) ?? (req ? await req.clone().arrayBuffer().then((b) => (b.byteLength ? b : null)) : null));
+  let body = await bodyBytes(
+    (init.body as BodyInit | null | undefined) ??
+      (req
+        ? await req
+            .clone()
+            .arrayBuffer()
+            .then((b) => (b.byteLength ? b : null))
+        : null),
+  );
   const follow = (init.redirect ?? "follow") === "follow";
   const lax = allowPrivate();
   const limit = opts.maxRedirects ?? 5;

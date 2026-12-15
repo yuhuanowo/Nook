@@ -9,7 +9,10 @@ import postgres from "postgres";
 
 const args = process.argv.slice(2);
 const revoke = args.includes("--revoke");
-const email = args.find((a) => !a.startsWith("--"))?.trim().toLowerCase();
+const email = args
+  .find((a) => !a.startsWith("--"))
+  ?.trim()
+  .toLowerCase();
 if (!email || !process.env.DATABASE_URL) {
   console.error("usage: DATABASE_URL=... node scripts/grant-admin.mjs [--revoke] <email>");
   process.exit(2);

@@ -189,7 +189,9 @@ test("the console works in English and on a phone", async ({ browser }) => {
   await admin!.getByRole("heading", { name: "網站場景" }).scrollIntoViewIfNeeded();
   await admin!.waitForTimeout(500);
   // nothing sticks out sideways
-  const over = await admin!.evaluate(() => [...document.querySelectorAll<HTMLElement>("main, main .card")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => (e.textContent ?? "").slice(0, 30)));
+  const over = await admin!.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("main, main .card")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => (e.textContent ?? "").slice(0, 30)),
+  );
   expect(over).toEqual([]);
   await shot(admin!, "admin-site-scenes-phone-zh");
 });

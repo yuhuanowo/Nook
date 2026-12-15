@@ -64,7 +64,13 @@ export function StudyDocViewer() {
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          {!shown ? <PageLoadingState compact /> : shown.kind === "quiz" ? <Quiz id={shown.id} className="border-0" /> : <MarkdownRenderer blockRemoteImages content={shown.body} className="prose-sm" />}
+          {!shown ? (
+            <PageLoadingState compact />
+          ) : shown.kind === "quiz" ? (
+            <Quiz id={shown.id} className="border-0" />
+          ) : (
+            <MarkdownRenderer blockRemoteImages content={shown.body} className="prose-sm" />
+          )}
         </div>
         {shown && (
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">

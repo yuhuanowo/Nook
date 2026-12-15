@@ -49,7 +49,10 @@ export class LibrarySource implements MusicSource {
   private volume = 0.7;
   private disposed = false;
 
-  constructor(private env: SourceEnv, mood?: Mood) {
+  constructor(
+    private env: SourceEnv,
+    mood?: Mood,
+  ) {
     this.mood = mood ?? null;
   }
 

@@ -24,32 +24,36 @@ export function waves(g: AudioGraph): Recipe {
   // Asymmetric swell: fast-ish rise, long drain. Automation is chained wave to wave.
   let next = 0;
   const LO = 170;
-  createTicker(ctx, (now, to) => {
-    if (next < now - 0.5) {
-      next = now;
-      lp.frequency.setValueAtTime(LO, now);
-      surge.gain.setValueAtTime(0.12, now);
-      foam.gain.setValueAtTime(0, now);
-    }
-    while (next < to) {
-      const period = wavePeriod(v) * rand(0.85, 1.2);
-      const rise = period * rand(0.3, 0.4);
-      const crest = lerp(450, 1300, v) * rand(0.85, 1.15);
-      const peak = (0.2 + 0.5 * v) * rand(0.8, 1.1);
-      const t1 = next + rise;
-      const t2 = next + period;
-      lp.frequency.exponentialRampToValueAtTime(crest, t1);
-      lp.frequency.exponentialRampToValueAtTime(LO, t2);
-      surge.gain.linearRampToValueAtTime(peak, t1);
-      surge.gain.linearRampToValueAtTime(0.12, t2);
-      // foam hiss peaks just after the crest and fizzles out
-      const fpk = (0.04 + 0.16 * v) * rand(0.8, 1.1);
-      foam.gain.linearRampToValueAtTime(fpk * 0.3, t1 - rise * 0.2);
-      foam.gain.linearRampToValueAtTime(fpk, t1 + period * 0.1);
-      foam.gain.linearRampToValueAtTime(0, t2);
-      next = t2;
-    }
-  }, bag);
+  createTicker(
+    ctx,
+    (now, to) => {
+      if (next < now - 0.5) {
+        next = now;
+        lp.frequency.setValueAtTime(LO, now);
+        surge.gain.setValueAtTime(0.12, now);
+        foam.gain.setValueAtTime(0, now);
+      }
+      while (next < to) {
+        const period = wavePeriod(v) * rand(0.85, 1.2);
+        const rise = period * rand(0.3, 0.4);
+        const crest = lerp(450, 1300, v) * rand(0.85, 1.15);
+        const peak = (0.2 + 0.5 * v) * rand(0.8, 1.1);
+        const t1 = next + rise;
+        const t2 = next + period;
+        lp.frequency.exponentialRampToValueAtTime(crest, t1);
+        lp.frequency.exponentialRampToValueAtTime(LO, t2);
+        surge.gain.linearRampToValueAtTime(peak, t1);
+        surge.gain.linearRampToValueAtTime(0.12, t2);
+        // foam hiss peaks just after the crest and fizzles out
+        const fpk = (0.04 + 0.16 * v) * rand(0.8, 1.1);
+        foam.gain.linearRampToValueAtTime(fpk * 0.3, t1 - rise * 0.2);
+        foam.gain.linearRampToValueAtTime(fpk, t1 + period * 0.1);
+        foam.gain.linearRampToValueAtTime(0, t2);
+        next = t2;
+      }
+    },
+    bag,
+  );
 
   return {
     output,

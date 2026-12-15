@@ -134,7 +134,7 @@ export function stereoBuses(ctx: AudioContext, bag: Bag, dest: AudioNode) {
 export function noiseLfo(g: AudioGraph, bag: Bag, fc: number, depth: number, target: AudioParam) {
   const ctx = g.ctx;
   const lp = biquad(ctx, bag, "lowpass", fc, 0);
-  const sigma = HUB_RMS * Math.sqrt((Math.PI / 2) * fc / (ctx.sampleRate / 2));
+  const sigma = HUB_RMS * Math.sqrt(((Math.PI / 2) * fc) / (ctx.sampleRate / 2));
   const amp = gain(ctx, bag, depth / sigma);
   g.noise.white.connect(lp).connect(amp).connect(target);
   bag.onDispose(() => g.noise.white.disconnect(lp));
@@ -162,17 +162,10 @@ export function makeBuffer(ctx: BaseAudioContext, seconds: number, fn: (t: numbe
   for (let i = 0; i < n; i++) d[i] = fn(i / ctx.sampleRate, i);
   return buf;
 }
-export const whiteNoiseBuffer = (ctx: BaseAudioContext) =>
-  cachedBuffer(ctx, "white4s", () => makeBuffer(ctx, 4, () => Math.random() - 0.5));
+export const whiteNoiseBuffer = (ctx: BaseAudioContext) => cachedBuffer(ctx, "white4s", () => makeBuffer(ctx, 4, () => Math.random() - 0.5));
 
 /** Fire-and-forget buffer voice. */
-export function playBuffer(
-  ctx: AudioContext,
-  buf: AudioBuffer,
-  t: number,
-  dest: AudioNode,
-  o: { gain?: number; rate?: number; offset?: number } = {},
-) {
+export function playBuffer(ctx: AudioContext, buf: AudioBuffer, t: number, dest: AudioNode, o: { gain?: number; rate?: number; offset?: number } = {}) {
   const s = ctx.createBufferSource();
   s.buffer = buf;
   s.playbackRate.value = o.rate ?? 1;
@@ -183,15 +176,7 @@ export function playBuffer(
 }
 
 /** Decaying sine partial(s): bells, clinks, droplet plinks. */
-export function ping(
-  ctx: AudioContext,
-  t: number,
-  freq: number,
-  decay: number,
-  peak: number,
-  dest: AudioNode,
-  attack = 0.003,
-) {
+export function ping(ctx: AudioContext, t: number, freq: number, decay: number, peak: number, dest: AudioNode, attack = 0.003) {
   const o = ctx.createOscillator();
   o.frequency.value = freq;
   const e = ctx.createGain();
@@ -203,5 +188,5 @@ export function ping(
   o.stop(t + attack + decay + 0.05);
 }
 
-export const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+export const pick = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 export { rand };

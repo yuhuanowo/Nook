@@ -80,7 +80,13 @@ export function Palette() {
       { id: "music-next", group: t("groups.sound"), title: t("musicNext"), icon: <SkipForward />, onSelect: () => useMusic.getState().next() },
       ...BUILTIN_PRESETS.map((p) => ({ id: `preset-${p.id}`, group: t("groups.presets"), title: presetName(p), icon: <AudioLines />, onSelect: () => applyPreset(p) })),
       { id: "scene-minimal", group: t("groups.scenes"), title: t("minimal"), description: t("minimalDesc"), icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene("minimal") },
-      ...[...SPRITE_SCENES, ...site].map((sc) => ({ id: `scene-${sc.id}`, group: t("groups.scenes"), title: spriteName(sc), icon: <ImageIcon />, onSelect: () => useBridge.getState().setScene(sc.id) })),
+      ...[...SPRITE_SCENES, ...site].map((sc) => ({
+        id: `scene-${sc.id}`,
+        group: t("groups.scenes"),
+        title: spriteName(sc),
+        icon: <ImageIcon />,
+        onSelect: () => useBridge.getState().setScene(sc.id),
+      })),
       ...GRADIENTS.map((g) => ({
         id: `scene-gradient-${g.id}`,
         group: t("groups.scenes"),

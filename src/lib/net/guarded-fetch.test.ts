@@ -56,11 +56,23 @@ describe("guardedFetch (strict)", () => {
     const seen: unknown[] = [];
     pin("example.test", {}, (...a) => seen.push(a));
     pin("example.test", { all: true }, (...a) => seen.push(a));
-    expect(seen).toEqual([[null, "93.184.216.34", 4], [null, [{ address: "93.184.216.34", family: 4 }]]]);
+    expect(seen).toEqual([
+      [null, "93.184.216.34", 4],
+      [null, [{ address: "93.184.216.34", family: 4 }]],
+    ]);
   });
 
   it("refuses internal literals and plain http without connecting", async () => {
-    for (const u of ["https://127.0.0.1/", "https://[::ffff:7f00:1]/", "https://[::1]/", "https://169.254.169.254/latest", "https://0x7f.1/", "https://2130706433/", "https://[64:ff9b::7f00:1]/", "https://198.18.0.1/"])
+    for (const u of [
+      "https://127.0.0.1/",
+      "https://[::ffff:7f00:1]/",
+      "https://[::1]/",
+      "https://169.254.169.254/latest",
+      "https://0x7f.1/",
+      "https://2130706433/",
+      "https://[64:ff9b::7f00:1]/",
+      "https://198.18.0.1/",
+    ])
       await expect(guardedFetch(u)).rejects.toMatchObject({ key: "url.private" });
     await expect(guardedFetch("http://example.test/")).rejects.toBeInstanceOf(UrlError);
     await expect(guardedFetch("https://user:pw@example.test/")).rejects.toMatchObject({ key: "url.credentials" });
@@ -72,7 +84,10 @@ describe("guardedFetch (strict)", () => {
       if (h === "evil.test") throw new UrlError("url.private");
       return [{ address: "93.184.216.34", family: 4 }];
     });
-    script.next = [{ status: 302, headers: { location: "https://other.test/next" } }, { status: 200, body: "ok" }];
+    script.next = [
+      { status: 302, headers: { location: "https://other.test/next" } },
+      { status: 200, body: "ok" },
+    ];
     const r = await guardedFetch("https://a.test/", { headers: { authorization: "Basic x", accept: "a" } });
     expect(await r.text()).toBe("ok");
     expect(calls.map((c) => c.url)).toEqual(["https://a.test/", "https://other.test/next"]);

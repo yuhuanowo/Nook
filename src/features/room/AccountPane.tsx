@@ -79,11 +79,7 @@ export function AccountPane() {
     <>
       {user ? (
         <>
-          <Profile
-            user={user}
-            onSaved={after}
-            userId={user.id}
-          />
+          <Profile user={user} onSaved={after} userId={user.id} />
           {/* this account across devices: one card, a row each */}
           <SettingsGroup title={t("pane.thisAccount")}>
             <SyncState userId={user.id} />
@@ -305,7 +301,15 @@ function Profile({ user, onSaved, userId }: { user: SignedIn; onSaved: () => Pro
         <DialogContent closeLabel={t("login.close")}>
           <DialogHeader>
             <DialogTitle>{t("pane.signOutUnsavedTitle")}</DialogTitle>
-            <DialogDescription>{out.unsaved ? (out.unsaved.scenes && out.unsaved.changes ? t("pane.signOutUnsavedBoth", out.unsaved) : out.unsaved.scenes ? t("pane.signOutUnsavedScenes", { scenes: out.unsaved.scenes }) : t("pane.signOutUnsaved", { n: out.unsaved.changes })) : null}</DialogDescription>
+            <DialogDescription>
+              {out.unsaved
+                ? out.unsaved.scenes && out.unsaved.changes
+                  ? t("pane.signOutUnsavedBoth", out.unsaved)
+                  : out.unsaved.scenes
+                    ? t("pane.signOutUnsavedScenes", { scenes: out.unsaved.scenes })
+                    : t("pane.signOutUnsaved", { n: out.unsaved.changes })
+                : null}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="secondary" onClick={out.cancel}>
@@ -352,7 +356,14 @@ function useSignOut(userId: string) {
       try {
         // offline there is nothing to try: go straight to counting what would be lost. A failed or stuck upload must
         // not keep the question from being asked either.
-        if (navigator.onLine) await Promise.all([syncNow(userId).catch(() => {}), useScenes.getState().sync().catch(() => {})]);
+        if (navigator.onLine)
+          await Promise.all([
+            syncNow(userId).catch(() => {}),
+            useScenes
+              .getState()
+              .sync()
+              .catch(() => {}),
+          ]);
         const left = await pendingChanges().catch(() => ({ changes: 0, scenes: 0 }));
         if (left.changes + left.scenes > 0) {
           setBusy(false);

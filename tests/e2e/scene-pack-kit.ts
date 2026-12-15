@@ -99,14 +99,11 @@ export async function adminPage(browser: Browser, viewport = { width: 1440, heig
   const page = await ctx.newPage();
   await page.goto("/");
   if (!(await ensureAdmin(page, ADMIN, "管理員"))) return null;
-  const status = await page.evaluate(
-    async (email) => {
-      const body = (x: object) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(x) });
-      const up = await fetch("/api/auth/sign-up/email", body({ email, password: "password123", name: "管理員" }));
-      return up.ok ? up.status : (await fetch("/api/auth/sign-in/email", body({ email, password: "password123" }))).status;
-    },
-    ADMIN,
-  );
+  const status = await page.evaluate(async (email) => {
+    const body = (x: object) => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(x) });
+    const up = await fetch("/api/auth/sign-up/email", body({ email, password: "password123", name: "管理員" }));
+    return up.ok ? up.status : (await fetch("/api/auth/sign-in/email", body({ email, password: "password123" }))).status;
+  }, ADMIN);
   expect(status).toBe(200);
   return page;
 }
@@ -119,7 +116,25 @@ export async function seedScene(page: Page, sceneId: string, hour = 12) {
       sessionStorage.setItem("seeded", "1");
       localStorage.setItem(
         "nook-bridge",
-        JSON.stringify({ state: { sceneId, syncMode: "locked", locked: { hour, precip: { kind: "none", intensity: 0 }, cloud: 0.2 }, mix: {}, soundOn: false, masterVolume: 0.8, windowOpen: true, lampOn: true, followWeatherSound: true, location: null, weather: null, style: "pixel", quality: "auto", timeOffsetMs: 0 }, version: 1 }),
+        JSON.stringify({
+          state: {
+            sceneId,
+            syncMode: "locked",
+            locked: { hour, precip: { kind: "none", intensity: 0 }, cloud: 0.2 },
+            mix: {},
+            soundOn: false,
+            masterVolume: 0.8,
+            windowOpen: true,
+            lampOn: true,
+            followWeatherSound: true,
+            location: null,
+            weather: null,
+            style: "pixel",
+            quality: "auto",
+            timeOffsetMs: 0,
+          },
+          version: 1,
+        }),
       );
     },
     { sceneId, hour },

@@ -132,8 +132,7 @@ async function startNoise(g: AudioGraph) {
 /* Media Session (metadata, actions) is owned by features/music/nowPlaying.ts. */
 
 function build(): AudioGraph {
-  const AC: typeof AudioContext =
-    window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const AC: typeof AudioContext = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new AC({ latencyHint: "playback" });
   const st = useBridge.getState();
 

@@ -135,8 +135,8 @@ export const FLOW_GRADIENTS: FlowPreset[] = [
   {
     family: "flow",
     id: "flow-cotton",
-    name: "粉雲", /* i18n: keep */
-    note: "淡淡的粉藍", /* i18n: keep */
+    name: "粉雲" /* i18n: keep */,
+    note: "淡淡的粉藍" /* i18n: keep */,
     colors: ["#9bb7e6", "#c9b6f2", "#f6c6dd", "#fff1e6"],
     speed: 0.6,
     light: "#f6a6c8",

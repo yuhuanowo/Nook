@@ -47,7 +47,10 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   // what the app never asks for is off; the embedded players keep autoplay, DRM, fullscreen and picture-in-picture
-  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(self), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=()" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(self), geolocation=(self), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), accelerometer=(), gyroscope=(), magnetometer=()",
+  },
   ...(cspMode === "off" ? [] : [{ key: cspMode === "report-only" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy", value: csp }]),
 ];
 

@@ -109,7 +109,8 @@ export function parsePackFiles(files: Map<string, Uint8Array>, opts: PackOptions
     // the type comes from the bytes: what the name says does not count
     const kind = sniffMedia(b);
     if (!kind.ok) throw new PackError(kind.reason === "svg" ? "svg" : "notAPicture", `${where}: ${path}`);
-    if (kind.kind !== "image" || (kind.mime !== "image/png" && kind.mime !== "image/webp") || kind.animated) throw new PackError("notAPicture", `${where}: ${path} is ${kind.mime}${kind.animated ? " (animated)" : ""}; use a still PNG or WebP`);
+    if (kind.kind !== "image" || (kind.mime !== "image/png" && kind.mime !== "image/webp") || kind.animated)
+      throw new PackError("notAPicture", `${where}: ${path} is ${kind.mime}${kind.animated ? " (animated)" : ""}; use a still PNG or WebP`);
     const size = imageSize(b, kind.mime);
     if (!size) throw new PackError("notAPicture", `${where}: ${path} has no readable size`);
     if (size.width < 1 || size.height < 1 || size.width > PACK_LIMITS.imageSide || size.height > PACK_LIMITS.imageSide || size.width * size.height > PACK_LIMITS.imagePixels) {

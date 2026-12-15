@@ -21,7 +21,12 @@ test.describe("sounds", () => {
 
     await panel.getByRole("button", { name: "組合", exact: true }).click();
     const before = JSON.stringify(await mix(page));
-    await panel.locator("button").filter({ hasNotText: /^(聲音|組合)$/ }).filter({ hasText: /\S/ }).nth(0).click();
+    await panel
+      .locator("button")
+      .filter({ hasNotText: /^(聲音|組合)$/ })
+      .filter({ hasText: /\S/ })
+      .nth(0)
+      .click();
     await expect.poll(async () => JSON.stringify(await mix(page))).not.toBe(before);
   });
 
@@ -52,7 +57,10 @@ test.describe("sounds", () => {
 test.describe("exams", () => {
   test("add an exam and see the countdown in the top bar", async ({ page }) => {
     await openRoom(page);
-    await page.getByRole("button", { name: /考試倒數/ }).first().click();
+    await page
+      .getByRole("button", { name: /考試倒數/ })
+      .first()
+      .click();
     await page.getByRole("button", { name: "新增考試" }).click();
     await page.getByLabel("考試名稱").fill("e2e 電路學期末");
     const d = new Date(Date.now() + 10 * 86_400_000);

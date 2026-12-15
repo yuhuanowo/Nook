@@ -14,5 +14,18 @@ import { waves } from "./waves";
 import { wind } from "./wind";
 
 export const RECIPES: Record<SoundId, RecipeFactory> = {
-  rain, thunder, fire, waves, wind, stream, birds, crickets, cafe, keyboard, pages, white, pink, brown,
+  rain,
+  thunder,
+  fire,
+  waves,
+  wind,
+  stream,
+  birds,
+  crickets,
+  cafe,
+  keyboard,
+  pages,
+  white,
+  pink,
+  brown,
 };

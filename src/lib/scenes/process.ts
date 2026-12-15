@@ -94,7 +94,24 @@ export async function prepareScene(file: File): Promise<Prepared> {
       const look = readPicture(f.frame);
       const thumb = await thumbnail(f.frame, f.w, f.h);
       if (!thumb) return { ok: false, code: "decode" };
-      return { ok: true, full: typed, thumb, meta: { ...base, ...look, kind: "video", mime: kind.mime, thumbMime: thumb.type || "image/webp", width: f.w, height: f.h, size: typed.size, thumbSize: thumb.size, animated: false, pixelated: false } };
+      return {
+        ok: true,
+        full: typed,
+        thumb,
+        meta: {
+          ...base,
+          ...look,
+          kind: "video",
+          mime: kind.mime,
+          thumbMime: thumb.type || "image/webp",
+          width: f.w,
+          height: f.h,
+          size: typed.size,
+          thumbSize: thumb.size,
+          animated: false,
+          pixelated: false,
+        },
+      };
     } finally {
       f.done();
     }
@@ -129,7 +146,24 @@ export async function prepareScene(file: File): Promise<Prepared> {
     if (full.size > MAX_FILE_BYTES) return { ok: false, code: "tooBig" };
     const thumb = await thumbnail(bitmap, w0, h0);
     if (!thumb) return { ok: false, code: "decode" };
-    return { ok: true, full, thumb, meta: { ...base, ...look, kind: "image", mime: full.type || kind.mime, thumbMime: thumb.type || "image/webp", width: w, height: h, size: full.size, thumbSize: thumb.size, animated: kind.animated, pixelated: small } };
+    return {
+      ok: true,
+      full,
+      thumb,
+      meta: {
+        ...base,
+        ...look,
+        kind: "image",
+        mime: full.type || kind.mime,
+        thumbMime: thumb.type || "image/webp",
+        width: w,
+        height: h,
+        size: full.size,
+        thumbSize: thumb.size,
+        animated: kind.animated,
+        pixelated: small,
+      },
+    };
   } finally {
     bitmap.close();
   }

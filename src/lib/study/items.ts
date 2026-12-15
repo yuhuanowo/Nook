@@ -248,7 +248,10 @@ export async function gradeQuiz(userId: string, quizId: string, answers: Record<
   if (!quiz || quiz.kind !== "quiz" || !quiz.questions) throw new StudyError(code("quizNotFound"), "找不到這份測驗"); // i18n: keep
   const qs = quiz.questions;
   const local = qs.map((q) => ({ q, ok: gradeLocal(q, answers[q.id] ?? null) }));
-  const judged = await gradeShort(local.filter((x) => x.ok === null).map((x) => ({ q: x.q, a: String(answers[x.q.id] ?? "") })), lang);
+  const judged = await gradeShort(
+    local.filter((x) => x.ok === null).map((x) => ({ q: x.q, a: String(answers[x.q.id] ?? "") })),
+    lang,
+  );
   const results = local.map(({ q, ok }) => {
     if (ok !== null) return { id: q.id, correct: ok };
     const j = judged.get(q.id);
@@ -359,7 +362,9 @@ export async function quizFromMistakes(userId: string, opts: { subjectId?: strin
 export function toMarkdown(item: Item, subject?: string, lang: Lang = "zh-TW"): string {
   const T = (key: string, params?: Record<string, string | number>) => studyText(lang, code(key, params));
   const head = `# ${item.title}\n\n${subject ? `${T("mdSubject", { name: subject })}${T("mdGap")}` : ""}${new Date(item.updatedAt).toLocaleDateString(lang === "en" ? "en-US" : "zh-TW")}\n\n`;
-  const src = item.sources.length ? `\n\n---\n\n${T("mdSources", { list: item.sources.map((s) => `${s.name ?? s.fileId ?? ""}${s.page ? T("mdPage", { page: s.page }) : ""}`).join(T("mdSep")) })}\n` : "";
+  const src = item.sources.length
+    ? `\n\n---\n\n${T("mdSources", { list: item.sources.map((s) => `${s.name ?? s.fileId ?? ""}${s.page ? T("mdPage", { page: s.page }) : ""}`).join(T("mdSep")) })}\n`
+    : "";
   if (item.kind !== "quiz") return head + item.body + src;
   const qs = item.questions ?? [];
   const body = qs

@@ -266,10 +266,7 @@ function Folders() {
                   {lib.can.semantic ? <Sparkles className="size-3.5" aria-hidden /> : <Search className="size-3.5" aria-hidden />}
                   {lib.can.semantic ? ts("statusSemantic") : ts("statusKeyword")}
                 </span>
-                <span
-                  className="inline-flex items-center gap-1.5"
-                  title={lib.can.ocr === "model" ? ts("statusOcrModelTitle", { model: ocrName }) : ts("statusOcrLocalTitle")}
-                >
+                <span className="inline-flex items-center gap-1.5" title={lib.can.ocr === "model" ? ts("statusOcrModelTitle", { model: ocrName }) : ts("statusOcrLocalTitle")}>
                   <ScanText className="size-3.5" aria-hidden />
                   {lib.can.ocr === "model" ? ts("statusOcrModel", { model: ocrName }) : ts("statusOcrLocal")}
                 </span>

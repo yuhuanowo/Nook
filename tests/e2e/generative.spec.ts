@@ -4,10 +4,11 @@ import { openRoom } from "./helpers";
 const float = (page: import("@playwright/test").Page) => page.getByRole("toolbar", { name: "正在播放" });
 const title = async (page: import("@playwright/test").Page) => (await float(page).locator("span.truncate").first().innerText()).trim();
 const bars = (page: import("@playwright/test").Page) =>
-  float(page).locator(".nook-bar-i").evaluateAll((els) => els.map((e) => (e as HTMLElement).style.height).join("|"));
+  float(page)
+    .locator(".nook-bar-i")
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).style.height).join("|"));
 
 test.describe("generated music", () => {
-
   test("plays with live bars, keeps a song's name, next / previous / style / pause / close", async ({ page }) => {
     await openRoom(page);
     await page.keyboard.press("m");
@@ -17,7 +18,9 @@ test.describe("generated music", () => {
     await expect(float(page)).toBeVisible({ timeout: 10_000 });
 
     // the bars can be seen …
-    const h = await float(page).locator(".nook-bars").evaluate((e) => e.getBoundingClientRect().height);
+    const h = await float(page)
+      .locator(".nook-bars")
+      .evaluate((e) => e.getBoundingClientRect().height);
     expect(h).toBeGreaterThan(8);
     // … and follow the sound: their heights change from frame to frame
     const samples = new Set<string>();

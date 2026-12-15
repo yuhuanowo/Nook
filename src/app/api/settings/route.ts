@@ -13,7 +13,10 @@ import { jsonOr } from "@/lib/http/body";
 const Patch = z
   .object({
     // a Spotify app's Client ID is public (it's in every authorize URL); the tokens never come here
-    spotifyClientId: z.string().regex(/^[0-9a-f]{32}$/i).nullable(),
+    spotifyClientId: z
+      .string()
+      .regex(/^[0-9a-f]{32}$/i)
+      .nullable(),
   })
   .partial();
 

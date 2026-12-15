@@ -214,7 +214,8 @@ export const isSpriteScene = (id: string) => allSpriteScenes().some((s) => s.id 
 
 /** A scene's name in the room's language: the catalogue for built-in ones, the pack's own words for the rest. */
 export const spriteName = (sc: SpriteScene, lang = currentLang()) => (sc.names ? sc.names[lang] : sceneText(`sprites.${sc.id}`));
-export const hotspotLabel = (sc: SpriteScene, h: { id: string; labels?: { "zh-TW": string; en: string } }, lang = currentLang()) => (h.labels ? h.labels[lang] : sceneText(`hotspots.${sc.id}.${h.id}`));
+export const hotspotLabel = (sc: SpriteScene, h: { id: string; labels?: { "zh-TW": string; en: string } }, lang = currentLang()) =>
+  h.labels ? h.labels[lang] : sceneText(`hotspots.${sc.id}.${h.id}`);
 
 /** No art: a charcoal backdrop with drawn contour lines, where the clock is the whole picture. */
 export const MINIMAL_ID = "minimal";

@@ -27,8 +27,7 @@ export async function wipeLocal() {
   forgetBlobUrls();
 }
 
-type Sent =
-  { ok: true; scene: SceneMeta } | { ok: false; code: string; status: number };
+type Sent = { ok: true; scene: SceneMeta } | { ok: false; code: string; status: number };
 
 async function call(url: string, init: RequestInit): Promise<Sent> {
   const r = await fetch(url, { credentials: "include", ...init });
@@ -36,16 +35,11 @@ async function call(url: string, init: RequestInit): Promise<Sent> {
     scene?: SceneMeta;
     error?: string;
   };
-  return r.ok && j.scene
-    ? { ok: true, scene: j.scene }
-    : { ok: false, code: j.error ?? "server", status: r.status };
+  return r.ok && j.scene ? { ok: true, scene: j.scene } : { ok: false, code: j.error ?? "server", status: r.status };
 }
 
 async function upload(m: SceneMeta): Promise<Sent | null> {
-  const [full, thumb] = await Promise.all([
-    readLocalBlob(m.id, "full"),
-    readLocalBlob(m.id, "thumb"),
-  ]);
+  const [full, thumb] = await Promise.all([readLocalBlob(m.id, "full"), readLocalBlob(m.id, "thumb")]);
   // the bytes are gone from this device and were never sent: nothing to upload
   if (!full || !thumb) return null;
   const form = new FormData();
@@ -118,12 +112,7 @@ export async function runSync(userId: string): Promise<SyncResult> {
         if (sent.ok) {
           await putMeta({ ...l!, ...sent.scene });
           onAccount[step.id] = sent.scene.updatedAt;
-        } else if (
-          sent.code === "tooMany" ||
-          sent.code === "quota" ||
-          sent.code === "tooBig"
-        )
-          give(sent.code);
+        } else if (sent.code === "tooMany" || sent.code === "quota" || sent.code === "tooBig") give(sent.code);
         else give("server");
       } else if (step.do === "push") {
         const sent = l!.deleted
@@ -158,15 +147,10 @@ export async function runSync(userId: string): Promise<SyncResult> {
 /** Scenes (new, edited or deleted here) the account does not have yet: what a sign-out would lose. */
 export async function pendingScenes(): Promise<number> {
   try {
-    const known = JSON.parse((await getKv("onAccount")) ?? "{}") as Record<
-      string,
-      number
-    >;
+    const known = JSON.parse((await getKv("onAccount")) ?? "{}") as Record<string, number>;
     const local = await withSceneDb((d) => d.meta.toArray());
     // a scene deleted before the account ever saw it needs nothing
-    return local.filter((m) =>
-      known[m.id] === undefined ? !m.deleted : m.updatedAt > known[m.id],
-    ).length;
+    return local.filter((m) => (known[m.id] === undefined ? !m.deleted : m.updatedAt > known[m.id])).length;
   } catch {
     return 0;
   }

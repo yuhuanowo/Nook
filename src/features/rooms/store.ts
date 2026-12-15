@@ -15,7 +15,7 @@ export function clientId() {
     }
     return id;
   } catch {
-    return (globalThis as { __nookId?: string }).__nookId ??= uuid().replace(/-/g, "").slice(0, 20);
+    return ((globalThis as { __nookId?: string }).__nookId ??= uuid().replace(/-/g, "").slice(0, 20));
   }
 }
 

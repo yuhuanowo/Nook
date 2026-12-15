@@ -120,7 +120,7 @@ async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer,
                 ? [{ page: 1, text: "", image: { data: await toJpeg(bytes), mime: "image/jpeg" } }]
                 : [];
   } catch (e) {
-    return fail((e instanceof Error && e.message ? code("cantRead", { reason: e.message.slice(0, 80) }) : code("cantReadFormat")));
+    return fail(e instanceof Error && e.message ? code("cantRead", { reason: e.message.slice(0, 80) }) : code("cantReadFormat"));
   }
   if (kind === "audio") pages = await transcribe(bytes, mime);
   const scans = pages.filter((p) => p.image);

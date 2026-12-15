@@ -9,7 +9,11 @@ const line = (max: number) => z.string().trim().min(1).max(max);
 /** a text in both languages of the room */
 const text = (max: number) => z.object({ "zh-TW": line(max), en: line(max) }).strict();
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).min(1).max(40);
+const slug = z
+  .string()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+  .min(1)
+  .max(40);
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
 const coord = z.number().min(0).max(4096);
 const point = z.object({ x: coord, y: coord }).strict();
@@ -40,7 +44,10 @@ const Hotspot = z
     y: coord,
     label: text(60),
     action: z.enum(["lamp", "window", "sound", "tasks", "timer"]),
-    sound: z.string().regex(/^[a-z]{2,16}$/).optional(),
+    sound: z
+      .string()
+      .regex(/^[a-z]{2,16}$/)
+      .optional(),
   })
   .strict();
 
@@ -77,7 +84,10 @@ export const SceneDefSchema = z
       .object({
         author: line(80),
         /** the artist's page, shown as a link; never fetched */
-        url: z.string().max(200).regex(/^https:\/\/[^\s]+$/),
+        url: z
+          .string()
+          .max(200)
+          .regex(/^https:\/\/[^\s]+$/),
         /** the artwork's own title, when it has one */
         title: line(80).optional(),
         licence: text(160).optional(),
