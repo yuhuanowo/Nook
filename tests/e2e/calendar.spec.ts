@@ -24,6 +24,7 @@ test.describe("calendar sync", () => {
     const email = await signUp(page, "行事曆同學");
     test.skip(!email, "no database");
     await page.reload();
+    await openRoom(page);
 
     // an exam on the server, as if added on this device
     const at = Date.UTC(2026, 11, 28, 1, 0);
