@@ -8,8 +8,8 @@ import type { PresenceLight, SceneParams, SkyState } from "./types";
  */
 export type DefaultPlace = { lat: number; lon: number; city: string | null; zone: string };
 
-/** Fallback when nothing better is known: Zhongli, Taoyuan (YZU). */
-export const DEFAULT_LOCATION: DefaultPlace = { lat: 24.97, lon: 121.26, city: "zhongli", zone: "" };
+/** When even the time zone can't be read: the prime meridian, so the clock and the sun still agree on UTC. */
+const NOWHERE: DefaultPlace = { lat: 30, lon: 0, city: null, zone: "UTC" };
 
 /** A city for common time zones, so sunrise and sunset are roughly right before anyone sets a place. */
 const ZONES: Record<string, { lat: number; lon: number; city: string }> = {
@@ -39,17 +39,20 @@ const ZONES: Record<string, { lat: number; lon: number; city: string }> = {
 };
 
 /**
- * Where to take the sun from when the user hasn't set a place: a city for their
- * time zone, else a point on their time zone's meridian, else Zhongli.
+ * Where to take the sun from when the user hasn't set a place: a city for their time zone, else a point on
+ * their time zone's meridian (UTC included), so noon on their clock is about noon for the sun.
  */
 export function defaultLocation(): DefaultPlace {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (tz && ZONES[tz]) return { ...ZONES[tz], zone: "" };
     const offsetH = -new Date().getTimezoneOffset() / 60;
-    if (Number.isFinite(offsetH) && tz && tz !== "UTC") return { lat: 30, lon: offsetH * 15, city: null, zone: tz.split("/").pop()!.replace(/_/g, " ") };
-  } catch {}
-  return DEFAULT_LOCATION;
+    if (!Number.isFinite(offsetH)) return NOWHERE;
+    const utc = !tz || tz === "UTC" || tz.startsWith("Etc/");
+    return { lat: 30, lon: offsetH * 15, city: null, zone: utc ? "UTC" : tz.split("/").pop()!.replace(/_/g, " ") };
+  } catch {
+    return NOWHERE;
+  }
 }
 
 export function skyAt(time: number, lat: number, lon: number): SkyState {

@@ -159,6 +159,8 @@ async function ingest(userId: string, fileId: string, kind: Kind, bytes: Buffer,
       try {
         r = await localOcr(p.image!);
       } catch (e) {
+        // the person sees "辨識失敗"; whoever runs the server needs the reason
+        console.error(`[nook] local OCR failed on page ${p.page}:`, e);
         info.push({ page: p.page, method: "ocr", engine, confidence: 0, chars: 0 });
         await ctx.step(1 + k, "failed", code("ocrFailed"));
         continue;

@@ -35,9 +35,16 @@ function worker(): Promise<Worker> {
   if (!g.__nookTess) {
     const dir = langPath();
     g.__nookTess = {
-      worker: import("tesseract.js").then(({ createWorker, OEM }) => createWorker(LANGS, OEM.LSTM_ONLY, { langPath: dir, cachePath: dir, gzip: true, logger: () => {}, errorHandler: () => {} })),
+      worker: import("tesseract.js").then(({ createWorker, OEM }) =>
+        createWorker(LANGS, OEM.LSTM_ONLY, { langPath: dir, cachePath: dir, gzip: true, logger: () => {}, errorHandler: (e: unknown) => console.error("[nook] tesseract:", e) }),
+      ),
       queue: Promise.resolve(),
     };
+    // a worker that failed to start is not kept: the next page tries again instead of failing until a restart
+    const mine = g.__nookTess;
+    mine.worker.catch(() => {
+      if (g.__nookTess === mine) g.__nookTess = undefined;
+    });
   }
   const t = g.__nookTess;
   if (t.timer) clearTimeout(t.timer);
