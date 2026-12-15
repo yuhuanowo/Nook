@@ -7,21 +7,22 @@ import { expect, type Locator, type Page } from "@playwright/test";
 export async function settled(page: Page) {
   // two frames first: an animation the last action just caused starts on the next style pass, not instantly
   await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-  // what is still moving: endless loops (a spinner, a pulse) and paused ones (a marquee held while hidden)
-  // never end, so only finite running ones count
-  const moving = () =>
-    page.evaluate(() =>
-      document
-        .getAnimations()
-        .filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => {
-          const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
-          const name = "animationName" in a ? (a as CSSAnimation).animationName : "transitionProperty" in a ? `transition:${(a as CSSTransition).transitionProperty}` : "script";
-          return `${name} on ${el?.tagName.toLowerCase() ?? "?"}.${String(el?.className ?? "").split(" ")[0]} (${Math.round(Number(a.effect?.getComputedTiming().endTime ?? 0))} ms)`;
-        }),
-    );
+  // what the last action set moving has finished: the finite animations running now, not ones that start
+  // later (the clock's seconds tick a new digit and a 1 s progress bar every second, so "nothing moving" never
+  // came on CI); endless loops and paused ones never end, so they don't count
+  const left = await page.evaluate(async () => {
+    const now = document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
+    const name = (a: Animation) => {
+      const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
+      const what = "animationName" in a ? (a as CSSAnimation).animationName : "transitionProperty" in a ? `transition:${(a as CSSTransition).transitionProperty}` : "script";
+      return `${what} on ${el?.tagName.toLowerCase() ?? "?"}.${String(el?.className ?? "").split(" ")[0]}`;
+    };
+    const done = Promise.all(now.map((a) => a.finished.catch(() => null))).then(() => [] as string[]);
+    const late = new Promise<string[]>((r) => setTimeout(() => r(now.filter((a) => a.playState === "running").map(name)), 15_000));
+    return Promise.race([done, late]);
+  });
   // named on failure: a wait that never ends says what kept it waiting
-  await expect.poll(moving, { message: "animations still running", timeout: 15_000, intervals: [50, 100, 250] }).toEqual([]);
+  expect(left, "animations still running after 15 s").toEqual([]);
 }
 
 /**
