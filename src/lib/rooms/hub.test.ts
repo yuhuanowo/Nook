@@ -13,17 +13,17 @@ afterEach(() => vi.useRealTimers());
 describe("room hub", () => {
   it("first joiner hosts; host passes on when they leave", () => {
     const c = code();
-    apply(c, { type: "join", id: A, name: "甲" });
-    apply(c, { type: "join", id: B, name: "乙" });
+    apply(c, { type: "join", id: A, session: "s-a-000001", name: "甲" });
+    apply(c, { type: "join", id: B, session: "s-b-000001", name: "乙" });
     expect(getRoom(c)?.hostId).toBe(A);
-    apply(c, { type: "leave", id: A });
+    apply(c, { type: "leave", id: A, session: "s-a-000001" });
     expect(getRoom(c)?.hostId).toBe(B);
   });
 
   it("only the host changes the room's scene", () => {
     const c = code();
-    apply(c, { type: "join", id: A, name: "甲" });
-    apply(c, { type: "join", id: B, name: "乙" });
+    apply(c, { type: "join", id: A, session: "s-a-000001", name: "甲" });
+    apply(c, { type: "join", id: B, session: "s-b-000001", name: "乙" });
     expect(apply(c, { type: "scene", id: B, sceneId: "sakura-river" })).toEqual({ ok: false, error: "host-only" });
     expect(apply(c, { type: "scene", id: A, sceneId: "sakura-river" }).ok).toBe(true);
     expect(getRoom(c)?.sceneId).toBe("sakura-river");
@@ -31,13 +31,13 @@ describe("room hub", () => {
 
   it("rejects actions from non-members", () => {
     const c = code();
-    apply(c, { type: "join", id: A, name: "甲" });
+    apply(c, { type: "join", id: A, session: "s-a-000001", name: "甲" });
     expect(apply(c, { type: "timer", id: B, op: "start" })).toEqual({ ok: false, error: "not-member" });
   });
 
   it("a finished focus rolls into a running short break; the break end waits for start", () => {
     const c = code();
-    apply(c, { type: "join", id: A, name: "甲" });
+    apply(c, { type: "join", id: A, session: "s-a-000001", name: "甲" });
     apply(c, { type: "timer", id: A, op: "start" });
     vi.advanceTimersByTime(25 * 60_000 + 1);
     apply(c, { type: "heartbeat", id: A, state: "focus", focusedMs: 0 }); // any action settles
@@ -53,7 +53,7 @@ describe("room hub", () => {
     const c = code();
     const seen: RoomEvent[] = [];
     const off = subscribe(c, (e) => seen.push(e));
-    apply(c, { type: "join", id: A, name: "甲" });
+    apply(c, { type: "join", id: A, session: "s-a-000001", name: "甲" });
     apply(c, { type: "timer", id: A, op: "start" });
     vi.advanceTimersByTime(60_000);
     apply(c, { type: "timer", id: A, op: "pause" });
@@ -68,8 +68,8 @@ describe("what other members can see", () => {
     const c = code();
     const seen: RoomEvent[] = [];
     subscribe(c, (e) => seen.push(e));
-    const joined = apply(c, { type: "join", id: A, name: "甲" });
-    apply(c, { type: "join", id: B, name: "乙" });
+    const joined = apply(c, { type: "join", id: A, session: "s-a-000001", name: "甲" });
+    apply(c, { type: "join", id: B, session: "s-b-000001", name: "乙" });
     const last = seen.filter((e) => e.type === "snapshot").at(-1) as Extract<RoomEvent, { type: "snapshot" }>;
     const text = JSON.stringify(seen);
     expect(text).not.toContain(A);
@@ -82,8 +82,8 @@ describe("what other members can see", () => {
 
   it("can't be acted on with a handle", () => {
     const c = code();
-    const joined = apply(c, { type: "join", id: A, name: "甲" }) as { handle: string };
-    apply(c, { type: "join", id: B, name: "乙" });
+    const joined = apply(c, { type: "join", id: A, session: "s-a-000001", name: "甲" }) as { handle: string };
+    apply(c, { type: "join", id: B, session: "s-b-000001", name: "乙" });
     expect(joined.handle).not.toBe(A);
     expect(apply(c, { type: "scene", id: joined.handle, sceneId: "sakura-river" })).toEqual({ ok: false, error: "not-member" });
   });
@@ -95,5 +95,14 @@ describe("what other members can see", () => {
     expect(() => subscribe(c, () => {})).toThrow("rooms-full");
     offs.forEach((o) => o());
     expect(() => subscribe(c, () => {})()).not.toThrow();
+  });
+  it("a leave from an older connection doesn't remove the newer one (a remount's beacon can land after its re-join)", () => {
+    const c = "rmount";
+    apply(c, { type: "join", id: A, session: "old-session-1", name: "甲" });
+    apply(c, { type: "join", id: A, session: "new-session-2", name: "甲" });
+    apply(c, { type: "leave", id: A, session: "old-session-1" });
+    expect(getRoom(c)?.members.has(A)).toBe(true);
+    apply(c, { type: "leave", id: A, session: "new-session-2" });
+    expect(getRoom(c)?.members.has(A)).toBe(false);
   });
 });

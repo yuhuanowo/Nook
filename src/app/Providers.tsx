@@ -5,7 +5,7 @@ import { NextIntlClientProvider, useLocale, useTranslations, type IntlError } fr
 import { YunUIProvider, type YunUIAdapters } from "@yuhuanowo/yunui/adapters";
 import { useRoomPrefs } from "@/features/room/store";
 import { htmlLang, LANG_COOKIE } from "@/i18n/lang";
-import { getMessages, isLoaded, loadMessages } from "@/i18n/catalog";
+import { loadMessages } from "@/i18n/catalog";
 
 /**
  * YunUI's model and provider marks come from this site (public/yunui-icons, copied from vendor/yunui/icons), never a third-party CDN.
@@ -40,12 +40,13 @@ function LangSync() {
 function Intl({ children }: { children: React.ReactNode }) {
   const lang = useRoomPrefs((s) => s.lang);
   const [active, setActive] = useState(lang);
-  if (!isLoaded(active)) use(loadMessages(active));
+  // always called, on the same promise per language (already marked done when loaded), so the hook order never changes
+  const messages = use(loadMessages(active));
   useEffect(() => {
     if (lang !== active) void loadMessages(lang).then(() => setActive(lang));
   }, [lang, active]);
   return (
-    <NextIntlClientProvider locale={active} messages={getMessages(active)} onError={onError}>
+    <NextIntlClientProvider locale={active} messages={messages} onError={onError}>
       <YunUIProvider adapters={ADAPTERS}>
         <LangSync />
         {children}

@@ -8,6 +8,7 @@ import { useBridge } from "@/engines/bridge/store";
 import { useRoomPrefs } from "@/features/room/store";
 import { useTimer } from "@/features/timer/store";
 import type { RoomEvent } from "@/lib/rooms/protocol";
+import { uuid } from "@/lib/uuid";
 import { clientId, sendRoom, useRoomLive } from "./store";
 import { followRoomScene, sceneForJoin, shareScene } from "./scene-share";
 
@@ -22,6 +23,7 @@ export function useRoomConnection(code: string | null) {
     const live = useRoomLive.getState();
     live.set({ code, room: null, me: null, connected: false });
     const id = clientId();
+    const session = uuid().replace(/-/g, "").slice(0, 20);
     let focusedMs = 0;
     let lastTick = Date.now();
     let applyingRemoteScene = false;
@@ -34,7 +36,7 @@ export function useRoomConnection(code: string | null) {
       (joining ??= fetch(`/api/rooms/${code}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ type: "join", id, name: useRoomPrefs.getState().name, sceneId: sceneForJoin(useBridge.getState().sceneId), minutes: useTimer.getState().minutes }),
+        body: JSON.stringify({ type: "join", id, session, name: useRoomPrefs.getState().name, sceneId: sceneForJoin(useBridge.getState().sceneId), minutes: useTimer.getState().minutes }),
       })
         .then((r) => r.json() as Promise<{ handle?: string }>)
         .then((j) => void (j.handle && useRoomLive.getState().set({ me: j.handle })))
@@ -122,7 +124,7 @@ export function useRoomConnection(code: string | null) {
       }
     });
 
-    const leave = () => navigator.sendBeacon?.(`/api/rooms/${code}`, new Blob([JSON.stringify({ type: "leave", id })], { type: "application/json" }));
+    const leave = () => navigator.sendBeacon?.(`/api/rooms/${code}`, new Blob([JSON.stringify({ type: "leave", id, session })], { type: "application/json" }));
     window.addEventListener("pagehide", leave);
 
     return () => {

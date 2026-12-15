@@ -50,17 +50,21 @@ export type RoomEvent =
   | { type: "closed" };
 
 /** Client → server (POST body). */
+const Session = z.string().regex(/^[A-Za-z0-9_-]{8,40}$/);
+
 export const RoomAction = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("join"),
     id: ClientId,
+    /** this connection: a later leave only counts if it carries the same one (a remount's leave can land after its re-join) */
+    session: Session,
     name: DisplayName,
     sceneId: z.string().max(40).optional(),
     // the first person in sets the room's lengths from their own timer settings
     minutes: z.object({ focus: z.number().min(0.1).max(180), short: z.number().min(0.1).max(60), long: z.number().min(0.1).max(90) }).optional(),
   }),
   z.object({ type: z.literal("heartbeat"), id: ClientId, state: MemberState, focusedMs: z.number().int().min(0).max(86_400_000) }),
-  z.object({ type: z.literal("leave"), id: ClientId }),
+  z.object({ type: z.literal("leave"), id: ClientId, session: Session }),
   z.object({ type: z.literal("rename"), id: ClientId, name: DisplayName }),
   z.object({ type: z.literal("timer"), id: ClientId, op: z.enum(["start", "pause", "reset", "skip"]) }),
   z.object({ type: z.literal("phase"), id: ClientId, phase: Phase }),
