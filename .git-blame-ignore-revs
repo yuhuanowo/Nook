@@ -1,0 +1,3 @@
+# mechanical formatting commits: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# style: format the codebase with prettier
+e933eef249969b686299f9bcb770133ae7245fc3
