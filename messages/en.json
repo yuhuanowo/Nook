@@ -582,7 +582,8 @@
         "copied": "Share link copied",
         "copiedHint": "Friends who open it will hear the same mix.",
         "copyByHand": "Copy this link by hand",
-        "joiner": ", "
+        "joiner": ", ",
+        "mutedHint": "Sound is off. Tap to turn it on"
       },
       "tasks": {
         "title": "Tasks",

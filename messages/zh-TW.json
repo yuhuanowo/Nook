@@ -582,7 +582,8 @@
         "copied": "已複製分享連結",
         "copiedHint": "朋友打開就會聽到同一組聲音。",
         "copyByHand": "請手動複製這個連結",
-        "joiner": "、"
+        "joiner": "、",
+        "mutedHint": "聲音關著，點一下打開"
       },
       "tasks": {
         "title": "任務",

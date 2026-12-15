@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Link2, Moon, Volume2, VolumeX } from "lucide-react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, IconButton, Slider, cn, toast } from "@yuhuanowo/yunui";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, IconButton, Slider, toast } from "@yuhuanowo/yunui";
 import { useBridge } from "@/engines/bridge/store";
 import type { SoundId } from "@/engines/bridge/types";
 import { applyPreset, setSound } from "@/features/mixer/actions";
@@ -68,20 +68,20 @@ export function SoundsPanel() {
               const meta = SOUND_META[id];
               const on = (mix[id] ?? 0) > 0.005;
               return (
-                <Button
-                  key={id}
-                  variant={on ? "primary" : "secondary"}
-                  size="sm"
-                  aria-pressed={on}
-                  onClick={() => toggle(id)}
-                  className={cn("h-auto flex-col gap-1 px-1 py-2.5 text-xs", on && !soundOn && "opacity-60")}
-                >
+                <Button key={id} variant={on ? "primary" : "secondary"} size="sm" aria-pressed={on} onClick={() => toggle(id)} className="h-auto flex-col gap-1 px-1 py-2.5 text-xs">
                   <meta.icon className="size-[18px]" />
                   {soundName(mt, id)}
                 </Button>
               );
             })}
           </div>
+          {/* chosen but silent (the room starts muted until you ask for sound): say so, rather than dimming the choices */}
+          {active.length > 0 && !soundOn && (
+            <Button variant="ghost" size="sm" className="mt-2 w-full justify-center text-xs text-muted-foreground" onClick={() => setSound(true)}>
+              <VolumeX className="size-3.5" />
+              {tt("mutedHint")}
+            </Button>
+          )}
           {active.length > 0 && (
             <ul className="mt-3 flex flex-col gap-2.5 border-t border-border pt-3">
               {active.map((id) => {
