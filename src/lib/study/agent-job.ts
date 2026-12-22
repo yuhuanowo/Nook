@@ -1,3 +1,4 @@
+import { numberSection } from "./headings";
 import { randomUUID } from "node:crypto";
 import { userLang } from "@/i18n/server";
 import { z } from "zod";
@@ -105,7 +106,7 @@ async function run(userId: string, spec: StudyJobSpec, files: { id: string; name
   const assemble = (end: string) =>
     [...sections]
       .sort((a, b) => a[0] - b[0])
-      .map(([, t]) => t.trim())
+      .map(([, t], i) => numberSection(t, i + 1))
       .concat(end.trim())
       .join("\n\n");
   // i18n: keep-block (tool descriptions: the model reads them)
