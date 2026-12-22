@@ -1,0 +1,62 @@
+name: Deploy
+
+# A push to main ships: the image is built and the server redeployed, nothing else. The checks ran on the
+# machine that pushed (the pre-push hook: lint, types, format, YunUI audit, unit tests), and a build that
+# fails here pushes no image, so the running site is untouched. The full CI runs for a release (ci.yml).
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Job-level env so the optional redeploy step can gate on it (secrets are not allowed in step `if`).
+      DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute lowercase image name
+        # GHCR requires lowercase repository paths; github.repository may contain uppercase.
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runner
+          push: true
+          build-args: |
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL || 'https://study.yuhuanstudio.com' }}
+            NEXT_PUBLIC_SPOTIFY_CLIENT_ID=${{ vars.NEXT_PUBLIC_SPOTIFY_CLIENT_ID }}
+            NOOK_GIT_SHA=${{ github.sha }}
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          # the layer cache lives next to the image in GHCR: only changed layers go up (the dependencies layer
+          # is reused as is), where the Actions cache re-packed every layer, node_modules too, for 6+ min a build
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true
+
+      - name: Trigger Dokploy redeploy
+        if: env.DOKPLOY_WEBHOOK_URL != ''
+        run: curl -fsS -X POST "$DOKPLOY_WEBHOOK_URL"

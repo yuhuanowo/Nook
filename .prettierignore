@@ -1,0 +1,13 @@
+# generated or not ours to format
+drizzle/
+public/
+pnpm-lock.yaml
+.next/
+.next-*/
+.claude/
+test-results/
+playwright-report/
+# prose is formatted by hand
+*.md
+# Next rewrites it in its own layout on every build and typegen
+tsconfig.json

@@ -1,0 +1,87 @@
+{
+  "success": "true",
+  "result": {
+    "resource_id": "O-A0003-001",
+    "fields": [{ "id": "StationName", "type": "String" }]
+  },
+  "records": {
+    "Station": [
+      {
+        "StationName": "中壢",
+        "StationId": "C0C700",
+        "ObsTime": { "DateTime": "2026-12-02T20:40:00+08:00" },
+        "GeoInfo": {
+          "Coordinates": [
+            { "CoordinateName": "TWD67", "CoordinateFormat": "decimal degrees", "StationLatitude": "24.968611", "StationLongitude": "121.254167" },
+            { "CoordinateName": "WGS84", "CoordinateFormat": "decimal degrees", "StationLatitude": "24.970028", "StationLongitude": "121.258056" }
+          ],
+          "StationAltitude": "130.0",
+          "CountyName": "桃園市",
+          "TownName": "中壢區",
+          "CountyCode": "68000",
+          "TownCode": "68000010"
+        },
+        "WeatherElement": {
+          "Weather": "陰有雨",
+          "Now": { "Precipitation": "6.5" },
+          "WindDirection": "60.0",
+          "WindSpeed": "3.2",
+          "AirTemperature": "17.8",
+          "RelativeHumidity": "93",
+          "AirPressure": "1015.2",
+          "VisibilityDescription": "8.0"
+        },
+        "RainfallElement": {
+          "Now": { "Precipitation": "6.5" },
+          "Past10Min": { "Precipitation": "0.5" },
+          "Past1hr": { "Precipitation": "2.5" }
+        }
+      },
+      {
+        "StationName": "桃園",
+        "StationId": "466910",
+        "ObsTime": { "DateTime": "2026-12-02T20:40:00+08:00" },
+        "GeoInfo": {
+          "Coordinates": [{ "CoordinateName": "WGS84", "CoordinateFormat": "decimal degrees", "StationLatitude": "25.014", "StationLongitude": "121.3154" }],
+          "StationAltitude": "40.0",
+          "CountyName": "桃園市",
+          "TownName": "桃園區"
+        },
+        "WeatherElement": {
+          "Weather": "多雲",
+          "Now": { "Precipitation": "0.0" },
+          "WindSpeed": "1.0",
+          "AirTemperature": "19.0"
+        },
+        "RainfallElement": { "Past10Min": { "Precipitation": "0.0" } }
+      },
+      {
+        "StationName": "雨量站",
+        "StationId": "C0C999",
+        "ObsTime": { "DateTime": "2026-12-02T20:40:00+08:00" },
+        "GeoInfo": {
+          "Coordinates": [{ "CoordinateName": "WGS84", "CoordinateFormat": "decimal degrees", "StationLatitude": "24.9701", "StationLongitude": "121.2581" }],
+          "CountyName": "桃園市",
+          "TownName": "中壢區"
+        },
+        "WeatherElement": {
+          "Weather": "-99",
+          "Now": { "Precipitation": "-99" },
+          "WindSpeed": "-99",
+          "AirTemperature": "-99"
+        }
+      },
+      {
+        "StationName": "鼻頭",
+        "StationId": "466940",
+        "ObsTime": { "DateTime": "2026-12-02T20:40:00+08:00" },
+        "GeoInfo": {
+          "Coordinates": [{ "CoordinateName": "WGS84", "StationLatitude": "25.1283", "StationLongitude": "121.9216" }],
+          "CountyName": "新北市",
+          "TownName": "瑞芳區"
+        },
+        "WeatherElement": { "Weather": "晴", "WindSpeed": "9.0", "AirTemperature": "21.0" }
+      }
+    ]
+  }
+}

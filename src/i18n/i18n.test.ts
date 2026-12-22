@@ -1,0 +1,155 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { createTranslator } from "next-intl";
+import { describe, expect, it } from "vitest";
+import { guessLang } from "./lang";
+import { MESSAGES } from "./messages";
+
+const zh = MESSAGES["zh-TW"] as Record<string, unknown>;
+const en = MESSAGES.en as Record<string, unknown>;
+
+describe("next-intl messages (ICU)", () => {
+  it("plurals and variables, in both languages", () => {
+    const m = { n: { one: "{n, plural, one {# source} other {# sources}}", z: "{n, plural, =0 {none} other {#}} left", v: "Hi {name}" } };
+    const t = createTranslator({ locale: "en", messages: m, namespace: "n" } as never) as unknown as (k: string, v: object) => string;
+    expect(t("one", { n: 1 })).toBe("1 source");
+    expect(t("one", { n: 5 })).toBe("5 sources");
+    expect(t("z", { n: 0 })).toBe("none left");
+    expect(t("v", { name: "Ann" })).toBe("Hi Ann");
+    const zhT = createTranslator({ locale: "zh-TW", messages: { n: { s: "{n, plural, other {# 個來源}}" } }, namespace: "n" } as never) as unknown as (k: string, v: object) => string;
+    expect(zhT("s", { n: 5 })).toBe("5 個來源");
+  });
+  it("guesses a fresh device's language from the browser", () => {
+    expect(guessLang("zh-TW,zh;q=0.9,en;q=0.8")).toBe("zh-TW");
+    expect(guessLang("zh-CN")).toBe("zh-TW");
+    expect(guessLang("en-US,en;q=0.9")).toBe("en");
+    expect(guessLang("ja-JP")).toBe("en");
+    expect(guessLang("")).toBe("zh-TW");
+  });
+});
+
+/** every leaf: "a.b.c" -> message */
+function leaves(tree: unknown, prefix = ""): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [k, v] of Object.entries(tree as Record<string, unknown>)) {
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (typeof v === "string") out.set(key, v);
+    else for (const [kk, vv] of leaves(v, key)) out.set(kk, vv);
+  }
+  return out;
+}
+const PLURAL_WORDS = ["one", "other", "zero", "two", "few", "many"];
+/** the {variables} a message uses (a plural's own forms aside) */
+const vars = (m: string) => new Set([...m.matchAll(/\{(\w+)(?:,\s*plural,)?/g)].map((x) => x[1]).filter((v) => !PLURAL_WORDS.includes(v)));
+
+describe("messages/*.json", () => {
+  const zhLeaves = leaves(zh);
+  const enLeaves = leaves(en);
+  it("English has exactly the keys Chinese has, with the same variables", () => {
+    expect([...enLeaves.keys()].sort()).toEqual([...zhLeaves.keys()].sort());
+    for (const [k, m] of zhLeaves) expect([...vars(enLeaves.get(k)!)].sort(), k).toEqual([...vars(m)].sort());
+  });
+  it("every message is valid ICU (so a stray apostrophe or brace shows up here, not on screen)", () => {
+    for (const [lang, set] of [
+      ["zh-TW", zh],
+      ["en", en],
+    ] as const) {
+      const t = createTranslator({
+        locale: lang,
+        messages: set,
+        onError: (e: Error) => {
+          throw e;
+        },
+      } as never) as unknown as (k: string, v: object) => string;
+      for (const [k, m] of leaves(set)) {
+        const v = Object.fromEntries([...vars(m)].map((x) => [x, 1]));
+        expect(() => t(k, v), `${lang} ${k}`).not.toThrow();
+      }
+    }
+  });
+  it("the English side has no Chinese in it (the language names and the 語言 label aside)", () => {
+    for (const [k, m] of enLeaves) {
+      const rest = m.replace(/窩 Nook|語言|繁體中文/g, "");
+      expect(/[\p{Script=Han}]/u.test(rest), `${k}: ${m}`).toBe(false);
+    }
+  });
+});
+
+/**
+ * No new Chinese in code: UI text belongs in src/i18n/messages. Files still waiting for their pass are
+ * listed here by name, so the list shrinks as the work goes; remove a line once its file is clean.
+ * A line can keep Chinese on purpose with an `i18n: keep` comment on it or the line before; a whole
+ * function with `i18n: keep-block` on the line before it.
+ */
+const ALLOW: string[] = [
+  // the companion's prompts are written in Chinese and carry a per-language line instead (C5, companion pass)
+  "src/lib/agent/",
+  // ---- not yet extracted (C5 passes still to come) ----
+  "src/lib/db/sync-client.ts",
+  "src/lib/study/agent-job.ts",
+  "src/lib/study/extract.ts",
+  "src/lib/study/ocr.ts",
+];
+
+const ROOT = join(__dirname, "..", "..");
+function walk(dir: string, out: string[] = []) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p, out);
+    else if (/\.tsx?$/.test(name) && !/\.(test|int\.test)\.tsx?$/.test(name)) out.push(p);
+  }
+  return out;
+}
+function hanLines(src: string): number[] {
+  const lines = src.split("\n");
+  const hits: number[] = [];
+  let inBlock = false;
+  let keepBlock = false;
+  for (let i = 0; i < lines.length; i++) {
+    let l = lines[i];
+    if (keepBlock) {
+      if (/^\}/.test(l)) keepBlock = false;
+      continue;
+    }
+    if (/i18n: keep-block/.test(l)) {
+      keepBlock = true;
+      continue;
+    }
+    if (/i18n: keep/.test(l) || /i18n: keep/.test(lines[i - 1] ?? "")) continue;
+    if (inBlock) {
+      const end = l.indexOf("*/");
+      if (end < 0) continue;
+      l = l.slice(end + 2);
+      inBlock = false;
+    }
+    l = l.replace(/\{?\/\*.*?\*\/\}?/g, "");
+    const open = l.indexOf("/*");
+    if (open >= 0) {
+      inBlock = true;
+      l = l.slice(0, open);
+    }
+    l = l.replace(/(^|[^:])\/\/.*$/, "$1");
+    if (/[\p{Script=Han}]/u.test(l)) hits.push(i + 1);
+  }
+  return hits;
+}
+
+describe("no Chinese outside the catalog", () => {
+  it("every file is extracted or listed in ALLOW", () => {
+    const bad: string[] = [];
+    for (const f of walk(join(ROOT, "src"))) {
+      const rel = relative(ROOT, f).replaceAll("\\", "/");
+      if (rel.startsWith("src/i18n/messages/") || ALLOW.some((a) => (a.endsWith("/") ? rel.startsWith(a) : rel === a))) continue;
+      const hits = hanLines(readFileSync(f, "utf8"));
+      if (hits.length) bad.push(`${rel}:${hits.slice(0, 5).join(",")}`);
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("the ALLOW list stays honest", () => {
+  it("every file on it still has Chinese in it (once a file is clean, take it off)", () => {
+    const stale = ALLOW.filter((a) => !a.endsWith("/")).filter((a) => !hanLines(readFileSync(join(ROOT, a), "utf8")).length);
+    expect(stale).toEqual([]);
+  });
+});

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Before a push: the checks CI no longer runs on every push to main (lint, types, format, YunUI audit, unit
+# tests; about a minute). Skip once with `git push --no-verify` when you know why.
+set -e
+# the image installs with --frozen-lockfile: a lockfile changed here but not committed breaks the deploy
+if ! git diff --quiet -- pnpm-lock.yaml || ! git diff --cached --quiet -- pnpm-lock.yaml; then
+  echo "pre-push: pnpm-lock.yaml has changes that aren't committed (the deploy installs from the committed one)" >&2
+  exit 1
+fi
+echo "pre-push: pnpm check" >&2
+pnpm -s check
+# next typegen (in typecheck) rewrites tsconfig.json in its own layout; that is not a change to push
+git checkout -q -- tsconfig.json 2>/dev/null || true

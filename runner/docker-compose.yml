@@ -1,0 +1,17 @@
+# The companion's sandbox on its own, next to a site that is deployed another way (Dokploy: a "Compose" service with this
+# file). The site then needs a bind mount of /opt/nook-runner at /run/nook and NOOK_RUNNER=unix:/run/nook/runner.sock.
+services:
+  runner:
+    image: ghcr.io/yuhuanowo/nook-runner:latest
+    pull_policy: always
+    restart: unless-stopped
+    network_mode: none
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, CHOWN, KILL, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${RUNNER_MEMORY:-2g}
+    memswap_limit: ${RUNNER_MEMORY:-2g}
+    cpus: ${RUNNER_CPUS:-2}
+    pids_limit: 2000
+    volumes:
+      - /opt/nook-runner:/run/nook

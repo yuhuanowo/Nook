@@ -1,0 +1,1 @@
+ALTER TABLE "groups" ADD COLUMN "attendance_by" text;

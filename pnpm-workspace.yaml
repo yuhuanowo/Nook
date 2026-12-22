@@ -1,0 +1,11 @@
+allowBuilds:
+  # next-intl's optional message extractor (we don't use it): nothing to build
+  "@parcel/watcher": false
+  "@swc/core": false
+  esbuild: true
+  sharp: true
+  # only an opencollective banner; nothing to build
+  tesseract.js: false
+  unrs-resolver: true
+minimumReleaseAgeExclude:
+  - "@yuhuanowo/yunui@0.2.21"

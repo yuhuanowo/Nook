@@ -1,0 +1,48 @@
+# dependencies and build output
+node_modules
+**/node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+
+# tests and reports
+test-results
+playwright-report
+blob-report
+tests-out
+.vitest
+
+# VCS, CI, editor, agent tooling
+.git
+.github
+.gitignore
+.claude
+.vscode
+.idea
+.DS_Store
+docs
+*.md
+# …except the notices the image ships next to LICENSE
+!THIRD_PARTY_NOTICES.md
+
+# env and secrets (never bake into the image; inject at runtime)
+.env
+.env.*
+!.env.example
+*.pem
+
+# large self-hosted music library: mounted as a volume at /app/public/music/files
+public/music/files
+
+# docker files themselves
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# local-only artwork, never shipped
+assets-src
+
+# made by scripts/licenses.mjs inside the build
+THIRD_PARTY_LICENSES.txt

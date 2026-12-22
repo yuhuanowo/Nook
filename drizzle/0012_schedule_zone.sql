@@ -1,0 +1,1 @@
+ALTER TABLE "study_schedules" ADD COLUMN "time_zone" text DEFAULT 'Asia/Taipei' NOT NULL;

@@ -1,0 +1,1 @@
+ALTER TABLE "subjects" ADD COLUMN "weekly_goal_min" integer DEFAULT 0 NOT NULL;

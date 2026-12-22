@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#262d63"/>
+      <stop offset="0.6" stop-color="#141939"/>
+      <stop offset="1" stop-color="#0a0c1f"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="512" cy="640" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffa851" stop-opacity="0.42"/>
+      <stop offset="0.45" stop-color="#ff8a3d" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="room" cx="420" cy="700" r="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff4d2"/>
+      <stop offset="0.25" stop-color="#ffcf7d"/>
+      <stop offset="0.6" stop-color="#f28c40"/>
+      <stop offset="1" stop-color="#9c3b29"/>
+    </radialGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d437d"/>
+      <stop offset="1" stop-color="#1d2150"/>
+    </linearGradient>
+    <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff8e1" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#fff8e1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.32"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb866" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffb866" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="glass"><path d="M308 830 V452 A204 204 0 0 1 716 452 V830 Z"/></clipPath>
+    <filter id="blur18" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
+    <filter id="blur6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <g fill="#fff">
+    <circle cx="170" cy="180" r="5" opacity=".85"/>
+    <circle cx="258" cy="104" r="3" opacity=".55"/>
+    <circle cx="110" cy="360" r="3.5" opacity=".5"/>
+    <circle cx="912" cy="430" r="3" opacity=".45"/>
+    <circle cx="600" cy="90" r="3" opacity=".5"/>
+    <circle cx="430" cy="150" r="2.5" opacity=".4"/>
+  </g>
+  <g transform="translate(800 196)">
+    <circle r="70" fill="#fff0cc" opacity=".18" filter="url(#blur18)"/>
+    <path d="M0 -54 A54 54 0 1 0 42 34 A46 46 0 1 1 0 -54 Z" fill="#fde6b2"/>
+  </g>
+  <circle cx="512" cy="640" r="520" fill="url(#halo)"/>
+  <!-- the warm light around the window, on the night -->
+  <path d="M268 868 V452 A244 244 0 0 1 756 452 V868 Z" fill="none" stroke="#ff9a4a" stroke-width="56" opacity=".32" filter="url(#blur18)"/>
+  <!-- frame -->
+  <path d="M268 868 V452 A244 244 0 0 1 756 452 V868 Z" fill="url(#frame)"/>
+  <path d="M268 868 V452 A244 244 0 0 1 756 452 V868" fill="none" stroke="#6a70b4" stroke-opacity=".5" stroke-width="5"/>
+  <!-- the room -->
+  <g clip-path="url(#glass)">
+    <rect x="300" y="240" width="424" height="600" fill="url(#room)"/>
+    <!-- lamp light: a cone from the shade onto the desk -->
+    <path d="M472 676 L528 624 L712 772 L430 772 Z" fill="url(#cone)" opacity=".7" filter="url(#blur6)"/>
+    <circle cx="506" cy="656" r="46" fill="#fffbe9" filter="url(#blur18)"/>
+    <!-- desk -->
+    <rect x="300" y="770" width="424" height="70" fill="#4a1d16"/>
+    <rect x="300" y="770" width="424" height="8" fill="#7a3322"/>
+    <!-- lamp: base, two arms, a shade -->
+    <g fill="#3b1611" stroke="#3b1611" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="392" cy="768" rx="40" ry="10" stroke="none"/>
+      <path d="M392 764 L372 668 L446 596" fill="none" stroke-width="13"/>
+      <path d="M460 587 Q452 578 444 590 L440 606 L469 679 Q500 668 531 621 Z" stroke-width="5"/>
+      <circle cx="447" cy="597" r="10" stroke="none"/>
+    </g>
+    <!-- books -->
+    <g>
+      <rect x="566" y="742" width="120" height="28" rx="5" fill="#2f4a7a"/>
+      <rect x="578" y="716" width="98" height="26" rx="5" fill="#8a3a2a"/>
+      <rect x="572" y="692" width="108" height="24" rx="5" fill="#d9a55a"/>
+    </g>
+    <path d="M308 452 A204 204 0 0 1 560 260 L372 830 H308 Z" fill="url(#sheen)"/>
+  </g>
+  <!-- transom -->
+  <rect x="308" y="452" width="408" height="16" fill="url(#frame)"/>
+  <!-- sill with light on it -->
+  <rect x="232" y="846" width="560" height="44" rx="22" fill="#2a2f68"/>
+  <rect x="268" y="846" width="488" height="20" fill="url(#spill)"/>
+  <rect x="232" y="846" width="560" height="6" rx="3" fill="#ffd9a0" opacity=".55"/>
+</svg>

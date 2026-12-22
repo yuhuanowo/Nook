@@ -1,0 +1,1 @@
+ALTER TABLE "focus_sessions" ADD COLUMN "manual" boolean DEFAULT false NOT NULL;
