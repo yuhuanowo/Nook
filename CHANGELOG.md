@@ -8,6 +8,8 @@ A major version may change configuration; the notes say what to do. Database mig
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-22
+
 Nook is an immersive study room in the browser: a scene, a clock and a focus timer,
 widgets, ambient sound and music, a study companion, a study library, a calendar, and rooms to study with others.
 
@@ -76,3 +78,5 @@ widgets, ambient sound and music, a study companion, a study library, a calendar
 - Security: a content security policy, cross-site write refusal, outbound requests that can't reach private
   addresses, capped uploads, a per-address limit that understands a CDN in front, and an allowlisted environment for
   the companion's subprocess.
+
+[1.0.0]: https://github.com/yuhuanowo/Nook/releases/tag/v1.0.0
