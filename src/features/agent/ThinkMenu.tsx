@@ -14,8 +14,9 @@ export function ThinkMenu({ value, onChange }: { value: ThinkLevel; onChange: (v
       <PopoverTrigger asChild>
         <IconButton label={t("think", { level: name(value) })} icon={<Brain className="size-4" />} className="p-1.5" pressed={value !== "off"} />
       </PopoverTrigger>
-      <PopoverContent align="start" side="top" sideOffset={10} collisionPadding={12} className="w-[min(16.5rem,calc(100vw-1.5rem))] px-4 pt-3 pb-3.5" aria-label={t("thinkTitle")}>
-        <StepSlider label={t("thinkTitle")} steps={THINK_LEVELS.map((l) => ({ value: l, label: name(l) }))} value={value} onValueChange={onChange} />
+      <PopoverContent align="start" side="top" sideOffset={10} collisionPadding={12} className="w-52 min-w-0 px-3 pt-2.5 pb-2" aria-label={t("thinkTitle")}>
+        {/* the size of the composer it belongs to: 12px words, a 24px track */}
+        <StepSlider className="[zoom:0.857]" label={t("thinkTitle")} steps={THINK_LEVELS.map((l) => ({ value: l, label: name(l) }))} value={value} onValueChange={onChange} />
       </PopoverContent>
     </Popover>
   );
